@@ -41,6 +41,10 @@ python3 tools/codex-delegate.py diff --job "$JOB"
 5. `test` は `JOB/work` で実行する。`--sandbox` では作業フォルダを読み書きできる。砂場の外で実行するのはレビュー済みのコードだけとする。テストにも `--timeout` を指定できる。
 6. `report` で成否、安全確認、変更、使用量を確認する。全件の集計は `JOB/report.json`、各実行の詳細は `JOB/runs/<番号>/` と `JOB/tests/` にある。`diff --file <相対パス>` で確認するファイルを絞れる。Claude Code が差分と記録をレビューし、最終判定したあと、GitHub への保存には別の承認を得る。
 
+`run --reasoning-effort high` のように推論の強さを指定できる。許可する値は Codex CLI 0.172.0 の内蔵モデル一覧で確認した `low`、`medium`、`high`、`xhigh` の4つ。省略時は CLI に推論の強さを渡さない。
+
+各実行の `report.json` と `report.md` に、CLI に渡す `model`（省略時は既定モデル）と `reasoning_effort` を記録する。`applied_model` と `applied_reasoning_effort` は、実行ログの開始・完了イベントに明記された値が一意に確認できた場合に記録する。適用値を確認できなければ JSON では `null`、Markdown では「記録なし」と表示する。推論の強さの指定を省略した場合、`reasoning_effort` は JSON で `null` になる。
+
 ## 運用の決まり（2026-11-25 ユーザー決定）
 
 1. 実装の委任は、1つの作業につき最大4回とする。ツールの既定値は `--max-runs 4`。

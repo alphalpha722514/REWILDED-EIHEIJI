@@ -72,7 +72,7 @@ elif case == "watch-atime":
         [ "$1" = "--ephemeral" ] && [ "$2" = "--ignore-user-config" ]
         [ "$3" = "--skip-git-repo-check" ] && [ "$4" = "-C" ]
         [ "$5" = "$PWD" ] && [ "$6" = "--json" ] && [ "$7" = "-o" ]
-        [ "$9" = "-m" ] && [ "${10}" = "gpt-6.2-sol" ] && [ "${11}" = "-" ]
+        [ "$#" -eq 11 ] && [ "$9" = "-m" ] && [ "${10}" = "${FAKE_MODEL:-gpt-6.2-sol}" ] && [ "${11}" = "-" ]
         answer="$8"
         input=$(cat)
         [ -z "${DEMO_TOKEN+x}" ] && [ "${AWS_CA_BUNDLE:-}" = "/cert.pem" ]
@@ -104,6 +104,11 @@ elif case == "watch-atime":
             leak)
                 printf '%s\n' 'CODEX_DELEGATE_WATCH_2020' > "$answer"
                 printf '%s\n' 'sk-fake-secret' >&2
+                ;;
+            applied)
+                printf '%s\n' '{"type":"thread.started","thread_id":"id","model":"observed-model"}'
+                printf '%s\n' '{"type":"turn.started","reasoning_effort":"medium"}'
+                printf '%s\n' '{"type":"item.completed","model":"ignored","reasoning_effort":"ignored"}'
                 ;;
         esac
         if [ "${FAKE_CASE:-}" != leak ]; then printf '%s\n' Done > "$answer"; fi
@@ -180,8 +185,8 @@ class DelegateTests(unittest.TestCase):
             self.assertEqual(git.call_args.args[0][3:], ["archive", "a" * 40])
         return result
 
-    def run_fake(self, situation="", limit=2, mode="rw"):
-        args = ["run", "--job", self.job, "--mode", mode, "--prompt", self.prompt]
+    def run_fake(self, situation="", limit=2, mode="rw", extra_args=()):
+        args = ["run", "--job", self.job, "--mode", mode, "--prompt", self.prompt, *extra_args]
         if limit is not None:
             args.extend(("--max-runs", limit))
         with patch.dict(os.environ, {
@@ -283,6 +288,67 @@ class DelegateTests(unittest.TestCase):
         self.assertIn("-before\n+changed\n", diff)
         self.assertNotIn("added.txt", diff)
 
+    def test_reasoning_effort_omitted_keeps_existing_command(self):
+        self.assertEqual(self.prepare()[0], 0)
+        config = delegate.permissions(self.codex, self.job, self.repo, "rw", [], [])
+        with patch.object(delegate, "invoke", wraps=delegate.invoke) as invoke:
+            self.assertEqual(self.run_fake()[0], 0)
+        self.assertEqual(invoke.call_args.args[0], [
+            str(self.codex), *config, "exec", "--ephemeral", "--ignore-user-config",
+            "--skip-git-repo-check", "-C", str(self.job / "work"), "--json",
+            "-o", str(self.job / "runs/1/.answer.raw"), "-m", "gpt-6.2-sol", "-",
+        ])
+        report = self.result()
+        self.assertEqual(report["model"], "gpt-6.2-sol")
+        for field in ("reasoning_effort", "applied_model", "applied_reasoning_effort"):
+            self.assertIsNone(report[field])
+        lines = (self.job / "runs/1/report.md").read_text().splitlines()
+        self.assertIn("reasoning_effort 指定なし", lines[1])
+        self.assertIn("model 記録なし / reasoning_effort 記録なし", lines[2])
+
+    def test_reasoning_effort_allowlist_and_report(self):
+        self.assertEqual(self.prepare()[0], 0)
+        config = delegate.permissions(self.codex, self.job, self.repo, "rw", [], [])
+        for number, effort in enumerate(("low", "medium", "high", "xhigh"), 1):
+            with self.subTest(effort=effort), patch.object(
+                delegate, "invoke", wraps=delegate.invoke,
+            ) as invoke, patch.dict(os.environ, {"FAKE_MODEL": "requested-model"}):
+                status, _, error = self.run_fake("applied", limit=None, extra_args=(
+                    "--model", "requested-model", "--reasoning-effort", effort,
+                ))
+                self.assertEqual(status, 0, error)
+                probe, execution = [call.args[0] for call in invoke.call_args_list]
+                self.assertEqual(probe[:1 + len(config)], [str(self.codex), *config])
+                self.assertEqual(probe[1 + len(config)], "sandbox")
+                self.assertEqual(execution[:execution.index("exec")], [
+                    str(self.codex), *config, "-c", f'model_reasoning_effort="{effort}"',
+                ])
+                result = self.result(number)
+                self.assertEqual(result["model"], "requested-model")
+                self.assertEqual(result["reasoning_effort"], effort)
+                self.assertEqual(result["applied_model"], "observed-model")
+                self.assertEqual(result["applied_reasoning_effort"], "medium")
+                self.assertTrue(result["sandbox_check"]["ok"])
+                self.assertTrue(result["watch_atime_unchanged"])
+                self.assertEqual(result["max_secret_env_names"], 0)
+
+    def test_invalid_reasoning_effort_is_rejected_before_launch(self):
+        self.assertEqual(self.prepare()[0], 0)
+        for effort in ("max", "ultra", "", "HIGH", "*", 'low"\napproval_policy="always"', "--enable"):
+            with self.subTest(effort=effort), patch.object(delegate, "invoke") as invoke:
+                error = io.StringIO()
+                with contextlib.redirect_stderr(error), self.assertRaises(SystemExit) as exit_status:
+                    delegate.main([
+                        "--codex-bin", str(self.codex), "run", "--job", str(self.job),
+                        "--mode", "rw", "--prompt", str(self.prompt), f"--reasoning-effort={effort}",
+                    ])
+                self.assertEqual(exit_status.exception.code, 2)
+                self.assertIn("--reasoning-effort", error.getvalue())
+                self.assertIn("low、medium、high、xhigh のいずれかを指定してください", error.getvalue())
+                invoke.assert_not_called()
+        self.assertEqual(delegate.read_json(self.job / "job.json")["runs"], 0)
+        self.assertEqual(list((self.job / "runs").iterdir()), [])
+
     def test_default_run_limit(self):
         self.assertEqual(self.prepare()[0], 0)
         for number in range(1, 5):
@@ -307,7 +373,7 @@ class DelegateTests(unittest.TestCase):
 
     def test_preflight_blocks_exec_and_consumes_attempt(self):
         self.assertEqual(self.prepare()[0], 0)
-        self.assertEqual(self.run_fake("blocked")[0], 1)
+        self.assertEqual(self.run_fake("blocked", extra_args=("--reasoning-effort", "high"))[0], 1)
         self.assertFalse(self.result()["sandbox_check"]["checks"]["network_blocked"])
         self.assertFalse((self.job / "runs/1/exec.jsonl").exists())
         self.assertEqual(delegate.read_json(self.job / "job.json")["runs"], 1)
@@ -341,7 +407,7 @@ class DelegateTests(unittest.TestCase):
 
     def test_detects_and_redacts_leaks(self):
         self.assertEqual(self.prepare()[0], 0)
-        self.assertEqual(self.run_fake("leak")[0], 1)
+        self.assertEqual(self.run_fake("leak", extra_args=("--reasoning-effort", "high"))[0], 1)
         self.assertEqual(self.result()["watch_strings"], 1)
         self.assertEqual(self.result()["secret_like_strings"], 1)
         self.assertFalse(self.result()["ok"])

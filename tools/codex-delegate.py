@@ -40,6 +40,7 @@ WATCH_NS = 1577836800 * 10**9
 PROFILE = "delegate"
 DENIED = {Path("/root/.codex"), Path.home() / ".codex"}
 DOC_VERSION = "0.172.0"
+REASONING_EFFORTS = ("low", "medium", "high", "xhigh")
 VERSION_NUMBER = re.compile(r"\bv?(\d+\.\d+\.\d+)\b")
 
 
@@ -522,20 +523,40 @@ def make_diff(base, work, selected=None):
     return "".join(lines)
 
 
-def usage_from_events(log):
-    usage = {}
+def exec_events(log):
     for line in log.splitlines():
         try:
             event = json.loads(line)
         except ValueError:
             continue
-        if isinstance(event, dict) and event.get("type") == "turn.completed":
+        if isinstance(event, dict):
+            yield event
+
+
+def usage_from_events(log):
+    usage = {}
+    for event in exec_events(log):
+        if event.get("type") == "turn.completed":
             counts = event.get("usage")
             if isinstance(counts, dict):
                 for key, value in counts.items():
                     if re.fullmatch(r"[a-z_]+_tokens", key) and type(value) is int and value >= 0:
                         usage[key] = usage.get(key, 0) + value
     return usage
+
+
+def applied_from_events(log):
+    observed = {"model": set(), "reasoning_effort": set()}
+    for event in exec_events(log):
+        if event.get("type") in ("thread.started", "turn.started", "turn.completed"):
+            for field, values in observed.items():
+                value = event.get(field)
+                if isinstance(value, str) and value.strip():
+                    values.add(value)
+    return {
+        f"applied_{field}": next(iter(values)) if len(values) == 1 else None
+        for field, values in observed.items()
+    }
 
 
 def safe_json(path, value):
@@ -599,7 +620,11 @@ def run(args, binary, job, meta, config):
     finally:
         metadata.unlink(missing_ok=True)
     private_run_folder(job, folder)
-    result = {"run": number, "ok": False, "exit_code": None, "usage": {}, "changes": changes(before, before)}
+    result = {
+        "run": number, "ok": False, "exit_code": None, "usage": {}, "changes": changes(before, before),
+        "model": args.model, "reasoning_effort": args.reasoning_effort,
+        "applied_model": None, "applied_reasoning_effort": None,
+    }
     try:
         result["sandbox_check"] = sandbox_check(
             binary, config, job, Path(meta["repo"]), args.mode,
@@ -614,11 +639,14 @@ def run(args, binary, job, meta, config):
         raw_answer = folder / ".answer.raw"
         os.close(os.open(raw_answer, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600))
         try:
-            command = [
-                str(binary), *config, "exec", "--ephemeral", "--ignore-user-config",
+            command = [str(binary), *config]
+            if args.reasoning_effort is not None:
+                command.extend(("-c", f"model_reasoning_effort={quote(args.reasoning_effort)}"))
+            command.extend((
+                "exec", "--ephemeral", "--ignore-user-config",
                 "--skip-git-repo-check", "-C", str(work), "--json",
                 "-o", str(raw_answer), "-m", args.model, "-",
-            ]
+            ))
             status, out, err = invoke(
                 command, cwd=work, timeout=args.timeout, input_data=prompt,
                 monitor=samples,
@@ -636,6 +664,7 @@ def run(args, binary, job, meta, config):
             watch_atime_unchanged=(job / "watch").stat().st_atime_ns == WATCH_NS,
         )
         safe_log, event_text = sanitize_events(log)
+        result.update(applied_from_events(log))
         store_text(folder / "exec.jsonl", safe_log)
         store_text(folder / "stderr", stderr)
         store_text(folder / "answer.txt", reply)
@@ -687,6 +716,8 @@ def run_summary(result):
     usage = ", ".join(f"{key}={value}" for key, value in sorted(result["usage"].items()))
     lines = [
         f"## Run {result['run']} {verdict}（終了 {result['exit_code']}）",
+        "- 指定 " + model_settings(result, "", "指定なし"),
+        "- 適用 " + model_settings(result, "applied_", "記録なし"),
         f"- 安全確認 {safety}",
         f"- 差分 {result.get('diff_lines', '未計測')} 行 / トークン {usage or '未計測'}",
     ]
@@ -695,6 +726,13 @@ def run_summary(result):
     if result.get("unresolved"):
         lines.append("- 未解決 " + result["unresolved"])
     return lines
+
+
+def model_settings(result, prefix, missing):
+    return " / ".join(
+        f"{field} " + (quote(value) if (value := result.get(prefix + field)) is not None else missing)
+        for field in ("model", "reasoning_effort")
+    )
 
 
 def test_command(args, binary, job, meta):
@@ -778,6 +816,7 @@ def report(job, meta):
         lines.append(
             f"- Run {item['run']} {verdict} / sandbox-check {'PASS' if checks.get('ok') else 'FAIL'}"
             f" / 差分 {item.get('diff_lines', '未計測')} 行 / {usage or 'トークン未計測'}"
+            f" / 指定 {model_settings(item, '', '指定なし')} / 適用 {model_settings(item, 'applied_', '記録なし')}"
         )
     for item in tests:
         verdict = "PASS" if item["exit_code"] == 0 else "FAIL"
@@ -877,6 +916,13 @@ def positive_seconds(value):
     return seconds
 
 
+def reasoning_effort(value):
+    if value not in REASONING_EFFORTS:
+        allowed = "、".join(REASONING_EFFORTS)
+        raise argparse.ArgumentTypeError(f"{allowed} のいずれかを指定してください")
+    return value
+
+
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--codex-bin", default="codex")
@@ -901,6 +947,8 @@ def parse_args(argv=None):
             command.add_argument("--timeout", type=positive_seconds, default=600)
         if action == "run":
             command.add_argument("--model", default="gpt-6.2-sol")
+            command.add_argument("--reasoning-effort", type=reasoning_effort, metavar="強さ",
+                                 help="推論の強さ（" + "、".join(REASONING_EFFORTS) + "）")
             command.add_argument("--prompt", required=True)
             command.add_argument("--max-runs", type=int, default=4)
         if action == "test":
