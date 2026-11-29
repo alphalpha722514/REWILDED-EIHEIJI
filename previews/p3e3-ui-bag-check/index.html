@@ -63,8 +63,9 @@
 #inv .bagSlot.bagMoving{border:2px solid #ffcf7c;box-shadow:inset 0 0 0 2px #6c4c2e,0 0 5px #654426}
 #inv button.bagVoid.bagSlot:disabled{opacity:1;cursor:default}
 #inv .bagPlacing .bagVoid{border-color:#624f31}
-#inv .bagManual .bagSlot{touch-action:pan-y pinch-zoom;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#inv .bagManual .bagSlot img{pointer-events:none}
+#inv .bagGrid .bagSlot{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#inv .bagGrid .bagSlot img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
+#inv .bagManual .bagSlot{touch-action:pan-y pinch-zoom}
 .bagPlacement{display:flex;align-items:center;gap:8px;margin:4px 0 7px;color:#413a2d;font-size:.82em}
 .bagSlot img,.bagSlot .bagArt{position:absolute;inset:2px 2px 15px;width:calc(100% - 4px);height:calc(100% - 17px);object-fit:contain}.bagSlot .bagArt img{position:static;width:100%;height:100%}
 .bagKeyArt{position:absolute;top:23%;left:34%;width:27%;aspect-ratio:1;border:4px solid #d7ae66;border-radius:50%;transform:rotate(-38deg);box-shadow:inset 1px 1px #614724}
@@ -17213,7 +17214,7 @@ function bagRender(focusId){
     if(src||icon){
       if(src){
         const img=bagElement('img','',button,FOOD_ART_OK[id]?'fic':'');
-        img.alt=''; img.src=src;
+        img.alt=''; img.setAttribute('draggable','false'); img.src=src;
         img.onload=()=>{ fallback.hidden=true; };
         if(img.complete&&img.naturalWidth) fallback.hidden=true;
         img.onerror=()=>{ img.remove(); fallback.hidden=false; };
@@ -17222,6 +17223,7 @@ function bagRender(focusId){
         const wrap=bagElement('span','',button,'bagArt');
         wrap.innerHTML=icImg(icon,'');
         const img=wrap.firstElementChild;
+        img.setAttribute('draggable','false');
         img.addEventListener('load',()=>{ if(img.getAttribute('src')!==IC_BLANK) fallback.hidden=true; });
         if(img.complete&&img.naturalWidth&&img.getAttribute('src')!==IC_BLANK) fallback.hidden=true;
         img.addEventListener('error',()=>{ img.remove(); fallback.hidden=false; });
@@ -17286,9 +17288,13 @@ function bagBind(){
   grid.addEventListener('keydown',e=>{
     if(e.key==='Enter'||e.key===' ') BAG_UI.suppressClick=false;
   });
-  grid.addEventListener('contextmenu',e=>{
-    if(prog.bag.mode==='manual'&&e.target.closest('button[data-item]')) e.preventDefault();
-  });
+  // Keep native image interactions off the slots. Pointer events still own the hold timer.
+  for(const type of ['contextmenu','dragstart']) grid.addEventListener(type,e=>{
+    if(e.target.closest('.bagSlot')) e.preventDefault();
+  },{passive:false});
+  grid.addEventListener('touchcancel',e=>{
+    if(e.target.closest('.bagSlot')) bagCancelPlacement();
+  },{passive:true});
   for(const el of [grid,$('bagCard')]) el.addEventListener('scroll',bagStopHold,{passive:true});
   window.addEventListener('blur',bagCancelPlacement);
   window.addEventListener('resize',bagCancelPlacement);

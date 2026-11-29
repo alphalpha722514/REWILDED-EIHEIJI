@@ -39,6 +39,8 @@ assert.match(mainSource,/const SAVE_KEY='eiheiji_vs_beasts_v010'/);
 assert(!mainSource.includes('function bagPreviewCheckStart'));
 assert(!normalHTML.includes('function bagPreviewCheckStart'));
 assert(checkHTML.includes('function bagPreviewCheckStart'));
+assert(/#inv \.bagGrid \.bagSlot img\s*\{[^}]*-webkit-touch-callout:none[^}]*-webkit-user-drag:none[^}]*pointer-events:none/.test(checkHTML),'画像のWebKit抑制設定');
+assert(/#inv \.bagManual \.bagSlot\{touch-action:pan-y pinch-zoom\}/.test(checkHTML),'手動配置の縦スクロールとピンチを許可');
 verifyStorage(normalHTML,'eiheiji_p3e3uibag_');
 verifyStorage(checkHTML,prefix);
 
@@ -67,20 +69,21 @@ async function run(){
     const event=new grid.ownerDocument.defaultView.Event(type,{bubbles:true,cancelable:true});
     Object.assign(event,props);
     target.dispatchEvent(event);
+    return event;
   };
   const press=(target,type='pointerdown',x=45,pointerType='touch')=>{
     dispatch(target,type,{pointerType,pointerId:1,button:0,isPrimary:true,clientX:x,clientY:40});
   };
   const tick=n=>{for(let i=0;i<n;i++) p.step();};
-  const hold=(id,pointerType='touch')=>{
+  const hold=(id,pointerType='touch',over=slot(id))=>{
     const target=slot(id);
-    press(target,'pointerdown',45,pointerType);
+    press(over,'pointerdown',45,pointerType);
     tick(37);
     assert.equal(g('BAG_UI.moving'),null);
     tick(1);
     assert.equal(g('BAG_UI.moving'),id);
     assert(target.classList.contains('bagMoving'));
-    press(target,'pointerup',45,pointerType);
+    press(over,'pointerup',45,pointerType);
     target.onclick(); // Safari can send a click when the long press is released.
     assert.equal(g('BAG_UI.moving'),id);
   };
@@ -100,6 +103,21 @@ async function run(){
   assert(p.el('invGrid').querySelector('.bagVoid'));
   assert.match(picture('preservedFood'),/preservedFood\.webp$/);
   assert.match(picture('seed'),/seed\.webp$/);
+  // Isolate the grid handlers from the game's pre-existing window contextmenu listener.
+  for(const type of ['contextmenu','dragstart']) grid.addEventListener(type,event=>event.stopPropagation());
+  const verifyNativeGuards=()=>{
+    for(const target of [slot('seed').querySelector('img'),slot('wood').querySelector('img'),slot('seed')]){
+      if(target.localName==='img') assert.equal(target.getAttribute('draggable'),'false');
+      assert(dispatch(target,'contextmenu').defaultPrevented);
+      assert(dispatch(target,'dragstart').defaultPrevented);
+    }
+    assert.equal(dispatch(grid,'dragstart').defaultPrevented,false);
+    assert.equal(dispatch(p.el('bagSearch'),'dragstart').defaultPrevented,false);
+    assert.equal(dispatch(p.el('bagSearch'),'touchstart').defaultPrevented,false);
+  };
+  verifyNativeGuards();
+  tap(slot('seed'));
+  assert.match(p.el('bagDetail').textContent,/大根の種/);
   assert.equal(slot('wood').querySelector('.bagCount').textContent,'420');
   const gameState=g('JSON.stringify([inv,prog.gear,prog.arms,prog.p3.e3.shop])');
   pocket('material');
@@ -137,11 +155,12 @@ async function run(){
   press(slot('oldSnacks')); tick(40); press(slot('oldSnacks'),'pointerup');
   assert.equal(g('BAG_UI.moving'),null);
   field('bagMode','manual');
+  verifyNativeGuards();
   const persistentState=g('JSON.stringify([inv,prog.f7,prog.gear,prog.arms,HB.defs,prog.p3.e3.shop])');
   const first=slots().find(id=>id==='wood'), distant=slots().at(-2);
   const firstPosition=position(first), distantPosition=position(distant);
   assert(distantPosition>firstPosition+10);
-  hold(first); tap(slot(distant));
+  hold(first,'touch',slot(first).querySelector('img')); tap(slot(distant));
   assert.equal(position(first),distantPosition);
   assert.equal(position(distant),firstPosition);
   assert.equal(g('BAG_UI.moving'),null);
@@ -163,8 +182,15 @@ async function run(){
   assert.equal(g('BAG_UI.moving'),null);
   press(slot(first)); tick(20); dispatch(grid,'scroll'); tick(25);
   assert.equal(g('BAG_UI.moving'),null);
+  assert.equal(dispatch(slot(first).querySelector('img'),'touchmove').defaultPrevented,false);
+  press(slot(first)); tick(20); dispatch(slot(first),'touchcancel'); tick(25);
+  assert.equal(g('BAG_UI.moving'),null);
   hold(first); press(slot(first),'pointercancel'); assert.equal(g('BAG_UI.moving'),null);
-  hold(first); dispatch(grid,'resize'); assert.equal(g('BAG_UI.moving'),null);
+  hold(first); dispatch(slot(first),'touchcancel'); assert.equal(g('BAG_UI.moving'),null);
+  hold(first); g('window.innerWidth=844; window.innerHeight=390'); dispatch(grid,'resize');
+  assert.equal(g('BAG_UI.moving'),null);
+  hold(first); tap(slot(first)); assert.equal(g('BAG_UI.moving'),null);
+  g('window.innerWidth=390; window.innerHeight=844'); dispatch(grid,'resize');
   hold(first); dispatch(grid,'blur'); assert.equal(g('BAG_UI.moving'),null);
   hold(first); key('Escape'); assert.equal(g('BAG_UI.moving'),null); assert.equal(p.el('inv').hidden,false);
   hold(first); p.el('btnInvClose').onclick(); assert.equal(g('BAG_UI.moving'),null); g('openInv()');
