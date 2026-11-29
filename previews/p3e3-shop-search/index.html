@@ -16773,7 +16773,8 @@ function hbRefresh(){ const hb=$('items'); if(!hb) return;
       if(v>0){ const ic=iconOf(k);
         const html=ki+(ic?`<img class="ic" src="${ic}" alt="">`:`<span class="gl">${(HOTNM[k]||'?')[0]}</span>`)+`<b class="num">${v}</b>`;
         if(d._h!==html){ d.innerHTML=html; d._h=html; }
-        d.classList.toggle('f7w',def.kind==='food'&&f7Warn(k)>0); d.classList.remove('empty','sel','dead');
+        // 菓子もこの枠から食べられるが、鮮度は FOODS に登録した品だけが持つ。
+        d.classList.toggle('f7w',!!FOODS[k]&&f7Warn(k)>0); d.classList.remove('empty','sel','dead');
         d.dataset.name=HOTNM[k]||k; }
       else{ if(d._h!==ki){ d.innerHTML=ki; d._h=ki; }
         d.classList.remove('sel','f7w','dead'); d.classList.add('empty'); delete d.dataset.name; } }

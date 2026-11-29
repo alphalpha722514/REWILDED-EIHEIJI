@@ -1,6 +1,6 @@
 # E3-3b よろず屋の調査と発見
 
-基準は E3-3a の承認済みタグ `p3e3-shop-iphone-review-2`（`81f158f`）。E3-3aのiPhone Safari再検収9項目の合格はユーザー報告によるもの。9項目の原本は確認できなかった。E3-3b試遊版の本編生成元は `9c12657`。
+基準は E3-3a の承認済みタグ `p3e3-shop-iphone-review-2`（`81f158f`）。E3-3aのiPhone Safari再検収9項目の合格はユーザー報告によるもの。9項目の原本は確認できなかった。E3-3b試遊版の本編生成元は `f6de59c`。
 
 ## 組み込み
 
@@ -34,6 +34,19 @@ node tests/p3e3-shop-search-preview.cjs
 
 Nodeで固定数量、容量超過、保存失敗からの復帰、再取得防止、資料と鍵の順序、完了通知、旧形式への対応、保存食・菓子、ホットバー、階の分離、12地点への接近、調査済み外観、カメラを確認。既存回帰11本も合格。Chromeの起動制約は前回から引き継いでおり、ブラウザー回帰・PC/iPhoneでの実操作・実FPSは未検証。Nodeの生成形状は1階6,252三角形・31メッシュ、2階5,708三角形・47メッシュ。ブラウザーでは2階に写真面1メッシュが追加される。
 
+### 検収版2の起動修正
+
+菓子を所持すると、手持ちバーの更新が `f7Warn('oldSnacks')` を呼び、鮮度を管理しない菓子の `prog.f7.hand.oldSnacks` を配列として読んでいた。手持ちバーでは、鮮度管理に登録された品だけに鮮度表示を適用する。菓子の使用、既存の鮮度データ、保存形式と保存先は維持する。
+
+`tests/p3e3-shop-startup.cjs` は生成した2ページのスクリプトを実行し、開始ボタンから上志比への移動、画面更新、ケース切り替え、保存と再開を確認する。Node.js 24、`three@0.128.0`、`linkedom@0.18.12` を使用し、Canvas、WebGL、Web Audioとブラウザーのアセット読み込みは検証対象外。次の2行で修正版の11ケースと旧タグでのエラーを確認できる。
+
+```sh
+node tests/p3e3-shop-startup.cjs
+SHOP_STARTUP_REF=p3e3-shop-search-review-1 SHOP_STARTUP_CASE=snacks node tests/p3e3-shop-startup.cjs
+```
+
+旧タグの実行は `f7Warn` の `TypeError` で終了する。iPhone Safariの再検収は未実施。
+
 ## 試遊版の再生成と検収
 
 ```sh
@@ -41,7 +54,7 @@ python3 tools/build-p3e3-shop-preview.py --variant search --out previews/p3e3-sh
 python3 tools/build-p3e3-shop-preview.py --variant check --out previews/p3e3-shop-search-check/index.html
 ```
 
-通常試遊版と独立検証版は本編・旧試遊版と別々の保存領域を使用する。配信用ルートから `assets/`、`data/`、`vendor/` をHTTPで参照する。検収用公開タグの提案は `p3e3-shop-search-review-1`。公開承認後に生成済みの2ページを専用タグで配信する。
+通常試遊版と独立検証版は本編・E3-3a試遊版と別々の保存領域を使用する。配信用ルートから `assets/`、`data/`、`vendor/` をHTTPで参照する。修正版の検収用タグは `p3e3-shop-search-review-2`。
 
 1. 通常版で入口から始め、1階8・2階4地点すべてを「調べる」。閉じる前に持ち物が増えず、閉じた後だけ物資や外観が変わることを確認する。冷蔵設備は物資が増えず、進捗だけ増える。
 2. 調査記録で原文と家族写真を再閲覧する。再調査、閉じる前の再読み込み、保存からの再開、退店後の再入店を試し、数や通知が重複しないことを確認する。
