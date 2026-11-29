@@ -41,6 +41,12 @@ assert(!normalHTML.includes('function bagPreviewCheckStart'));
 assert(checkHTML.includes('function bagPreviewCheckStart'));
 assert(/#inv \.bagGrid \.bagSlot img\s*\{[^}]*-webkit-touch-callout:none[^}]*-webkit-user-drag:none[^}]*pointer-events:none/.test(checkHTML),'画像のWebKit抑制設定');
 assert(/#inv \.bagManual \.bagSlot\{touch-action:pan-y pinch-zoom\}/.test(checkHTML),'手動配置の縦スクロールとピンチを許可');
+assert(/\.bagSlot\.bagMoving\{border:1px solid/.test(checkHTML),'移動元も通常枠と同じ実寸の境界線');
+assert(/\.bagSlot\[aria-pressed=true\]\{border:1px solid/.test(checkHTML),'通常選択も枠の寸法を維持');
+assert(/\.bagSlot\.bagMoving::after\{[^}]*position:absolute[^}]*pointer-events:none[^}]*inset 0 0 0 3px[^}]*animation:bag-move-start \.28s/.test(checkHTML),'実寸を変えない移動元の枠と短い発光');
+assert(/\.bagMoveLabel\{display:none;[^}]*pointer-events:none\}[^}]*\.bagMoving \.bagMoveLabel\{display:block\}/.test(checkHTML),'移動元の文字は選択中だけ表示');
+const targetSelector='.bagPlacing button[data-slot]:not(:disabled):not(.bagMoving)';
+assert(checkHTML.includes(targetSelector+'::before{'),'有効な移動先だけに目印を付けるCSS');
 verifyStorage(normalHTML,'eiheiji_p3e3uibag_');
 verifyStorage(checkHTML,prefix);
 
@@ -75,14 +81,33 @@ async function run(){
     dispatch(target,type,{pointerType,pointerId:1,button:0,isPrimary:true,clientX:x,clientY:40});
   };
   const tick=n=>{for(let i=0;i<n;i++) p.step();};
+  const markers=()=>[...p.el('inv').querySelectorAll(targetSelector)];
+  const assertPlacementCleared=()=>{
+    assert.equal(g('BAG_UI.moving'),null);
+    assert.equal(grid.querySelector('.bagMoving'),null);
+    assert.equal(markers().length,0);
+    assert.equal(p.el('bagPlacementHint').hidden,true);
+    assert.equal(p.el('bagPlacementCancel').hidden,true);
+  };
   const hold=(id,pointerType='touch',over=slot(id))=>{
     const target=slot(id);
+    const image=target.querySelector('img'), quantity=target.querySelector('.bagCount').textContent;
     press(over,'pointerdown',45,pointerType);
     tick(37);
     assert.equal(g('BAG_UI.moving'),null);
     tick(1);
     assert.equal(g('BAG_UI.moving'),id);
     assert(target.classList.contains('bagMoving'));
+    assert.equal(target.querySelector('.bagMoveLabel').textContent,'移動元');
+    assert.equal(target.querySelector('img'),image);
+    assert.equal(target.querySelector('.bagCount').textContent,quantity);
+    assert.equal(grid.querySelectorAll('.bagMoving').length,1);
+    assert.equal(p.el('bagPlacementStatus').textContent,target.title+'を移動中');
+    assert.equal(p.el('bagPlacementHint').hidden,false);
+    assert.equal(p.el('bagPlacementHint').textContent,'移動先の収納枠をタップしてください。');
+    assert.equal(p.el('bagPlacementCancel').hidden,false);
+    assert(!markers().includes(target));
+    assert(markers().some(b=>b.classList.contains('bagVoid')));
     press(over,'pointerup',45,pointerType);
     target.onclick(); // Safari can send a click when the long press is released.
     assert.equal(g('BAG_UI.moving'),id);
@@ -118,6 +143,8 @@ async function run(){
   verifyNativeGuards();
   tap(slot('seed'));
   assert.match(p.el('bagDetail').textContent,/大根の種/);
+  assert.equal(slot('seed').getAttribute('aria-pressed'),'true');
+  assertPlacementCleared();
   assert.equal(slot('wood').querySelector('.bagCount').textContent,'420');
   const gameState=g('JSON.stringify([inv,prog.gear,prog.arms,prog.p3.e3.shop])');
   pocket('material');
@@ -163,19 +190,20 @@ async function run(){
   hold(first,'touch',slot(first).querySelector('img')); tap(slot(distant));
   assert.equal(position(first),distantPosition);
   assert.equal(position(distant),firstPosition);
-  assert.equal(g('BAG_UI.moving'),null);
+  assertPlacementCleared();
 
   const blankIndex=Number([...grid.querySelectorAll('button.bagVoid')].at(-1).dataset.slot);
   hold(first,'mouse');
   const blank=grid.querySelector(`[data-slot="${blankIndex}"]`);
   assert.equal(blank.disabled,false);
   tap(blank);
+  assertPlacementCleared();
   assert.equal(position(first),blankIndex);
   assert.equal(order()[distantPosition],null);
   assert.equal(g('JSON.stringify([inv,prog.f7,prog.gear,prog.arms,HB.defs,prog.p3.e3.shop])'),persistentState);
 
   hold(first); tap(slot(first)); assert.equal(g('BAG_UI.moving'),null);
-  hold(first); p.el('bagPlacementCancel').onclick(); assert.equal(g('BAG_UI.moving'),null);
+  hold(first); p.el('bagPlacementCancel').onclick(); assertPlacementCleared();
   press(slot(first)); tick(20); press(slot(first),'pointerup'); tick(25);
   assert.equal(g('BAG_UI.moving'),null);
   press(slot(first)); tick(20); press(slot(first),'pointermove',57); tick(25);
@@ -185,15 +213,15 @@ async function run(){
   assert.equal(dispatch(slot(first).querySelector('img'),'touchmove').defaultPrevented,false);
   press(slot(first)); tick(20); dispatch(slot(first),'touchcancel'); tick(25);
   assert.equal(g('BAG_UI.moving'),null);
-  hold(first); press(slot(first),'pointercancel'); assert.equal(g('BAG_UI.moving'),null);
-  hold(first); dispatch(slot(first),'touchcancel'); assert.equal(g('BAG_UI.moving'),null);
+  hold(first); press(slot(first),'pointercancel'); assertPlacementCleared();
+  hold(first); dispatch(slot(first),'touchcancel'); assertPlacementCleared();
   hold(first); g('window.innerWidth=844; window.innerHeight=390'); dispatch(grid,'resize');
-  assert.equal(g('BAG_UI.moving'),null);
+  assertPlacementCleared();
   hold(first); tap(slot(first)); assert.equal(g('BAG_UI.moving'),null);
   g('window.innerWidth=390; window.innerHeight=844'); dispatch(grid,'resize');
   hold(first); dispatch(grid,'blur'); assert.equal(g('BAG_UI.moving'),null);
   hold(first); key('Escape'); assert.equal(g('BAG_UI.moving'),null); assert.equal(p.el('inv').hidden,false);
-  hold(first); p.el('btnInvClose').onclick(); assert.equal(g('BAG_UI.moving'),null); g('openInv()');
+  hold(first); p.el('btnInvClose').onclick(); assertPlacementCleared(); g('openInv()'); assertPlacementCleared();
   hold(first); field('bagSearch',''); assert.equal(g('BAG_UI.moving'),null);
 
   const unfiltered=order();
@@ -202,7 +230,10 @@ async function run(){
   pocket('food'); field('bagSearch','食料');
   const foodPosition=position('food'), snackPosition=position('oldSnacks');
   assert.equal(grid.querySelector(`[data-slot="${unfiltered.indexOf('wood')}"]`),null);
-  hold('oldSnacks'); assert(!action('食べる')); tap(slot('food'));
+  hold('oldSnacks'); assert(!action('食べる'));
+  assert.deepEqual(markers().filter(b=>b.dataset.item).map(b=>b.dataset.item),slots().filter(id=>id!=='oldSnacks'));
+  for(const b of markers().filter(b=>!b.dataset.item)) assert.equal(unfiltered[Number(b.dataset.slot)]??null,null);
+  tap(slot('food'));
   assert.equal(position('food'),snackPosition);
   assert.equal(position('oldSnacks'),foodPosition);
   assert.deepEqual(order().filter((id,i)=>i!==foodPosition&&i!==snackPosition),
