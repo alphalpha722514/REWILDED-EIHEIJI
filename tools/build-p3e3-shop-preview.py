@@ -16,6 +16,8 @@ BAG_REF = '31a6e857a0d46e6ddd57c755f893ce9cd8bf6444'
 BAG_BLOB = '600d7729bc7068ad8560a1d9ed174d8dc2f51503'
 ANIM_REF = 'ca7eeebf844e67a7ef6d725fb972d9e16f81de37'
 ANIM_BLOB = '3d61c573a1df65c9e852422f3b22c314103d046d'
+EQUIP_REF = 'd598eda993512434c6a3a2c5d51cb26ff8d5c791'
+EQUIP_BLOB = 'cbef92cb958588332746f66cc845b1d541046339'
 VARIANTS = {
     'interior': (REF, BLOB, 'eiheiji_p3e3shop_', 'E3-3a よろず屋 iPhone検収用'),
     'search': (SEARCH_REF, SEARCH_BLOB, 'eiheiji_p3e3search_', 'E3-3b よろず屋の調査 iPhone検収用'),
@@ -24,6 +26,8 @@ VARIANTS = {
     'bag-check': (BAG_REF, BAG_BLOB, 'eiheiji_p3e3uicheck_', 'UI-1 帆布のバッグ 独立検証用'),
     'animation': (ANIM_REF, ANIM_BLOB, 'eiheiji_p3e3ui2_', 'UI-2 立体バッグ iPhone検収用'),
     'animation-check': (ANIM_REF, ANIM_BLOB, 'eiheiji_p3e3ui2check_', 'UI-2 立体バッグ 独立検証用'),
+    'equipment': (EQUIP_REF, EQUIP_BLOB, 'eiheiji_p3e3ui3_', 'UI-3 装備 iPhone検収用'),
+    'equipment-check': (EQUIP_REF, EQUIP_BLOB, 'eiheiji_p3e3ui3check_', 'UI-3 装備 独立検証用'),
 }
 KEYS = {
     'eiheiji_vs_beasts_v010': ('save', 1),
@@ -48,13 +52,16 @@ def replace(src, old, new, count=1):
 def build(src, variant='interior'):
     _, _, prefix, title = VARIANTS[variant]
     preview_keys = {}
-    bag = variant in ('bag','bag-check','animation','animation-check')
-    animation = variant in ('animation','animation-check')
+    equipment = variant in ('equipment','equipment-check')
+    animation = variant in ('animation','animation-check') or equipment
+    bag = variant in ('bag','bag-check') or animation
     keys = KEYS.copy()
     if bag:
         keys['eiheiji_bagText'] = ('bagText',1)
     if animation:
         keys['eiheiji_bagFx'] = ('bagFx',1)
+    if equipment:
+        keys['eiheiji_equipQuality'] = ('equipQuality',1)
     for key, (suffix, count) in keys.items():
         isolated = prefix + suffix
         preview_keys[key] = isolated
@@ -121,7 +128,7 @@ def build(src, variant='interior'):
     src = replace(src, "$('pause').hidden=false; f11Pause(); f31Pause();",
                   "$('pause').hidden=false; f11Pause(); f31Pause(); shopPreviewRefresh();")
     runtime = Path(__file__).with_name('p3e3-shop-preview.js').read_text(encoding='utf-8')
-    if variant in ('check','bag-check','animation-check'):
+    if variant in ('check','bag-check','animation-check','equipment-check'):
         selector = '''<label for="shopCheckCase">検証する状態</label>
         <select id="shopCheckCase" style="font-size:16px;min-height:44px">
           <option value="new">全地点が未調査・初めから</option>
@@ -137,7 +144,7 @@ def build(src, variant='interior'):
         src = replace(src, start, selector + start)
         src = replace(src, "$('btnNew').onclick=shopPreviewStart;", "$('btnNew').onclick=shopPreviewCheckStart;")
         runtime += '\n' + Path(__file__).with_name('p3e3-shop-search-check.js').read_text(encoding='utf-8')
-    if variant in ('bag-check','animation-check'):
+    if variant in ('bag-check','animation-check','equipment-check'):
         src = replace(src, '<option value="new">全地点が未調査・初めから</option>', '''<option value="bag-stock">多種類の所持品・多量の素材・防具・鍵・調査記録</option>
           <option value="bag-discard">廃棄の確認（傷んだ食べ物・保存食・集会所の鍵）</option>
           <option value="bag-empty">持ち物なし・空の収納枠</option>
@@ -145,13 +152,22 @@ def build(src, variant='interior'):
           <option value="new">全地点が未調査・初めから</option>''')
         src = replace(src, "$('btnNew').onclick=shopPreviewCheckStart;", "$('btnNew').onclick=bagPreviewCheckStart;")
         runtime += '\n' + Path(__file__).with_name('p3e3-ui-bag-check.js').read_text(encoding='utf-8')
-    if variant == 'animation-check':
+    if variant in ('animation-check','equipment-check'):
         src = replace(src, '<option value="bag-stock">多種類の所持品・多量の素材・防具・鍵・調査記録</option>', '''<option value="ui2-use">開閉比較・保存食と菓子・道具ベルト</option>
           <option value="ui2-full">体力・スタミナ満タン（菓子の非消費）</option>
           <option value="ui2-manual">手動配置・道具ベルト</option>
           <option value="bag-stock">多種類の所持品・多量の素材・防具・鍵・調査記録</option>''')
         src = replace(src, "$('btnNew').onclick=bagPreviewCheckStart;", "$('btnNew').onclick=ui2PreviewCheckStart;")
         runtime += '\n' + Path(__file__).with_name('p3e3-ui-animation-check.js').read_text(encoding='utf-8')
+    if variant == 'equipment-check':
+        src = replace(src, '<option value="ui2-use">開閉比較・保存食と菓子・道具ベルト</option>', '''<option value="ui3-empty">武器・防具を未装備</option>
+          <option value="ui3-owned">試着・ドラッグ装備（複数の武器・防具）</option>
+          <option value="ui3-blue">蒼鱗の防具一式</option>
+          <option value="ui3-raw">変異した鱗の防具一式</option>
+          <option value="ui3-mixed">複数種類の防具を着用</option>
+          <option value="ui2-use">開閉比較・保存食と菓子・道具ベルト</option>''')
+        src = replace(src, "$('btnNew').onclick=ui2PreviewCheckStart;", "$('btnNew').onclick=ui3PreviewCheckStart;")
+        runtime += '\n' + Path(__file__).with_name('p3e3-ui-equipment-check.js').read_text(encoding='utf-8')
     if bag:
         # Keep the newly tracked distribution files free of inherited line-end spaces.
         src = src.replace('r=Math.max(r,dist(t.x,t.z,cx,cz)); \n',

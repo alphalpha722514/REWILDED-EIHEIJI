@@ -2,6 +2,7 @@
 const assert=require('node:assert/strict');
 process.env.SHOP_STARTUP_ANIMATION='1';
 const {openPage,go,html,TestRenderer}=require('./p3e3-shop-startup.cjs');
+const checkPrefix=process.env.SHOP_STARTUP_EQUIPMENT==='1'?'eiheiji_p3e3ui3check_':'eiheiji_p3e3ui2check_';
 
 const phases=()=>({opening:'opening',open:'open',closing:'closing',closed:'closed'});
 class ProbeRenderer extends TestRenderer {
@@ -97,7 +98,7 @@ async function run(){
   send(el('bagStage'),'webglcontextlost');
   assert.equal(g('BAG_FX.model'),null); phase('open');
   field('bagFxTiming','off'); g('closeOverlay()'); phase('closed'); g('openInv()'); phase('open');
-  assert.equal(JSON.parse(saved.get('eiheiji_p3e3ui2check_bagFx')).timing,'off');
+  assert.equal(JSON.parse(saved.get(checkPrefix+'bagFx')).timing,'off');
   assert.deepEqual(json(`(()=>{
     const original={AC,noise,tone};let count=0;
     AC={state:'running'}; noise=()=>{count++;};tone=()=>{};
@@ -190,7 +191,7 @@ async function run(){
   pointer(slot,'pointerdown');pointer(slot,'pointerup');
   assert.equal(g('P.weapon'),'axeStone');
   assert.equal(g('saveGame()'),true);
-  const save=JSON.parse(saved.get('eiheiji_p3e3ui2check_save'));
+  const save=JSON.parse(saved.get(checkPrefix+'save'));
   assert.equal(save.v,1);
   assert.deepEqual(save.bag.belt,belt());
   assert(!JSON.stringify(save.bag).includes('expires'));
