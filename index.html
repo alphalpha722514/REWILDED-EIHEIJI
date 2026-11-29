@@ -12340,7 +12340,7 @@ function p3eSearchFinish(spot){
   return true;
 }
 function p3eSearchInventory(grid){
-  $('btnShopRecords').hidden=p3eSearchCount()===0;
+  $('btnShopRecords').hidden=!p3bState().e3.map&&!p3eSearchCount();
   for(const [id,item] of Object.entries(SHOP_ITEMS)){
     if(!inv[id]||id==='seed') continue; // 既存の大根の種の行を維持する。
     const row=document.createElement('div');
@@ -12365,7 +12365,9 @@ function p3eSearchInventory(grid){
 function p3eSearchRecords(){
   const panel=$('shopRecords'), list=$('shopRecordList');
   $('inv').hidden=true; panel.hidden=false; list.replaceChildren();
-  $('shopRecordTitle').textContent=`よろず屋の調査記録（${p3eSearchCount()}/12）`;
+  const count=p3eSearchCount();
+  $('shopRecordTitle').textContent=`よろず屋の調査記録（${count}/12）`;
+  if(!count){ list.textContent='まだ調査記録はない。'; return; }
   for(const spot of P3E_SHOP_SEARCH){
     if(!p3eSearchDone(spot.id)) continue;
     const row=document.createElement('details'), title=document.createElement('summary'), text=document.createElement('p');
