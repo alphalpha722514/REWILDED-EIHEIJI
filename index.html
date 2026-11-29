@@ -122,6 +122,8 @@
 #equipCompare .gearGain{color:#e0ecaa}#equipCompare .gearLoss{color:#ffc4ad}
 @media(max-width:820px),(pointer:coarse) and (orientation:portrait){
   #inv .bagLayout[data-view=gear]{display:block}
+}
+@media(max-width:820px),(pointer:coarse) and (orientation:portrait),(pointer:coarse) and (max-height:480px){
   .equipFigure{grid-template-columns:60px minmax(0,1fr) 60px;
     grid-template-areas:"left view right";min-height:244px}
   .equipSlots{display:contents}.equipSlot{margin:4px 0}
@@ -131,6 +133,10 @@
   .equipSlot[data-equip-slot=feet]{grid-area:right;align-self:center}
   .equipSlot[data-equip-slot=weapon]{grid-area:right;align-self:end}
   .equipStage{min-height:244px}
+}
+@media(pointer:coarse) and (max-height:480px){
+  .equipFigure,.equipStage{min-height:196px}
+  .equipCandidateList{max-height:min(100px,22dvh)}
 }
 
 #inv .bagCard :is(button,select,input):focus-visible{outline:2px solid #efb55c;outline-offset:2px}
