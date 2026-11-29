@@ -13,6 +13,11 @@ async function bagPreviewCheckStart(){
     equipUnarmed();
     prog.arms={};
     updHolster(); f47ApplyVisual();
+  }else if(scenario==='bag-discard'){
+    prog.f7.spoiled[0]=2;
+    foodAdd('preservedFood',3);
+    const [h,m]=p3bClock();
+    p3bState().e3.shop.hallKey=h*60+m;
   }else{
     Object.assign(inv,{wood:420,iron:150,rope:18,seed:2,carrotSeed:3,cabbageSeed:4,supplies:10,
       fertilizer:6,farmTools:4,oldSnacks:6,stone:12,straw:4,bamboo:9});

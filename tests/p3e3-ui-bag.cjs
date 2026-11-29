@@ -43,9 +43,10 @@ verifyStorage(normalHTML,'eiheiji_p3e3uibag_');
 verifyStorage(checkHTML,prefix);
 
 async function run(){
-  const p=openPage('check',checkHTML,saved);
+  const p=openPage('check',checkHTML,saved,{holdTimers:true});
   const g=p.game;
-  const slots=()=>[...p.el('invGrid').querySelectorAll('button')].map(el=>el.dataset.item);
+  const grid=p.el('invGrid');
+  const slots=()=>[...grid.querySelectorAll('button[data-item]')].map(el=>el.dataset.item);
   const slot=id=>p.el('invGrid').querySelector(`[data-item="${id}"]`);
   const picture=id=>slot(id).querySelector('img').getAttribute('src');
   const click=id=>slot(id).onclick();
@@ -62,6 +63,30 @@ async function run(){
     event.code=code;
     target.dispatchEvent(event);
   };
+  const dispatch=(target,type,props={})=>{
+    const event=new grid.ownerDocument.defaultView.Event(type,{bubbles:true,cancelable:true});
+    Object.assign(event,props);
+    target.dispatchEvent(event);
+  };
+  const press=(target,type='pointerdown',x=45,pointerType='touch')=>{
+    dispatch(target,type,{pointerType,pointerId:1,button:0,isPrimary:true,clientX:x,clientY:40});
+  };
+  const tick=n=>{for(let i=0;i<n;i++) p.step();};
+  const hold=(id,pointerType='touch')=>{
+    const target=slot(id);
+    press(target,'pointerdown',45,pointerType);
+    tick(37);
+    assert.equal(g('BAG_UI.moving'),null);
+    tick(1);
+    assert.equal(g('BAG_UI.moving'),id);
+    assert(target.classList.contains('bagMoving'));
+    press(target,'pointerup',45,pointerType);
+    target.onclick(); // Safari can send a click when the long press is released.
+    assert.equal(g('BAG_UI.moving'),id);
+  };
+  const tap=target=>{press(target); press(target,'pointerup'); target.onclick();};
+  const position=id=>Number(slot(id).dataset.slot);
+  const order=()=>JSON.parse(g('JSON.stringify(prog.bag.order)'));
 
   await go(p,'btnNew','bag-stock');
   assert.equal(g('HB.defs.length'),10);
@@ -109,10 +134,54 @@ async function run(){
   assert.deepEqual(kindRanks,[...kindRanks].sort((a,b)=>a-b));
   field('bagSort','obtained');
   assert.deepEqual(slots(),JSON.parse(g('JSON.stringify(prog.bag.obtained)')));
+  press(slot('oldSnacks')); tick(40); press(slot('oldSnacks'),'pointerup');
+  assert.equal(g('BAG_UI.moving'),null);
   field('bagMode','manual');
-  const first=slots()[0], second=slots()[1];
-  click(first); action('後ろへ').onclick();
-  assert.deepEqual(slots().slice(0,2),[second,first]);
+  const persistentState=g('JSON.stringify([inv,prog.f7,prog.gear,prog.arms,HB.defs,prog.p3.e3.shop])');
+  const first=slots().find(id=>id==='wood'), distant=slots().at(-2);
+  const firstPosition=position(first), distantPosition=position(distant);
+  assert(distantPosition>firstPosition+10);
+  hold(first); tap(slot(distant));
+  assert.equal(position(first),distantPosition);
+  assert.equal(position(distant),firstPosition);
+  assert.equal(g('BAG_UI.moving'),null);
+
+  const blankIndex=Number([...grid.querySelectorAll('button.bagVoid')].at(-1).dataset.slot);
+  hold(first,'mouse');
+  const blank=grid.querySelector(`[data-slot="${blankIndex}"]`);
+  assert.equal(blank.disabled,false);
+  tap(blank);
+  assert.equal(position(first),blankIndex);
+  assert.equal(order()[distantPosition],null);
+  assert.equal(g('JSON.stringify([inv,prog.f7,prog.gear,prog.arms,HB.defs,prog.p3.e3.shop])'),persistentState);
+
+  hold(first); tap(slot(first)); assert.equal(g('BAG_UI.moving'),null);
+  hold(first); p.el('bagPlacementCancel').onclick(); assert.equal(g('BAG_UI.moving'),null);
+  press(slot(first)); tick(20); press(slot(first),'pointerup'); tick(25);
+  assert.equal(g('BAG_UI.moving'),null);
+  press(slot(first)); tick(20); press(slot(first),'pointermove',57); tick(25);
+  assert.equal(g('BAG_UI.moving'),null);
+  press(slot(first)); tick(20); dispatch(grid,'scroll'); tick(25);
+  assert.equal(g('BAG_UI.moving'),null);
+  hold(first); press(slot(first),'pointercancel'); assert.equal(g('BAG_UI.moving'),null);
+  hold(first); dispatch(grid,'resize'); assert.equal(g('BAG_UI.moving'),null);
+  hold(first); dispatch(grid,'blur'); assert.equal(g('BAG_UI.moving'),null);
+  hold(first); key('Escape'); assert.equal(g('BAG_UI.moving'),null); assert.equal(p.el('inv').hidden,false);
+  hold(first); p.el('btnInvClose').onclick(); assert.equal(g('BAG_UI.moving'),null); g('openInv()');
+  hold(first); field('bagSearch',''); assert.equal(g('BAG_UI.moving'),null);
+
+  const unfiltered=order();
+  field('bagMode','auto'); field('bagSort','count'); assert.equal(slots()[0],'wood');
+  field('bagMode','manual'); assert.deepEqual(order(),unfiltered);
+  pocket('food'); field('bagSearch','食料');
+  const foodPosition=position('food'), snackPosition=position('oldSnacks');
+  assert.equal(grid.querySelector(`[data-slot="${unfiltered.indexOf('wood')}"]`),null);
+  hold('oldSnacks'); assert(!action('食べる')); tap(slot('food'));
+  assert.equal(position('food'),snackPosition);
+  assert.equal(position('oldSnacks'),foodPosition);
+  assert.deepEqual(order().filter((id,i)=>i!==foodPosition&&i!==snackPosition),
+    unfiltered.filter((id,i)=>i!==foodPosition&&i!==snackPosition));
+  field('bagSearch',''); pocket('all');
   assert.equal(g('JSON.stringify([inv,prog.gear,prog.arms,prog.p3.e3.shop])'),gameState);
   field('bagTextSize','large');
   assert.equal(saved.get(prefix+'bagText'),'large');
@@ -170,6 +239,8 @@ async function run(){
   assert(!Object.hasOwn(savedBag.bag,'selected'));
   assert(!Object.hasOwn(savedBag.bag,'query'));
   assert.equal(savedBag.bag.order.includes('spoiledFood'),false);
+  assert.equal(savedBag.bag.order[blankIndex],first);
+  assert(savedBag.bag.order.includes(null));
   const loaded=openPage('check',checkHTML,saved);
   await go(loaded,'btnContinue');
   loaded.game('openInv()');
@@ -179,6 +250,8 @@ async function run(){
   assert.equal(loaded.el('invGrid').querySelector('.bagNew'),null);
   assert.equal(loaded.el('bagTextSize').value,'large');
   assert.equal(loaded.game('HB.defs.length'),10);
+  assert.deepEqual(JSON.parse(loaded.game('JSON.stringify(prog.bag.order)')),savedBag.bag.order);
+  assert.equal(loaded.el('invGrid').querySelector(`[data-slot="${blankIndex}"]`).dataset.item,first);
   console.log('PASS 菓子、廃棄、武器と防具、調査記録、カメラ、タッチ経路と中断、保存と再開、新規印');
 
   await go(p,'btnNew','bag-legacy');
@@ -187,6 +260,17 @@ async function run(){
   assert.equal(g('prog.bag.sort'),'kind');
   assert.equal(g('p3eSearchDone("hallKey")'),true);
   assert.equal(p.el('invGrid').querySelector('.bagNew'),null);
+  const legacyOrder=g('JSON.stringify(bagData({mode:"manual",order:["wood","stone","wood"]}).order)');
+  assert.equal(legacyOrder,'["wood","stone",null]');
+  await go(p,'btnNew','bag-discard');
+  g('openInv()');
+  pocket('food');
+  assert.equal(g('prog.f7.spoiled[0]'),2);
+  click('spoiledFood'); action('捨てる').onclick();
+  assert.equal(g('prog.f7.spoiled[0]'),0);
+  assert.equal(g('inv.preservedFood'),3);
+  pocket('key'); click('hallKey');
+  assert(!action('捨てる')&&!action('食べる'));
   await go(p,'btnNew','bag-empty');
   g('openInv()');
   assert.deepEqual(slots(),[]);

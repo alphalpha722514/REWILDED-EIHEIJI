@@ -60,6 +60,12 @@
 #inv :is(button,.bagVoid).bagSlot{position:relative;aspect-ratio:1;min-height:53px;min-width:0;padding:3px 3px 17px;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px dashed #a59067;border-radius:6px;background:radial-gradient(ellipse at 52% 39%,#5b5d43,#38392d 78%);box-shadow:inset 0 1px 4px #201d19;color:#f7ebd3;text-align:center}
 #inv .bagVoid.bagSlot{background:#b6a783;box-shadow:inset 0 1px 4px #6656378a}
 #inv .bagSlot[aria-pressed=true]{border:2px solid #f3c776}
+#inv .bagSlot.bagMoving{border:2px solid #ffcf7c;box-shadow:inset 0 0 0 2px #6c4c2e,0 0 5px #654426}
+#inv button.bagVoid.bagSlot:disabled{opacity:1;cursor:default}
+#inv .bagPlacing .bagVoid{border-color:#624f31}
+#inv .bagManual .bagSlot{touch-action:pan-y pinch-zoom;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#inv .bagManual .bagSlot img{pointer-events:none}
+.bagPlacement{display:flex;align-items:center;gap:8px;margin:4px 0 7px;color:#413a2d;font-size:.82em}
 .bagSlot img,.bagSlot .bagArt{position:absolute;inset:2px 2px 15px;width:calc(100% - 4px);height:calc(100% - 17px);object-fit:contain}.bagSlot .bagArt img{position:static;width:100%;height:100%}
 .bagKeyArt{position:absolute;top:23%;left:34%;width:27%;aspect-ratio:1;border:4px solid #d7ae66;border-radius:50%;transform:rotate(-38deg);box-shadow:inset 1px 1px #614724}
 .bagKeyArt::before,.bagKeyArt::after{content:"";position:absolute;top:calc(50% - 2px);left:97%;width:185%;height:4px;border-radius:2px;background:#d7ae66}
@@ -901,6 +907,7 @@ img.ld{background:rgba(255,255,255,.05);border-radius:10px;}
             <label id="bagSortLabel">順序<select id="bagSort"><option value="kind">種類</option><option value="name">名前</option><option value="count">数量</option><option value="obtained">取得順</option></select></label>
           </div>
           <p class="bagCarry" id="bagCarry" hidden></p><p class="bagEmpty" id="bagEmpty" role="status" hidden>該当する持ち物はありません。</p>
+          <div class="bagPlacement" id="bagPlacement" hidden><span id="bagPlacementStatus" role="status"></span><button type="button" id="bagPlacementCancel" hidden>移動をやめる</button></div>
           <div class="bagContents"><div class="bagGrid" id="invGrid" aria-label="持ち物"></div><aside class="bagDetail" id="bagDetail" aria-live="polite" aria-label="選んだ持ち物"></aside></div>
         </div>
       </section>
@@ -7717,7 +7724,9 @@ const ray=new THREE.Raycaster(); const groundPlane=new THREE.Plane(new THREE.Vec
 window.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if(S.mode==='menu'&&!$('inv').hidden){
-    if(k==='escape'||((k==='tab'&&!e.shiftKey||k==='0')&&e.target===$('bagCard'))){ e.preventDefault(); closeOverlay(); }
+    if(k==='escape'||((k==='tab'&&!e.shiftKey||k==='0')&&e.target===$('bagCard'))){
+      e.preventDefault(); if(k!=='escape'||!bagCancelPlacement()) closeOverlay();
+    }
     else if(k==='tab'){
       const nodes=[...$('bagCard').querySelectorAll('button:not(:disabled),input,select,summary')].filter(el=>el.getClientRects().length);
       const target=e.shiftKey?nodes.at(-1):nodes[0];
@@ -9289,7 +9298,7 @@ function renderDepot(){ const t=trk(), L=TRUCK_SYS, hm=trkHpMax(t);
 }
 
 // ================= オーバーレイ管理 =================
-function hideAllOv(){ for(const id of ['title','howto','pause','craft','depotOv','mgmtOv','shopRecords','bookOv','inv','dead','result','quests','mapOv','store','npcOv']) $(id).hidden=true; const c=document.getElementById('defenseChoice');if(c)c.remove(); }
+function hideAllOv(){ bagCancelPlacement(); for(const id of ['title','howto','pause','craft','depotOv','mgmtOv','shopRecords','bookOv','inv','dead','result','quests','mapOv','store','npcOv']) $(id).hidden=true; const c=document.getElementById('defenseChoice');if(c)c.remove(); }
 function openPause(){ if(S.mode!=='playing') return; S.mode='paused'; keys.clear(); cam.dragDY=0; $('pause').hidden=false; f11Pause(); f31Pause(); shopPreviewRefresh();
   $('pauseInfo').textContent=`経過 ${fmtTime(stats.time)}　撃退 ${stats.kills}　見切り ${stats.perfect}`; }
 function openCraft(at){ CRAFT.at=at==='truck'?'truck':at==='hq'?'hq':at==='works'?'works':'bench'; CRAFT.det=false; stopBeastVoices51(); S.mode='menu'; keys.clear(); renderCraft(); $('craft').hidden=false; }
@@ -9324,6 +9333,7 @@ function openInv(){
   if(focus) $('bagCard').focus({preventScroll:true});
 }
 function closeOverlay(){
+  bagCancelPlacement();
   if(!$('shopRecords').hidden||(!$('bookOv').hidden&&BAG_UI.back==='bag')){
     $('shopRecords').hidden=true; $('bookOv').hidden=true; BAG_UI.back=null; openInv(); return;
   } $('pause').hidden=true; $('craft').hidden=true; $('depotOv').hidden=true; $('mgmtOv').hidden=true; $('bookOv').hidden=true; $('store').hidden=true; $('npcOv').hidden=true; $('quests').hidden=true; $('mapOv').hidden=true; $('inv').hidden=true; $('howto').hidden=true; if(S.mode==='paused'||S.mode==='menu'){ clearCamPitchInput(); S.mode='playing'; } cv.focus(); if(dlgQueue.length) nextDialog(); }
@@ -12442,6 +12452,7 @@ function p3eSearchFinish(spot){
   return true;
 }
 function p3eSearchRecords(){
+  bagCancelPlacement();
   const panel=$('shopRecords'), list=$('shopRecordList');
   $('inv').hidden=true; panel.hidden=false; list.replaceChildren();
   const count=p3eSearchCount();
@@ -16866,13 +16877,20 @@ function f34Body(){ const b=$('invBody'); if(!b) return; const w=equippedWeapon(
 const BAG_TEXT_KEY='eiheiji_p3e3uibag_bagText';
 const BAG_KINDS={all:'全収納',material:'素材',food:'食料',tool:'道具',key:'重要物'};
 const BAG_SORTS=['kind','name','count','obtained'];
+const BAG_SLOT_LIMIT=256, BAG_HOLD_MS=600, BAG_HOLD_MOVE=10;
 const BAG_LABELS={fenceKit:'木柵キット',trapKit:'くくり罠キット',stakeKit:'杭柵キット',spikeKit:'トゲ柵キット',pitKit:'落とし穴キット',baitKit:'おとり餌場キット',riceSeed:'稲の種'};
-const BAG_UI={kind:'all',query:'',selected:null,view:'bag',back:null,counts:new Map(),newItems:new Set(),flashed:new Set(),text:'normal'};
+const BAG_UI={kind:'all',query:'',selected:null,view:'bag',back:null,counts:new Map(),newItems:new Set(),flashed:new Set(),hold:null,moving:null,suppressClick:false,text:'normal'};
 try{ if(localStorage.getItem(BAG_TEXT_KEY)==='large') BAG_UI.text='large'; }catch(e){}
 const bagNames=new Intl.Collator('ja');
 function bagData(saved){
-  const ids=list=>Array.isArray(list)?[...new Set(list.filter(id=>typeof id==='string'&&id.length<=32))].slice(0,256):[];
-  return {mode:saved?.mode==='manual'?'manual':'auto',sort:BAG_SORTS.includes(saved?.sort)?saved.sort:'kind',order:ids(saved?.order),obtained:ids(saved?.obtained)};
+  const valid=id=>typeof id==='string'&&id.length>0&&id.length<=32;
+  const seen=new Set();
+  const order=Array.isArray(saved?.order)?saved.order.slice(0,BAG_SLOT_LIMIT).map(id=>{
+    if(!valid(id)||seen.has(id)) return null;
+    seen.add(id); return id;
+  }):[];
+  const obtained=Array.isArray(saved?.obtained)?[...new Set(saved.obtained.filter(valid))].slice(0,BAG_SLOT_LIMIT):[];
+  return {mode:saved?.mode==='manual'?'manual':'auto',sort:BAG_SORTS.includes(saved?.sort)?saved.sort:'kind',order,obtained};
 }
 function bagKind(id){
   if(FOODS[id]||id==='oldSnacks'||id==='spoiledFood') return 'food';
@@ -16894,6 +16912,8 @@ function bagReset(saved){
   prog.bag=bagData(saved);
   Object.assign(BAG_UI,{kind:'all',query:'',selected:null,view:'bag',back:null,counts:bagCounts()});
   BAG_UI.newItems.clear(); BAG_UI.flashed.clear();
+  bagCancelPlacement();
+  BAG_UI.suppressClick=false;
   $('bagSearch').value='';
   bagObserve(BAG_UI.counts);
 }
@@ -16901,12 +16921,15 @@ function bagObserve(counts=bagCounts()){
   const state=prog.bag;
   if(counts!==BAG_UI.counts&&counts.size===BAG_UI.counts.size&&[...counts].every(([id,n])=>BAG_UI.counts.get(id)===n)) return;
   const obtained=state.obtained.filter(id=>counts.has(id));
-  const order=state.order.filter(id=>counts.has(id));
+  const order=state.order.map(id=>counts.has(id)?id:null);
   const ranked=new Set(obtained), placed=new Set(order);
   for(const [id,n] of counts){
     if(n>(BAG_UI.counts.get(id)||0)){ BAG_UI.newItems.add(id); BAG_UI.flashed.delete(id); }
     if(!ranked.has(id)) obtained.push(id);
-    if(!placed.has(id)) order.push(id);
+    if(!placed.has(id)){
+      const vacant=order.indexOf(null);
+      if(vacant<0) order.push(id); else order[vacant]=id;
+    }
   }
   for(const id of BAG_UI.newItems) if(!counts.has(id)){ BAG_UI.newItems.delete(id); BAG_UI.flashed.delete(id); }
   BAG_UI.counts=counts;
@@ -16956,7 +16979,8 @@ function bagItems(){
   const state=prog.bag;
   const query=BAG_UI.query.normalize('NFKC').trim().toLocaleLowerCase('ja');
   const ids=state.mode==='manual'?state.order:state.obtained;
-  const entries=ids.map(id=>bagInfo(id,BAG_UI.counts.get(id))).filter(entry=>{
+  const entries=ids.flatMap((id,index)=>BAG_UI.counts.has(id)?
+    [{...bagInfo(id,BAG_UI.counts.get(id)),index}]:[]).filter(entry=>{
     const type=BAG_KINDS[entry.kind];
     return (BAG_UI.kind==='all'||entry.kind===BAG_UI.kind)&&
       (entry.name+' '+type).normalize('NFKC').toLocaleLowerCase('ja').includes(query);
@@ -16982,22 +17006,60 @@ function bagButton(parent,text,action,disabled=false){
   b.onclick=()=>{ if(S.mode==='menu'&&!$('inv').hidden) action(); };
   return b;
 }
-function bagMove(entries,id,delta){
-  const order=prog.bag.order, visible=entries.map(e=>e.id), target=visible[visible.indexOf(id)+delta];
-  const a=order.indexOf(id), b=order.indexOf(target);
-  if(a<0||b<0) return;
-  [order[a],order[b]]=[order[b],order[a]];
+function bagStopHold(){
+  if(BAG_UI.hold) clearTimeout(BAG_UI.hold.timer);
+  BAG_UI.hold=null;
+}
+function bagPlacementView(){
+  const grid=$('invGrid'), manual=prog.bag?.mode==='manual', moving=BAG_UI.moving;
+  grid.classList.toggle('bagManual',manual);
+  grid.classList.toggle('bagPlacing',moving!==null);
+  $('bagPlacement').hidden=!manual;
+  $('bagPlacementCancel').hidden=moving===null;
+  $('bagPlacementStatus').textContent=moving===null?'長押しして移動する持ち物を選ぶ':
+    bagInfo(moving,BAG_UI.counts.get(moving)).name+'の移動先を選ぶ';
+  for(const b of grid.querySelectorAll('button[data-slot]')){
+    if(!b.dataset.item) b.disabled=moving===null;
+    else{
+      b.classList.toggle('bagMoving',b.dataset.item===moving);
+      b.setAttribute('aria-pressed',String(b.dataset.item===(moving??BAG_UI.selected)));
+    }
+  }
+}
+function bagCancelPlacement(){
+  bagStopHold();
+  if(BAG_UI.moving===null) return false;
+  BAG_UI.moving=null;
+  bagPlacementView();
+  bagShowDetail(bagItems());
+  return true;
+}
+function bagStartPlacement(id){
+  if(prog.bag.mode!=='manual'||!BAG_UI.counts.has(id)||S.mode!=='menu'||$('inv').hidden) return;
+  BAG_UI.selected=id;
+  BAG_UI.moving=id;
+  bagPlacementView();
+  bagShowDetail(bagItems());
+}
+function bagPlace(target){
+  const id=BAG_UI.moving, order=prog.bag.order, source=order.indexOf(id);
+  if(id===null||source<0||target<0||target>=BAG_SLOT_LIMIT) return;
+  if(source===target){ bagCancelPlacement(); return; }
+  while(order.length<=target) order.push(null);
+  [order[source],order[target]]=[order[target],id];
+  BAG_UI.moving=null;
   saveGame(); bagRender(id);
 }
 function bagShowDetail(entries){
   const panel=$('bagDetail');
   panel.replaceChildren();
-  const i=entries.findIndex(e=>e.id===BAG_UI.selected), entry=entries[i];
+  const entry=entries.find(e=>e.id===BAG_UI.selected);
   if(!entry){ bagElement('p','持ち物を選ぶと詳細を表示します。',panel); return; }
   const {id,n,name,detail,usage,slot,effect,freshness}=entry;
   bagElement('h3',name,panel);
   bagElement('p',`${BAG_KINDS[entry.kind]} · ${n}個`,panel);
   for(const text of [detail,usage,effect,freshness&&'鮮度：'+freshness]) if(text) bagElement('p',text,panel);
+  if(BAG_UI.moving!==null) return;
   const actions=bagElement('div','',panel,'bagActions');
   const eatable=id==='food'||id==='veg'||SHOP_ITEMS[id]?.eat||['onigiri','bento',...STRAW_MEALS].includes(id)||!!KAMA_DISH[id]?.full;
   if(eatable) bagButton(actions,'食べる',()=>{ eat(id); bagObserve(); f34Body(); bagRender(id); });
@@ -17007,19 +17069,35 @@ function bagShowDetail(entries){
   });
   if(id==='spoiledFood') bagButton(actions,'捨てる',()=>{ f7Discard(0); bagObserve(); bagRender(); });
   if(prog.bag.mode==='manual'){
-    bagButton(actions,'前へ',()=>bagMove(entries,id,-1),i===0);
-    bagButton(actions,'後ろへ',()=>bagMove(entries,id,1),i===entries.length-1);
+    bagButton(actions,'移動先を選ぶ',()=>{ bagStartPlacement(id); $('bagPlacementCancel').focus(); });
   }
 }
 function bagRender(focusId){
   const grid=$('invGrid'), list=bagItems(), top=grid.scrollTop;
+  const manual=prog.bag.mode==='manual', order=prog.bag.order;
+  bagStopHold();
   grid.replaceChildren();
   $('bagEmpty').hidden=list.length!==0;
   if(!list.some(e=>e.id===BAG_UI.selected)) BAG_UI.selected=null;
   let focus;
-  for(const item of list){
-    const {id,name,n,image,icon}=item;
+  const content=manual?Array.from({length:Math.min(BAG_SLOT_LIMIT,Math.max(12,order.length,order.filter(Boolean).length+2))},
+    (_,index)=>index):list;
+  const visible=new Map(list.map(item=>[item.index,item]));
+  for(const position of content){
+    const item=manual?visible.get(position):position;
+    if(!item){
+      // Filtered-out items keep their physical slot and cannot be used as destinations.
+      if(order[position]) continue;
+      const blank=bagButton(grid,'',()=>bagPlace(position),BAG_UI.moving===null);
+      blank.className='bagSlot bagVoid';
+      blank.dataset.slot=String(position);
+      blank.setAttribute('aria-label','空き枠 '+(position+1));
+      continue;
+    }
+    const {id,name,n,image,icon,index}=item;
     const button=bagButton(grid,'',()=>{
+      if(BAG_UI.suppressClick){ BAG_UI.suppressClick=false; return; }
+      if(BAG_UI.moving!==null){ bagPlace(index); return; }
       BAG_UI.selected=id;
       BAG_UI.newItems.delete(id);
       for(const b of grid.querySelectorAll('button[aria-pressed=true]')) b.setAttribute('aria-pressed','false');
@@ -17029,7 +17107,9 @@ function bagRender(focusId){
     });
     button.className='bagSlot';
     button.dataset.item=id;
+    if(manual) button.dataset.slot=String(index);
     button.title=name;
+    button.draggable=false;
     button.setAttribute('aria-label',`${name} ${n}個`);
     button.setAttribute('aria-pressed',String(id===BAG_UI.selected));
     const fallback=bagElement('span',name,button,'bagGlyph');
@@ -17060,8 +17140,11 @@ function bagRender(focusId){
     }
     if(focusId===id) focus=button;
   }
-  const blanks=Math.max(2,12-list.length);
-  for(let i=0;i<blanks;i++) bagElement('span','',grid,'bagSlot bagVoid').setAttribute('aria-hidden','true');
+  if(!manual){
+    const blanks=Math.max(2,12-list.length);
+    for(let i=0;i<blanks;i++) bagElement('span','',grid,'bagSlot bagVoid').setAttribute('aria-hidden','true');
+  }
+  bagPlacementView();
   grid.scrollTop=top;
   bagShowDetail(list);
   if(focus) focus.focus({preventScroll:true});
@@ -17077,24 +17160,61 @@ function bagControls(){
   $('bagCard').style.setProperty('--bag-size',BAG_UI.text==='large'?'18px':'15px');
 }
 function bagBind(){
+  const grid=$('invGrid');
+  grid.addEventListener('pointerdown',e=>{
+    if(e.button!==0||e.isPrimary===false) return;
+    BAG_UI.suppressClick=false;
+    if(prog.bag.mode!=='manual'||BAG_UI.moving!==null) return;
+    const id=e.target.closest('button[data-item]')?.dataset.item;
+    if(!id) return;
+    bagStopHold();
+    const hold={pointer:e.pointerId,x:e.clientX,y:e.clientY,timer:null};
+    hold.timer=setTimeout(()=>{
+      if(BAG_UI.hold!==hold) return;
+      BAG_UI.hold=null; BAG_UI.suppressClick=true;
+      bagStartPlacement(id);
+    },BAG_HOLD_MS);
+    BAG_UI.hold=hold;
+  });
+  window.addEventListener('pointermove',e=>{
+    const h=BAG_UI.hold;
+    if(h&&h.pointer===e.pointerId&&Math.hypot(h.x-e.clientX,h.y-e.clientY)>BAG_HOLD_MOVE) bagStopHold();
+  });
+  window.addEventListener('pointerup',e=>{ if(BAG_UI.hold?.pointer===e.pointerId) bagStopHold(); });
+  window.addEventListener('pointercancel',e=>{
+    if(e.isPrimary!==false||BAG_UI.hold?.pointer===e.pointerId) bagCancelPlacement();
+  });
+  grid.addEventListener('pointerout',e=>{
+    if(BAG_UI.hold&&e.pointerType==='mouse'&&
+      (!e.relatedTarget?.nodeType||!e.target.closest('button')?.contains(e.relatedTarget))) bagStopHold();
+  });
+  grid.addEventListener('keydown',e=>{
+    if(e.key==='Enter'||e.key===' ') BAG_UI.suppressClick=false;
+  });
+  grid.addEventListener('contextmenu',e=>{
+    if(prog.bag.mode==='manual'&&e.target.closest('button[data-item]')) e.preventDefault();
+  });
+  for(const el of [grid,$('bagCard')]) el.addEventListener('scroll',bagStopHold,{passive:true});
+  window.addEventListener('blur',bagCancelPlacement);
+  window.addEventListener('resize',bagCancelPlacement);
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden) bagCancelPlacement(); });
+  $('bagPlacementCancel').onclick=()=>{
+    const button=grid.querySelector('button.bagMoving');
+    bagCancelPlacement(); button?.focus({preventScroll:true});
+  };
   $('bagPockets').onclick=e=>{
     const kind=e.target.closest('button')?.dataset.kind;
     if(!kind) return;
-    BAG_UI.kind=kind; $('invGrid').scrollTop=0; bagControls(); bagRender();
+    bagCancelPlacement(); BAG_UI.kind=kind; $('invGrid').scrollTop=0; bagControls(); bagRender();
   };
   $('bagViews').onclick=e=>{
     const view=e.target.closest('button')?.dataset.view;
     if(!view) return;
-    BAG_UI.view=view; bagControls();
+    bagCancelPlacement(); BAG_UI.view=view; bagControls();
   };
-  $('bagSearch').oninput=e=>{ BAG_UI.query=e.target.value; $('invGrid').scrollTop=0; bagRender(); };
+  $('bagSearch').oninput=e=>{ bagCancelPlacement(); BAG_UI.query=e.target.value; $('invGrid').scrollTop=0; bagRender(); };
   $('bagMode').onchange=e=>{
-    if(e.target.value==='manual') {
-      // Start from the current automatic view and keep the positions of filtered-out items.
-      const visible=bagItems().map(item=>item.id), shown=new Set(visible);
-      let i=0;
-      prog.bag.order=prog.bag.order.map(id=>shown.has(id)?visible[i++]:id);
-    }
+    bagCancelPlacement();
     prog.bag.mode=e.target.value; saveGame(); bagControls(); bagRender();
   };
   $('bagSort').onchange=e=>{ prog.bag.sort=e.target.value; saveGame(); bagRender(); };

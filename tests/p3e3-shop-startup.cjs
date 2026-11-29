@@ -33,7 +33,7 @@ class TestRenderer {
   render() {}
 }
 
-function openPage(variant, html, saved = new Map(), {transitions = false} = {}) {
+function openPage(variant, html, saved = new Map(), {transitions = false, holdTimers = false} = {}) {
   const {document, Event, HTMLSelectElement} = parseHTML(html);
   const valueDescriptor = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value');
   if(!valueDescriptor.set) Object.defineProperty(HTMLSelectElement.prototype,'value',{
@@ -42,6 +42,8 @@ function openPage(variant, html, saved = new Map(), {transitions = false} = {}) 
   });
   const frames = [];
   const errors = [];
+  const timers = new Map();
+  let timerId = 0;
   let now = 1000;
   class Storage {
     getItem(key) { return saved.get(key) ?? null; }
@@ -78,9 +80,13 @@ function openPage(variant, html, saved = new Map(), {transitions = false} = {}) 
     requestAnimationFrame: cb => frames.push(cb),
     setTimeout: (cb,ms) => {
       if(transitions && (ms === 250 || ms === 500)) queueMicrotask(cb);
+      if(holdTimers && ms === 600){
+        timers.set(++timerId,{cb,at:now+ms});
+        return timerId;
+      }
       return 0;
     },
-    clearTimeout: noop, setInterval: () => 0, clearInterval: noop,
+    clearTimeout: id => timers.delete(id), setInterval: () => 0, clearInterval: noop,
     Image: class {},
     addEventListener: (...args) => document.addEventListener(...args),
   });
@@ -109,6 +115,7 @@ function openPage(variant, html, saved = new Map(), {transitions = false} = {}) 
   const game = code => context.inspectGame(code);
   function step() {
     now += 16;
+    for(const [id,timer] of timers) if(timer.at<=now){ timers.delete(id); timer.cb(); }
     for(const cb of frames.splice(0)) {
       try { cb(now); }
       catch(error) {
