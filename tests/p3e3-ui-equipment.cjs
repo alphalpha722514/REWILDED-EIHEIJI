@@ -40,6 +40,8 @@ function controller(page){
     return emit(target,type,{clientX:x,clientY:y,pointerId,pointerType,button:0,isPrimary:pointerId===1,...extra});
   }
   Stage.getBoundingClientRect=()=>({left:100,top:50,width:250,height:270});
+  el('equipFigure').getBoundingClientRect=()=>({left:35,top:50,width:380,height:270});
+  Object.defineProperties(el('equipPicker'),{offsetWidth:{value:192},offsetHeight:{value:136}});
   const slot=key=>el('equipSlots').querySelector('[data-equip-slot='+key+']');
   const candidate=name=>[...el('equipCandidates').children].find(row=>row.textContent.startsWith(name));
   const tab=key=>el('bagViews').onclick({target:el('bagViews').querySelector('[data-view='+key+']')});
@@ -88,6 +90,54 @@ async function test(){
   assert.equal(g('uiPreviewRenderer.canvas.parentNode===$("equipStage")'),true);
   console.log('PASS 独立モデルと同一形状、武器・防具・未装備、表示時のセーブと本編カメラ');
 
+  const picker=el('equipPicker'), link=el('equipPickerLink'), labels={head:'頭',chest:'胸',legs:'脚',feet:'靴',weapon:'手持ち'};
+  assert.equal(picker.hidden,true);
+  const anchors=new Map();
+  for(const [part,label] of Object.entries(labels)){
+    el('equipReset').onclick(); slot(part).onclick(); g('EQUIP_UI.goal=null'); tick(1);
+    assert.equal(picker.hidden,false);
+    assert.equal(el('equipPickerTitle').textContent,label+'の候補');
+    assert.equal(slot(part).getAttribute('aria-expanded'),'true');
+    assert.equal(link.hidden,false);
+    assert(parseFloat(picker.style.left)>=0&&parseFloat(picker.style.left)+192<=380);
+    anchors.set(part,parseFloat(link.style.top));
+  }
+  assert(anchors.get('head')<anchors.get('chest')&&anchors.get('chest')<anchors.get('legs')&&anchors.get('legs')<anchors.get('feet'));
+  const handAnchor=link.style.left;
+  pointer('pointerdown',Stage,210,130);
+  pointer('pointermove',Stage,278,133);
+  pointer('pointerup',Stage,278,133);tick(1);
+  assert.equal(picker.hidden,false,'rotation does not dismiss the picker');
+  assert.notEqual(link.style.left,handAnchor);
+
+  const background=[101,51];
+  assert.equal(g('equipRay(101,51)'),null);
+  pointer('pointerdown',Stage,...background,'touch');
+  pointer('pointerup',Stage,...background,'touch');
+  assert.equal(picker.hidden,true);
+  assert.equal(g('EQUIP_UI.part'),'weapon','dismissal keeps the selected equipment actions');
+  el('equipReset').onclick();tick(1);
+  const headTap=modelAt('head');
+  pointer('pointerdown',Stage,...headTap,'touch');
+  pointer('pointerup',Stage,...headTap,'touch');
+  assert.equal(picker.hidden,false);
+  assert.equal(el('equipPickerTitle').textContent,'頭の候補');
+  assert.match(candidate('山守の保安帽').textContent,/合計軽減 \+3pt/);
+  el('equipPickerClose').onclick(); assert.equal(picker.hidden,true);
+  assert.equal(slot('head').getAttribute('aria-expanded'),'false');
+
+  // Responsive fit works on the figure's local coordinates in both orientations.
+  const mobile=json(`equipPickerLayout({x:61,y:0,w:219,h:244},{x:169,y:102},
+    {left:128,right:212,top:19,bottom:226},192,136,340)`);
+  assert.deepEqual(mobile,{x:73,y:252,dock:true});
+  const wide=json(`equipPickerLayout({x:68,y:4,w:580,h:260},{x:349,y:105},
+    {left:305,right:391,top:21,bottom:235},192,136,652)`);
+  assert.equal(wide.dock,false);
+  assert(wide.x>=68&&wide.x+192<=648&&wide.y>=4&&wide.y+136<=264);
+  assert.equal(saved.get(KEY),writeBefore);
+  el('equipReset').onclick();tick(1);
+  console.log('PASS 5部位の吹き出しと3Dへの追従、縦横の収まり、背景とボタンで閉じる');
+
   slot('head').onclick();
   assert(candidate('山守の保安帽'));
   tick(22);
@@ -106,6 +156,10 @@ async function test(){
   assert.equal(saved.get(KEY),oldSaved);
   assert.deepEqual(json('[prog.gear,prog.arms,inv,prog.bag.order,prog.bag.belt,P.dur,P.weapon]'),gameBefore);
   assert.match(el('equipCompare').textContent,/現在試着増減/);
+  c.emit(el('bagCard'),'keydown',{key:'Escape'});
+  assert.equal(picker.hidden,true);
+  assert.equal(g('EQUIP_UI.trial.gear.equip.head'),'blue_head');
+  assert.equal(saved.get(KEY),oldSaved);
   el('equipOriginal').onclick(); tick(1);
   assert.match(slot('head').textContent,/未装備/);
   el('equipOriginal').onclick(); tick(1);
@@ -133,8 +187,10 @@ async function test(){
   pointer('pointerdown',stock,10,10);
   pointer('pointermove',Stage,170,130);
   assert.equal(el('equipGhost').hidden,false);
+  assert(el('equipFigure').classList.contains('equipPickerDragging'));
   pointer('pointercancel',Stage,170,130);
   assert.equal(el('equipGhost').hidden,true);
+  assert(!el('equipFigure').classList.contains('equipPickerDragging'));
   assert.equal(g('prog.gear.equip.head'),'forest_head');
   assert.equal(g('equipChange("head","fake_head")'),false);
 
@@ -248,6 +304,7 @@ async function test(){
   assert.equal(alt.g('EQUIP_UI.trial'),null);
   assert.equal(alt.el('equipStatic').hidden,false);
   alt.slot('head').onclick();
+  assert.equal(alt.el('equipPicker').hidden,false);
   alt.el('equipTry').onclick();
   alt.candidate('変異した鱗の頭部装甲').firstElementChild.onclick();
   assert.match(alt.el('equipStatic').textContent,/変異した鱗の頭部装甲/);

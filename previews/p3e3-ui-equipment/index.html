@@ -94,7 +94,7 @@
 .equipHead{justify-content:space-between}.equipHead h3{margin:3px 0}
 .equipPanel button,.equipPanel select{color:#fff2d6;background:#3d4230;border:1px solid #a78a60;border-radius:6px}
 .equipPanel button[aria-pressed=true]{color:#2f2517;background:#ead5a7}
-.equipFigure{display:grid;grid-template-columns:68px minmax(0,1fr);grid-template-areas:"slots view";gap:5px;margin:6px 0;min-height:270px}
+.equipFigure{position:relative;display:grid;grid-template-columns:68px minmax(0,1fr);grid-template-areas:"slots view";gap:5px;margin:6px 0;min-height:270px}
 .equipSlots{grid-area:slots;display:grid;align-content:start;gap:4px}
 .equipSlot{position:relative;min-width:0;min-height:53px;padding:2px;overflow-wrap:anywhere;font-size:.77em}
 .equipSlot img{width:34px;height:30px;object-fit:contain;display:block;margin:auto}
@@ -111,11 +111,20 @@
 .equipStatic div{display:flex;gap:6px;align-items:center;justify-content:center;min-height:36px}
 .equipStatic img{width:34px;height:34px;object-fit:contain}
 #equipHint{margin:3px 0 6px;font-size:.82em;color:#f4dfb5}
-.equipCandidateList{display:grid;gap:4px;max-height:155px;overflow:auto;overscroll-behavior:contain;margin:6px 0}
+.equipPicker{position:absolute;z-index:5;width:min(192px,100%);box-sizing:border-box;padding:5px;
+  border:1px solid #ba9b66;border-radius:9px;background:#302e23;color:#fff1cf;box-shadow:0 3px 12px #17190dbb;touch-action:pan-y}
+.equipPickerHead{display:flex;align-items:center;justify-content:space-between;gap:4px;padding-left:4px}
+.equipPickerHead h4{margin:0;font-size:.91em}
+#equipPickerClose{width:44px;font-size:1.15em}
+.equipPickerLink{position:absolute;z-index:4;height:2px;background:#edc47d;transform-origin:left center;pointer-events:none}
+.equipPickerLink::before{content:"";position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:#ffe6af;box-shadow:0 0 0 2px #382a1be0}
+.equipPickerDragging :is(.equipPicker,.equipPickerLink){visibility:hidden;pointer-events:none}
+.equipCandidateList{display:grid;gap:4px;max-height:min(128px,24dvh);overflow:auto;overscroll-behavior:contain;margin-top:4px;touch-action:pan-y}
 .equipCandidate{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:stretch}
-.equipCandidate>button:first-child{text-align:left;display:flex;align-items:center;gap:6px;padding:4px}
-.equipCandidate img{width:33px;height:33px;object-fit:contain}
-.equipCandidate small{display:block}
+.equipCandidate>button:first-child{text-align:left;display:flex;align-items:start;gap:4px;padding:4px;min-width:0;overflow-wrap:anywhere;font-size:.89em}
+.equipCandidate img{width:26px;height:27px;object-fit:contain}
+.equipCandidate small{display:block;color:#e5d4ad}
+#inv .equipCandidate .equipGrip{width:44px;padding:2px;font-size:1.1em}
 .equipPanel .equipGrip{touch-action:none;padding:4px 7px}
 .equipPanel :is(.equipSlot,.equipCandidate,.equipGrip,#equipReturn) { -webkit-touch-callout:none;-webkit-user-select:none;user-select:none }
 .equipPanel img{-webkit-touch-callout:none;-webkit-user-drag:none;pointer-events:none}
@@ -132,6 +141,8 @@
 #equipCompare .gearGain{color:#e0ecaa}#equipCompare .gearLoss{color:#ffc4ad}
 @media(max-width:820px),(pointer:coarse) and (orientation:portrait){
   #inv .bagLayout[data-view=gear]{display:block}
+}
+@media(max-width:820px),(pointer:coarse) and (orientation:portrait),(pointer:coarse) and (max-height:480px){
   .equipFigure{grid-template-columns:60px minmax(0,1fr) 60px;
     grid-template-areas:"left view right";min-height:244px}
   .equipSlots{display:contents}.equipSlot{margin:4px 0}
@@ -141,6 +152,10 @@
   .equipSlot[data-equip-slot=feet]{grid-area:right;align-self:center}
   .equipSlot[data-equip-slot=weapon]{grid-area:right;align-self:end}
   .equipStage{min-height:244px}
+}
+@media(pointer:coarse) and (max-height:480px){
+  .equipFigure,.equipStage{min-height:196px}
+  .equipCandidateList{max-height:min(100px,22dvh)}
 }
 
 #inv .bagCard :is(button,select,input):focus-visible{outline:2px solid #efb55c;outline-offset:2px}
@@ -1030,12 +1045,17 @@ img.ld{background:rgba(255,255,255,.05);border-radius:10px;}
           <label>描画 <select id="equipQuality"><option value="standard">標準</option><option value="light">軽量</option><option value="minimum">静止表示</option></select></label>
           <button type="button" id="equipTry" aria-pressed="false">試着する</button>
         </header>
-        <div class="equipFigure">
+        <div class="equipFigure" id="equipFigure">
           <div class="equipSlots" id="equipSlots" aria-label="装備部位"></div>
           <div class="equipStage" id="equipStage" aria-label="主人公プレビュー">
             <canvas id="equipStill" aria-hidden="true" hidden></canvas>
             <div class="equipStatic" id="equipStatic" hidden></div>
           </div>
+          <div class="equipPickerLink" id="equipPickerLink" aria-hidden="true" hidden></div>
+          <section class="equipPicker" id="equipPicker" aria-labelledby="equipPickerTitle" hidden>
+            <header class="equipPickerHead"><h4 id="equipPickerTitle">装備候補</h4><button type="button" id="equipPickerClose" aria-label="候補を閉じる">×</button></header>
+            <div class="equipCandidateList" id="equipCandidates" aria-label="装備候補"></div>
+          </section>
         </div>
         <div class="equipControls">
           <button type="button" id="equipZoomIn" aria-label="拡大">＋</button><button type="button" id="equipZoomOut" aria-label="縮小">−</button>
@@ -1048,7 +1068,6 @@ img.ld{background:rgba(255,255,255,.05);border-radius:10px;}
           <button type="button" id="equipReturn" hidden>装備を外す（収納へ戻す）</button>
           <button type="button" id="equipRemoveGrip" class="equipGrip" hidden>着用中の装備をドラッグ</button>
         </div>
-        <div class="equipCandidateList" id="equipCandidates" aria-label="装備候補"></div>
         <section id="equipCompare" aria-label="装備性能の比較"></section>
         <output id="equipPerf" hidden></output>
       </section>
@@ -17841,7 +17860,7 @@ const EQUIP_PARTS=[...G47S,'weapon'];
 const EQUIP_LABELS={...G47N,weapon:'手持ち'};
 const EQUIP_QUALITY_KEY='eiheiji_p3e3ui3_equipQuality';
 const EQUIP_UI={quality:'standard',part:null,trial:null,original:false,drag:null,art:null,failed:false,
-  points:new Map(),view:null,goal:null,pan:false,dirty:true,flash:null,rafLast:0,stats:null};
+  points:new Map(),view:null,goal:null,pan:false,dirty:true,flash:null,rafLast:0,stats:null,pickerOpen:false,pickerReveal:false};
 try{
   const quality=localStorage.getItem(EQUIP_QUALITY_KEY);
   if(['standard','light','minimum'].includes(quality)) EQUIP_UI.quality=quality;
@@ -17882,6 +17901,7 @@ function equipSwitch(view){
 function equipBack(){
   if(!equipShowing()) return false;
   if(EQUIP_UI.drag){equipDragCancel();return true;}
+  if(EQUIP_UI.pickerOpen){equipClosePicker(true);return true;}
   if(EQUIP_UI.trial){equipCancelTrial();return true;}
   return false;
 }
@@ -17890,15 +17910,21 @@ function equipCancelTrial(){
 }
 function equipInterrupt(){
   EQUIP_UI.points.clear(); EQUIP_UI.goal=null; equipDragCancel();
+  EQUIP_UI.dirty=true;
   if(EQUIP_UI.trial) equipCancelTrial();
 }
 function equipSuspend(){
   equipDetachCanvas(); equipDragCancel();
+  equipClosePicker();
   $('equipPanel').removeAttribute('data-ready');
   EQUIP_UI.points.clear(); EQUIP_UI.part=null; EQUIP_UI.trial=null; EQUIP_UI.original=false;
   EQUIP_UI.goal=null; EQUIP_UI.flash=null; EQUIP_UI.stats=null; EQUIP_UI.rafLast=0;
 }
 function equipSelect(part,focus=true){
+  const restoreFocus=focus&&$('equipSlots').contains(document.activeElement);
+  if(focus){
+    EQUIP_UI.pickerOpen=true; EQUIP_UI.pickerReveal=true;
+  }
   EQUIP_UI.part=part;
   if(focus&&part!=='weapon'){
     const targets=EQUIP_UI.art?.hit.filter(m=>m.userData.part===part&&!m.userData.arm);
@@ -17910,8 +17936,79 @@ function equipSelect(part,focus=true){
     }
   }
   equipRender();
+  if(restoreFocus) $('equipSlots').querySelector('[data-equip-slot='+part+']')?.focus({preventScroll:true});
 }
 equipSelect.point=new THREE.Vector3();
+function equipClosePicker(returnFocus=false){
+  if(!EQUIP_UI.pickerOpen) return;
+  EQUIP_UI.pickerOpen=false; EQUIP_UI.pickerReveal=false;
+  $('equipPicker').hidden=true; $('equipPickerLink').hidden=true;
+  $('equipFigure').style.paddingBottom='';
+  const slot=$('equipSlots').querySelector('[aria-expanded=true]');
+  slot?.setAttribute('aria-expanded','false');
+  if(returnFocus) slot?.focus({preventScroll:true});
+}
+function equipPickerLayout(stage,anchor,body,w,h,figureWidth){
+  const gap=12, right=stage.x+stage.w, bottom=stage.y+stage.h;
+  const nearX=clamp(anchor.x-w/2,stage.x,right-w), nearY=clamp(anchor.y-h/2,stage.y,bottom-h);
+  const candidates=[{x:anchor.x+gap,y:nearY},{x:anchor.x-w-gap,y:nearY},
+    {x:nearX,y:anchor.y-h-gap},{x:nearX,y:anchor.y+gap}];
+  let best=null, smallest=Infinity;
+  for(const p of candidates){
+    if(p.x<stage.x||p.x+w>right||p.y<stage.y||p.y+h>bottom) continue;
+    const overlap=Math.max(0,Math.min(body.right,p.x+w)-Math.max(body.left,p.x))*
+      Math.max(0,Math.min(body.bottom,p.y+h)-Math.max(body.top,p.y));
+    if(overlap<smallest){best=p;smallest=overlap;}
+  }
+  if(best&&smallest<=Math.min(w*h,(body.right-body.left)*(body.bottom-body.top))*.27) return {...best,dock:false};
+  return {x:clamp(anchor.x-w/2,0,Math.max(0,figureWidth-w)),y:bottom+8,dock:true};
+}
+const equipAnchorWorld=new THREE.Vector3(), equipAnchorPoint=new THREE.Vector3();
+function equipAnchor(art,part,stage){
+  equipAnchorWorld.set(0,0,0);
+  let count=0;
+  for(const mesh of art.hit){
+    if(mesh.userData.part!==part||mesh.userData.arm) continue;
+    equipAnchorWorld.add(mesh.getWorldPosition(equipAnchorPoint)); count++;
+  }
+  const p=equipAnchorWorld.divideScalar(count).project(art.camera);
+  return {x:stage.x+(1+p.x)*stage.w/2,y:stage.y+(1-p.y)*stage.h/2};
+}
+function equipPlacePicker(art){
+  if(!EQUIP_UI.pickerOpen) return;
+  const figure=$('equipFigure'), picker=$('equipPicker'), link=$('equipPickerLink');
+  if(!picker.offsetWidth) return;
+  const bounds=figure.getBoundingClientRect(), viewport=$('equipStage').getBoundingClientRect();
+  const stage={x:viewport.left-bounds.left,y:viewport.top-bounds.top,w:viewport.width,h:viewport.height};
+  if(!stage.w||!stage.h) return;
+  const w=picker.offsetWidth,h=picker.offsetHeight;
+  let anchor, body;
+  if(art){
+    anchor=equipAnchor(art,EQUIP_UI.part,stage);
+    anchor.x=clamp(anchor.x,stage.x+4,stage.x+stage.w-4);
+    anchor.y=clamp(anchor.y,stage.y+4,stage.y+stage.h-4);
+    const head=equipAnchor(art,'head',stage), chest=equipAnchor(art,'chest',stage), feet=equipAnchor(art,'feet',stage);
+    const margin=stage.h*.46/EQUIP_UI.view.distance;
+    body={left:Math.min(head.x,chest.x,feet.x)-margin,right:Math.max(head.x,chest.x,feet.x)+margin,
+      top:Math.min(head.y,chest.y,feet.y)-margin,bottom:Math.max(head.y,chest.y,feet.y)+margin*.45};
+  }else{
+    const rect=$('equipSlots').querySelector('[aria-expanded=true]')?.getBoundingClientRect();
+    anchor=rect?{x:rect.left+rect.width/2-bounds.left,y:rect.top+rect.height/2-bounds.top}:
+      {x:stage.x+stage.w/2,y:stage.y+stage.h/2};
+    body={left:stage.x,right:stage.x+stage.w,top:stage.y,bottom:stage.y+stage.h};
+  }
+  const pos=equipPickerLayout(stage,anchor,body,w,h,bounds.width);
+  picker.style.left=Math.round(pos.x)+'px'; picker.style.top=Math.round(pos.y)+'px';
+  figure.style.paddingBottom=pos.dock?(h+9)+'px':'';
+  const dx=clamp(anchor.x,pos.x+4,pos.x+w-4)-anchor.x;
+  const dy=clamp(anchor.y,pos.y+4,pos.y+h-4)-anchor.y;
+  link.style.left=Math.round(anchor.x)+'px'; link.style.top=Math.round(anchor.y)+'px';
+  link.style.width=Math.hypot(dx,dy)+'px'; link.style.transform='rotate('+Math.atan2(dy,dx)+'rad)'; link.hidden=false;
+  if(EQUIP_UI.pickerReveal){
+    EQUIP_UI.pickerReveal=false;
+    picker.scrollIntoView?.({block:'nearest',inline:'nearest'});
+  }
+}
 function equipChange(part,id,confirm=false){
   if(!equipShowing()||P.dead||!equipOwned(part,id)) return false;
   const state=EQUIP_UI.trial;
@@ -17994,6 +18091,13 @@ function equipComparison(live,trial){
 function equipDisplayState(){
   return !EQUIP_UI.original&&EQUIP_UI.trial||equipLive();
 }
+function equipCandidateDelta(part,id,shown){
+  const before=equipRead(shown,part);
+  const [label,delta]=part==='weapon'?['通常攻撃',weaponDmg('light',id,armDur(id))-weaponDmg('light',before,armDur(before))]:
+    ['合計軽減',(f47Stats({equip:{...shown.gear.equip,[part]:id}}).cut-f47Stats(shown.gear).cut)*100];
+  const rounded=Math.round(delta*100)/100;
+  return rounded?label+' '+(rounded>0?'+':'')+rounded+(part==='weapon'?'':'pt'):'';
+}
 function equipRender(){
   if(!equipShowing()) return;
   const live=equipLive(), trial=EQUIP_UI.trial, shown=trial&&!EQUIP_UI.original?trial:live;
@@ -18011,6 +18115,8 @@ function equipRender(){
     const button=bagButton(slots,'',()=>equipSelect(part));
     button.className='equipSlot'; button.dataset.equipSlot=part;
     button.setAttribute('aria-pressed',String(EQUIP_UI.part===part));
+    button.setAttribute('aria-expanded',String(EQUIP_UI.pickerOpen&&EQUIP_UI.part===part));
+    button.setAttribute('aria-controls','equipPicker');
     button.setAttribute('aria-label',EQUIP_LABELS[part]+' '+equipName(id));
     bagElement('span',EQUIP_LABELS[part],button);
     if(id){
@@ -18024,14 +18130,19 @@ function equipRender(){
     if(BAG_FX.timing!=='off'&&EQUIP_UI.flash?.part===part&&EQUIP_UI.flash.until>performance.now()) button.classList.add('equipFlash');
   }
   const part=EQUIP_UI.part, id=part&&equipRead(shown,part), candidates=$('equipCandidates');
+  const scroll=part===candidates.dataset.part?candidates.scrollTop:0;
+  candidates.dataset.part=part||'';
   candidates.replaceChildren();
   $('equipReturn').hidden=!id;
   $('equipRemoveGrip').hidden=!id;
   $('equipReturn').textContent=part==='weapon'?'手持ちを外す':'装備を外す（収納へ戻す）';
   $('equipCommit').hidden=!(part&&trial&&equipRead(trial,part)!==equipRead(live,part));
   $('equipCommit').textContent=part?EQUIP_LABELS[part]+'の試着を確定':'';
+  $('equipPicker').hidden=!(part&&EQUIP_UI.pickerOpen);
+  $('equipPickerTitle').textContent=part?EQUIP_LABELS[part]+'の候補':'装備候補';
   if(part){
     const ids=part==='weapon'?armList():prog.gear.owned.filter(key=>G47[key]?.slot===part);
+    if(!ids.length) bagElement('p','装備できる持ち物がありません。',candidates);
     for(const key of ids){
       const row=bagElement('div','',candidates,'equipCandidate');
       const item=bagButton(row,'',()=>equipChange(part,key),false);
@@ -18040,15 +18151,19 @@ function equipRender(){
       const text=bagElement('span',equipName(key),item);
       bagElement('small',[
         equipRead(live,part)===key?'装備中':'所持',
-        part==='weapon'?bagInfo(key,1).detail:G47[key].desc,
-      ].join(' ／ '),text);
-      const grip=bagButton(row,'ドラッグ',()=>{});
+        trial&&(equipRead(trial,part)===key?'試着中':'試着可'),
+        equipCandidateDelta(part,key,shown),
+      ].filter(Boolean).join(' ／ '),text);
+      bagElement('small',part==='weapon'?bagInfo(key,1).detail:G47[key].desc,text);
+      const grip=bagButton(row,'⠿',()=>{});
       grip.className='bagDragHandle equipGrip'; grip.onpointerdown=e=>equipDragBegin(e,key);
+      grip.title='装備先へドラッグ';
       grip.setAttribute('aria-label',equipName(key)+'を装備先へドラッグ');
     }
   }
+  candidates.scrollTop=scroll;
   $('equipHint').textContent=trial?'試着中。確定すると選んだ部位の装備を変更します。':
-    part?'候補を選ぶか、装備枠または主人公にドラッグ。':'装備枠を選ぶと候補を表示します。';
+    EQUIP_UI.pickerOpen?'候補を選ぶか、⠿から装備枠または主人公にドラッグ。':'装備枠を選ぶと候補を表示します。';
   equipComparison(live,trial);
   if(BAG_FX.failed||EQUIP_UI.failed) equipFallback();
   EQUIP_UI.dirty=true;
@@ -18192,7 +18307,10 @@ function equipFallback(){
 function equipDraw(now,dt){
   if(!equipShowing()||document.hidden) return;
   if(!$('equipPanel').dataset.ready){equipResetView();equipRender();}
-  if(EQUIP_UI.failed||BAG_FX.failed) return;
+  if(EQUIP_UI.failed||BAG_FX.failed){
+    if(EQUIP_UI.dirty) equipPlacePicker(null);
+    EQUIP_UI.dirty=false; return;
+  }
   try{
     const canvas=$('bagStage'), stage=$('equipStage'), still=$('equipStill'), quality=EQUIP_UI.quality;
     const painter=getUiPreviewRenderer(quality!=='standard');
@@ -18221,6 +18339,7 @@ function equipDraw(now,dt){
     const started=performance.now(), elapsed=now-EQUIP_UI.rafLast;
     const time=quality==='standard'?now*.001:0;
     equipPose(art,time); equipSceneFx(art,time);
+    if(EQUIP_UI.dirty) equipPlacePicker(art);
     canvas.hidden=false;
     painter.render(art.scene,art.camera);
     if(quality==='minimum'){
@@ -18282,6 +18401,7 @@ function equipDragCancel(){
   if(!drag) return;
   EQUIP_UI.drag=null;
   $('equipGhost').hidden=true;
+  $('equipFigure').classList.remove('equipPickerDragging');
   for(const el of $('equipPanel').querySelectorAll('.equipLit,.equipOver')) el.classList.remove('equipLit','equipOver');
   if(drag.active) BAG_UI.suppressClick=true;
   EQUIP_UI.dirty=true;
@@ -18293,7 +18413,8 @@ function equipDragMove(e){
   if(!drag.active){
     if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<=BAG_HOLD_MOVE) return;
     bagCancelPlacement(); beltCancel(); EQUIP_UI.points.clear(); EQUIP_UI.goal=null;
-    drag.active=true; ghost.replaceChildren(); equipPicture(drag.id,ghost);
+    drag.active=true; $('equipFigure').classList.add('equipPickerDragging');
+    ghost.replaceChildren(); equipPicture(drag.id,ghost);
     bagElement('span',equipName(drag.id),ghost); ghost.hidden=false;
     const target=drag.remove?$('equipReturn'):$('equipSlots').querySelector('[data-equip-slot='+drag.part+']');
     target?.classList.add('equipLit');
@@ -18317,6 +18438,8 @@ function equipDragEnd(e){
 }
 function equipBind(){
   const stage=$('equipStage'), panel=$('equipPanel');
+  $('equipPickerClose').onclick=()=>equipClosePicker(true);
+  $('inv').addEventListener('click',e=>{if(e.target===$('inv')) equipClosePicker();});
   $('equipTry').onclick=()=>{
     if(EQUIP_UI.trial){equipCancelTrial();return;}
     EQUIP_UI.trial=equipLive(); equipRender();
@@ -18354,10 +18477,13 @@ function equipBind(){
     if(EQUIP_UI.drag&&!EQUIP_UI.drag.active) equipDragCancel();
   },{passive:true});
   stage.addEventListener('pointerdown',e=>{
-    if(!equipShowing()||EQUIP_UI.drag||EQUIP_UI.failed) return;
+    if(!equipShowing()||EQUIP_UI.drag) return;
     if(e.button!==0&&e.button!==2) return;
     EQUIP_UI.goal=null;
-    EQUIP_UI.points.set(e.pointerId,{x:e.clientX,y:e.clientY,pan:e.shiftKey||e.button===2});
+    const points=EQUIP_UI.points;
+    for(const p of points.values()) p.tap=false;
+    points.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,
+      tap:e.button===0&&!points.size,pan:e.shiftKey||e.button===2});
     stage.setPointerCapture?.(e.pointerId);
   });
   stage.addEventListener('wheel',e=>{
@@ -18369,6 +18495,8 @@ function equipBind(){
     if(EQUIP_UI.drag){equipDragMove(e);return;}
     const points=EQUIP_UI.points, old=points.get(e.pointerId);
     if(!old) return;
+    if(Math.hypot(e.clientX-old.startX,e.clientY-old.startY)>8) old.tap=false;
+    if(EQUIP_UI.failed) return;
     const v=EQUIP_UI.view, dx=e.clientX-old.x,dy=e.clientY-old.y;
     const other=[...points].find(([id])=>id!==e.pointerId)?.[1];
     if(other){
@@ -18381,7 +18509,15 @@ function equipBind(){
     }
     old.x=e.clientX; old.y=e.clientY; EQUIP_UI.dirty=true;
   });
-  window.addEventListener('pointerup',e=>{EQUIP_UI.points.delete(e.pointerId);equipDragEnd(e);});
+  window.addEventListener('pointerup',e=>{
+    const point=EQUIP_UI.points.get(e.pointerId);
+    EQUIP_UI.points.delete(e.pointerId);
+    if(point?.tap&&Math.hypot(e.clientX-point.startX,e.clientY-point.startY)<=8){
+      const part=equipRay(e.clientX,e.clientY);
+      if(part) equipSelect(part); else equipClosePicker();
+    }
+    equipDragEnd(e);
+  });
   const cancel=()=>{EQUIP_UI.points.clear();equipDragCancel();};
   window.addEventListener('pointercancel',cancel);
   stage.addEventListener('lostpointercapture',e=>EQUIP_UI.points.delete(e.pointerId));
