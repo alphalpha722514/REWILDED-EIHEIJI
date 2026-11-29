@@ -18258,15 +18258,17 @@ function equipDetachCanvas(){
   $('equipPanel').removeAttribute('data-ready');
   if(EQUIP_UI.art) EQUIP_UI.art.dim=null;
 }
-function equipDiagnostic(status){
+function equipDiagnostic(status,failed=false){
   const el=$('equipDiagnostic');
   if(!el) return;
+  if(failed) el.dataset.lastFailure=status;
   const state=equipDisplayState();
   el.textContent=`${status} ／ ${EQUIP_UI.quality} ／ `+
-    EQUIP_PARTS.map(part=>EQUIP_LABELS[part]+' '+equipName(equipRead(state,part))).join('・');
+    EQUIP_PARTS.map(part=>EQUIP_LABELS[part]+' '+equipName(equipRead(state,part))).join('・')+
+    (!failed&&el.dataset.lastFailure?' ／ 前回の失敗 '+el.dataset.lastFailure:'');
 }
 function equipFallback(reason){
-  if(reason) equipDiagnostic(reason);
+  if(reason) equipDiagnostic(reason,true);
   EQUIP_UI.failed=true; equipDetachCanvas();
   const holder=$('equipStatic'), sig=JSON.stringify(equipDisplayState());
   holder.hidden=false;
@@ -18550,7 +18552,10 @@ function journalEntries(){
   }
 }
 function journalButton(parent,label,action){
-  return bagButton(parent,label,()=>{if(JOURNAL.phase==='open') action();});
+  const button=bagElement('button',label,parent);
+  button.type='button';
+  button.onclick=()=>{if(JOURNAL.phase==='open') action();};
+  return button;
 }
 function journalToc(){
   const toc=$('shopRecordList'), marks=$('journalBookmarks'), state=journalState();
