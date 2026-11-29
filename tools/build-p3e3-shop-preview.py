@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""E3-3aの検収用HTMLを、確認済みの本編から生成する。"""
+"""よろず屋およびバッグの検収用HTMLを、確認済みの本編から生成する。"""
 import argparse
 import hashlib
 import json
@@ -12,10 +12,14 @@ REF = 'b8086b1013ae354446d57a6faa76822872be5d01'
 BLOB = '1e53254dd7f39b28f06e8dd2cafc48c4f6948c0d'
 SEARCH_REF = '6ece987968e4405e91358591301b0874ece3f1a7'
 SEARCH_BLOB = 'e60e3d0c497644e56ebe1d731e40d6fe968b8984'
+BAG_REF = '5c545d8a0b92f293671310c5c6d4285d6ec0bb53'
+BAG_BLOB = '10acefebfb4447ee0e7c2d0472263d64c5a0709d'
 VARIANTS = {
     'interior': (REF, BLOB, 'eiheiji_p3e3shop_', 'E3-3a よろず屋 iPhone検収用'),
     'search': (SEARCH_REF, SEARCH_BLOB, 'eiheiji_p3e3search_', 'E3-3b よろず屋の調査 iPhone検収用'),
     'check': (SEARCH_REF, SEARCH_BLOB, 'eiheiji_p3e3check_', 'E3-3b よろず屋の調査 独立検証用'),
+    'bag': (BAG_REF, BAG_BLOB, 'eiheiji_p3e3uibag_', 'UI-1 帆布のバッグ iPhone検収用'),
+    'bag-check': (BAG_REF, BAG_BLOB, 'eiheiji_p3e3uicheck_', 'UI-1 帆布のバッグ 独立検証用'),
 }
 KEYS = {
     'eiheiji_vs_beasts_v010': ('save', 1),
@@ -40,7 +44,8 @@ def replace(src, old, new, count=1):
 def build(src, variant='interior'):
     _, _, prefix, title = VARIANTS[variant]
     preview_keys = {}
-    for key, (suffix, count) in KEYS.items():
+    keys = {**KEYS, 'eiheiji_bagText': ('bagText', 1)} if variant in ('bag','bag-check') else KEYS
+    for key, (suffix, count) in keys.items():
         isolated = prefix + suffix
         preview_keys[key] = isolated
         src = replace(src, repr(key), repr(isolated), count)
@@ -106,7 +111,7 @@ def build(src, variant='interior'):
     src = replace(src, "$('pause').hidden=false; f11Pause(); f31Pause();",
                   "$('pause').hidden=false; f11Pause(); f31Pause(); shopPreviewRefresh();")
     runtime = Path(__file__).with_name('p3e3-shop-preview.js').read_text(encoding='utf-8')
-    if variant == 'check':
+    if variant in ('check','bag-check'):
         selector = '''<label for="shopCheckCase">検証する状態</label>
         <select id="shopCheckCase" style="font-size:16px;min-height:44px">
           <option value="new">全地点が未調査・初めから</option>
@@ -122,6 +127,17 @@ def build(src, variant='interior'):
         src = replace(src, start, selector + start)
         src = replace(src, "$('btnNew').onclick=shopPreviewStart;", "$('btnNew').onclick=shopPreviewCheckStart;")
         runtime += '\n' + Path(__file__).with_name('p3e3-shop-search-check.js').read_text(encoding='utf-8')
+    if variant == 'bag-check':
+        src = replace(src, '<option value="new">全地点が未調査・初めから</option>', '''<option value="bag-stock">多種類の所持品・多量の素材・防具・鍵・調査記録</option>
+          <option value="bag-empty">持ち物なし・空の収納枠</option>
+          <option value="bag-legacy">UI追加前のセーブを読み込む</option>
+          <option value="new">全地点が未調査・初めから</option>''')
+        src = replace(src, "$('btnNew').onclick=shopPreviewCheckStart;", "$('btnNew').onclick=bagPreviewCheckStart;")
+        runtime += '\n' + Path(__file__).with_name('p3e3-ui-bag-check.js').read_text(encoding='utf-8')
+    if variant in ('bag','bag-check'):
+        # Keep the newly tracked distribution files free of inherited line-end spaces.
+        src = src.replace('r=Math.max(r,dist(t.x,t.z,cx,cz)); \n',
+                          'r=Math.max(r,dist(t.x,t.z,cx,cz));\n')
     anchor = '// タイトル\nconst hasSave=!!readSave();'
     return replace(src, anchor, runtime + '\n' + anchor)
 

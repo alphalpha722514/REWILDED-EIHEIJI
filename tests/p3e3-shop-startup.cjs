@@ -9,9 +9,10 @@ const {parseHTML} = require('linkedom');
 const THREE = require('three');
 
 const root = path.resolve(__dirname,'..');
+const bagPreview = process.env.SHOP_STARTUP_BAG === '1';
 const previews = {
-  normal: 'previews/p3e3-shop-search/index.html',
-  check: 'previews/p3e3-shop-search-check/index.html',
+  normal: `previews/${bagPreview?'p3e3-ui-bag':'p3e3-shop-search'}/index.html`,
+  check: `previews/${bagPreview?'p3e3-ui-bag-check':'p3e3-shop-search-check'}/index.html`,
 };
 const mainAnchor = 'requestAnimationFrame(frame);\n\n})();';
 const noop = () => {};
@@ -33,7 +34,12 @@ class TestRenderer {
 }
 
 function openPage(variant, html, saved = new Map(), {transitions = false} = {}) {
-  const {document, Event} = parseHTML(html);
+  const {document, Event, HTMLSelectElement} = parseHTML(html);
+  const valueDescriptor = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value');
+  if(!valueDescriptor.set) Object.defineProperty(HTMLSelectElement.prototype,'value',{
+    ...valueDescriptor,
+    set(value){ const option=[...this.options].find(opt=>opt.value===value); if(option) option.selected=true; },
+  });
   const frames = [];
   const errors = [];
   let now = 1000;

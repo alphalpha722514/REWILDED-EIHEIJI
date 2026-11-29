@@ -134,11 +134,14 @@ async function verify(variant,order,saved) {
 
 async function main() {
   const saved = new Map();
+  const bagPreview = process.env.SHOP_STARTUP_BAG === '1';
+  const normalKey = bagPreview?'eiheiji_p3e3uibag_save':'eiheiji_p3e3search_save';
+  const checkKey = bagPreview?'eiheiji_p3e3uicheck_save':'eiheiji_p3e3check_save';
   await verify('normal',['notice','hallKey'],saved);
-  const normalSave = saved.get('eiheiji_p3e3search_save');
+  const normalSave = saved.get(normalKey);
   await verify('check',['hallKey','notice'],saved);
-  assert.equal(saved.get('eiheiji_p3e3search_save'),normalSave);
-  assert(saved.has('eiheiji_p3e3check_save'));
+  assert.equal(saved.get(normalKey),normalSave);
+  assert(saved.has(checkKey));
   assert(!saved.has('eiheiji_vs_beasts_v010'));
 }
 
