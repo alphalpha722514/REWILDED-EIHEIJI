@@ -474,7 +474,7 @@ async def main():
                 expected = {'kotatsu','tvStand','phoneStand','futon','dresser','sink','stove',
                             'cupboard','fridge','linenCloset'}
                 check(len(fixtures)==len(expected) and {id for id,_ in fixtures}==expected and
-                      await ev("P3A.interior.marks.map(m=>m.id).join()==='stairs'"),
+                      await ev("P3A.interior.marks.filter(m=>!m.shopSearch).map(m=>m.id).join()==='stairs'"),
                       'E3-3b用の家具一覧に固有IDが10件あり、操作地点は階段のみ')
                 for id, ok in fixtures:
                     check(ok, f'{id} の部屋・実物・当たりが一致し、正面に立っても調査の案内は出ない')

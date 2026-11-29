@@ -28,6 +28,7 @@ vm.runInContext(`
   let ground=0;
   const groundH=()=>ground;
   const szHere=()=>false;
+  const shop={}, p3bState=()=>({e3:{shop}});
   const p3cHqPlan=()=>{}, p3bHqProps=()=>{}, p3bMarks=()=>{}, p3bOpen=()=>{}, p3bHqEntered=()=>{}, p3bInteract=()=>{};
   const p3cFactoryProps=()=>{}, p3cFactoryMarks=()=>{}, p3cOn=()=>{}, p3cFactoryEntered=()=>{}, p3cFactoryInteract=()=>{};
 `, context);
@@ -42,7 +43,7 @@ const parts = [
   ['class GB{', '// ---- 地面の絵'],
   ['function p3aRng(', '\nfunction '],
   ['const P3IN=', 'function p3inDef('],
-  ['function p3eShopFloor(', 'function p3bHqProps('],
+  ['const P3E_SHOP_SEARCH=', 'function p3bHqProps('],
   ['function p3inBuildFloor(', 'function p3bRebuild('],
   ['function p3bInteriorTick(', '// 店の暗転'],
   ['function szFree(', 'function szWalkable('],
@@ -68,6 +69,28 @@ vm.runInContext(`
   assert(totals[0].triangles+totals[1].triangles<15000);
   assert(first.windowSun.isMeshLambertMaterial&&second.windowSun.isMeshLambertMaterial);
   assert(first.mk.length===1&&second.mk.length===0);
+  P3A.inside=true;
+  for(const f of [first,second]){
+    p3inActivate(f.level);
+    for(const mark of f.marks.filter(m=>m.shopSearch)){
+      let reachable=false;
+      for(let dx=-1.4;dx<=1.4&&!reachable;dx+=0.1) for(let dz=-1.4;dz<=1.4&&!reachable;dz+=0.1){
+        P.x=mark.x+dx; P.z=mark.z+dz; P.facing=Math.atan2(-dx,-dz);
+        if(P.x<REG.inB.minX+0.5||P.x>REG.inB.maxX-0.5||P.z<REG.inB.minZ+0.5||P.z>REG.inB.maxZ-0.5||!szFree(P.x,P.z,0.5)) continue;
+        const score=p3eSearchScore(mark);
+        reachable=Number.isFinite(score)&&f.marks.every(m=>m===mark||!m.shopSearch||p3eSearchScore(m)>score);
+      }
+      assert(reachable, '安全に近づいて選べる調査地点: '+mark.id);
+    }
+    assert((f.level===1?second:first).marks.filter(m=>m.shopSearch).every(m=>p3eSearchScore(m)===Infinity));
+  }
+  const geometrySize=f=>{let n=0; f.g.traverse(o=>{if(o.isMesh)n+=o.geometry.index.count;});return n;};
+  for(const m of first.marks.concat(second.marks)) if(m.shopSearch) shop[m.id]=0;
+  const collected=p3inBuildFloor('shop',first.def,1), read=p3inBuildFloor('shop',second.def,2);
+  assert(geometrySize(collected)<geometrySize(first)&&geometrySize(read)<geometrySize(second),'回収後の陳列が減る');
+  for(const id of Object.keys(shop)) delete shop[id];
+  assert.equal(geometrySize(p3inBuildFloor('shop',first.def,1)),geometrySize(first),'未取得状態は元の外観に戻る');
+  console.log('PASS: 12地点への接近と選択、階分離、再生成による調査後外観');
 
   p3inActivate(2);
   const {x,z}=second.def.o;
