@@ -17,6 +17,7 @@ run(`
   const P3A={inside:false}, STF_HERO={name:'主人公'}, STF_SZW={name:'スズキ'};
   const notices=[], dialogs=[], p3bClock=()=>[6,52], sounds=[];
   const performance={now:()=>1000};
+  const held={act:true};
   let nearby=true, pending=null;
   const toast=text=>notices.push(text), sfx=name=>sounds.push(name), p3cSzNear=()=>nearby;
   const queueDialog=(lines,onClose)=>{dialogs.push(lines.map(l=>l[1]));pending=onClose;};
@@ -73,6 +74,7 @@ run(`
 
   reset(); inv.rope=9; inv.supplies=9999;
   p3eSearchOpen({shopSearch:byId('supplies')}); assert.equal(inv.rope,9);
+  assert.equal(held.act,false);
   finishDialog(); assert(!p3eSearchDone('supplies')&&inv.rope===9);
   inv.supplies=0; cannotSave=true;
   assert(!p3eSearchFinish(byId('supplies'))&&inv.rope===9&&inv.supplies===0);
@@ -81,7 +83,8 @@ run(`
   assert.equal(JSON.parse(stored.data).v,1); assert.equal(stored.key,SAVE_KEY);
   assert.equal(JSON.parse(stored.data).inv.supplies,6);
   assert.equal(JSON.parse(stored.data).p3.e3.shop.supplies,412);
-  p3eSearchOpen({shopSearch:byId('supplies')});
+  held.act=true; p3eSearchOpen({shopSearch:byId('supplies')});
+  assert.equal(held.act,false);
   assert.equal(dialogs.at(-1)[0],'使えそうな日用品はすでに回収した。');
   finishDialog(); assert.equal(inv.supplies,6);
   reset(); p3eSearchOpen({shopSearch:byId('notice')}); assert(!p3eSearchDone('notice'));

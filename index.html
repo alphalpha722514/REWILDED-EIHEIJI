@@ -12284,11 +12284,13 @@ function p3eSearchScore(mark){
 }
 function p3eSearchOpen(mark){
   const spot=mark.shopSearch;
-  if(p3eSearchDone(spot.id)){ queueDialog([[null,spot.again]]); return; }
-  const lines=[[null,spot.first]];
-  if(spot.detail) lines.push([spot.photo?STF_HERO:null,spot.detail,spot.photo?{shopPhoto:p3eShopAsset('family.webp')}:undefined]);
+  const inspected=p3eSearchDone(spot.id);
+  const lines=[[null,inspected?spot.again:spot.first]];
+  if(!inspected&&spot.detail) lines.push([spot.photo?STF_HERO:null,spot.detail,spot.photo?{shopPhoto:p3eShopAsset('family.webp')}:undefined]);
+  // 調べるボタンは会話中に隠れ、指を離すイベントが届かない場合がある。
+  held.act=false;
   dlgLock=performance.now();
-  queueDialog(lines,()=>{ p3ShopActionAfter=performance.now()+220; p3eSearchFinish(spot); });
+  queueDialog(lines,()=>{ p3ShopActionAfter=performance.now()+220; if(!inspected) p3eSearchFinish(spot); });
 }
 function p3eSearchRewardText(give){
   return Object.entries(give).map(([id,n])=>`${RNAME[id]} ×${n}`).join('・');
