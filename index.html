@@ -7,6 +7,66 @@
 #noScriptHelp ol{padding-left:1.4em;}
 
 .gear47{margin:16px 0;padding:12px;border:1px solid #8e825f;border-radius:8px;background:#272b25;color:#eee5d2}.gear47 h3{margin:0 0 8px}.gear47 p{font-size:12px;line-height:1.6;margin:6px 0}.gear47row{display:grid;grid-template-columns:32px minmax(0,1fr);gap:5px 8px;margin:12px 0}.gear47row select{width:100%;min-height:44px;background:#393e33;color:#fff5df;border:1px solid #81775c;border-radius:5px;font:inherit;font-size:14px}.gear47row small{grid-column:2;font-size:12px;line-height:1.5}.gear47total{color:#dfc480}
+/* UI-1: open canvas bag, independent of the world renderer */
+#inv.bagOverlay{padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+#inv .bagCard{--canvas:#444a33;--leather:#3c2820;--paper:#e4d4b3;--ink:#27291f;--thread:#b09d72;position:relative;width:min(1040px,100%);max-width:none;max-height:calc(100dvh - max(10px,env(safe-area-inset-top)) - max(10px,env(safe-area-inset-bottom)));padding:14px 18px 17px;border-radius:34px 34px 22px 22px;border:3px solid var(--leather);background:#282b23;color:#f3e8cf;overscroll-behavior:contain;scrollbar-color:#a08d62 #342b24;font-size:var(--bag-size,15px)}
+.bagHead,.bagFoot,.bagControls,.bagTabs,.bagPockets,.bagActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bagHead{justify-content:space-between;padding:1px 2px 10px}
+#inv .bagHead h2{margin:0;font-size:1.36em;letter-spacing:.09em}
+.bagTag{display:inline-block;position:relative;color:#333323;background:#dfceaa;border:1px dashed #877655;border-radius:3px;padding:3px 13px;box-shadow:0 1px 1px #111;transform:rotate(-2deg)}
+.bagFoot{padding:11px 1px 0}
+.bagTabs{display:none;margin-bottom:8px}
+.bagLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,27%);gap:12px;align-items:start}
+.bagTools{min-width:0;max-height:min(69vh,690px);overflow:auto;padding:12px;border:1px solid #68664d;border-radius:15px;background:#22251d;scrollbar-color:#a08d62 #342b24}
+.bagShell{min-width:0;position:relative;padding:18px 13px 12px;border-radius:32px 32px 20px 20px;border:3px solid #352820;
+  background:radial-gradient(ellipse at 20% 0%,#9f8e5c65,transparent 52%),radial-gradient(ellipse at 97% 69%,#161c1385,transparent 33%),repeating-linear-gradient(0deg,#f1ddaa0b 0 1px,#110e140c 1px 3px),repeating-linear-gradient(90deg,#e1d6a510 0 1px,transparent 1px 4px),var(--canvas);
+  box-shadow:inset 0 0 0 4px #6a5b40,inset 0 -12px #392b23,0 7px 13px #141611;}
+.bagShell::before,.bagShell::after{content:"";position:absolute;top:8px;width:21px;height:64px;border-radius:6px;background:linear-gradient(90deg,#261b18,#58402e 55%,#33261d);border:1px dashed #9e7750;pointer-events:none}
+.bagShell::before{left:3px;transform:rotate(9deg)}.bagShell::after{right:3px;transform:rotate(-9deg)}
+.bagHandle{position:absolute;left:calc(50% - 27px);top:-11px;width:54px;height:20px;border:6px solid #583c2a;border-bottom:0;border-radius:18px 18px 0 0;box-shadow:0 -1px #a48464;pointer-events:none}
+.bagLining{position:relative;z-index:1;background:repeating-linear-gradient(130deg,#4b3d1f0c 0 1px,transparent 1px 4px),radial-gradient(ellipse at 10% 4%,#f0e0bc,#dfcda6 70%,#c5af84);color:var(--ink);padding:10px;border:3px solid #70543d;border-radius:21px 21px 12px 12px;box-shadow:inset 0 0 0 1px #74674c,0 -2px 4px #2f2c21}
+.bagZip{height:6px;margin:-12px 16px 8px;border-radius:5px;background:repeating-linear-gradient(90deg,#302723 0 2px,#ab8951 2px 4px,#d8b77a 4px 5px);position:relative;z-index:2}
+.bagZip::after{content:"";position:absolute;right:10px;top:0;width:12px;height:19px;background:#4c3026;border:2px solid #b79763;border-radius:3px;transform:rotate(-28deg);box-shadow:1px 2px #271e18}
+.bagPockets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-bottom:8px}
+#inv .bagPockets button{min-width:0;padding:6px 2px;font-size:.84em;border:1px dashed #b4a17c;border-radius:9px 9px 4px 4px;background:linear-gradient(150deg,#697053,#434b34);color:#fff2d8;box-shadow:0 2px #322c21}
+#inv .bagPockets button[aria-pressed=true]{background:#403029;color:#ffdf9e;border-color:#e1b97e}
+#inv .bagCard :is(button,select,input){min-height:44px;font-family:inherit}
+#inv .bagCard :is(button,select,input):focus-visible{outline:2px solid #efb55c;outline-offset:2px}
+.bagControls{align-items:end;margin-bottom:8px;gap:6px}.bagControls label{display:grid;min-width:0;gap:2px;font-size:.82em}
+.bagControls label:first-child{flex:1 1 140px}
+#inv .bagControls :is(input,select),#inv .bagFoot select{max-width:100%;color:#28291e;background:#fff2d6;border:1px solid #74634c;border-radius:4px;padding:4px 6px;font-size:max(16px,.94em)}
+.bagCarry,.bagEmpty{margin:3px 0 7px;font-size:.82em;color:#413a2d}
+.bagContents{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,35%);gap:8px}
+.bagGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:5px;align-content:start;max-height:min(47vh,470px);overflow:auto;padding:3px;scrollbar-color:#836c46 #dcc89f;overscroll-behavior:contain}
+#inv :is(button,.bagVoid).bagSlot{position:relative;aspect-ratio:1;min-height:53px;min-width:0;padding:3px 3px 17px;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px dashed #a59067;border-radius:6px;background:radial-gradient(ellipse at 52% 39%,#5b5d43,#38392d 78%);box-shadow:inset 0 1px 4px #201d19;color:#f7ebd3;text-align:center}
+#inv .bagVoid.bagSlot{background:#b6a783;box-shadow:inset 0 1px 4px #6656378a}
+#inv .bagSlot[aria-pressed=true]{border:2px solid #f3c776}
+.bagSlot img,.bagSlot .bagArt{position:absolute;inset:2px 2px 15px;width:calc(100% - 4px);height:calc(100% - 17px);object-fit:contain}.bagSlot .bagArt img{position:static;width:100%;height:100%}
+.bagKeyArt{position:absolute;top:23%;left:34%;width:27%;aspect-ratio:1;border:4px solid #d7ae66;border-radius:50%;transform:rotate(-38deg);box-shadow:inset 1px 1px #614724}
+.bagKeyArt::before,.bagKeyArt::after{content:"";position:absolute;top:calc(50% - 2px);left:97%;width:185%;height:4px;border-radius:2px;background:#d7ae66}
+.bagKeyArt::after{top:50%;left:235%;width:5px;height:8px}
+#inv .bagSlot[data-item=hallKey] .bagGlyph{align-self:end;font-size:.68em}
+.bagSlot .bagGlyph{z-index:1;font-size:.83em;line-height:1.25;padding:0 1px;overflow-wrap:anywhere}
+.bagSlot .bagCount{position:absolute;right:2px;bottom:2px;min-width:18px;padding:0 3px;border-radius:4px;background:#212217;color:#ffefd1;font:700 .79em/1.35 system-ui;font-variant-numeric:tabular-nums}
+.bagSlot .bagNew{position:absolute;top:2px;left:2px;padding:0 2px;background:#fde0a0;color:#322618;font:700 .69em/1.35 system-ui;border-radius:2px}
+@keyframes bag-found{0%,40%{box-shadow:inset 0 0 14px #ffdc89,0 0 6px #e8b544}100%{box-shadow:inset 0 1px 4px #201d19}}
+.bagSlot.bagFlash{animation:bag-found .6s ease-out}
+.bagDetail{padding:8px;color:#332b20;background:#f1e3c5;border:1px solid #a28d69;border-radius:5px;min-width:0;overflow-wrap:anywhere}
+.bagDetail h3{margin:0;font-size:1.06em}.bagDetail p{font-size:.91em;line-height:1.5!important}
+.bagActions{margin-top:6px}
+.bagMend{position:absolute;right:17px;bottom:5px;width:37px;height:8px;transform:rotate(-7deg);border-top:2px dashed #a38e60;pointer-events:none}
+.bagFoot .bagTextSize{margin-left:auto;display:flex;align-items:center;gap:4px}
+@media(max-width:820px),(pointer:coarse) and (orientation:portrait){
+  .bagLayout{display:block}.bagTabs{display:flex}.bagTools{max-height:none}
+  .bagLayout[data-view=bag] .bagTools,.bagLayout[data-view=gear] .bagShell{display:none}
+}
+@media(max-width:560px),(pointer:coarse) and (orientation:portrait){
+  #inv .bagCard{padding:10px 8px;border-radius:22px 22px 14px 14px}
+  .bagShell{padding:14px 6px 10px}.bagLining{padding:6px}.bagContents{display:block}
+  .bagGrid{max-height:clamp(108px,32dvh,310px);grid-template-columns:repeat(auto-fill,minmax(53px,1fr))}
+  .bagDetail{margin-top:5px}.bagFoot .bagTextSize{margin-left:0}
+}
+@media(prefers-reduced-motion:reduce){.bagSlot.bagFlash{animation:none}}
 </style><style>
 body.cinema52 #touch,body.cinema52 #bossBar{visibility:hidden!important}
 #cinemaMatte52{position:fixed;inset:0;pointer-events:none;z-index:90;border-top:8vh solid #050707;border-bottom:8vh solid #050707;box-sizing:border-box;display:none}
@@ -798,25 +858,39 @@ img.ld{background:rgba(255,255,255,.05);border-radius:10px;}
     <div class="btns mapbtns"><button id="mapIn" aria-label="拡大">＋</button><button id="mapOut" aria-label="縮小">－</button><button id="mapMe">現在地へ</button><button class="pri" id="mapClose">閉じる（G）</button></div>
   </div>
 </div>
-<div class="ov" id="inv" hidden>
-  <div class="card">
-    <h2>持ち物・装備 <small style="font-size:12px">v0.51</small></h2><div id="invBody"></div>
-    <p id="invLv" style="font-size:13px;margin:.2em 0 .6em"></p>
-    <div class="invgrid" id="invGrid"></div>
-    <div class="lbl">装備</div>
-    <p id="invWeapon" style="font-size:14px"></p>
-    <div class="lbl" style="margin-top:12px">武器と道具（持ち替え：R ／ この画面で「持つ」）</div>
-    <p id="invTool" style="font-size:13px;color:var(--washi-dim);margin:.3em 0"></p>
-    <div id="invArms" style="display:grid;gap:6px"></div>
-    <div class="lbl" style="margin-top:12px">手掛かり</div>
-    <div id="invClues"></div>
-    <section aria-labelledby="invHuntTitle">
-      <h3 class="lbl" id="invHuntTitle" style="margin-top:12px">狩猟記録</h3>
-      <div id="invHuntRecords"></div>
-    </section>
-    <p id="invF9" class="f9inv" hidden></p>
-    <div class="btns"><button id="btnShopRecords" hidden>よろず屋の調査記録</button><button id="btnBook" hidden>魚と水辺の図鑑</button><button class="pri" id="btnInvClose">閉じる（Tab）</button></div>
-  </div>
+<div class="ov bagOverlay" id="inv" hidden>
+  <section class="card bagCard" id="bagCard" role="dialog" aria-modal="true" aria-labelledby="bagTitle" tabindex="-1">
+    <header class="bagHead"><h2 id="bagTitle" class="bagTag">帆布のリュック</h2><button class="pri" id="btnInvClose" type="button">閉じる</button></header>
+    <div class="bagTabs" id="bagViews" role="group" aria-label="表示する画面">
+      <button type="button" data-view="bag" aria-pressed="true">バッグ</button><button type="button" data-view="gear" aria-pressed="false">装備</button>
+    </div>
+    <div class="bagLayout" id="bagLayout" data-view="bag">
+      <section class="bagShell" aria-label="収納">
+        <span class="bagHandle" aria-hidden="true"></span><span class="bagMend" aria-hidden="true"></span><div class="bagZip" aria-hidden="true"></div>
+        <div class="bagLining">
+          <nav class="bagPockets" id="bagPockets" aria-label="ポケット">
+            <button type="button" data-kind="all" aria-pressed="true">全収納</button><button type="button" data-kind="material" aria-pressed="false">素材</button><button type="button" data-kind="food" aria-pressed="false">食料</button><button type="button" data-kind="tool" aria-pressed="false">道具</button><button type="button" data-kind="key" aria-pressed="false">重要物</button>
+          </nav>
+          <div class="bagControls">
+            <label>検索<input id="bagSearch" type="search" placeholder="名前・種類" autocomplete="off" enterkeyhint="search" maxlength="70"></label>
+            <label>配置<select id="bagMode"><option value="auto">自動整列</option><option value="manual">手動配置</option></select></label>
+            <label id="bagSortLabel">順序<select id="bagSort"><option value="kind">種類</option><option value="name">名前</option><option value="count">数量</option><option value="obtained">取得順</option></select></label>
+          </div>
+          <p class="bagCarry" id="bagCarry" hidden></p><p class="bagEmpty" id="bagEmpty" role="status" hidden>該当する持ち物はありません。</p>
+          <div class="bagContents"><div class="bagGrid" id="invGrid" aria-label="持ち物"></div><aside class="bagDetail" id="bagDetail" aria-live="polite" aria-label="選んだ持ち物"></aside></div>
+        </div>
+      </section>
+      <section class="bagTools" aria-label="現在の装備と記録">
+        <div class="lbl">現在の装備</div><div id="invBody"></div><p id="invLv"></p>
+        <details><summary>武器と道具</summary><p id="invWeapon"></p><p id="invTool"></p><div id="invArms"></div></details>
+        <details><summary>手掛かり</summary><div id="invClues"></div></details>
+        <details><summary>狩猟記録</summary><div id="invHuntRecords"></div></details>
+        <p id="invF9" class="f9inv" hidden></p>
+      </section>
+    </div>
+    <footer class="bagFoot"><button id="btnShopRecords" type="button" hidden>よろず屋の調査記録</button><button id="btnBook" type="button" hidden>魚と水辺の図鑑</button>
+      <label class="bagTextSize">文字<select id="bagTextSize"><option value="normal">標準</option><option value="large">大きい</option></select></label></footer>
+  </section>
 </div>
 
 <div class="ov" id="regionLoading" hidden style="z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(18,16,12,.86)"><div style="color:#efe6d2;font-size:20px;letter-spacing:.1em"><b></b>へ移動中……</div></div>
@@ -3581,10 +3655,6 @@ function f7Notice(){ const f=prog.f7;
   if(F7N.pend.intro&&!(f.intro&1)&&!f7Busy()&&F7.spoil&&!(bannerT>0)){ F7N.pend.intro=0; f.intro|=1; banner('食べ物は少しずつ傷む','遊んでいる間だけ進む。食べる分だけ持ち、余りは拠点の食料庫へ。料理すると日持ちする',4.2); }
   if(F7N.pend.spoil&&!f7Busy()&&S.time-(F7N.lastT.spoil??-1e9)>=60){ F7N.lastT.spoil=S.time; toast(F7N.pend.spoil,true); F7N.pend.spoil=null; } }
 function f7Discard(wi){ f7Flush(); const f=prog.f7; if(!f.spoiled[wi]) return; const n=f.spoiled[wi]; f.spoiled[wi]=0; sfx('pickup'); toast(`傷んだ食べ物${n}を捨てた`); saveGame(); }
-// 持ち物の画面：傷んだ食べ物と「捨てる」
-function f7InvExtra(g){ const n=prog.f7.spoiled[0]; if(!n) return; const d=document.createElement('div'); d.className='f7sp';
-  d.innerHTML=`<span>傷んだ食べ物<small class="f7s">食べられない。捨てても使える食料は減らない</small></span><b>${n}</b>`; const b=document.createElement('button'); b.id='f7_discard_hand'; b.textContent='捨てる';
-  b.addEventListener('click',()=>{ f7Discard(0); openInv(); }); d.appendChild(b); g.appendChild(d); }
 // 食料庫の画面：傷んだ食べ物と手入れ
 const F7_UP_COST={wood:8,rope:2,iron:2};
 function f7StoreExtra(list){ const f=prog.f7;
@@ -7622,6 +7692,15 @@ const keys=new Set(); const mouse={x:0,y:0,active:false};
 const ray=new THREE.Raycaster(); const groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0); const feetPlane=groundPlane.clone(); const mp=new THREE.Vector3(); const ndc=new THREE.Vector2();
 window.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
+  if(S.mode==='menu'&&!$('inv').hidden){
+    if(k==='escape'||((k==='tab'&&!e.shiftKey||k==='0')&&e.target===$('bagCard'))){ e.preventDefault(); closeOverlay(); }
+    else if(k==='tab'){
+      const nodes=[...$('bagCard').querySelectorAll('button:not(:disabled),input,select,summary')].filter(el=>el.getClientRects().length);
+      const target=e.shiftKey?nodes.at(-1):nodes[0];
+      if(target&&e.target===(e.shiftKey?nodes[0]:nodes.at(-1))){ e.preventDefault(); target.focus(); }
+    }
+    return;
+  }
   if([' ','tab','arrowup','arrowdown','arrowleft','arrowright'].includes(k)||e.code==='Space') e.preventDefault();
   if(k==='e'&&(p3eShopBlocksAction()||p3ShopKeyHeld)){ p3ShopKeyHeld=true; return; }
   if(p3ShopFading) return;
@@ -9197,27 +9276,17 @@ function renderHuntRecords(){
   }
   if(huntTotal('kills')>=HUNT_GOALS.total)f9El('div','clue','🏆 狩人の証（討伐計100体）',list);
 }
-function openInv(){ f31Inv(); f34Body(); renderHuntRecords(); { const st=p3dState(); $('btnBook').hidden=!(st.rod.basic||st.casts||Object.keys(st.book).length); } // v0.84：図鑑
-  stopBeastVoices51(); S.mode='menu'; keys.clear();
-  const g=$('invGrid'); g.innerHTML='';
-  if(prog.chapter2&&prog.chapter2.unlocked){ const n=carryN(), r=document.createElement('div'); r.style.gridColumn='1 / -1'; r.innerHTML=`<span>素材の重さ <small class="f7s">${P3B.carry.cap}を超えると、拠点の外では歩くのが遅くなる（資材置き場・荷台に預けられる）</small></span><b style="color:${n>P3B.carry.cap?'#ff9a7a':'inherit'}">${n}/${P3B.carry.cap}</b>`; g.appendChild(r); } // v0.81
-  const items=[['木材',inv.wood],['食料',inv.food],['肉',inv.meat],['野菜',inv.veg],['米',inv.rice],['獣素材',inv.hide],['藁',inv.straw],['縄',inv.rope],['石',inv.stone],['竹',inv.bamboo],['屑鉄',inv.iron],['大根の種',inv.seed],['ヌシの牙',inv.fang],['変異した鱗',inv.mutScale],['加工した鱗',inv.procScale],['木炭',inv.charcoal],['おにぎり',inv.onigiri],['精進弁当',inv.bento],['木柵キット',inv.fenceKit],['トゲ柵キット',inv.spikeKit],['杭柵キット',inv.stakeKit],['くくり罠キット',inv.trapKit],['落とし穴キット',inv.pitKit],['おとり餌場キット',inv.baitKit],['古い機械部品',inv.oldParts],['棚の金具',inv.shelfKit],['作業場の工具一式',inv.toolSet],['水門の部品',inv.gatePart],['整備工場の特殊部品',inv.liftJack],['巻き上げ機の部品',inv.winchPart],['半鐘',inv.bell],['川底の鉱石',inv.ore||0],['山地の硬木',inv.hardwood||0],['鋼材',inv.steel||0],['加工機の主軸',inv.spindle||0],['広葉樹の苗木',inv.naegi||0],['山の薬草',inv.mherb||0]]; // v0.85。v0.88：苗木・山の薬草
-  for(const f of FISH) items.push([f.name,inv[f.id]||0]); items.push(['モクズガニ',inv.zugani||0],['川虫',inv.kawamushi||0]); // v0.84：魚・モクズガニ・川虫（釣りの餌）
-  f7Flush(); const fk={'食料':'food','おにぎり':'onigiri','精進弁当':'bento','肉':'meat','野菜':'veg','米':'rice'}; for(const f of FISH) fk[f.name]=f.id; fk['モクズガニ']='zugani';
-  for(const [n,v] of items){ if(v===0&&(n==='ヌシの牙'||n==='杭柵キット'||n==='大根の種'||n==='肉'||n==='野菜'||n==='米'||n==='古い機械部品'||n==='棚の金具'||n==='作業場の工具一式'||n==='水門の部品'||n==='整備工場の特殊部品'||n==='巻き上げ機の部品'||n==='半鐘'||n==='モクズガニ'||n==='川虫'||FISH.some(f=>f.name===n))) continue; const d=document.createElement('div'); const k=fk[n]; let sub=n==='大根の種'?'<small class="f7s">'+SHOP_ITEMS.seed.desc+'</small>':'';
-    if(k&&v>0&&F7.store){ const w=f7Warn(k,'hand'); sub=`<small class="f7s">${w?`うち傷みかけ ${w}・`:''}最短の残り${f7Min(f7Left(k,'hand'))}</small>`; }
-    d.innerHTML=(n==='大根の種'&&v>0?`<span class="fsp"><img class="fic" src="${p3eShopAsset('seed.webp')}" alt=""><span>${n}${sub}</span></span>`:k&&FOOD_ART_OK[k]&&v>0?`<span class="fsp"><img class="fic" src="${FOOD_ART_OK[k]}" alt=""><span>${n}${sub}</span></span>`:`<span>${n}${sub}</span>`)+`<b>${v}</b>`; g.appendChild(d); } // v0.86.1：おにぎり・精進弁当は絵つき
-  for(const k of [...STRAW_MEALS,'gomadofu','koroni','kushi','katsudon','botan',...Object.keys(FISH_DISH)]){ // v0.66：かまどの料理も「食べる」で食べられる（v0.84：魚料理も）
-    if(inv[k]<=0)continue;
-    const row=document.createElement('div'); row.style.gridColumn='1 / -1';
-    const warning=f7Warn(k,'hand');
-    row.innerHTML=`<span class="fsp">${FOOD_ART_OK[k]?`<img class="fic" src="${FOOD_ART_OK[k]}" alt="">`:''}<span>${FOODS[k].name} <b>${inv[k]}</b><small class="f7s">${warning?`うち傷みかけ ${warning}・`:''}最短の残り${f7Min(f7Left(k,'hand'))}</small></span></span>`; // v0.86.1：料理の絵
-    const button=document.createElement('button'); button.type='button'; button.textContent='食べる';
-    button.addEventListener('click',()=>{ eat(k); openInv(); });
-    row.appendChild(button); g.appendChild(row);
-  }
-  p3eSearchInventory(g);
-  if(typeof f7InvExtra==='function') f7InvExtra(g);
+function openInv(){
+  if(P.dead||(S.mode!=='playing'&&S.mode!=='menu')) return;
+  const focus=$('inv').hidden;
+  if(!prog.bag) bagReset();
+  f7Flush(); bagObserve(); f31Inv(); f34Body(); renderHuntRecords();
+  const st=p3dState(); $('btnBook').hidden=!(st.rod.basic||st.casts||Object.keys(st.book).length);
+  $('btnShopRecords').hidden=!p3bState().e3.map&&!p3eSearchCount();
+  stopBeastVoices51(); S.mode='menu'; keys.clear(); held.act=false; held.atk=false;
+  const carry=$('bagCarry'); carry.hidden=!prog.chapter2?.unlocked;
+  if(!carry.hidden) carry.textContent=`素材の重さ ${carryN()}/${P3B.carry.cap}`;
+  bagControls(); bagRender();
   const w=equippedWeapon();
   $('invWeapon').textContent=w?`${w.name}　通常 ${w.light}／強 ${w.heavy}／耐久 ${Math.ceil(P.dur)}/${w.maxDur}${P.dur<=0?'（刃こぼれ：威力40%）':''}`:`素手　パンチ ${UNARMED_PUNCH_DMG}／キック ${UNARMED_KICK_DMG}`; // v0.45
   const c=$('invClues'); c.innerHTML='';
@@ -9227,8 +9296,12 @@ function openInv(){ f31Inv(); f34Body(); renderHuntRecords(); { const st=p3dStat
   if(prog.bossDefeated){ const d=document.createElement('div'); d.className='clue'; d.style.borderColor='var(--gold)'; d.textContent='光明寺のヌシが残したもの。青緑の鱗には、九頭竜の力の痕跡がかすかに残っている。'; c.appendChild(d); }
   renderArms();
   f9InvLine(); $('inv').hidden=false;
+  if(focus) $('bagCard').focus({preventScroll:true});
 }
-function closeOverlay(){ if(!$('shopRecords').hidden){ $('shopRecords').hidden=true; openInv(); return; } $('pause').hidden=true; $('craft').hidden=true; $('depotOv').hidden=true; $('mgmtOv').hidden=true; $('bookOv').hidden=true; $('store').hidden=true; $('npcOv').hidden=true; $('quests').hidden=true; $('mapOv').hidden=true; $('inv').hidden=true; $('howto').hidden=true; if(S.mode==='paused'||S.mode==='menu'){ clearCamPitchInput(); S.mode='playing'; } cv.focus(); if(dlgQueue.length) nextDialog(); }
+function closeOverlay(){
+  if(!$('shopRecords').hidden||(!$('bookOv').hidden&&BAG_UI.back==='bag')){
+    $('shopRecords').hidden=true; $('bookOv').hidden=true; BAG_UI.back=null; openInv(); return;
+  } $('pause').hidden=true; $('craft').hidden=true; $('depotOv').hidden=true; $('mgmtOv').hidden=true; $('bookOv').hidden=true; $('store').hidden=true; $('npcOv').hidden=true; $('quests').hidden=true; $('mapOv').hidden=true; $('inv').hidden=true; $('howto').hidden=true; if(S.mode==='paused'||S.mode==='menu'){ clearCamPitchInput(); S.mode='playing'; } cv.focus(); if(dlgQueue.length) nextDialog(); }
 function fmtTime(s){ s=Math.floor(s); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; }
 
 // ================= 敗北・リトライ =================
@@ -9417,6 +9490,7 @@ function saveGame(){
       prog:Object.assign({stage:checkpointStage(),unlockTrap:prog.unlockTrap,unlockBoss:prog.unlockBoss,clues:prog.clues,bossDefeated:prog.bossDefeated,scoutTower:!!prog.scoutTower,scoutWarned:!!prog.scoutWarned,scoutRaidWarned:!!prog.scoutRaidWarned,townRequests:prog.townRequests},f31SaveProg()),
       fences:GAPS.map(g=>g.fence.type?{type:g.fence.type,hp:g.fence.broken?0:g.fence.hp}:null),
       traps:traps.map(saveTrap),stats,nodes:NODES.map(n=>n.avail?1:0),g4:prog.g4,f4:f4Save(),f7:f7Save(),f8:f8Save(),paddy:paddySave(),f9:f9Save(),f10:f10Save(),conv:facSave('conv'),kama:kamaSave(),kami:kamiSave(),suzuki:szSave(),p3:p3Save(),stash:stashSave(),p3c:p3cSave(),p3d:prog.p3d}; // v0.81：拠点本部（p3）・資材置き場（stash）。新しいキー // v0.73：スズキ（新しいキー suzuki）
+    if(prog.bag){ bagObserve(); data.bag=prog.bag; }
     localStorage.setItem(SAVE_KEY,JSON.stringify(data));
     return true;
   }catch(e){ storageOK=false; return false; }
@@ -9478,12 +9552,13 @@ function applySave(d){
       if(Array.isArray(q.fields)) g.fields=[0,1,2].map(i=>{ const f=q.fields[i]; return Array.isArray(f)?[num(f[0],0,0,2),Math.min(G4_GROW,Math.max(0,+f[1]||0))]:[0,0]; });
       if(Array.isArray(q.qdone)) g.qdone=QUESTS.map((_,i)=>q.qdone[i]?1:0);
       for(const k of ['boar','monkey','bear','nushi','giant']){ if(q.tracks&&q.tracks[k]) g.tracks[k]=1; if(q.seen&&q.seen[k]) g.seen[k]=1; } }
-    return {fences:Array.isArray(d.fences)?d.fences:[],traps:Array.isArray(d.traps)?d.traps:[],nodes:Array.isArray(d.nodes)?d.nodes:[]};
+    return {fences:Array.isArray(d.fences)?d.fences:[],traps:Array.isArray(d.traps)?d.traps:[],nodes:Array.isArray(d.nodes)?d.nodes:[],bag:d.bag};
   }catch(e){ freshState(); return {fences:[],traps:[],nodes:[]}; }
 }
 
 // ================= ゲーム開始・リセット =================
 function resetWorld(extra){
+  bagReset(extra?.bag);
   resetCamPitch();
   resetWeather();
   f47ApplyVisual();
@@ -10315,6 +10390,7 @@ function frame(now){
   if(S.mode==='nushiFarewell52')updateFarewell52(rdt);
   if(S.mode==='playing'){
     if(!F11.hold) f11Sim(raw); // 0.05秒ごとに小分けして進める（低FPSでもゲーム内の時間は実時間どおり）。hold はテスト用（実際のコマで進めない）
+    if(prog.bag&&!F11.hold) bagObserve();
     updateHUD(raw); updateNotice(); updTrk(raw); // v0.45：痕跡・荒らし跡の寿命更新
   }
   const tv=!(touchMode&&S.mode==='playing'); if($('touch').hidden!==tv){ $('touch').hidden=tv; if(tv){ joy.id=null; joy.x=0; joy.y=0; joyBase.classList.remove('on'); held.atk=false; } }
@@ -12339,29 +12415,6 @@ function p3eSearchFinish(spot){
   }
   if(p3eSearchCount()===12) toast('よろず屋の全調査地点を確認した（12/12）');
   return true;
-}
-function p3eSearchInventory(grid){
-  $('btnShopRecords').hidden=!p3bState().e3.map&&!p3eSearchCount();
-  for(const [id,item] of Object.entries(SHOP_ITEMS)){
-    if(!inv[id]||id==='seed') continue; // 既存の大根の種の行を維持する。
-    const row=document.createElement('div');
-    row.style.gridColumn='1 / -1';
-    const name=document.createElement('span'); name.className='fsp';
-    const icon=document.createElement('img'); icon.alt=''; icon.className='fic'; icon.src=p3eShopAsset(id+'.webp');
-    const label=document.createElement('span'); label.textContent=`${item.name} ×${inv[id]}`;
-    const note=document.createElement('small'); note.className='f7s'; note.textContent=item.desc; label.append(note);
-    name.append(icon,label); row.append(name);
-    if(item.eat){
-      const button=document.createElement('button'); button.type='button'; button.textContent='食べる';
-      button.onclick=()=>{ eat(id); openInv(); }; row.append(button);
-    }
-    grid.append(row);
-  }
-  if(p3eSearchDone('hallKey')){
-    const key=document.createElement('div'); key.className='clue'; key.style.gridColumn='1 / -1';
-    key.textContent='重要物：集会所の鍵 ×1　'+P3E_SHOP_SEARCH.find(s=>s.id==='hallKey').detail;
-    grid.append(key);
-  }
 }
 function p3eSearchRecords(){
   const panel=$('shopRecords'), list=$('shopRecordList');
@@ -16661,22 +16714,8 @@ function hotbarWheel(dir){ const ws=[]; for(let i=0;i<HB.defs.length;i++) if(HB.
   if(ws.length<2) return;
   let p=ws.findIndex(i=>HB.defs[i].id===P.weapon); p=p<0?(dir>0?0:ws.length-1):(p+dir+ws.length)%ws.length;
   if(!swapAllowed()){ sfx('deny'); return; } equipArm(HB.defs[ws[p]].id); }
-function invDefs(){ const d=[];
-  for(const w of ARMS_ORDER) if(prog.arms[w]!=null) d.push({kind:'arm',id:w});
-  for(const f of ['onigiri','bento',...HB_EXTRA,'food']) if((inv[f]||0)>0) d.push({kind:'food',id:f});
-  for(const k of ['fenceKit','trapKit','stakeKit']) if((inv[k]||0)>0) d.push({kind:'kit',id:k});
-  while(d.length<10) d.push({kind:'empty'});
-  return d; }
 function f34Body(){ const b=$('invBody'); if(!b) return; const w=equippedWeapon();
-  let g='<div id="invGrid">';
-  for(const def of invDefs()){
-    if(def.kind==='arm'){ const ic=iconOf(def.id), nm=HOTNM[def.id]||WEAPONS[def.id].name;
-      g+=`<div class="hslot" data-name="${nm}">${ic?`<img class="ic" src="${ic}" alt="">`:`<span class="gl">${nm[0]}</span>`}</div>`; }
-    else if(def.kind!=='empty'&&(inv[def.id]||0)>0){ const ic=iconOf(def.id), nm=HOTNM[def.id]||def.id;
-      g+=`<div class="hslot" data-name="${nm}">${ic?`<img class="ic" src="${ic}" alt="">`:`<span class="gl">${nm[0]}</span>`}<b class="num">${inv[def.id]}</b></div>`; }
-    else g+='<div class="hslot empty"></div>'; }
-  g+='</div>';
-  b.innerHTML=g+`<div class="irow"><span>体力</span><b>${Math.ceil(P.hp)}/${P.maxHp}</b></div>`+
+  b.innerHTML=`<div class="irow"><span>体力</span><b>${Math.ceil(P.hp)}/${P.maxHp}</b></div>`+
     `<div class="irow"><span>満腹</span><b>${Math.ceil(P.full)}/100</b></div>`+
     `<div class="irow"><span>装備武器</span><b>${P.weapon?w.name:'素手'}</b></div>`+
     `<div class="irow"><span>耐久</span><b>${P.weapon?`${Math.ceil(armDur(P.weapon))}/${w.maxDur}${P.dur<=0?'（刃こぼれ・威力40%）':''}`:'—'}</b></div>`+
@@ -16686,10 +16725,250 @@ function f34Body(){ const b=$('invBody'); if(!b) return; const w=equippedWeapon(
     `<div class="irow"><span>木・食料</span><b>木材 ${inv.wood}／食料 ${inv.food}</b></div>`+
     `<div class="irow"><span>素材</span><b>獣 ${inv.hide}・石 ${inv.stone||0}・藁 ${inv.straw||0}・縄 ${inv.rope||0}・竹 ${inv.bamboo||0}・屑鉄 ${inv.iron||0}・種 ${inv.seed||0}</b></div>`;
   b.querySelectorAll('[data-gear47]').forEach(el=>{el.value=prog.gear.equip[el.dataset.gear47]||'';el.onchange=()=>f47Equip(el.dataset.gear47,el.value||null);});
-  if(!b._tipBound){ b._tipBound=true; const hOK=hoverOK();
-    b.addEventListener('mouseover',e=>{ const c=e.target.closest('.hslot'); if(hOK&&c&&c.dataset.name) showTip(c.dataset.name,c); });
-    b.addEventListener('mouseout',e=>{ if(e.target.closest('.hslot')) hideTip(); });
-    b.addEventListener('pointerdown',e=>{ const c=e.target.closest('.hslot'); if(!hOK&&c&&c.dataset.name){ showTip(c.dataset.name,c); if(tipTimer) clearTimeout(tipTimer); tipTimer=setTimeout(hideTip,1500); } }); } }
+}
+
+// UI-0/1: display preferences and transient selection are separate from inventory data.
+const BAG_TEXT_KEY='eiheiji_bagText';
+const BAG_KINDS={all:'全収納',material:'素材',food:'食料',tool:'道具',key:'重要物'};
+const BAG_SORTS=['kind','name','count','obtained'];
+const BAG_LABELS={fenceKit:'木柵キット',trapKit:'くくり罠キット',stakeKit:'杭柵キット',spikeKit:'トゲ柵キット',pitKit:'落とし穴キット',baitKit:'おとり餌場キット',riceSeed:'稲の種'};
+const BAG_UI={kind:'all',query:'',selected:null,view:'bag',back:null,counts:new Map(),newItems:new Set(),flashed:new Set(),text:'normal'};
+try{ if(localStorage.getItem(BAG_TEXT_KEY)==='large') BAG_UI.text='large'; }catch(e){}
+const bagNames=new Intl.Collator('ja');
+function bagData(saved){
+  const ids=list=>Array.isArray(list)?[...new Set(list.filter(id=>typeof id==='string'&&id.length<=32))].slice(0,256):[];
+  return {mode:saved?.mode==='manual'?'manual':'auto',sort:BAG_SORTS.includes(saved?.sort)?saved.sort:'kind',order:ids(saved?.order),obtained:ids(saved?.obtained)};
+}
+function bagKind(id){
+  if(FOODS[id]||id==='oldSnacks'||id==='spoiledFood') return 'food';
+  if((BAG_LABELS[id]&&id!=='riceSeed')||id==='armor'||id==='farmTools') return 'tool';
+  return 'material';
+}
+function bagCounts(){
+  const counts=new Map();
+  for(const id in inv) if(inv[id]>0) counts.set(id,id==='armor'?1:inv[id]);
+  for(const id of armList()) counts.set(id,1);
+  for(const id of prog.gear.owned) if(G47[id]) counts.set(id,1);
+  for(const id in prog.f5.tools) if(TOOLS[id]) counts.set(id,1);
+  for(const id in prog.p3d?.rod||{}) if(P3D_ROD[id]&&prog.p3d.rod[id]) counts.set('rod_'+id,1);
+  if(prog.f7.spoiled[0]>0) counts.set('spoiledFood',prog.f7.spoiled[0]);
+  if(p3eSearchDone('hallKey')) counts.set('hallKey',1);
+  return counts;
+}
+function bagReset(saved){
+  prog.bag=bagData(saved);
+  Object.assign(BAG_UI,{kind:'all',query:'',selected:null,view:'bag',back:null,counts:bagCounts()});
+  BAG_UI.newItems.clear(); BAG_UI.flashed.clear();
+  $('bagSearch').value='';
+  bagObserve(BAG_UI.counts);
+}
+function bagObserve(counts=bagCounts()){
+  const state=prog.bag;
+  if(counts!==BAG_UI.counts&&counts.size===BAG_UI.counts.size&&[...counts].every(([id,n])=>BAG_UI.counts.get(id)===n)) return;
+  const obtained=state.obtained.filter(id=>counts.has(id));
+  const order=state.order.filter(id=>counts.has(id));
+  const ranked=new Set(obtained), placed=new Set(order);
+  for(const [id,n] of counts){
+    if(n>(BAG_UI.counts.get(id)||0)){ BAG_UI.newItems.add(id); BAG_UI.flashed.delete(id); }
+    if(!ranked.has(id)) obtained.push(id);
+    if(!placed.has(id)) order.push(id);
+  }
+  for(const id of BAG_UI.newItems) if(!counts.has(id)){ BAG_UI.newItems.delete(id); BAG_UI.flashed.delete(id); }
+  BAG_UI.counts=counts;
+  state.obtained=obtained;
+  state.order=order;
+}
+function bagInfo(id,n){
+  const item=SHOP_ITEMS[id], weapon=WEAPONS[id], armor=G47[id], tool=TOOLS[id], food=FOODS[id];
+  const rod=id.startsWith('rod_')?P3D_ROD[id.slice(4)]:null;
+  const recipe=RECIPES.find(r=>r.id===id);
+  const entry={id,n,kind:bagKind(id),name:food?.name||item?.name||RNAME[id]||BAG_LABELS[id]||id,
+    icon:food?id:matIcon(id),detail:item?.desc||recipe?.desc||''};
+  if(item) entry.image=p3eShopAsset(id+'.webp');
+  if(weapon) Object.assign(entry,{kind:'tool',name:weapon.name,icon:id,detail:
+    `通常 ${weapon.light}／強 ${weapon.heavy}／間合い ${weapon.range}／耐久 ${Math.ceil(armDur(id))}/${weapon.maxDur}`+
+    (weapon.chop?`／木を切る力 ×${weapon.chop}`:'')});
+  if(armor) Object.assign(entry,{kind:'tool',name:armor.name,icon:'gear_'+id,detail:armor.desc,
+    slot:armor.slot,usage:G47N[armor.slot]});
+  if(tool) Object.assign(entry,{kind:'tool',name:tool.name,icon:id,detail:
+    `岩の採集量 ${tool.quarry}／耐久 ${Math.ceil(prog.f5.tools[id])}/${tool.maxDur}`,
+    usage:'岩を割るときに自動で使う。'});
+  if(rod) Object.assign(entry,{kind:'tool',name:rod.name,icon:'p3d_'+id,usage:'釣り場で使用する。'});
+  if(id==='armor') Object.assign(entry,{name:ARMOR[inv.armor].name,icon:inv.armor===2?'armor2':'armor1',
+    detail:`被ダメージ −${Math.round(ARMOR[inv.armor].cut*100)}%`});
+  if(id==='hallKey'){
+    const key=P3E_SHOP_SEARCH.find(s=>s.id===id);
+    Object.assign(entry,{kind:'key',name:key.title,icon:'',detail:key.detail});
+  }
+  if(id==='spoiledFood') Object.assign(entry,{name:'傷んだ食べ物',icon:'',detail:'食べられない。捨てても使える食料は減らない。'});
+  if(BAG_LABELS[id]&&id!=='riceSeed') entry.icon=id;
+  if(id==='kawamushi') entry.usage='釣りの餌。';
+  if(id==='riceSeed') entry.usage='田んぼや共同菜園で使う。';
+  if(food){
+    const left=f7Left(id), warning=f7Warn(id);
+    entry.freshness=warning?`傷みかけ ${warning}個・最短 ${f7Min(left)}`:f7Min(left);
+    const effect=KAMA_DISH[id];
+    if(effect?.full) entry.effect=p3dEffText(effect);
+    if(['food','veg','preservedFood'].includes(id)) entry.effect='体力 +4・満腹 +15';
+    if(id==='onigiri') entry.effect='体力 +35・満腹 +25';
+    if(id==='bento') entry.effect='体力 +60・満腹 +50・攻撃力 +30%（30秒）';
+    if(id==='grilledVeg') entry.effect='体力 +15・満腹 +40・移動速度 +10%（30秒）';
+    if(id==='herbPorridge') entry.effect='30秒かけて体力が最大40回復。';
+  }
+  return entry;
+}
+function bagItems(){
+  const state=prog.bag;
+  const query=BAG_UI.query.normalize('NFKC').trim().toLocaleLowerCase('ja');
+  const ids=state.mode==='manual'?state.order:state.obtained;
+  const entries=ids.map(id=>bagInfo(id,BAG_UI.counts.get(id))).filter(entry=>{
+    const type=BAG_KINDS[entry.kind];
+    return (BAG_UI.kind==='all'||entry.kind===BAG_UI.kind)&&
+      (entry.name+' '+type).normalize('NFKC').toLocaleLowerCase('ja').includes(query);
+  });
+  if(state.mode==='manual'||state.sort==='obtained') return entries;
+  const byName=(a,b)=>bagNames.compare(a.name,b.name);
+  const kinds=Object.keys(BAG_KINDS);
+  if(state.sort==='count') return entries.sort((a,b)=>b.n-a.n||byName(a,b));
+  if(state.sort==='name') return entries.sort(byName);
+  return entries.sort((a,b)=>kinds.indexOf(a.kind)-kinds.indexOf(b.kind)||byName(a,b));
+}
+function bagElement(tag,text,parent,cls){
+  const el=document.createElement(tag);
+  if(text) el.textContent=text;
+  if(cls) el.className=cls;
+  parent.appendChild(el);
+  return el;
+}
+function bagButton(parent,text,action,disabled=false){
+  const b=bagElement('button',text,parent);
+  b.type='button';
+  b.disabled=disabled;
+  b.onclick=()=>{ if(S.mode==='menu'&&!$('inv').hidden) action(); };
+  return b;
+}
+function bagMove(entries,id,delta){
+  const order=prog.bag.order, visible=entries.map(e=>e.id), target=visible[visible.indexOf(id)+delta];
+  const a=order.indexOf(id), b=order.indexOf(target);
+  if(a<0||b<0) return;
+  [order[a],order[b]]=[order[b],order[a]];
+  saveGame(); bagRender(id);
+}
+function bagShowDetail(entries){
+  const panel=$('bagDetail');
+  panel.replaceChildren();
+  const i=entries.findIndex(e=>e.id===BAG_UI.selected), entry=entries[i];
+  if(!entry){ bagElement('p','持ち物を選ぶと詳細を表示します。',panel); return; }
+  const {id,n,name,detail,usage,slot,effect,freshness}=entry;
+  bagElement('h3',name,panel);
+  bagElement('p',`${BAG_KINDS[entry.kind]} · ${n}個`,panel);
+  for(const text of [detail,usage,effect,freshness&&'鮮度：'+freshness]) if(text) bagElement('p',text,panel);
+  const actions=bagElement('div','',panel,'bagActions');
+  const eatable=id==='food'||id==='veg'||SHOP_ITEMS[id]?.eat||['onigiri','bento',...STRAW_MEALS].includes(id)||!!KAMA_DISH[id]?.full;
+  if(eatable) bagButton(actions,'食べる',()=>{ eat(id); bagObserve(); f34Body(); bagRender(id); });
+  if(WEAPONS[id]) bagButton(actions,P.weapon===id?'装備中':'持つ',()=>{ equipArm(id); f34Body(); renderArms(); bagRender(id); },P.weapon===id);
+  if(slot) bagButton(actions,prog.gear.equip[slot]===id?'装備を外す':'装備する',()=>{
+    f47Equip(slot,prog.gear.equip[slot]===id?null:id); bagRender(id);
+  });
+  if(id==='spoiledFood') bagButton(actions,'捨てる',()=>{ f7Discard(0); bagObserve(); bagRender(); });
+  if(prog.bag.mode==='manual'){
+    bagButton(actions,'前へ',()=>bagMove(entries,id,-1),i===0);
+    bagButton(actions,'後ろへ',()=>bagMove(entries,id,1),i===entries.length-1);
+  }
+}
+function bagRender(focusId){
+  const grid=$('invGrid'), list=bagItems(), top=grid.scrollTop;
+  grid.replaceChildren();
+  $('bagEmpty').hidden=list.length!==0;
+  if(!list.some(e=>e.id===BAG_UI.selected)) BAG_UI.selected=null;
+  let focus;
+  for(const item of list){
+    const {id,name,n,image,icon}=item;
+    const button=bagButton(grid,'',()=>{
+      BAG_UI.selected=id;
+      BAG_UI.newItems.delete(id);
+      for(const b of grid.querySelectorAll('button[aria-pressed=true]')) b.setAttribute('aria-pressed','false');
+      button.setAttribute('aria-pressed','true');
+      button.querySelector('.bagNew')?.remove();
+      bagShowDetail(list);
+    });
+    button.className='bagSlot';
+    button.dataset.item=id;
+    button.title=name;
+    button.setAttribute('aria-label',`${name} ${n}個`);
+    button.setAttribute('aria-pressed',String(id===BAG_UI.selected));
+    const fallback=bagElement('span',name,button,'bagGlyph');
+    if(id==='hallKey') bagElement('span','',button,'bagKeyArt').setAttribute('aria-hidden','true');
+    const src=image||(icon&&(FOOD_ART_OK[id]||ICONS[icon]));
+    if(src||icon){
+      if(src){
+        const img=bagElement('img','',button,FOOD_ART_OK[id]?'fic':'');
+        img.alt=''; img.src=src;
+        img.onload=()=>{ fallback.hidden=true; };
+        if(img.complete&&img.naturalWidth) fallback.hidden=true;
+        img.onerror=()=>{ img.remove(); fallback.hidden=false; };
+      }else{
+        // Reuse the workbench's deferred icon renderer with its own camera.
+        const wrap=bagElement('span','',button,'bagArt');
+        wrap.innerHTML=icImg(icon,'');
+        const img=wrap.firstElementChild;
+        img.addEventListener('load',()=>{ if(img.getAttribute('src')!==IC_BLANK) fallback.hidden=true; });
+        if(img.complete&&img.naturalWidth&&img.getAttribute('src')!==IC_BLANK) fallback.hidden=true;
+        img.addEventListener('error',()=>{ img.remove(); fallback.hidden=false; });
+      }
+    }
+    bagElement('b',String(n),button,'bagCount');
+    if(BAG_UI.newItems.has(id)){
+      bagElement('span','新',button,'bagNew');
+      // Each gain plays once, even when the list is rendered again.
+      if(!BAG_UI.flashed.has(id)){ button.classList.add('bagFlash'); BAG_UI.flashed.add(id); }
+    }
+    if(focusId===id) focus=button;
+  }
+  const blanks=Math.max(2,12-list.length);
+  for(let i=0;i<blanks;i++) bagElement('span','',grid,'bagSlot bagVoid').setAttribute('aria-hidden','true');
+  grid.scrollTop=top;
+  bagShowDetail(list);
+  if(focus) focus.focus({preventScroll:true});
+}
+function bagControls(){
+  $('bagLayout').dataset.view=BAG_UI.view;
+  for(const b of $('bagViews').querySelectorAll('button')) b.setAttribute('aria-pressed',String(b.dataset.view===BAG_UI.view));
+  for(const b of $('bagPockets').querySelectorAll('button')) b.setAttribute('aria-pressed',String(b.dataset.kind===BAG_UI.kind));
+  $('bagMode').value=prog.bag.mode;
+  $('bagSort').value=prog.bag.sort;
+  $('bagSortLabel').hidden=prog.bag.mode==='manual';
+  $('bagTextSize').value=BAG_UI.text;
+  $('bagCard').style.setProperty('--bag-size',BAG_UI.text==='large'?'18px':'15px');
+}
+function bagBind(){
+  $('bagPockets').onclick=e=>{
+    const kind=e.target.closest('button')?.dataset.kind;
+    if(!kind) return;
+    BAG_UI.kind=kind; $('invGrid').scrollTop=0; bagControls(); bagRender();
+  };
+  $('bagViews').onclick=e=>{
+    const view=e.target.closest('button')?.dataset.view;
+    if(!view) return;
+    BAG_UI.view=view; bagControls();
+  };
+  $('bagSearch').oninput=e=>{ BAG_UI.query=e.target.value; $('invGrid').scrollTop=0; bagRender(); };
+  $('bagMode').onchange=e=>{
+    if(e.target.value==='manual') {
+      // Start from the current automatic view and keep the positions of filtered-out items.
+      const visible=bagItems().map(item=>item.id), shown=new Set(visible);
+      let i=0;
+      prog.bag.order=prog.bag.order.map(id=>shown.has(id)?visible[i++]:id);
+    }
+    prog.bag.mode=e.target.value; saveGame(); bagControls(); bagRender();
+  };
+  $('bagSort').onchange=e=>{ prog.bag.sort=e.target.value; saveGame(); bagRender(); };
+  $('bagTextSize').onchange=e=>{
+    BAG_UI.text=e.target.value;
+    try{ localStorage.setItem(BAG_TEXT_KEY,BAG_UI.text); }catch(error){}
+    bagControls();
+  };
+}
 
 let howFrom='title';
 $('btnHow').onclick=()=>{ howFrom='title'; $('title').hidden=true; $('howto').hidden=false; };
@@ -16707,8 +16986,8 @@ $('btnShadow').textContent='高画質の影：'+(renderer.shadowMap.enabled?'オ
 $('btnDetail').onclick=()=>{ applyDetail(GFX.detail==='std'?'lite':'std'); toast(GFX.detail==='lite'?'描く細かさ：軽量（近くの家を細かく描く範囲を狭くし、小物を減らす）':'描く細かさ：標準'); }; $('btnDetail').textContent='描く細かさ：'+(GFX.detail==='lite'?'軽量':'標準'); // v0.87 P3-E（§20.4 の軽量版）
 $('btnSave').onclick=()=>{ saveGame(); toast(storageOK?(ev.kind||bossActive?'セーブした（戦闘中は開始前の状態で記録）':'セーブした'):'このブラウザでは保存できない',!storageOK); };
 $('btnToTitle').onclick=()=>{ resetCamPitch(); truckSoundReset(); saveGame(); regionResetHome(); if(SZ.m) SZ.m.g.visible=false; /* v0.70 */ truckHideAll(); /* v0.77 */ hideAllOv(); $('hud').hidden=true; S.mode='title'; lightMode='dusk'; snapLight(); P.x=158; P.z=22; $('title').hidden=false; $('btnContinue').hidden=!readSave(); for(const f of floats) f.d.style.display='none'; for(const b of hpBars) b.style.display='none'; for(const [,b] of barkEls){b.t=0;b.d.style.display='none';} };
-$('btnCraftClose').onclick=closeOverlay; $('btnDepotClose').onclick=closeOverlay; $('btnMgmtClose').onclick=closeOverlay; $('btnBookClose').onclick=closeOverlay; $('btnBook').onclick=()=>p3dOpenBook(); $('btnStoreClose').onclick=closeOverlay; $('btnNpcClose').onclick=closeOverlay; mapPtr(); $('objective').addEventListener('pointerdown',e=>{ e.stopPropagation(); objOpen.pin=!objOpen.pin; if(!objOpen.pin) objOpen.t=0; }); $('btnQuestClose').onclick=closeOverlay;
-$('btnInvClose').onclick=closeOverlay;
+$('btnCraftClose').onclick=closeOverlay; $('btnDepotClose').onclick=closeOverlay; $('btnMgmtClose').onclick=closeOverlay; $('btnBookClose').onclick=closeOverlay; $('btnBook').onclick=()=>{ BAG_UI.back='bag'; p3dOpenBook(); }; $('btnStoreClose').onclick=closeOverlay; $('btnNpcClose').onclick=closeOverlay; mapPtr(); $('objective').addEventListener('pointerdown',e=>{ e.stopPropagation(); objOpen.pin=!objOpen.pin; if(!objOpen.pin) objOpen.t=0; }); $('btnQuestClose').onclick=closeOverlay;
+$('btnInvClose').onclick=closeOverlay; bagBind();
 $('btnShopRecords').onclick=p3eSearchRecords; $('btnShopRecordClose').onclick=closeOverlay;
 $('btnRetry').onclick=retryFromBase;
 $('btnRestart').onclick=()=>{ try{ localStorage.removeItem(SAVE_KEY);}catch(e){} startNew(); };
