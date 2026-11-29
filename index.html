@@ -61,6 +61,69 @@
 #inv .bagPockets button{min-width:0;padding:6px 2px;font-size:.84em;border:1px dashed #b4a17c;border-radius:9px 9px 4px 4px;background:linear-gradient(150deg,#697053,#434b34);color:#fff2d8;box-shadow:0 2px #322c21}
 #inv .bagPockets button[aria-pressed=true]{background:#403029;color:#ffdf9e;border-color:#e1b97e}
 #inv .bagCard :is(button,select,input){min-height:44px;font-family:inherit}
+/* UI-3: equipment is a view of the open bag. */
+#inv .bagTabs{display:flex}
+#inv .bagLayout[data-view=gear]{grid-template-columns:minmax(0,1fr) minmax(350px,43%)}
+#inv .bagLayout[data-view=gear] .bagTools{display:none}
+#inv .bagLayout[data-view=bag] .equipPanel{display:none}
+.equipPanel{min-width:0;padding:8px;border:2px solid #71573f;border-radius:14px;background:#353a2b;color:#f9e9c9;box-shadow:inset 0 0 0 2px #29261d}
+.equipOpening .equipPanel{animation:equip-appear var(--equip-transition,220ms) ease-out both}
+.equipOpening .bagShell{animation:equip-slide var(--equip-transition,220ms) ease-out both}
+@keyframes equip-appear{from{opacity:0;transform:translateX(16px)}}
+@keyframes equip-slide{from{transform:translateX(14px)}}
+.equipHead,.equipControls,.equipActions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.equipHead{justify-content:space-between}.equipHead h3{margin:3px 0}
+.equipPanel button,.equipPanel select{color:#fff2d6;background:#3d4230;border:1px solid #a78a60;border-radius:6px}
+.equipPanel button[aria-pressed=true]{color:#2f2517;background:#ead5a7}
+.equipFigure{display:grid;grid-template-columns:68px minmax(0,1fr);grid-template-areas:"slots view";gap:5px;margin:6px 0;min-height:270px}
+.equipSlots{grid-area:slots;display:grid;align-content:start;gap:4px}
+.equipSlot{position:relative;min-width:0;min-height:53px;padding:2px;overflow-wrap:anywhere;font-size:.77em}
+.equipSlot img{width:34px;height:30px;object-fit:contain;display:block;margin:auto}
+.equipSlot i{display:block;width:23px;height:16px;background:#b3a180;margin:3px auto;clip-path:ellipse(45% 48% at 50% 50%)}
+.equipSlot[data-equip-slot=chest] i{clip-path:polygon(24% 0,76% 0,100% 32%,82% 66%,76% 49%,76% 100%,24% 100%,24% 49%,18% 66%,0 32%)}
+.equipSlot[data-equip-slot=legs] i{clip-path:polygon(12% 0,88% 0,91% 100%,60% 100%,50% 39%,40% 100%,9% 100%)}
+.equipSlot[data-equip-slot=feet] i{clip-path:polygon(5% 28%,66% 28%,72% 52%,97% 70%,97% 98%,5% 98%)}
+.equipSlot[data-equip-slot=weapon] i{clip-path:polygon(21% 96%,13% 81%,77% 4%,90% 13%,65% 63%)}
+.equipSlot small{display:block}
+.equipStage{grid-area:view;position:relative;border:1px solid #827359;border-radius:8px;background:radial-gradient(ellipse at 50% 34%,#616955,#2a3127 80%);min-width:0;min-height:270px;touch-action:none;overflow:hidden}
+#bagStage.equipCanvas{position:absolute;inset:0;transform:none;z-index:0;width:100%;height:100%;pointer-events:none}
+#equipStill{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.equipStatic{padding:8px;text-align:center;font-size:.9em}
+.equipStatic div{display:flex;gap:6px;align-items:center;justify-content:center;min-height:36px}
+.equipStatic img{width:34px;height:34px;object-fit:contain}
+#equipHint{margin:3px 0 6px;font-size:.82em;color:#f4dfb5}
+.equipCandidateList{display:grid;gap:4px;max-height:155px;overflow:auto;overscroll-behavior:contain;margin:6px 0}
+.equipCandidate{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:stretch}
+.equipCandidate>button:first-child{text-align:left;display:flex;align-items:center;gap:6px;padding:4px}
+.equipCandidate img{width:33px;height:33px;object-fit:contain}
+.equipCandidate small{display:block}
+.equipPanel .equipGrip{touch-action:none;padding:4px 7px}
+.equipPanel :is(.equipSlot,.equipCandidate,.equipGrip,#equipReturn) { -webkit-touch-callout:none;-webkit-user-select:none;user-select:none }
+.equipPanel img{-webkit-touch-callout:none;-webkit-user-drag:none;pointer-events:none}
+#inv .equipLit{outline:3px solid #f4cb77;outline-offset:-3px;box-shadow:0 0 9px #f8cf7470}
+#inv .equipOver{background-color:#6a5431}
+#inv .equipFlash{animation:bag-found .36s ease-out}
+#equipGhost{position:fixed;z-index:8;pointer-events:none;transform:translate(-45%,-83%);background:#42382a;border:2px solid #eac37b;border-radius:8px;color:#fff2cb;padding:4px;max-width:120px}
+#equipGhost img{display:block;width:44px;height:38px;object-fit:contain;margin:auto}
+#equipGhost.equipInvalid{border-color:#b98274;opacity:.73}
+#equipCompare{margin:7px 0;font-size:.82em}
+#equipCompare table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+#equipCompare th,#equipCompare td{padding:3px;border-bottom:1px solid #8e765b66;text-align:right}
+#equipCompare th:first-child{text-align:left}
+#equipCompare .gearGain{color:#e0ecaa}#equipCompare .gearLoss{color:#ffc4ad}
+@media(max-width:820px),(pointer:coarse) and (orientation:portrait){
+  #inv .bagLayout[data-view=gear]{display:block}
+  .equipFigure{grid-template-columns:60px minmax(0,1fr) 60px;
+    grid-template-areas:"left view right";min-height:244px}
+  .equipSlots{display:contents}.equipSlot{margin:4px 0}
+  .equipSlot[data-equip-slot=head]{grid-area:left;align-self:start}
+  .equipSlot[data-equip-slot=chest]{grid-area:right;align-self:start}
+  .equipSlot[data-equip-slot=legs]{grid-area:left;align-self:center}
+  .equipSlot[data-equip-slot=feet]{grid-area:right;align-self:center}
+  .equipSlot[data-equip-slot=weapon]{grid-area:right;align-self:end}
+  .equipStage{min-height:244px}
+}
+
 #inv .bagCard :is(button,select,input):focus-visible{outline:2px solid #efb55c;outline-offset:2px}
 .bagControls{align-items:end;margin-bottom:8px;gap:6px}.bagControls label{display:grid;min-width:0;gap:2px;font-size:.82em}
 .bagControls label:first-child{flex:1 1 140px}
@@ -908,7 +971,7 @@ img.ld{background:rgba(255,255,255,.05);border-radius:10px;}
   </div>
 </div>
 <div class="ov bagOverlay" id="inv" tabindex="-1" hidden>
-  <canvas id="bagStage" aria-hidden="true" hidden></canvas><button type="button" id="bagFxReverse" hidden></button><div id="bagBeltGhost" aria-hidden="true" hidden></div>
+  <canvas id="bagStage" aria-hidden="true" hidden></canvas><button type="button" id="bagFxReverse" hidden></button><div id="bagBeltGhost" aria-hidden="true" hidden></div><div id="equipGhost" hidden aria-hidden="true"></div>
   <section class="card bagCard" id="bagCard" role="dialog" aria-modal="true" aria-labelledby="bagTitle" tabindex="-1">
     <header class="bagHead"><h2 id="bagTitle" class="bagTag">帆布のリュック</h2><button class="pri" id="btnInvClose" type="button">閉じる</button></header>
     <div class="bagTabs" id="bagViews" role="group" aria-label="表示する画面">
@@ -937,6 +1000,33 @@ img.ld{background:rgba(255,255,255,.05);border-radius:10px;}
         <details><summary>手掛かり</summary><div id="invClues"></div></details>
         <details><summary>狩猟記録</summary><div id="invHuntRecords"></div></details>
         <p id="invF9" class="f9inv" hidden></p>
+      </section>
+      <section class="equipPanel" id="equipPanel" aria-labelledby="equipTitle">
+        <header class="equipHead"><h3 id="equipTitle">装備</h3>
+          <label>描画 <select id="equipQuality"><option value="standard">標準</option><option value="light">軽量</option><option value="minimum">静止表示</option></select></label>
+          <button type="button" id="equipTry" aria-pressed="false">試着する</button>
+        </header>
+        <div class="equipFigure">
+          <div class="equipSlots" id="equipSlots" aria-label="装備部位"></div>
+          <div class="equipStage" id="equipStage" aria-label="主人公プレビュー">
+            <canvas id="equipStill" aria-hidden="true" hidden></canvas>
+            <div class="equipStatic" id="equipStatic" hidden></div>
+          </div>
+        </div>
+        <div class="equipControls">
+          <button type="button" id="equipZoomIn" aria-label="拡大">＋</button><button type="button" id="equipZoomOut" aria-label="縮小">−</button>
+          <button type="button" id="equipPan" aria-pressed="false">位置調整</button><button type="button" id="equipReset">視点を戻す</button>
+        </div>
+        <p id="equipHint" role="status"></p>
+        <div class="equipActions">
+          <button type="button" id="equipOriginal" aria-pressed="false" hidden>現在の装備を見る</button>
+          <button type="button" id="equipCommit" hidden></button>
+          <button type="button" id="equipReturn" hidden>装備を外す（収納へ戻す）</button>
+          <button type="button" id="equipRemoveGrip" class="equipGrip" hidden>着用中の装備をドラッグ</button>
+        </div>
+        <div class="equipCandidateList" id="equipCandidates" aria-label="装備候補"></div>
+        <section id="equipCompare" aria-label="装備性能の比較"></section>
+        <output id="equipPerf" hidden></output>
       </section>
     </div>
     <div class="bagBelt" id="bagBelt">
@@ -3290,8 +3380,8 @@ const SCALE_WAVE={charge:8,radius:6.5,push:{boss:0.6,bear:2.2},pushDef:4.5}; // 
 //  蒼鱗の武器：通常の機動力・高い防御（被ダメージ -15%）。代償なし・衝撃波なし
 //  変異鱗の武器：高い機動力（移動 +12%・回避の消費 -15%）・強攻撃が蒼鱗の1.5倍（WEAPONS の rw〜の heavy）。ただし強攻撃は1回でスタミナをすべて使う。衝撃波は無い。代償は最大体力 -15%
 const SCALE_WPN={blue:{def:0.15},raw:{speed:0.12,dodge:0.15,hpLoss:0.15,heavyK:1.5,drain:true}};
-function f78WpnSet(){ const w=P.weapon&&WEAPONS[P.weapon]; return w&&!w.boomer&&w.scale||null; } // 飛去来器（蒼鱗の鱗を使う）は除く
-function f78Wpn(){ return SCALE_WPN[f78WpnSet()]||null; }
+function f78WpnSet(id=P.weapon){ const w=id&&WEAPONS[id]; return w&&!w.boomer&&w.scale||null; } // 飛去来器（蒼鱗の鱗を使う）は除く
+function f78Wpn(id=P.weapon){ return SCALE_WPN[f78WpnSet(id)]||null; }
 function f78HpSync(){ const k=f78WpnSet()||''; if(SCALE_FX.wk===k) return; const was=SCALE_FX.wk; SCALE_FX.wk=k; if(was!=='raw'&&k!=='raw') return; // 変異鱗の武器を持つ・手放すときだけ最大体力を測り直す
   const mh=f31MaxHp(prog.level||1); if(mh!==P.maxHp){ P.maxHp=mh; P.hp=Math.min(P.hp,mh); } }
 // 衝撃波の元：変異した鱗の防具一式だけ（v0.78 22:21：変異鱗の武器の衝撃波は無くした）。null＝放てない。dmg：傷（防具の衝撃波は押し出すだけ）
@@ -4594,8 +4684,8 @@ const F31={on:true};
 // ---- 育成：レベル ----
 const XP={kill:{deer:14,weasel:8,monkey:10,boar:15,bear:40,boss:150,mutant:60},quest:20,harvest:5,clue:15,lv:[0,100,250,450,700],max:5,hpStep:10};
 function f31LvOf(exp){ let lv=1; for(let i=1;i<XP.lv.length;i++) if(exp>=XP.lv[i]) lv=i+1; return Math.min(XP.max,lv); }
-function f31MaxHp(lv){ return Math.round((100+XP.hpStep*((lv||1)-1))*f47HpMul()*(1-(f78Wpn()?.hpLoss||0))); } // v0.63：変異鱗の防具で体力が吸われる。v0.78：変異鱗の武器を持つ間も
-function f47HpMul(){ const g=typeof prog!=='undefined'&&prog&&prog.gear; if(!g) return 1; let l=0; for(const slot of G47S) l+=G47[g.equip[slot]]?.hpLoss||0; return Math.max(0.1,1-l); }
+function f31MaxHp(lv,gear=prog?.gear,weapon=P.weapon){ return Math.round((100+XP.hpStep*((lv||1)-1))*f47HpMul(gear)*(1-(f78Wpn(weapon)?.hpLoss||0))); } // v0.63：変異鱗の防具で体力が吸われる。v0.78：変異鱗の武器を持つ間も
+function f47HpMul(g=typeof prog!=='undefined'&&prog&&prog.gear){ if(!g) return 1; let l=0; for(const slot of G47S) l+=G47[g.equip[slot]]?.hpLoss||0; return Math.max(0.1,1-l); }
 function f47Count(set){ const g=prog&&prog.gear; if(!g) return 0; let n=0; for(const slot of G47S) if(G47[g.equip[slot]]?.set===set) n++; return n; }
 function f31Xp(n,why){ if(!(n>0)||!prog) return; const before=prog.level||1; prog.exp=Math.min(XP.lv[XP.max-1],(prog.exp||0)+n); const lv=f31LvOf(prog.exp);
   if(lv>before){ prog.level=lv; const add=f31MaxHp(lv)-P.maxHp; P.maxHp=f31MaxHp(lv); if(add>0) P.hp=Math.min(P.maxHp,P.hp+add);
@@ -4615,7 +4705,7 @@ function f31MastEl(id){ const f=f31Fam(id), s=f31Mast(f), c=(prog.mastery&&prog.
   d.textContent=`熟練度（${FAM_NAME[f]}）：${MAST_NAME[s]}（当てた回数 ${c}${s<2?`／次は${s?MAST.t2:MAST.t1}`:''}）${s>=1?'　スタミナ-2':''}${s>=2?'・体勢削り+10%':''}`; return d; }
 // ---- 防具（籠手）：被ダメージの最後に掛ける。強い方だけ有効 ----
 const ARMOR=[{name:'なし',cut:0},{name:'籠手',cut:0.15},{name:'鉄の籠手',cut:0.25}];
-function f31Armor(dmg){return Math.round(dmg*(1-f47Stats().cut)*(1-(f78Wpn()?.def||0)));} // v0.78：蒼鱗の武器を持つ間は被ダメージがさらに減る（防具の上限とは別）
+function f31Armor(dmg,gear=prog.gear,weapon=P.weapon){return Math.round(dmg*(1-f47Stats(gear).cut)*(1-(f78Wpn(weapon)?.def||0)));} // v0.78：蒼鱗の武器を持つ間は被ダメージがさらに減る（防具の上限とは別）
 const ARMV={L:null,R:null};
 function f31ArmorVis(){f47ApplyVisual();}
 function f31BuildArmor(){f47ApplyVisual();}
@@ -5879,18 +5969,18 @@ function saTex(kind){ if(SA.tex[kind]) return SA.tex[kind]; const N=256, c=docum
   const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=2; return SA.tex[kind]=t; }
 const SA_WHITE_UV=[0.985,0.985];
 // ---- 本体の材質：頂点色×金属の絵。頂点ごとの glow だけが自分の色で光る ----
-function saMainMat(v){ const key='main_'+v; if(SA.mats[key]) return SA.mats[key]; const C=SA_COL[v];
+function saMainMat(v,fx=SA){ const key='main_'+v; if(fx.mats[key]) return fx.mats[key]; const C=SA_COL[v];
   const m=new THREE.MeshToonMaterial({color:0xffffff,vertexColors:true,map:saTex(v),gradientMap:toneTex,skinning:true,emissive:C.glow,emissiveIntensity:1});
-  m.onBeforeCompile=sh=>{ sh.uniforms.uGlow=v==='raw'?SA.rawGlow:SA.blueGlow;
+  m.onBeforeCompile=sh=>{ sh.uniforms.uGlow=v==='raw'?fx.rawGlow:fx.blueGlow;
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float glow; varying float vGlow;').replace('#include <begin_vertex>','#include <begin_vertex>\n vGlow=glow;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vGlow; uniform float uGlow;').replace('vec3 totalEmissiveRadiance = emissive;','vec3 totalEmissiveRadiance = emissive * vGlow * uGlow;'); };
-  m.customProgramCacheKey=()=>'saMain'; return SA.mats[key]=m; }
+  m.customProgramCacheKey=()=>'saMain'; return fx.mats[key]=m; }
 const SA_NOISE=`float saH(vec3 p){ p=fract(p*0.3183099+0.1); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 float saN(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.0-2.0*f);
   return mix(mix(mix(saH(i),saH(i+vec3(1,0,0)),f.x),mix(saH(i+vec3(0,1,0)),saH(i+vec3(1,1,0)),f.x),f.y),mix(mix(saH(i+vec3(0,0,1)),saH(i+vec3(1,0,1)),f.x),mix(saH(i+vec3(0,1,1)),saH(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
 // ---- 変異のゆらぎ：板の外に薄く重ねた殻。縁ほど明るく（形を隠さない）、上へ流れる炎のゆらぎ ----
-function saAuraMat(){ if(SA.mats.aura) return SA.mats.aura;
-  return SA.mats.aura=new THREE.ShaderMaterial({skinning:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uTime:SA.time,uInt:SA.raw,uCol:{value:new THREE.Color(SA_COL.raw.aura)}},
+function saAuraMat(fx=SA){ if(fx.mats.aura) return fx.mats.aura;
+  return fx.mats.aura=new THREE.ShaderMaterial({skinning:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uTime:fx.time,uInt:fx.raw,uCol:{value:new THREE.Color(SA_COL.raw.aura)}},
     vertexShader:`#include <common>
 #include <skinning_pars_vertex>
 uniform float uTime; varying vec3 vN; varying vec3 vV; varying vec3 vP;
@@ -5912,8 +6002,8 @@ void main(){ float fr=1.0-abs(dot(normalize(vN),normalize(vV))); fr=fr*fr;
  float n=saN(vP*vec3(26.0,13.0,26.0)+vec3(0.0,-uTime*2.8,0.0))*0.62+saN(vP*vec3(55.0,28.0,55.0)+vec3(0.0,-uTime*4.4,0.0))*0.38;
  float a=(fr*smoothstep(0.38,0.86,n)*0.95+fr*0.07)*uInt; gl_FragColor=vec4(uCol*a,a); }`}); }
 // ---- 蒼鱗の光の筋：鱗のふちに沿う細い帯。明るい所がふちを回って流れる ----
-function saStreakMat(){ if(SA.mats.streak) return SA.mats.streak;
-  return SA.mats.streak=new THREE.ShaderMaterial({skinning:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uTime:SA.time,uInt:SA.blue,uCol:{value:new THREE.Color(SA_COL.blue.streak)}},
+function saStreakMat(fx=SA){ if(fx.mats.streak) return fx.mats.streak;
+  return fx.mats.streak=new THREE.ShaderMaterial({skinning:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uTime:fx.time,uInt:fx.blue,uCol:{value:new THREE.Color(SA_COL.blue.streak)}},
     vertexShader:`#include <common>
 #include <skinning_pars_vertex>
 attribute float su; attribute float sp; varying float vS;
@@ -6079,12 +6169,12 @@ function saFinish(B,set,slot){ const m=B.m, grp=new THREE.Group(); grp.userData.
     else if(T.su.length){ g.setAttribute('su',new THREE.Float32BufferAttribute(T.su,1)); g.setAttribute('sp',new THREE.Float32BufferAttribute(T.sp,1)); }
     g.setIndex(n>65535?new THREE.Uint32BufferAttribute(T.i,1):new THREE.Uint16BufferAttribute(T.i,1)); g.computeBoundingSphere(); g.userData.own=true; return g; };
   const add=(geo,mat,o={})=>{ const s=new THREE.SkinnedMesh(geo,mat); s.castShadow=!!o.shadow; s.frustumCulled=false; if(o.order) s.renderOrder=o.order; if(o.ol) s.userData.isOutline=true; grp.add(s); s.bind(m.skin.skeleton,m.skin.bindMatrix); return s; };
-  const gm=mk(B.main,true), [,om]=softMats(); if(gm){ add(gm,saMainMat(set),{shadow:true});
+  const state=m.previewScale||SA, gm=mk(B.main,true), [,om]=softMats(); if(gm){ add(gm,saMainMat(set,state),{shadow:true});
     // 輪郭：同じ頂点を使い、亀裂・縁取り・爪（両面の細い物）だけ外す
     const skip=new Uint8Array(B.main.i.length/3); for(const [a,b] of B.olSkip) for(let k=a/3;k<b/3;k++) skip[k]=1; const oi=[]; for(let k=0;k<skip.length;k++) if(!skip[k]) oi.push(B.main.i[k*3],B.main.i[k*3+1],B.main.i[k*3+2]);
     const go=new THREE.BufferGeometry(); for(const k of ['position','normal','skinIndex','skinWeight']) go.setAttribute(k,gm.attributes[k]); go.setIndex(gm.index.array.constructor===Uint32Array?new THREE.Uint32BufferAttribute(oi,1):new THREE.Uint16BufferAttribute(oi,1)); go.boundingSphere=gm.boundingSphere; go.userData.own=true; add(go,om,{ol:true}); }
-  const gf=mk(B.fx,false); if(gf) add(gf,set==='raw'?saAuraMat():saStreakMat(),{order:3});
-  for(const [bone,e] of B.emit){ e.userData.layer=grp; B.sk.bones[BONE_NAMES.indexOf(bone)].add(e); SCALE_FX.emit[set].push(e); }
+  const gf=mk(B.fx,false); if(gf) add(gf,set==='raw'?saAuraMat(state):saStreakMat(state),{order:3});
+  if(!m.iconOnly) for(const [bone,e] of B.emit){ e.userData.layer=grp; B.sk.bones[BONE_NAMES.indexOf(bone)].add(e); (m.previewScale?.emit||SCALE_FX.emit)[set].push(e); }
   m.root.add(grp); m.layers[slot].push(grp); grp.userData.stat={verts:(gm?gm.attributes.position.count:0)+(gf?gf.attributes.position.count:0),tris:((gm?gm.index.count:0)+(gf?gf.index.count:0))/3};
   return grp; }
 
@@ -6480,8 +6570,9 @@ function boomerShape(g){ const metal=mat(0x6a7178), dark=mat(0x3a3f44), sc=mat(0
 function scaleTex(){ if(SCALE_FX.tex) return SCALE_FX.tex; const c=document.createElement('canvas'); c.width=c.height=32; const x=c.getContext('2d'); const gr=x.createRadialGradient(16,16,0,16,16,16);
   gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(0.35,'rgba(255,255,255,0.55)'); gr.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=gr; x.fillRect(0,0,32,32); return SCALE_FX.tex=new THREE.CanvasTexture(c); }
 // 光の粒（加算。蒼鱗）と、暗いもや（重ね塗り。変異した鱗）。同じ数の上限で使い回す
+function scaleSprite(col,smoke=false){ return new THREE.Sprite(new THREE.SpriteMaterial({map:scaleTex(),color:col,transparent:true,blending:smoke?THREE.NormalBlending:THREE.AdditiveBlending,depthWrite:false})); }
 function scaleMote(x,y,z,col,vy,life,size,vx=0,vz=0,smoke=false){ const pool=smoke?SCALE_FX.smoke:SCALE_FX.pool; let s=pool.find(o=>!o.visible);
-  if(!s){ if(pool.length>=(smoke?60:48)) return; s=new THREE.Sprite(new THREE.SpriteMaterial({map:scaleTex(),color:col,transparent:true,blending:smoke?THREE.NormalBlending:THREE.AdditiveBlending,depthWrite:false})); scene.add(s); pool.push(s); }
+  if(!s){ if(pool.length>=(smoke?60:48)) return; s=scaleSprite(col,smoke); scene.add(s); pool.push(s); }
   s.visible=true; s.material.color.setHex(col); s.position.set(x,y,z); s.scale.setScalar(size); s.userData.m={vx,vy,vz,life,t:0,size,smoke}; }
 function scaleRing(x,z,col,R){ if(!SCALE_FX.ring){ const m=new THREE.Mesh(new THREE.RingGeometry(0.82,1,48),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide})); m.rotation.x=-Math.PI/2; scene.add(m); SCALE_FX.ring=m; }
   const r=SCALE_FX.ring; r.material.color.setHex(col); r.position.set(x,groundH(x,z)+0.15,z); r.userData.R=R; SCALE_FX.ringT=0; r.visible=true; }
@@ -7086,8 +7177,8 @@ function f47Load(raw){
  for(const slot of G47S){const id=raw.equip?.[slot];g.equip[slot]=id===null?null:typeof id==='string'&&g.owned.includes(id)&&G47[id]?.slot===slot?id:g.equip[slot];}
  return g;
 }
-function f47Stats(){
- const g=prog.gear||f47Fresh(),counts={};for(const slot of G47S){const a=G47[g.equip[slot]];if(a)counts[a.set]=(counts[a.set]||0)+1;}
+function f47Stats(g=prog.gear||f47Fresh()){
+ const counts={};for(const slot of G47S){const a=G47[g.equip[slot]];if(a)counts[a.set]=(counts[a.set]||0)+1;}
  const out={cut:0,stam:0,dodge:0,steady:0,knock:0,regen:0,speed:0,stealth:0,set:null};
  for(const slot of G47S){const a=G47[g.equip[slot]];if(!a)continue;const full=!!G47SETS[a.set]&&counts[a.set]===4,k=full?1.5:1;if(full)out.set=a.set;for(const key in out)if(key!=='set')out[key]+=(a[key]||0)*k;}
  let capUp=0;for(const slot of G47S)capUp+=G47[g.equip[slot]]?.capUp||0; // v0.63：青鱗は4部位の上限を上げる
@@ -7116,19 +7207,18 @@ const F60_GARMENTS={
     legs:{bottom:{col:0x58584a,col2:0x46463a,top:0.47,taper:true,gaiter:0x6f5c3c,t:0.028,hemFor:'tabi'}},
     feet:{shoes:{kind:'tabi',col:0x2b3242,sole:0x1a1a1e,split:0x161a24}}}};
 // 装備から、主人公の服の状態（初期の服／脱いだ／丸ごとの服）を決める
-function f60WearOf(g){ const w={};
+function f60WearOf(g,model=pm){ const w={};
   for(const slot of G47S){ const id=g.equip[slot], a=G47[id];
     if(!a){ w[slot]='none'; continue; }
     const spec=F60_GARMENTS[a.set]&&F60_GARMENTS[a.set][slot];
-    if(spec&&pm.wardrobe){ pm.wardrobe.ensure(id,slot,spec); w[slot]=pm.wardrobe.W.gar[id]?id:'base'; }
+    if(spec&&model.wardrobe){ model.wardrobe.ensure(id,slot,spec); w[slot]=model.wardrobe.W.gar[id]?id:'base'; }
     else w[slot]=slot==='head'?(a.set==='raw'||a.set==='blue'?'circlet':'none'):'base'; } // v0.76：鱗の兜・輪は鉢巻だけしまい、髪は残す（髪の上にかぶる。2026-11-16 ユーザー「禿頭になってしまっているのを治して」） // 町民の作業着・引き継いだ旧式は初期の服のまま
   return w; }
-function f47ApplyVisual(){
- const g=prog.gear||f47Fresh();
- if(pm&&pm.setWear){ if(pm.saLazy) for(const slot of G47S){ const st=G47[g.equip[slot]]?.set; if(st==='blue'||st==='raw') saEnsure(pm,st,slot); } pm.setWear(f60WearOf(g)); for(const slot of G47S){ const set=G47[g.equip[slot]]?.set; for(const layer of pm.layers[slot]) layer.visible=!!set&&layer.userData.variant===set; } return; } // 鱗の防具の板（v0.65）は服の上に重ねる。 v0.60 主人公：初期の服／脱いだら下着／ほかの防具は丸ごとの服。帽子のときは髪をしまう
+function f47ApplyVisual(model=pm,g=prog.gear||f47Fresh()){
+ if(model&&model.setWear){ if(model.saLazy) for(const slot of G47S){ const st=G47[g.equip[slot]]?.set; if(st==='blue'||st==='raw') saEnsure(model,st,slot); } model.setWear(f60WearOf(g,model)); for(const slot of G47S){ const set=G47[g.equip[slot]]?.set; for(const layer of model.layers[slot]) layer.visible=!!set&&layer.userData.variant===set; } return; } // 鱗の防具の板（v0.65）は服の上に重ねる。 v0.60 主人公：初期の服／脱いだら下着／ほかの防具は丸ごとの服。帽子のときは髪をしまう
  for(const slot of G47S){
-  const a=G47[g.equip[slot]],variant=pm.classic?a?.set:a?.set==='basic'?'work':a?.set;
-  for(const layer of pm.layers[slot]){
+  const a=G47[g.equip[slot]],variant=model.classic?a?.set:a?.set==='basic'?'work':a?.set;
+  for(const layer of model.layers[slot]){
    const glove=slot==='chest'&&layer.userData.style==='gloves';
    layer.visible=glove&&inv.armor>0?layer.userData.variant==='work':!!a&&variant===layer.userData.variant;
    if(layer.userData.variant==='work'&&layer.material?.color)layer.material.color.setHex(
@@ -7139,8 +7229,8 @@ function f47ApplyVisual(){
  // Hair remains below work hats; suppress tall tufts under hard hats.
  // v0.51: the protagonist is intentionally faceless and hairless.
  // Equipment updates must never restore the legacy hair mesh.
- if(pm.anatomy48){pm.hair.visible=false;}else{pm.hair.visible=g.equip.head!=='forest_head';}
- if(pm.underShirt48)pm.underShirt48.visible=!g.equip.chest;if(pm.underShort48)pm.underShort48.visible=!g.equip.legs;
+ if(model.anatomy48){model.hair.visible=false;}else{model.hair.visible=g.equip.head!=='forest_head';}
+ if(model.underShirt48)model.underShirt48.visible=!g.equip.chest;if(model.underShort48)model.underShort48.visible=!g.equip.legs;
 }
 function f47Equip(slot,id){
  if(!G47S.includes(slot)||P.dead||P.atk||P.dodge)return;
@@ -7303,27 +7393,27 @@ const weaponPivot=new THREE.Group(); weaponPivot.rotation.x=-0.85; pm.armR.userD
 let weaponMesh=null;
 // ---- v0.45：鉈は腰・斧は背中。装備していない所持武器だけを表示（装備中は手・斬撃中は武器リグ） ----
 const HOL={hip:null,back:null,mesh:{}};
-function buildHolsters(){
-  if(HOL.hip) return;
-  // v0.45：pm.body は腰の回転（hipX/Y/Z）・つぶし（sq）・回避の前転（hipX=2π）を毎フレーム受ける。
+function buildHolsters(model=pm,hol=HOL){
+  if(hol.hip) return;
+  // v0.45：model.body は腰の回転（hipX/Y/Z）・つぶし（sq）・回避の前転（hipX=2π）を毎フレーム受ける。
   // そこに親だと攻撃・回避中に鞘が体から離れて見えるため、root 側に一度だけ付け替える（毎フレーム補正なし）。
-  pm.g.updateMatrixWorld(true);
-  const bp=pm.body.getWorldPosition(new THREE.Vector3()); pm.root.worldToLocal(bp); // 腰の静止位置を root 基準に1回だけ写す
-  HOL.hip=new THREE.Group(); HOL.hip.position.set(bp.x+0.26,bp.y-0.05,bp.z+0.02); HOL.hip.rotation.set(-0.5,0,-0.1); pm.body.add(HOL.hip); HOL.hip.position.set(-0.25,-0.08,-0.03); // 左腰、刃を後ろ下
-  if(pm.classic) HOL.hip.position.y+=pm.legs[0].position.y; // v0.75：やわらかい体（v0.54.1〜）は腰の骨が足もとにあるので、脚の付け根の高さへ上げる（それまで鞘が足もとに埋まっていた）
-  HOL.back=new THREE.Group(); HOL.back.position.set(bp.x+0.12,bp.y+0.42,bp.z-0.17); HOL.back.rotation.set(-2.45,0,0.3); pm.chest.add(HOL.back); HOL.back.position.set(0.16,-0.10,-0.20); // 背中に頭上へ
-  for(const g of [HOL.hip,HOL.back]) g.add(mesh(G.box,mat(0x453626),0.03,-0.3,-0.05,0.09,0.62,0.11)); // 簡素な革と木の鞘
-  HOL.hipBox=HOL.hip.children[0]; HOL.sheath=new THREE.Group(); HOL.sheath.visible=false; HOL.hip.add(HOL.sheath); wglbUse(HOL.sheath,'sheath'); // v0.75：通常の鉈は GLB の鞘（読めるまでは箱）
-  for(const id of ['nata1','nata2','nata3','axeIron','axeStone','scNata','scAxe','rwNata','rwAxe']){ const m=makeWeapon(id); m.scale.setScalar(f47WeaponScale(id)); m.visible=false; HOL.mesh[id]=m; }
+  model.g.updateMatrixWorld(true);
+  const bp=model.body.getWorldPosition(new THREE.Vector3()); model.root.worldToLocal(bp); // 腰の静止位置を root 基準に1回だけ写す
+  hol.hip=new THREE.Group(); hol.hip.position.set(bp.x+0.26,bp.y-0.05,bp.z+0.02); hol.hip.rotation.set(-0.5,0,-0.1); model.body.add(hol.hip); hol.hip.position.set(-0.25,-0.08,-0.03); // 左腰、刃を後ろ下
+  if(model.classic) hol.hip.position.y+=model.legs[0].position.y; // v0.75：やわらかい体（v0.54.1〜）は腰の骨が足もとにあるので、脚の付け根の高さへ上げる（それまで鞘が足もとに埋まっていた）
+  hol.back=new THREE.Group(); hol.back.position.set(bp.x+0.12,bp.y+0.42,bp.z-0.17); hol.back.rotation.set(-2.45,0,0.3); model.chest.add(hol.back); hol.back.position.set(0.16,-0.10,-0.20); // 背中に頭上へ
+  for(const g of [hol.hip,hol.back]) g.add(mesh(G.box,mat(0x453626),0.03,-0.3,-0.05,0.09,0.62,0.11)); // 簡素な革と木の鞘
+  hol.hipBox=hol.hip.children[0]; hol.sheath=new THREE.Group(); hol.sheath.visible=false; hol.hip.add(hol.sheath); if(!hol.preview) wglbUse(hol.sheath,'sheath'); // v0.75：通常の鉈は GLB の鞘（読めるまでは箱）
+  for(const id of ['nata1','nata2','nata3','axeIron','axeStone','scNata','scAxe','rwNata','rwAxe']){ const m=makeWeapon(id,{noSwap:!!hol.preview}); m.scale.setScalar(f47WeaponScale(id)); m.visible=false; hol.mesh[id]=m; }
 }
-function updHolster(){ if(typeof prog==='undefined'||!prog) return; // v0.45：初期化前に呼ばれても無害化
-  buildHolsters();
+function updHolster(model=pm,hol=HOL,weapon=P.weapon){ if(typeof prog==='undefined'||!prog) return; // v0.45：初期化前に呼ばれても無害化
+  buildHolsters(model,hol);
   const fam=l=>l.find(id=>prog.arms[id]!=null);
-  const nata=fam(['scNata','rwNata','nata3','nata2','nata1']), axe=fam(['scAxe','rwAxe','axeIron','axeStone']); HOL.hip.visible=!!nata;HOL.back.visible=!!axe; // 各系統で一番良い物だけ
-  for(const id in HOL.mesh) HOL.mesh[id].visible=false;
-  const put=(g,id)=>{ if(!id||id===P.weapon) return; const m=HOL.mesh[id]; if(m.parent!==g) g.add(m); m.position.set(0,0.06,0.06); m.visible=true; };
-  put(HOL.hip,nata); put(HOL.back,axe);
-  const sh=!!nata&&FAM[nata]==='nata'&&wglbOk('sheath'); HOL.sheath.visible=sh; HOL.hipBox.visible=!sh; // 蒼鱗・変異の鉈も通常の鉈と同じ GLB の鞘（2026-11-16 ユーザー）
+  const nata=fam(['scNata','rwNata','nata3','nata2','nata1']), axe=fam(['scAxe','rwAxe','axeIron','axeStone']); hol.hip.visible=!!nata;hol.back.visible=!!axe; // 各系統で一番良い物だけ
+  for(const id in hol.mesh) hol.mesh[id].visible=false;
+  const put=(g,id)=>{ if(!id||id===weapon) return; const m=hol.mesh[id]; if(hol.preview&&wglbOk(id)&&m.userData.wglb!==id) wglbFill(m,id); if(m.parent!==g) g.add(m); m.position.set(0,0.06,0.06); m.visible=true; };
+  put(hol.hip,nata); put(hol.back,axe);
+  const sh=!!nata&&FAM[nata]==='nata'&&wglbOk('sheath'); if(sh&&hol.preview&&!hol.sheath.userData.wglb) wglbFill(hol.sheath,'sheath'); hol.sheath.visible=sh; hol.hipBox.visible=!sh; // 蒼鱗・変異の鉈も通常の鉈と同じ GLB の鞘（2026-11-16 ユーザー）
 }
 function refreshWeaponMesh(){ wglbPrefetch(); showWeapon(P.weapon); updHolster(); } // v0.45：流線は刃先の実位置から毎フレーム作るので、武器別の下準備は不要
 // ---- v0.45：斬撃の流線。地面のリング板をやめ、刃の根元〜先端の軌跡をCatmull-Rom補間した滑らかな帯にする。
@@ -7755,6 +7845,7 @@ window.addEventListener('keydown',e=>{
     if(BAG_FX.phase==='closing'&&(k==='tab'||k==='0')){ e.preventDefault(); openInv(); return; }
     if(BAG_FX.phase==='opening'){ if(k==='escape'||k==='tab'||k==='0'){e.preventDefault(); closeOverlay();} return; }
     if(k==='escape'&&(BELT_UI.pick||BELT_UI.drag)){e.preventDefault(); beltCancel();return;}
+    if(k==='escape'&&equipBack()){e.preventDefault();return;}
     if(k==='escape'||((k==='tab'&&!e.shiftKey||k==='0')&&e.target===$('bagCard'))){
       e.preventDefault(); if(k!=='escape'||!bagCancelPlacement()) closeOverlay();
     }
@@ -8058,12 +8149,12 @@ function perfectDodge(src){
   floatText(P.x,2.6,P.z,'見切り！','#f0c34a',true); sfx('perfect');
 }
 const UNARMED_PUNCH_DMG=4, UNARMED_KICK_DMG=8; // v0.45：素手の攻撃力（最弱の竹槍・通常13より明確に低い）。調整はこの2定数のみ
-function weaponDmg(kind){
-  const w=equippedWeapon();
+function weaponDmg(kind,id=P.weapon,dur=P.dur){
+  const w=WEAPONS[id];
   if(!w) return kind==='heavy'?UNARMED_KICK_DMG:UNARMED_PUNCH_DMG; // 素手：軽=パンチ・強=キック
   let d=kind==='heavy'?w.heavy:w.light;
-  if(P.dur<=0) d*=0.4;
-  { const fl=p3cForgeW(P.weapon); if(fl) d*=1+P3C_FORGE.w[fl-1].dmg; } // v0.85 C-4：鍛え直した武器
+  if(dur<=0) d*=0.4;
+  { const fl=p3cForgeW(id); if(fl) d*=1+P3C_FORGE.w[fl-1].dmg; } // v0.85 C-4：鍛え直した武器
   if(P.buffT>0) d*=1.3;
   return d;
 }
@@ -9368,7 +9459,7 @@ function openInv(){
 }
 function closeOverlay(){
   bagCancelPlacement(); beltCancel();
-  if(!$('inv').hidden){ bagFxRequest(false); return; }
+  if(!$('inv').hidden){ equipSuspend(); bagFxRequest(false); return; }
   if(!$('shopRecords').hidden||(!$('bookOv').hidden&&BAG_UI.back==='bag')){
     $('shopRecords').hidden=true; $('bookOv').hidden=true; BAG_UI.back=null; openInv(); return;
   } $('pause').hidden=true; $('craft').hidden=true; $('depotOv').hidden=true; $('mgmtOv').hidden=true; $('bookOv').hidden=true; $('store').hidden=true; $('npcOv').hidden=true; $('quests').hidden=true; $('mapOv').hidden=true; $('inv').hidden=true; $('howto').hidden=true; if(S.mode==='paused'||S.mode==='menu'){ clearCamPitchInput(); S.mode='playing'; } cv.focus(); if(dlgQueue.length) nextDialog(); }
@@ -10468,6 +10559,7 @@ function frame(now){
   updateLighting(raw);
   if($('inv').hidden) updateCamera(rdt);
   bagFxDraw(now);
+  equipDraw(now,rdt);
   if(!$('inv').hidden){
     beltUndoView();
     const hold=BAG_UI.hold;
@@ -16563,6 +16655,7 @@ let _iconMan=null;
 function gearIconObj(id){ const a=G47[id]; if(!a||!G47S.includes(a.slot)) return null; // v0.79：防具の絵は、主人公と同じ体に、その1部位だけを着せて写す（ほかの部位は初期の服）
   if(!_iconMan) _iconMan=makeHuman({player47:true,outfit:{hair:{style:'short',col:0x191c20},top:{col:0x354b60},bottom:{col:0x373b3e}}});
   const m=_iconMan, st=a.set, sc=st==='blue'||st==='raw'; if(!m.setWear) return null;
+  m.iconOnly=true;
   if(sc&&m.saLazy) saEnsure(m,st,a.slot);
   const w={head:'none',chest:'base',legs:'base',feet:'base'}, spec=F60_GARMENTS[st]&&F60_GARMENTS[st][a.slot];
   if(spec&&m.wardrobe){ m.wardrobe.ensure(id,a.slot,spec); w[a.slot]=m.wardrobe.W.gar[id]?id:'base'; } else if(a.slot==='head'&&sc) w.head='circlet';
@@ -17001,8 +17094,9 @@ function bagShowDetail(entries){
   if(BAG_UI.moving!==null) return;
   const actions=bagElement('div','',panel,'bagActions');
   if(bagFood(id)) bagButton(actions,'食べる',()=>bagEat(id));
-  if(WEAPONS[id]) bagButton(actions,P.weapon===id?'装備中':'持つ',()=>{ equipArm(id); f34Body(); renderArms(); bagRender(id); },P.weapon===id);
-  if(slot) bagButton(actions,prog.gear.equip[slot]===id?'装備を外す':'装備する',()=>{
+  if(WEAPONS[id]&&!equipShowing()) bagButton(actions,P.weapon===id?'装備中':'持つ',()=>{ equipArm(id); f34Body(); renderArms(); bagRender(id); },P.weapon===id);
+  if(equipPart(id)) bagButton(actions,'装備画面で確認',()=>{equipSwitch('gear');equipSelect(equipPart(id));});
+  if(slot&&!equipShowing()) bagButton(actions,prog.gear.equip[slot]===id?'装備を外す':'装備する',()=>{
     f47Equip(slot,prog.gear.equip[slot]===id?null:id); bagRender(id);
   });
   if(id==='spoiledFood') bagButton(actions,'捨てる',()=>{ f7Discard(0); bagObserve(); bagRender(); });
@@ -17123,7 +17217,10 @@ function bagBind(){
     const slot=e.target.closest('button[data-item]'), id=slot?.dataset.item;
     if(!id||BAG_UI.moving!==null||BELT_UI.pick) return;
     const manual=prog.bag.mode==='manual';
-    if(!manual) beltDragBegin(e,id);
+    if(!manual){
+      if(equipShowing()&&equipPart(id)&&e.pointerType==='mouse') equipDragBegin(e,id);
+      else beltDragBegin(e,id);
+    }
     if(!manual&&!bagFood(id)) return;
     bagStopHold();
     const hold={pointer:e.pointerId,x:e.clientX,y:e.clientY,slot,started:performance.now(),timer:null};
@@ -17169,19 +17266,19 @@ function bagBind(){
     bagStopHold();
     if(BELT_UI.drag&&!BELT_UI.drag.active) beltCancel();
   },{passive:true});
-  const interrupt=()=>{abort();bagFxInterrupt();};
+  const interrupt=()=>{abort();bagFxInterrupt();equipInterrupt();};
   window.addEventListener('blur',interrupt);
   window.addEventListener('resize',interrupt);
-  window.addEventListener('pagehide',()=>{interrupt();bagFxDispose();});
+  window.addEventListener('pagehide',()=>{interrupt();equipDispose();bagFxDispose();});
   document.addEventListener('visibilitychange',()=>{ if(document.hidden) interrupt(); });
   $('bagStage').addEventListener('webglcontextlost',event=>{
-    event.preventDefault(); BAG_FX.failed=true; bagFxInterrupt(); bagFxDispose();
+    event.preventDefault(); BAG_FX.failed=true; bagFxInterrupt(); equipFallback(); bagFxDispose();
   });
   $('bagFxReverse').onclick=()=>{if(BAG_FX.phase==='closing') openInv(); else closeOverlay();};
   $('bagBeltCancel').onclick=beltCancel;
   $('bagBeltUndo').onclick=beltUndo;
   for(const [id,key] of [['bagFxTiming','timing'],['bagFxQuality','quality']]) $(id).onchange=e=>{
-    if(key==='quality') bagFxDispose();
+    if(key==='quality'){ equipDetachCanvas(); bagFxDispose(); }
     BAG_FX[key]=e.target.value;
     $('inv').classList.toggle('bagSoftBackground',!LOWQ&&BAG_FX.quality==='standard');
     try{ localStorage.setItem(BAG_FX_KEY,JSON.stringify({timing:BAG_FX.timing,quality:BAG_FX.quality})); }catch(error){}
@@ -17198,7 +17295,7 @@ function bagBind(){
   $('bagViews').onclick=e=>{
     const view=e.target.closest('button')?.dataset.view;
     if(!view) return;
-    abort(); BAG_UI.view=view; bagControls();
+    abort(); equipSwitch(view);
   };
   $('bagSearch').oninput=e=>{ abort(); BAG_UI.query=e.target.value; $('invGrid').scrollTop=0; bagRender(); };
   $('bagMode').onchange=e=>{
@@ -17214,6 +17311,10 @@ function bagBind(){
 }
 
 // UI-2: the backpack owns its scene, camera, painter, and assets.
+let uiPreviewRenderer=null;
+function getUiPreviewRenderer(light){
+  return uiPreviewRenderer||=new THREE.WebGLRenderer({canvas:$('bagStage'),alpha:true,antialias:!light,powerPreference:'low-power'});
+}
 const BAG_FX_KEY='eiheiji_bagFx';
 const BAG_FX={phase:'closed',progress:0,goal:0,previous:0,model:null,failed:false,
   timing:matchMedia('(prefers-reduced-motion:reduce)').matches?'off':'standard',quality:'standard',soundAt:-Infinity,stats:null};
@@ -17375,12 +17476,12 @@ function createBagModel(light){
 }
 function bagFxDispose(){
   const art=BAG_FX.model;
+  if(uiPreviewRenderer){ uiPreviewRenderer.dispose(); uiPreviewRenderer=null; }
   if(!art) return;
   const assets=new Set();
   art.scene.traverse(o=>{if(o.geometry) assets.add(o.geometry); if(o.material) assets.add(o.material);});
   if(art.weave) assets.add(art.weave);
   for(const a of assets) a.dispose();
-  art.renderer?.dispose();
   BAG_FX.model=null;
 }
 function bagFxFinish(open,hideClosed=true){
@@ -17397,6 +17498,7 @@ function bagFxFinish(open,hideClosed=true){
   meter.hidden=!F11.on||!stats?.ms;
   if(!meter.hidden) meter.textContent=`バッグ ${(1000*stats.frames/stats.ms).toFixed(0)} FPS／最大 ${stats.maxMs.toFixed(0)} ms／${stats.calls} calls／${stats.triangles} 三角形`;
   if(open&&transitioned) $('bagCard').focus({preventScroll:true});
+  if(!open) equipSuspend();
   if(!open&&hideClosed){
     invUI.hidden=true;
     if(S.mode==='menu'){clearCamPitchInput(); S.mode='playing'; cv.focus(); if(dlgQueue.length) nextDialog();}
@@ -17437,7 +17539,7 @@ function bagFxRequest(open){
     if(!BAG_FX.model){
       const model=createBagModel(light);
       try{
-        model.renderer=new THREE.WebGLRenderer({canvas:$('bagStage'),alpha:true,antialias:!light,powerPreference:'low-power'});
+        model.renderer=getUiPreviewRenderer(light);
       }catch(e){
         // Use the same disposal path even if WebGL creation fails.
         BAG_FX.model={...model,renderer:null};
@@ -17599,6 +17701,558 @@ function beltDragEnd(event){
   beltCancel();
 }
 
+// UI-3. The equipment view owns its pose, drag, and trial. The save owns the equipment.
+const EQUIP_PARTS=[...G47S,'weapon'];
+const EQUIP_LABELS={...G47N,weapon:'手持ち'};
+const EQUIP_QUALITY_KEY='eiheiji_equipQuality';
+const EQUIP_UI={quality:'standard',part:null,trial:null,original:false,drag:null,art:null,failed:false,
+  points:new Map(),view:null,goal:null,pan:false,dirty:true,flash:null,rafLast:0,stats:null};
+try{
+  const quality=localStorage.getItem(EQUIP_QUALITY_KEY);
+  if(['standard','light','minimum'].includes(quality)) EQUIP_UI.quality=quality;
+}catch(e){}
+const equipPart=id=>G47[id]?.slot||(Object.hasOwn(WEAPONS,id)?'weapon':null);
+const equipName=id=>G47[id]?.name||WEAPONS[id]?.name||'未装備';
+const equipCurrent=part=>part==='weapon'?P.weapon:prog.gear.equip[part];
+const equipRead=(state,part)=>part==='weapon'?state.weapon:state.gear.equip[part];
+const equipOwned=(part,id)=>EQUIP_PARTS.includes(part)&&(id===null||
+  (equipPart(id)===part&&(part==='weapon'?Object.hasOwn(prog.arms,id):prog.gear.owned.includes(id))));
+function equipLive(){
+  return {gear:{equip:{...prog.gear.equip}},weapon:P.weapon};
+}
+function equipShowing(){
+  return BAG_UI.view==='gear'&&BAG_FX.phase==='open'&&!$('inv').hidden;
+}
+function equipPicture(id,node){
+  const icon=G47[id]?'gear_'+id:id;
+  if(!icon||BAG_FX.failed||EQUIP_UI.failed) return;
+  const wrap=bagElement('span','',node);
+  wrap.innerHTML=icImg(icon,''); wrap.firstElementChild.setAttribute('draggable','false');
+}
+function equipSwitch(view){
+  if(view!=='gear'&&view!=='bag'||view===BAG_UI.view) return;
+  equipSuspend();
+  BAG_UI.view=view;
+  bagControls(); bagShowDetail(bagItems());
+  const layout=$('bagLayout');
+  layout.classList.remove('equipOpening');
+  if(view!=='gear') return;
+  if(BAG_FX.timing!=='off'){
+    layout.style.setProperty('--equip-transition',BAG_FX.timing==='short'?'125ms':'220ms');
+    layout.classList.add('equipOpening');
+  }
+  equipResetView();
+  equipRender();
+}
+function equipBack(){
+  if(!equipShowing()) return false;
+  if(EQUIP_UI.drag){equipDragCancel();return true;}
+  if(EQUIP_UI.trial){equipCancelTrial();return true;}
+  return false;
+}
+function equipCancelTrial(){
+  EQUIP_UI.trial=null; EQUIP_UI.original=false; equipRender();
+}
+function equipInterrupt(){
+  EQUIP_UI.points.clear(); EQUIP_UI.goal=null; equipDragCancel();
+  if(EQUIP_UI.trial) equipCancelTrial();
+}
+function equipSuspend(){
+  equipDetachCanvas(); equipDragCancel();
+  $('equipPanel').removeAttribute('data-ready');
+  EQUIP_UI.points.clear(); EQUIP_UI.part=null; EQUIP_UI.trial=null; EQUIP_UI.original=false;
+  EQUIP_UI.goal=null; EQUIP_UI.flash=null; EQUIP_UI.stats=null; EQUIP_UI.rafLast=0;
+}
+function equipSelect(part,focus=true){
+  EQUIP_UI.part=part;
+  if(focus&&part!=='weapon'){
+    const targets=EQUIP_UI.art?.hit.filter(m=>m.userData.part===part&&!m.userData.arm);
+    if(targets?.length){
+      const center=new THREE.Vector3();
+      for(const m of targets) center.add(m.getWorldPosition(equipSelect.point));
+      center.divideScalar(targets.length);
+      EQUIP_UI.goal={y:center.y,distance:2.45,x:0,panY:0};
+    }
+  }
+  equipRender();
+}
+equipSelect.point=new THREE.Vector3();
+function equipChange(part,id,confirm=false){
+  if(!equipShowing()||P.dead||!equipOwned(part,id)) return false;
+  const state=EQUIP_UI.trial;
+  if(state&&!confirm){
+    if(part==='weapon') state.weapon=id; else state.gear.equip[part]=id;
+    EQUIP_UI.original=false;
+    equipSelect(part,false);
+    return true;
+  }
+  const before=equipCurrent(part);
+  if(before===id) return false;
+  if(part==='weapon'){
+    if(!swapAllowed()||BOOM.st!=='hand') return false;
+    if(id===null) equipUnarmed(); else equipArm(id);
+    if(P.weapon!==id) return false;
+    f78HpSync(); saveGame(); f34Body(); f31Inv(); renderArms(); hbRefresh(); beltRender();
+  }else{
+    f47Equip(part,id);
+    if(equipCurrent(part)!==id) return false;
+  }
+  EQUIP_UI.flash={part,until:performance.now()+360};
+  if(SND.se&&!S.muted&&AC){
+    const metal=part==='weapon'||['blue','raw','forest'].includes(G47[id||before]?.set);
+    const leather=part==='feet'||G47[id||before]?.set==='basic';
+    noise(.08,.024,metal?2380:leather?1080:640);
+    if(metal) tone(510,.09,'triangle',.018,-165);
+  }
+  if(state&&confirm){
+    if(part==='weapon') state.weapon=P.weapon;
+    else state.gear.equip[part]=prog.gear.equip[part];
+  }
+  bagRender(); equipSelect(part,false);
+  return true;
+}
+function equipNumbers(state){
+  const st=f47Stats(state.gear), w=f78Wpn(state.weapon), dur=armDur(state.weapon);
+  return [
+    ['被ダメージ軽減（100基準）',100-f31Armor(100,state.gear,state.weapon),'%'],
+    ['防具の軽減',st.cut*100,'%'],
+    ['最大体力',f31MaxHp(prog.level,state.gear,state.weapon),''],
+    ['通常攻撃',weaponDmg('light',state.weapon,dur),''],
+    ['強攻撃',weaponDmg('heavy',state.weapon,dur),''],
+    ['攻撃消費の軽減',st.stam*100,'%'],
+    ['回避消費の軽減',100*(1-Math.max(.3,1-st.dodge-(w?.dodge||0))),'%'],
+    ['通常移動速度',(st.speed+(w?.speed||0))*100,'%'],
+    ['スタミナ回復',st.regen*100,'%'],
+    ['のけぞり時間の軽減',st.steady*100,'%'],
+    ['吹き飛びの軽減',st.knock*100,'%'],
+    ['視認距離の短縮',st.stealth*100,'%'],
+  ];
+}
+function equipComparison(live,trial){
+  const region=$('equipCompare'); region.replaceChildren();
+  const table=bagElement('table','',region), head=bagElement('tr','',bagElement('thead','',table));
+  for(const label of trial?['性能','現在','試着','増減']:['性能','現在']){
+    const th=bagElement('th',label,head); th.scope='col';
+  }
+  const tbody=bagElement('tbody','',table), proposed=trial&&equipNumbers(trial);
+  const fmt=n=>String(Math.round(n*100)/100);
+  equipNumbers(live).forEach(([name,value,suffix],i)=>{
+    const next=proposed?.[i][1];
+    if(i>4&&!value&&!next) return;
+    const row=bagElement('tr','',tbody), th=bagElement('th',name,row); th.scope='row';
+    bagElement('td',fmt(value)+suffix,row);
+    if(proposed){
+      bagElement('td',fmt(next)+suffix,row);
+      const diff=Math.round((next-value)*100)/100;
+      bagElement('td',(diff>0?'+':'')+fmt(diff)+suffix,row,diff>0?'gearGain':diff<0?'gearLoss':'');
+    }
+  });
+  const line=state=>{
+    const set=f47Stats(state.gear).set, weapon=WEAPONS[state.weapon];
+    return [set&&G47SETS[set]+'一式',set==='raw'&&'衝撃波',weapon&&'間合い '+weapon.range,
+      f78Wpn(state.weapon)?.drain&&'強攻撃でスタミナを全消費'].filter(Boolean).join(' ／ ');
+  };
+  const activeLine=line(live), trialLine=trial&&line(trial);
+  if(activeLine) bagElement('p','現在　'+activeLine,region);
+  if(trialLine) bagElement('p','試着　'+trialLine,region);
+}
+function equipDisplayState(){
+  return !EQUIP_UI.original&&EQUIP_UI.trial||equipLive();
+}
+function equipRender(){
+  if(!equipShowing()) return;
+  const live=equipLive(), trial=EQUIP_UI.trial, shown=trial&&!EQUIP_UI.original?trial:live;
+  $('equipPanel').dataset.ready='true';
+  $('equipQuality').value=EQUIP_UI.quality;
+  const toggle=$('equipTry');
+  toggle.setAttribute('aria-pressed',String(!!trial));
+  toggle.textContent=trial?'試着をやめる':'試着する';
+  $('equipOriginal').hidden=!trial;
+  $('equipOriginal').setAttribute('aria-pressed',String(EQUIP_UI.original));
+  $('equipOriginal').textContent=EQUIP_UI.original?'試着した装備を見る':'現在の装備を見る';
+  const slots=$('equipSlots'); slots.replaceChildren();
+  for(const part of EQUIP_PARTS){
+    const id=equipRead(shown,part);
+    const button=bagButton(slots,'',()=>equipSelect(part));
+    button.className='equipSlot'; button.dataset.equipSlot=part;
+    button.setAttribute('aria-pressed',String(EQUIP_UI.part===part));
+    button.setAttribute('aria-label',EQUIP_LABELS[part]+' '+equipName(id));
+    bagElement('span',EQUIP_LABELS[part],button);
+    if(id){
+      equipPicture(id,button);
+      bagElement('small',equipName(id),button);
+      button.onpointerdown=e=>{ if(e.pointerType==='mouse') equipDragBegin(e,id,part); };
+    }else{
+      bagElement('i','',button).setAttribute('aria-hidden','true');
+      bagElement('small','未装備',button);
+    }
+    if(BAG_FX.timing!=='off'&&EQUIP_UI.flash?.part===part&&EQUIP_UI.flash.until>performance.now()) button.classList.add('equipFlash');
+  }
+  const part=EQUIP_UI.part, id=part&&equipRead(shown,part), candidates=$('equipCandidates');
+  candidates.replaceChildren();
+  $('equipReturn').hidden=!id;
+  $('equipRemoveGrip').hidden=!id;
+  $('equipReturn').textContent=part==='weapon'?'手持ちを外す':'装備を外す（収納へ戻す）';
+  $('equipCommit').hidden=!(part&&trial&&equipRead(trial,part)!==equipRead(live,part));
+  $('equipCommit').textContent=part?EQUIP_LABELS[part]+'の試着を確定':'';
+  if(part){
+    const ids=part==='weapon'?armList():prog.gear.owned.filter(key=>G47[key]?.slot===part);
+    for(const key of ids){
+      const row=bagElement('div','',candidates,'equipCandidate');
+      const item=bagButton(row,'',()=>equipChange(part,key),false);
+      if(trial||equipRead(live,part)!==key) item.onpointerdown=e=>{ if(e.pointerType==='mouse') equipDragBegin(e,key); };
+      equipPicture(key,item);
+      const text=bagElement('span',equipName(key),item);
+      bagElement('small',[
+        equipRead(live,part)===key?'装備中':'所持',
+        part==='weapon'?bagInfo(key,1).detail:G47[key].desc,
+      ].join(' ／ '),text);
+      const grip=bagButton(row,'ドラッグ',()=>{});
+      grip.className='bagDragHandle equipGrip'; grip.onpointerdown=e=>equipDragBegin(e,key);
+      grip.setAttribute('aria-label',equipName(key)+'を装備先へドラッグ');
+    }
+  }
+  $('equipHint').textContent=trial?'試着中。確定すると選んだ部位の装備を変更します。':
+    part?'候補を選ぶか、装備枠または主人公にドラッグ。':'装備枠を選ぶと候補を表示します。';
+  equipComparison(live,trial);
+  if(BAG_FX.failed||EQUIP_UI.failed) equipFallback();
+  EQUIP_UI.dirty=true;
+}
+function equipResetView(){
+  EQUIP_UI.view={yaw:25*Math.PI/180,pitch:.085,distance:4.4,y:.86,x:0,panY:0};
+  EQUIP_UI.goal=null; EQUIP_UI.pan=false;
+  $('equipPan').setAttribute('aria-pressed','false');
+  EQUIP_UI.dirty=true;
+}
+function equipZoom(delta){
+  const v=EQUIP_UI.view;
+  EQUIP_UI.goal=null;
+  v.distance=clamp(v.distance*delta,1.65,6.1);
+  if(v.distance>=4.4){v.x=0;v.panY=0;}
+  EQUIP_UI.dirty=true;
+}
+function equipPose(art,time){
+  const v=EQUIP_UI.view,d=v.distance,p=v.pitch;
+  const y=v.y+v.panY, dx=v.x*Math.cos(v.yaw), dz=-v.x*Math.sin(v.yaw);
+  art.camera.position.set(dx+Math.sin(v.yaw)*d*Math.cos(p),y+Math.sin(p)*d,dz+Math.cos(v.yaw)*d*Math.cos(p));
+  art.camera.lookAt(dx,y,dz);
+  art.camera.updateMatrixWorld();
+  art.model.chest.rotation.x=time?.012*Math.sin(time*1.7):0;
+  art.model.g.updateMatrixWorld(true);
+}
+function equipHitBoxes(m){
+  const marks=[], geo=new THREE.BoxGeometry(1,1,1);
+  const add=(part,parent,x,y,z,w,h,d,arm=false)=>{
+    const mesh=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0xffd17a,wireframe:true,transparent:true,opacity:.68,depthWrite:false}));
+    mesh.position.set(x,y,z); mesh.scale.set(w,h,d);
+    mesh.visible=false; mesh.userData={part,arm};
+    parent.add(mesh); marks.push(mesh);
+  };
+  add('head',m.head,0,m.R*.80,0,m.R*2.14,m.R*2.07,m.R*2.13);
+  add('chest',m.chest,0,.02,0,.53,.65,.51);
+  for(const arm of [m.armL,m.armR]){
+    const fore=arm.userData.fore, hand=arm.userData.hand;
+    add('chest',arm,fore.position.x*.5,fore.position.y*.5,0,.23,.35,.25,true);
+    add('chest',fore,hand.position.x*.43,hand.position.y*.39,0,.20,.24,.22,true);
+    if(arm===m.armR) add('weapon',hand,0,0,.015,.23,.23,.28);
+  }
+  for(const leg of m.legs){
+    const sh=leg.userData.shin, foot=sh.children.find(b=>b.isBone&&b.name.startsWith('foot'));
+    add('legs',leg,0,sh.position.y*.45,0,.30,.53,.31);
+    add('legs',sh,0,-.06,0,.24,.28,.25);
+    add('feet',foot,0,-.04,.055,.26,.28,.43);
+  }
+  return marks;
+}
+function equipCreateScene(){
+  const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(38,1,.08,20);
+  const model=makeHuman({player47:true});
+  model.previewScale={time:{value:0},raw:{value:1},blue:{value:1},rawGlow:{value:1},blueGlow:{value:1},
+    mats:{},emit:{blue:[],raw:[]}};
+  const pivot=new THREE.Group(); pivot.rotation.x=.55;
+  model.armR.userData.hand.add(pivot);
+  const hol={hip:null,back:null,mesh:{},preview:true};
+  // The ground shadow from makeHuman is shared and only its visibility changes here.
+  const shadow=model.g.children.find(c=>c.userData.noBake);
+  scene.add(model.g,new THREE.HemisphereLight(0xfff1cf,0x6a7560,.95));
+  const key=new THREE.DirectionalLight(0xffe9cc,.86); key.position.set(-2,4,3); scene.add(key);
+  const fill=new THREE.DirectionalLight(0xdbecff,.39); fill.position.set(3,2,-3); scene.add(fill);
+  return {scene,camera,model,pivot,hol,shadow,fill,hit:equipHitBoxes(model),ray:new THREE.Raycaster(),
+    xy:new THREE.Vector2(),weapons:{},weapon:null,particles:[],sig:null,dim:null};
+}
+function equipModelState(art){
+  const state=equipDisplayState(), id=state.weapon;
+  const relevant=Object.keys(prog.arms).filter(k=>WEAPONS[k]), glbs=[...relevant,'sheath'];
+  const sig=[id,...G47S.map(k=>state.gear.equip[k]),...relevant,...glbs.filter(wglbOk)].join('|');
+  if(art.sig===sig) return;
+  art.sig=sig;
+  f47ApplyVisual(art.model,state.gear);
+  updHolster(art.model,art.hol,id);
+  if(art.weapon) art.pivot.remove(art.weapon);
+  art.weapon=null;
+  if(id&&WEAPONS[id]){
+    const w=art.weapons[id]||=makeWeapon(id,{noSwap:true});
+    if(wglbOk(id)&&w.userData.wglb!==id) wglbFill(w,id);
+    w.scale.setScalar(f47WeaponScale(id)); art.pivot.add(w); art.weapon=w;
+  }
+  EQUIP_UI.dirty=true;
+}
+function equipSceneFx(art,time){
+  const {model}=art, state=model.previewScale, quality=EQUIP_UI.quality;
+  state.time.value=time;
+  state.raw.value=quality==='standard'?.62+.13*Math.sin(time*1.6):.35;
+  state.rawGlow.value=.72+.14*Math.sin(time*1.6);
+  state.blueGlow.value=.42+.10*Math.sin(time*1.9); state.blue.value=quality==='standard'?1:.58;
+  const limit=quality==='standard'?10:0;
+  if(art.shadow) art.shadow.visible=quality==='standard';
+  art.fill.visible=quality==='standard';
+  for(const s of art.particles) s.visible=false;
+  for(const [k,set] of ['blue','raw'].entries()){
+    const emit=state.emit[set].filter(e=>e.userData.layer.visible);
+    if(!limit||!emit.length) continue;
+    for(let i=0;i<limit/2;i++){
+      const ix=k*5+i, rate=(time*.72+i*.197)%1;
+      if(!art.particles[ix]){ art.particles[ix]=scaleSprite(set==='blue'?0x6fd8ff:0x38e0b4); art.scene.add(art.particles[ix]); }
+      const sprite=art.particles[ix];
+      emit[(i*7+Math.floor(time*.72+i*.197))%emit.length].getWorldPosition(sprite.position);
+      sprite.position.y+=rate*.47;
+      sprite.position.x+=.06*Math.sin(i*1.8)*rate;
+      sprite.material.opacity=Math.sin(Math.PI*rate)*.7;
+      sprite.scale.setScalar(.08+.035*(1-rate)); sprite.visible=true;
+    }
+  }
+  const target=EQUIP_UI.drag?.active&&!EQUIP_UI.drag.remove&&EQUIP_UI.drag.part;
+  const flash=quality!=='minimum'&&EQUIP_UI.flash;
+  for(const box of art.hit){
+    const part=box.userData.part, over=EQUIP_UI.drag?.over===part;
+    box.visible=part===target||!!(flash&&part===flash.part&&performance.now()<flash.until&&BAG_FX.timing!=='off');
+    box.material.opacity=over?.78:.48;
+  }
+}
+function equipDetachCanvas(){
+  const canvas=$('bagStage');
+  $('equipStill').hidden=true;
+  if(canvas.parentNode!==$('equipStage')) return;
+  canvas.hidden=true;
+  canvas.classList.remove('equipCanvas');
+  $('inv').prepend(canvas);
+  $('equipPanel').removeAttribute('data-ready');
+  if(EQUIP_UI.art) EQUIP_UI.art.dim=null;
+}
+function equipFallback(){
+  EQUIP_UI.failed=true; equipDetachCanvas();
+  const holder=$('equipStatic'), sig=JSON.stringify(equipDisplayState());
+  holder.hidden=false;
+  if(holder.dataset.state===sig) return;
+  holder.dataset.state=sig; holder.replaceChildren();
+  bagElement('p','3Dプレビューを表示できません。装備枠と候補一覧を使えます。',holder);
+  const state=equipDisplayState();
+  for(const part of EQUIP_PARTS){
+    const line=bagElement('div','',holder), id=equipRead(state,part);
+    const cached=ICONS[G47[id]?'gear_'+id:id];
+    if(cached){ const img=bagElement('img','',line); img.src=cached; img.alt=''; img.draggable=false; }
+    bagElement('span',EQUIP_LABELS[part]+'　'+equipName(id),line);
+  }
+}
+function equipDraw(now,dt){
+  if(!equipShowing()||document.hidden) return;
+  if(!$('equipPanel').dataset.ready){equipResetView();equipRender();}
+  if(EQUIP_UI.failed||BAG_FX.failed) return;
+  try{
+    const canvas=$('bagStage'), stage=$('equipStage'), still=$('equipStill'), quality=EQUIP_UI.quality;
+    const painter=getUiPreviewRenderer(quality!=='standard');
+    const art=EQUIP_UI.art||=equipCreateScene();
+    if(canvas.parentNode!==stage){
+      stage.appendChild(canvas); canvas.classList.add('equipCanvas');
+      for(const attr of ['left','top','width','height','opacity']) canvas.style.removeProperty(attr);
+      canvas.hidden=false; $('equipStatic').hidden=true; EQUIP_UI.dirty=true;
+    }
+    const width=stage.clientWidth||250, height=stage.clientHeight||270, dim=[width,height,quality].join(':');
+    if(dim!==art.dim){
+      art.dim=dim; painter.setPixelRatio(Math.min(devicePixelRatio||1,quality==='standard'?1.5:1));
+      painter.setSize(width,height,false); art.camera.aspect=width/height; art.camera.updateProjectionMatrix();
+      EQUIP_UI.dirty=true;
+    }
+    equipModelState(art);
+    const v=EQUIP_UI.view, goal=EQUIP_UI.goal;
+    if(goal){
+      let remaining=0;
+      for(const k of Object.keys(goal)){ v[k]=lerp(v[k],goal[k],BAG_FX.timing==='off'?1:1-Math.exp(-14*dt)); remaining+=Math.abs(v[k]-goal[k]); }
+      if(remaining<.008){Object.assign(v,goal); EQUIP_UI.goal=null;}
+      EQUIP_UI.dirty=true;
+    }
+    if(quality==='minimum'&&!EQUIP_UI.dirty&&!EQUIP_UI.drag?.active) return;
+    if(quality==='light'&&!EQUIP_UI.dirty&&now-EQUIP_UI.rafLast<32) return;
+    const started=performance.now(), elapsed=now-EQUIP_UI.rafLast;
+    const time=quality==='standard'?now*.001:0;
+    equipPose(art,time); equipSceneFx(art,time);
+    canvas.hidden=false;
+    painter.render(art.scene,art.camera);
+    if(quality==='minimum'){
+      if(still.width!==canvas.width||still.height!==canvas.height){still.width=canvas.width;still.height=canvas.height;}
+      const ctx=still.getContext('2d');
+      if(ctx){ctx.clearRect(0,0,still.width,still.height);ctx.drawImage(canvas,0,0);still.hidden=false;canvas.hidden=true;}
+    }else still.hidden=true;
+    EQUIP_UI.dirty=false; EQUIP_UI.rafLast=now;
+    const meter=$('equipPerf'); meter.hidden=!F11.on;
+    if(F11.on&&painter.info?.render){
+      const metrics=painter.info.render, prev=EQUIP_UI.stats, fps=elapsed>0?1000/elapsed:0;
+      if(!prev||now-prev.at>300||quality==='minimum'){
+        const draw=performance.now()-started;
+        EQUIP_UI.stats={at:now};
+        meter.textContent=(quality==='minimum'?'静止表示':Math.round(fps)+' FPS')+
+          ' ／ フレーム間隔 '+elapsed.toFixed(1)+' ms ／ 描画処理 '+draw.toFixed(1)+' ms ／ '+metrics.calls+' calls ／ '+metrics.triangles+' 三角形';
+      }
+    }
+  }catch(e){ console.warn('[装備プレビュー]',e?.message||e); equipFallback(); }
+}
+function equipDispose(){
+  equipDetachCanvas();
+  const art=EQUIP_UI.art;
+  if(!art) return;
+  const own=new Set();
+  const take=root=>root?.traverse(o=>{ if(o.geometry?.userData.own) own.add(o.geometry); });
+  take(art.scene);
+  for(const w of [...Object.values(art.weapons),...Object.values(art.hol.mesh)]) take(w);
+  for(const mat of Object.values(art.model.previewScale.mats)) own.add(mat);
+  own.add(art.hit[0].geometry);
+  for(const box of art.hit) own.add(box.material);
+  for(const sprite of art.particles) if(sprite) own.add(sprite.material);
+  for(const resource of own) resource.dispose();
+  EQUIP_UI.art=null;
+}
+function equipRay(x,y){
+  const art=EQUIP_UI.art, rect=$('equipStage').getBoundingClientRect();
+  if(!art||EQUIP_UI.failed||!rect.width||!rect.height||x<rect.left||x>=rect.left+rect.width||y<rect.top||y>=rect.top+rect.height) return null;
+  art.xy.set((x-rect.left)*2/rect.width-1,1-(y-rect.top)*2/rect.height);
+  art.ray.setFromCamera(art.xy,art.camera);
+  return art.ray.intersectObjects(art.hit,false)[0]?.object.userData.part||null;
+}
+function equipDropAt(x,y){
+  const node=document.elementFromPoint?.(x,y);
+  if(!node) return null;
+  const slot=node.closest('[data-equip-slot]');
+  if(slot) return slot.dataset.equipSlot;
+  if(node.closest('#equipStage')) return equipRay(x,y);
+  if(node.closest('#invGrid,#equipReturn')) return 'storage';
+  return null;
+}
+function equipDragBegin(e,id,remove=null){
+  if(!equipShowing()||e.isPrimary===false||e.button!==0||!equipOwned(equipPart(id),id)) return;
+  equipDragCancel();
+  EQUIP_UI.drag={id,part:equipPart(id),remove,pointer:e.pointerId,x:e.clientX,y:e.clientY,active:false,over:null};
+}
+function equipDragCancel(){
+  const drag=EQUIP_UI.drag;
+  if(!drag) return;
+  EQUIP_UI.drag=null;
+  $('equipGhost').hidden=true;
+  for(const el of $('equipPanel').querySelectorAll('.equipLit,.equipOver')) el.classList.remove('equipLit','equipOver');
+  if(drag.active) BAG_UI.suppressClick=true;
+  EQUIP_UI.dirty=true;
+}
+function equipDragMove(e){
+  const drag=EQUIP_UI.drag;
+  if(!drag||e.pointerId!==drag.pointer) return;
+  const ghost=$('equipGhost');
+  if(!drag.active){
+    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<=BAG_HOLD_MOVE) return;
+    bagCancelPlacement(); beltCancel(); EQUIP_UI.points.clear(); EQUIP_UI.goal=null;
+    drag.active=true; ghost.replaceChildren(); equipPicture(drag.id,ghost);
+    bagElement('span',equipName(drag.id),ghost); ghost.hidden=false;
+    const target=drag.remove?$('equipReturn'):$('equipSlots').querySelector('[data-equip-slot='+drag.part+']');
+    target?.classList.add('equipLit');
+  }
+  const target=equipDropAt(e.clientX,e.clientY);
+  drag.over=target===(drag.remove?'storage':drag.part)?target:null;
+  ghost.style.left=e.clientX+'px'; ghost.style.top=e.clientY+'px';
+  ghost.classList.toggle('equipInvalid',!drag.over);
+  $('equipPanel').querySelector('.equipLit')?.classList.toggle('equipOver',!!drag.over);
+  EQUIP_UI.dirty=true;
+}
+function equipDragEnd(e){
+  const drag=EQUIP_UI.drag;
+  if(!drag||e.pointerId!==drag.pointer) return;
+  if(drag.active){
+    equipDragMove(e);
+    const over=drag.over;
+    equipDragCancel();
+    if(over&&(!drag.remove||equipRead(equipDisplayState(),drag.part)===drag.id)) equipChange(drag.part,drag.remove?null:drag.id);
+  }else equipDragCancel();
+}
+function equipBind(){
+  const stage=$('equipStage'), panel=$('equipPanel');
+  $('equipTry').onclick=()=>{
+    if(EQUIP_UI.trial){equipCancelTrial();return;}
+    EQUIP_UI.trial=equipLive(); equipRender();
+  };
+  $('equipOriginal').onclick=()=>{EQUIP_UI.original=!EQUIP_UI.original;equipRender();};
+  $('equipCommit').onclick=()=>{
+    const part=EQUIP_UI.part, trial=EQUIP_UI.trial;
+    if(part&&trial&&!equipChange(part,equipRead(trial,part),true)) $('equipHint').textContent='装備を変更できませんでした。';
+  };
+  $('equipReturn').onclick=()=>{ if(EQUIP_UI.part) equipChange(EQUIP_UI.part,null); };
+  $('equipRemoveGrip').onpointerdown=e=>{
+    const part=EQUIP_UI.part,id=part&&equipRead(equipDisplayState(),part);
+    if(id) equipDragBegin(e,id,part);
+  };
+  $('equipQuality').onchange=e=>{
+    EQUIP_UI.quality=e.target.value; EQUIP_UI.dirty=true;
+    try{localStorage.setItem(EQUIP_QUALITY_KEY,EQUIP_UI.quality);}catch(error){}
+  };
+  $('equipZoomIn').onclick=()=>equipZoom(.84);
+  $('equipZoomOut').onclick=()=>equipZoom(1/.84);
+  $('equipPan').onclick=()=>{
+    EQUIP_UI.pan=!EQUIP_UI.pan;
+    $('equipPan').setAttribute('aria-pressed',String(EQUIP_UI.pan));
+  };
+  $('equipReset').onclick=equipResetView;
+  for(const type of ['contextmenu','dragstart']) panel.addEventListener(type,e=>{
+    if(e.target.closest('.equipSlot,.equipCandidate,.equipGrip,#equipReturn')) e.preventDefault();
+  });
+  // A synthetic click after completing a drag must not activate a candidate or a button.
+  panel.addEventListener('click',e=>{
+    if(BAG_UI.suppressClick&&e.detail!==0){ BAG_UI.suppressClick=false; e.stopImmediatePropagation(); e.preventDefault(); }
+  },true);
+  panel.addEventListener('pointerdown',()=>{BAG_UI.suppressClick=false;},true);
+  $('equipCandidates').addEventListener('scroll',()=>{
+    if(EQUIP_UI.drag&&!EQUIP_UI.drag.active) equipDragCancel();
+  },{passive:true});
+  stage.addEventListener('pointerdown',e=>{
+    if(!equipShowing()||EQUIP_UI.drag||EQUIP_UI.failed) return;
+    if(e.button!==0&&e.button!==2) return;
+    EQUIP_UI.goal=null;
+    EQUIP_UI.points.set(e.pointerId,{x:e.clientX,y:e.clientY,pan:e.shiftKey||e.button===2});
+    stage.setPointerCapture?.(e.pointerId);
+  });
+  stage.addEventListener('wheel',e=>{
+    if(!equipShowing()||EQUIP_UI.drag||EQUIP_UI.failed) return;
+    e.preventDefault(); equipZoom(Math.exp(clamp(e.deltaY,-160,160)*.002));
+  },{passive:false});
+  stage.addEventListener('contextmenu',e=>e.preventDefault());
+  window.addEventListener('pointermove',e=>{
+    if(EQUIP_UI.drag){equipDragMove(e);return;}
+    const points=EQUIP_UI.points, old=points.get(e.pointerId);
+    if(!old) return;
+    const v=EQUIP_UI.view, dx=e.clientX-old.x,dy=e.clientY-old.y;
+    const other=[...points].find(([id])=>id!==e.pointerId)?.[1];
+    if(other){
+      const prior=Math.hypot(old.x-other.x,old.y-other.y), next=Math.hypot(e.clientX-other.x,e.clientY-other.y);
+      if(prior>8&&next>8) equipZoom(prior/next);
+    }else if(EQUIP_UI.pan||old.pan){
+      if(v.distance<4.4){ v.x=clamp(v.x-dx*.005,-.52,.52);v.panY=clamp(v.panY+dy*.005,-.62,.62); }
+    }else{
+      v.yaw=(v.yaw-dx*.012)%TAU; v.pitch=clamp(v.pitch+dy*.009,-.56,.88);
+    }
+    old.x=e.clientX; old.y=e.clientY; EQUIP_UI.dirty=true;
+  });
+  window.addEventListener('pointerup',e=>{EQUIP_UI.points.delete(e.pointerId);equipDragEnd(e);});
+  const cancel=()=>{EQUIP_UI.points.clear();equipDragCancel();};
+  window.addEventListener('pointercancel',cancel);
+  stage.addEventListener('lostpointercapture',e=>EQUIP_UI.points.delete(e.pointerId));
+  panel.addEventListener('touchcancel',cancel,{passive:true});
+}
+
 let howFrom='title';
 $('btnHow').onclick=()=>{ howFrom='title'; $('title').hidden=true; $('howto').hidden=false; };
 $('btnPauseHow').onclick=()=>{ howFrom='pause'; $('pause').hidden=true; $('howto').hidden=false; };
@@ -17616,7 +18270,7 @@ $('btnDetail').onclick=()=>{ applyDetail(GFX.detail==='std'?'lite':'std'); toast
 $('btnSave').onclick=()=>{ saveGame(); toast(storageOK?(ev.kind||bossActive?'セーブした（戦闘中は開始前の状態で記録）':'セーブした'):'このブラウザでは保存できない',!storageOK); };
 $('btnToTitle').onclick=()=>{ resetCamPitch(); truckSoundReset(); saveGame(); regionResetHome(); if(SZ.m) SZ.m.g.visible=false; /* v0.70 */ truckHideAll(); /* v0.77 */ hideAllOv(); $('hud').hidden=true; S.mode='title'; lightMode='dusk'; snapLight(); P.x=158; P.z=22; $('title').hidden=false; $('btnContinue').hidden=!readSave(); for(const f of floats) f.d.style.display='none'; for(const b of hpBars) b.style.display='none'; for(const [,b] of barkEls){b.t=0;b.d.style.display='none';} };
 $('btnCraftClose').onclick=closeOverlay; $('btnDepotClose').onclick=closeOverlay; $('btnMgmtClose').onclick=closeOverlay; $('btnBookClose').onclick=closeOverlay; $('btnBook').onclick=()=>{ BAG_UI.back='bag'; p3dOpenBook(); }; $('btnStoreClose').onclick=closeOverlay; $('btnNpcClose').onclick=closeOverlay; mapPtr(); $('objective').addEventListener('pointerdown',e=>{ e.stopPropagation(); objOpen.pin=!objOpen.pin; if(!objOpen.pin) objOpen.t=0; }); $('btnQuestClose').onclick=closeOverlay;
-$('btnInvClose').onclick=closeOverlay; bagBind();
+$('btnInvClose').onclick=closeOverlay; bagBind(); equipBind();
 $('btnShopRecords').onclick=p3eSearchRecords; $('btnShopRecordClose').onclick=closeOverlay;
 $('btnRetry').onclick=retryFromBase;
 $('btnRestart').onclick=()=>{ try{ localStorage.removeItem(SAVE_KEY);}catch(e){} startNew(); };
