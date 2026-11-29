@@ -24,7 +24,8 @@ run(`
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
   const noop=()=>{}, bedFoodAge=noop, f31SaveProg=()=>({}), f5Save=f31SaveProg;
   const f4Save=f5Save,f8Save=f5Save,paddySave=f5Save,f9Save=f5Save,f10Save=f5Save,
-    kamaSave=f5Save,kamiSave=f5Save,szSave=f5Save,stashSave=f5Save,p3cSave=f5Save,facSave=f5Save;
+    kamaSave=f5Save,kamiSave=f5Save,szSave=f5Save,p3cSave=f5Save,facSave=f5Save;
+  const P3B={carry:{mats:['wood','iron','seed']}};
   const syncChapter2=noop, GAPS=[], traps=[], NODES=[], stats={kills:17};
   const SAVE_KEY='eiheiji_vs_beasts_v010', checkpointStage=()=> 'cleared', stfNoSave=()=>false;
   const localStorage={setItem(key,data){if(cannotSave) throw Error('quota'); stored={key,data};}};
@@ -38,6 +39,7 @@ const ranges = [
   ['function num(v,def', '\n'],
   ['function eat(k){', 'function healPlayer('],
   ['function p3Fresh()', '// ---- 資材置き場'],
+  ['const SHOP_STASH_ITEMS=', 'function stashHere('],
   ['function saveGame(){', 'function saveTrap('],
   ['const P3E_SHOP_SEARCH=', 'function p3eShopFloor('],
 ];
@@ -46,7 +48,7 @@ run(`
   const RNAME={...Object.fromEntries(Object.entries(SHOP_ITEMS).map(([id,item])=>[id,item.name])),rope:'縄',iron:'屑鉄',oldParts:'古い機械部品'};
   const reset=()=>{
     inv=Object.fromEntries([...Object.keys(RNAME),'food','wood'].map(k=>[k,0]));
-    prog={p3:p3Fresh(),f7:f7Fresh(),arms:{},chapter2:{progress:{}}};
+    prog={p3:p3Fresh(),f7:f7Fresh(),stash:stashFresh(),arms:{},chapter2:{progress:{}}};
     notices.length=dialogs.length=sounds.length=0; pending=null; cannotSave=false; storageOK=true; nearby=true;
   };
   const byId=id=>P3E_SHOP_SEARCH.find(spot=>spot.id===id);
@@ -106,6 +108,8 @@ run(`
   reset(); nearby=false; p3eSearchFinish(byId('notice')); p3eSearchFinish(byId('hallKey'));
   assert(p3eSearchReady()&&!dialogs.flat().some(t=>t.includes('行ってみようぜ')));
 
+  const stash=stashLoad({v:1,komyoji:{seed:1,carrotSeed:2,cabbageSeed:3,fertilizer:4,farmTools:5,supplies:6,iron:7,oldSnacks:8}});
+  assert.deepEqual(stash.komyoji,{seed:1,carrotSeed:2,cabbageSeed:3,fertilizer:4,farmTools:5,supplies:6,iron:7});
   reset();
   foodAdd('food',1); foodAdd('preservedFood',2);
   P.hp=60; P.full=50; eat('food'); const ordinary=[P.hp,P.full];

@@ -10,6 +10,13 @@ import subprocess
 ROOT = Path(__file__).resolve().parent.parent
 REF = 'b8086b1013ae354446d57a6faa76822872be5d01'
 BLOB = '1e53254dd7f39b28f06e8dd2cafc48c4f6948c0d'
+SEARCH_REF = 'f08aa4dddf178e4d5092522b7c58ce0fdb91ea24'
+SEARCH_BLOB = 'abde3ca47f62ad5e9c81aea52814a9d04950fc5e'
+VARIANTS = {
+    'interior': (REF, BLOB, 'eiheiji_p3e3shop_', 'E3-3a よろず屋 iPhone検収用'),
+    'search': (SEARCH_REF, SEARCH_BLOB, 'eiheiji_p3e3search_', 'E3-3b よろず屋の調査 iPhone検収用'),
+    'check': (SEARCH_REF, SEARCH_BLOB, 'eiheiji_p3e3check_', 'E3-3b よろず屋の調査 独立検証用'),
+}
 KEYS = {
     'eiheiji_vs_beasts_v010': ('save', 1),
     'REWILDED_EIHEIJI_SETTINGS': ('sound', 1),
@@ -30,10 +37,11 @@ def replace(src, old, new, count=1):
     return src.replace(old, new)
 
 
-def build(src):
+def build(src, variant='interior'):
+    _, _, prefix, title = VARIANTS[variant]
     preview_keys = {}
     for key, (suffix, count) in KEYS.items():
-        isolated = 'eiheiji_p3e3shop_' + suffix
+        isolated = prefix + suffix
         preview_keys[key] = isolated
         src = replace(src, repr(key), repr(isolated), count)
 
@@ -76,7 +84,7 @@ def build(src):
     head = '<head><meta charset=utf8>'
     src = replace(src, head, head + '<meta name="robots" content="noindex">' + guard)
     src = replace(src, '<span class="tver">v0.91 デモ版　第二章・上志比の森林</span>',
-                  '<span class="tver">E3-3a よろず屋 iPhone検収用・ブラウザー未検証</span>')
+                  f'<span class="tver">{title}・ブラウザー未検証</span>')
     src = replace(src, '<button class="pri" id="btnNew">ゲーム開始</button>',
                   '<button class="pri" id="btnNew">よろず屋の前から始める</button>')
     anchor = '    <p id="pauseInfo"'
@@ -98,6 +106,22 @@ def build(src):
     src = replace(src, "$('pause').hidden=false; f11Pause(); f31Pause();",
                   "$('pause').hidden=false; f11Pause(); f31Pause(); shopPreviewRefresh();")
     runtime = Path(__file__).with_name('p3e3-shop-preview.js').read_text(encoding='utf-8')
+    if variant == 'check':
+        selector = '''<label for="shopCheckCase">検証する状態</label>
+        <select id="shopCheckCase" style="font-size:16px;min-height:44px">
+          <option value="new">全地点が未調査・初めから</option>
+          <option value="notice">文書のみ発見済み</option>
+          <option value="hallKey">鍵のみ取得済み</option>
+          <option value="beforeComplete">冷蔵設備だけ未調査（11/12）</option>
+          <option value="complete">全地点を確認済み（12/12）</option>
+          <option value="snacks">菓子と回復</option>
+          <option value="full">報酬の取得失敗（日用品棚）</option>
+          <option value="legacy">旧形式のセーブを読み直す</option>
+        </select>'''
+        start = '<button class="pri" id="btnNew">よろず屋の前から始める</button>'
+        src = replace(src, start, selector + start)
+        src = replace(src, "$('btnNew').onclick=shopPreviewStart;", "$('btnNew').onclick=shopPreviewCheckStart;")
+        runtime += '\n' + Path(__file__).with_name('p3e3-shop-search-check.js').read_text(encoding='utf-8')
     anchor = '// タイトル\nconst hasSave=!!readSave();'
     return replace(src, anchor, runtime + '\n' + anchor)
 
@@ -109,16 +133,18 @@ def comments(src):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--variant', choices=VARIANTS, default='interior')
     parser.add_argument('--out', type=Path, required=True, help='出力する試遊版HTMLのパス')
     args = parser.parse_args()
-    data = subprocess.check_output(['git', '-C', str(ROOT), 'show', f'{REF}:index.html'])
+    ref, expected, _, _ = VARIANTS[args.variant]
+    data = subprocess.check_output(['git', '-C', str(ROOT), 'show', f'{ref}:index.html'])
     blob = hashlib.sha1(b'blob %d\0' % len(data) + data).hexdigest()
-    if blob != BLOB:
+    if blob != expected:
         raise SystemExit(f'元のindex.htmlのblobが異なる: {blob}')
-    output = build(data.decode('utf-8')).encode('utf-8')
+    output = build(data.decode('utf-8'), args.variant).encode('utf-8')
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_bytes(output)
-    print(f'{args.out} ／ 元 {REF} ／ SHA-256 {hashlib.sha256(output).hexdigest()}')
+    print(f'{args.out} ／ 元 {ref} ／ SHA-256 {hashlib.sha256(output).hexdigest()}')
 
 
 if __name__ == '__main__':
