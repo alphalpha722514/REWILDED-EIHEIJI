@@ -3,8 +3,9 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 process.env.SHOP_STARTUP_EQUIPMENT='1';
 const {openPage,go,html,TestRenderer}=require('./p3e3-shop-startup.cjs');
-const KEY='eiheiji_p3e3ui3check_save';
-const PREFIX='eiheiji_p3e3ui3check_';
+const integrated=process.env.SHOP_STARTUP_INTEGRATED==='1';
+const PREFIX=integrated?'eiheiji_p3e3ui6check_':'eiheiji_p3e3ui3check_';
+const KEY=PREFIX+'save';
 
 class ProbeRenderer extends TestRenderer {
   constructor(options){super(); this.canvas=options?.canvas; this.draws=0;}
@@ -66,8 +67,8 @@ async function test(){
   const main=fs.readFileSync('index.html','utf8');
   assert(!normal.includes('ui3PreviewCheckStart'));
   assert(!main.includes('ui3PreviewCheckStart'));
-  assert.match(normal,/eiheiji_p3e3ui3_equipQuality/);
-  assert(!normal.includes('eiheiji_p3e3ui3check_equipQuality'));
+  assert(normal.includes(integrated?'eiheiji_p3e3ui6_equipQuality':'eiheiji_p3e3ui3_equipQuality'));
+  assert(!normal.includes(PREFIX+'equipQuality'));
   const saved=new Map(storedKeys.map(k=>[k,'protected']));
   const page=openPage('check',check,saved,{transitions:true,holdTimers:true,Renderer:ProbeRenderer});
   const c=controller(page), {el,g,tick,json,pointer,doc,Stage,slot,candidate,tab,drag,modelAt}=c;

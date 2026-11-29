@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 process.env.SHOP_STARTUP_ANIMATION='1';
 const {openPage,go,html,TestRenderer}=require('./p3e3-shop-startup.cjs');
-const checkPrefix=process.env.SHOP_STARTUP_EQUIPMENT==='1'?'eiheiji_p3e3ui3check_':'eiheiji_p3e3ui2check_';
+const checkPrefix=process.env.SHOP_STARTUP_INTEGRATED==='1'?'eiheiji_p3e3ui6check_':process.env.SHOP_STARTUP_EQUIPMENT==='1'?'eiheiji_p3e3ui3check_':'eiheiji_p3e3ui2check_';
 
 const phases=()=>({opening:'opening',open:'open',closing:'closing',closed:'closed'});
 class ProbeRenderer extends TestRenderer {

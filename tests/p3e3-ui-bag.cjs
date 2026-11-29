@@ -5,9 +5,10 @@ process.env.SHOP_STARTUP_BAG='1';
 const {openPage,go,html}=require('./p3e3-shop-startup.cjs');
 
 const equipmentPreview=process.env.SHOP_STARTUP_EQUIPMENT==='1';
-const animationPreview=equipmentPreview||process.env.SHOP_STARTUP_ANIMATION==='1';
-const prefix=equipmentPreview?'eiheiji_p3e3ui3check_':animationPreview?'eiheiji_p3e3ui2check_':'eiheiji_p3e3uicheck_';
-const normalPrefix=equipmentPreview?'eiheiji_p3e3ui3_':animationPreview?'eiheiji_p3e3ui2_':'eiheiji_p3e3uibag_';
+const integratedPreview=process.env.SHOP_STARTUP_INTEGRATED==='1';
+const animationPreview=integratedPreview||equipmentPreview||process.env.SHOP_STARTUP_ANIMATION==='1';
+const prefix=integratedPreview?'eiheiji_p3e3ui6check_':equipmentPreview?'eiheiji_p3e3ui3check_':animationPreview?'eiheiji_p3e3ui2check_':'eiheiji_p3e3uicheck_';
+const normalPrefix=integratedPreview?'eiheiji_p3e3ui6_':equipmentPreview?'eiheiji_p3e3ui3_':animationPreview?'eiheiji_p3e3ui2_':'eiheiji_p3e3uibag_';
 const protectedKeys=['eiheiji_vs_beasts_v010','eiheiji_bagText','REWILDED_EIHEIJI_SETTINGS','eiheiji_p3e3shop_save',
   'eiheiji_p3e3search_save','eiheiji_p3e3check_save','eiheiji_p3e3search_detail','eiheiji_vs_beasts_p3e3farm',
   'eiheiji_p3e3uibag_save','eiheiji_p3e3uibag_bagText','eiheiji_p3e3uicheck_save','eiheiji_bagFx',

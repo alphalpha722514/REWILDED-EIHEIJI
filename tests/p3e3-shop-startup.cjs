@@ -12,7 +12,8 @@ const root = path.resolve(__dirname,'..');
 const bagPreview = process.env.SHOP_STARTUP_BAG === '1';
 const animationPreview = process.env.SHOP_STARTUP_ANIMATION === '1';
 const equipmentPreview = process.env.SHOP_STARTUP_EQUIPMENT === '1';
-const folder=equipmentPreview?'p3e3-ui-equipment':animationPreview?'p3e3-ui-animation':bagPreview?'p3e3-ui-bag':'p3e3-shop-search';
+const integratedPreview = process.env.SHOP_STARTUP_INTEGRATED === '1';
+const folder=integratedPreview?'p3e3-ui-integrated':equipmentPreview?'p3e3-ui-equipment':animationPreview?'p3e3-ui-animation':bagPreview?'p3e3-ui-bag':'p3e3-shop-search';
 const previews = {
   normal: `previews/${folder}/index.html`,
   check: `previews/${folder}-check/index.html`,
