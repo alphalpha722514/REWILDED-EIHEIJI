@@ -61,6 +61,48 @@
 #inv .bagPockets button{min-width:0;padding:6px 2px;font-size:.84em;border:1px dashed #b4a17c;border-radius:9px 9px 4px 4px;background:linear-gradient(150deg,#697053,#434b34);color:#fff2d8;box-shadow:0 2px #322c21}
 #inv .bagPockets button[aria-pressed=true]{background:#403029;color:#ffdf9e;border-color:#e1b97e}
 #inv .bagCard :is(button,select,input){min-height:44px;font-family:inherit}
+#shopRecords{background:#20251f;padding:max(10px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));perspective:1100px}
+.journalCard{position:relative;isolation:isolate;box-sizing:border-box;width:min(890px,100%);max-height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;padding:12px 14px;border:4px solid #62543a;border-radius:12px 19px 18px 12px;background:repeating-linear-gradient(95deg,#ffffff0a 0 1px,transparent 1px 4px),#414a33;color:#fff1cf;box-shadow:inset 0 0 0 1px #a29159,0 12px 28px #1118;font-size:var(--journal-text,16px)}
+.journalBar{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}.journalBar h2{font-size:1.2em;margin:0}.journalBar span,.journalBar output{font-size:.8em}
+.journalCard button{min-height:44px;border:1px solid #9b8053;border-radius:6px;padding:3px 8px}
+.journalPaper{position:relative;min-height:0;perspective:850px;background:#ded1ae;border-radius:4px;box-shadow:inset 0 -3px #a99669}
+.journalPages{height:min(58dvh,560px);min-height:105px;max-height:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;background:#aa9162;overflow:hidden;touch-action:pan-y pinch-zoom}
+.journalPages[data-single=true]{grid-template-columns:minmax(0,1fr)}
+.journalLeaf{height:100%;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;padding:14px max(10px,5%);color:#332c22;line-height:1.65;
+  background:linear-gradient(90deg,#785f3626,transparent 8%,transparent 95%,#8a723623),#fbefcd;touch-action:pan-y pinch-zoom}
+.journalLeaf[data-paper=rule]{background:repeating-linear-gradient(0deg,transparent 0 1.6em,#79583422 1.6em calc(1.6em + 1px)),#faedcc}
+.journalLeaf[data-paper=grid]{background:linear-gradient(#987a4920 1px,transparent 1px),linear-gradient(90deg,#987a4920 1px,transparent 1px),#f9edcb;background-size:1.2em 1.2em}
+.journalLeaf h3{font-family:"YuKyokasho",KaiTi,serif;font-size:1.35em;margin:.15em 0}.journalLeaf p{white-space:pre-wrap;margin:.65em 0}.journalLeaf img{display:block;max-width:100%;max-height:40dvh;margin:.6em auto;object-fit:contain;border:3px solid #f9efd7;box-shadow:0 2px 6px #46352160}
+.journalLeaf button{float:right;color:#392b1f;background:#f3d7a3}
+.journalIndex{position:absolute;z-index:3;inset:60px 10px 60px;overflow:auto;overscroll-behavior:contain;padding:10px;border:2px solid #b79b65;border-radius:9px;background:#f1e5c7;color:#2e2c20}
+.journalIndex input{min-height:44px;max-width:100%;font-size:16px;background:#fff5d8;color:#302a20}
+.journalIndex h3,.journalIndex h4{margin:.5em 0 .2em}.journalIndex button{margin:2px;color:#322815;background:#f7eed3;text-align:left}.journalIndex small{margin-left:5px}.journalNew{color:#603719;font-weight:bold}
+.journalCover{position:absolute;z-index:5;pointer-events:none;inset:1%;transform-origin:left center;display:grid;align-content:center;justify-items:center;gap:10px;border:3px solid #625038;border-radius:10px 20px 17px 9px;opacity:0;visibility:hidden;backface-visibility:hidden;
+  background:linear-gradient(90deg,#211f19aa 0%,transparent 6%,transparent 93%,#332820aa 93% 95%,transparent 95%),repeating-linear-gradient(110deg,#b9a47115 0 1px,transparent 1px 4px),#424d33;box-shadow:inset 0 0 0 5px #a4966966,inset 0 0 28px #29281e}
+.journalCover::before{content:"";position:absolute;inset:12px;border:1px dashed #b19d71;transform:rotate(-.4deg);border-radius:10px}.journalCover::after{content:"";position:absolute;right:13%;bottom:-4%;height:58%;width:7px;transform:rotate(5deg);background:#954f32;box-shadow:1px 1px #2f201a}
+.journalCover strong{padding:.3em .7em;background:#e4d2aa;color:#383322;font-family:"YuKyokasho",serif;transform:rotate(-3deg)}
+.journalCover small::after{content:"";position:absolute;left:5%;bottom:8%;width:29px;height:15px;transform:rotate(-21deg);background:#827953;border:1px dashed #c0ab79}
+#shopRecords[data-phase=opening] .journalCard{animation:journal-lift var(--journal-span) ease-out both}
+#shopRecords[data-phase=opening] .journalCover{animation:journal-cover var(--journal-span) ease-out both}
+#shopRecords[data-phase=closing] .journalCard{animation:journal-lift var(--journal-span) ease-in reverse both;pointer-events:none}
+#shopRecords[data-phase=closing] .journalCover{animation:journal-cover var(--journal-span) ease-in reverse both}
+@keyframes journal-lift{0%{transform:translateY(50vh) rotateX(16deg) scale(.78);opacity:0}55%{opacity:1}100%{transform:none;opacity:1}}
+@keyframes journal-cover{0%,30%{opacity:1;visibility:visible;transform:rotateY(0deg)}92%,100%{opacity:1;visibility:visible;transform:rotateY(-125deg)}}
+.journalSheet{position:absolute;z-index:2;inset:0 0 0 50%;transform-origin:left center;border-radius:2px;pointer-events:none;transform-style:preserve-3d}
+.journalSheet[data-back=true]{inset:0 50% 0 0;transform-origin:right center}
+.journalPages[data-single=true]+.journalSheet{inset:0}
+.journalSheet::before,.journalSheet::after{content:"";position:absolute;inset:0;border-radius:inherit;backface-visibility:hidden}
+.journalSheet::before{background:linear-gradient(90deg,#af9968,#fff0cd 30%,#e3cda3 90%);box-shadow:4px 4px 11px #46392265}
+.journalSheet::after{transform:rotateY(180deg);background:repeating-linear-gradient(0deg,transparent 0 21px,#9c805338 21px 22px),linear-gradient(90deg,#efdcb2,#fff2d4,#bca476)}
+.journalSheet[data-turn=true]{animation:journal-turn var(--journal-span) ease-in-out both}.journalSheet[data-back=true]{animation-name:journal-back}
+@keyframes journal-turn{0%{transform:rotateY(0deg) skewY(0deg)}46%{transform:rotateY(-84deg) skewY(-6deg)}100%{transform:rotateY(-179deg);opacity:0}}
+@keyframes journal-back{0%{transform:rotateY(0deg) skewY(0deg)}46%{transform:rotateY(84deg) skewY(6deg)}100%{transform:rotateY(179deg);opacity:0}}
+.journalCard[data-quality=light] .journalSheet::before{box-shadow:none}
+.journalCard[data-quality=minimum] .journalSheet{display:none}
+.journalCard[data-quality=minimum] .journalCover{display:none}
+@media(max-width:700px){.journalCard{padding:8px}.journalPages{height:min(61dvh,530px)}}
+@media(max-height:460px){.journalIndex{inset:52px 6px}.journalPages{height:50dvh}}
+
 /* UI-3: equipment is a view of the open bag. */
 #inv .bagTabs{display:flex}
 #inv .bagLayout[data-view=gear]{grid-template-columns:minmax(0,1fr) minmax(350px,43%)}
@@ -891,6 +933,7 @@ img.ld{background:rgba(255,255,255,.05);border-radius:10px;}
     <textarea id="perfOut" readonly hidden rows="3" style="width:100%;font:11px/1.4 monospace;background:rgba(0,0,0,.35);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:4px;resize:none;margin-bottom:8px"></textarea>
     <div class="btns">
       <button class="pri" id="btnResume">再開</button>
+      <button id="btnPauseJournal" type="button">調査手帳</button>
       <button id="btnPauseHow">操作方法</button>
       <button id="btnSave">セーブ</button>
       <button id="btnAim">攻撃方向：カーソル</button>
@@ -933,12 +976,29 @@ img.ld{background:rgba(255,255,255,.05);border-radius:10px;}
     <div class="wkBody"><div class="wkGrid" id="mgmtList"></div><div class="wkDet" id="mgmtDet"></div></div>
   </div>
 </div>
-<div class="ov" id="shopRecords" hidden>
-  <div class="card">
-    <h2 id="shopRecordTitle">よろず屋の調査記録</h2>
-    <div id="shopRecordList"></div>
-    <div class="btns"><button id="btnShopRecordClose" class="pri">持ち物へ戻る</button></div>
-  </div>
+<div class="ov journalOverlay" id="shopRecords" hidden>
+  <section class="journalCard" id="journalCard" role="dialog" aria-modal="true" aria-labelledby="shopRecordTitle" tabindex="-1">
+    <header class="journalBar">
+      <h2 id="shopRecordTitle">調査手帳</h2><span id="journalProgress"></span>
+      <button id="journalContents" type="button" aria-expanded="false">目次としおり</button>
+      <button id="btnShopRecordClose" type="button">閉じる</button>
+    </header>
+    <section class="journalIndex" id="journalIndex" aria-label="目次としおり" hidden>
+      <label>記録を検索 <input id="journalSearch" type="search" placeholder="記録名・本文" autocomplete="off" maxlength="80"></label>
+      <div id="journalBookmarks" aria-label="しおり"></div>
+      <div id="shopRecordList" aria-label="目次"></div>
+    </section>
+    <div class="journalPaper" id="journalPaper">
+      <div class="journalPages" id="journalPages" aria-label="調査記録"></div>
+      <div class="journalSheet" id="journalSheet" hidden aria-hidden="true"></div>
+    </div>
+    <footer class="journalBar">
+      <button id="journalPrev" type="button" aria-label="前のページ">‹ 前</button>
+      <output id="journalPageNumber" aria-live="polite"></output>
+      <button id="journalNext" type="button" aria-label="次のページ">次 ›</button>
+    </footer>
+    <div class="journalCover" aria-hidden="true"><strong>調査手帳</strong><small>REWILDED EIHEIJI</small></div>
+  </section>
 </div>
 <div class="ov" id="bookOv" hidden>
   <div class="card wk" id="bookCard">
@@ -1056,7 +1116,7 @@ img.ld{background:rgba(255,255,255,.05);border-radius:10px;}
     <footer class="bagFoot">
       <label class="bagFxSettings">演出<select id="bagFxTiming"><option value="standard">標準</option><option value="short">短縮</option><option value="off">演出なし</option></select></label>
       <label class="bagFxSettings">描画<select id="bagFxQuality"><option value="standard">標準</option><option value="light">軽量</option><option value="minimum">2D</option></select></label>
-      <output id="bagFxStats" hidden></output><button id="btnShopRecords" type="button" hidden>よろず屋の調査記録</button><button id="btnBook" type="button" hidden>魚と水辺の図鑑</button>
+      <output id="bagFxStats" hidden></output><button id="btnShopRecords" type="button">調査手帳</button><button id="btnBook" type="button" hidden>魚と水辺の図鑑</button>
       <label class="bagTextSize">文字<select id="bagTextSize"><option value="normal">標準</option><option value="large">大きい</option></select></label></footer>
   </section>
 </div>
@@ -4740,11 +4800,12 @@ function f31LoadProg(p){ prog.exp=num(p.exp,0,0,XP.lv[XP.max-1]); prog.level=f31
 
 // ---- 伏線の第2段階（侵攻の後）とヌシ討伐後の印。LORE のビット：8 台座の名を聞いた／16 紙片を読んだ／32 討伐後の印を見た ----
 const LORE2={hokora:8,paper:16,mark:32};
+const LORE_NOTE={'name': '昔は「九頭竜の涙」と呼ばれる玉を納めていた台座だと、町の古い人が言っていた。', 'mark': '境内の端にある、小さな古い祠。空の台座の上に、水のあとのような筋が残っている。', 'paper': '雨に濡れて、ところどころ読めない。「……玉は代々、わしらが……（にじんで読めない）……山へは戻さぬ……」'};
 function f31AfterInv(){ return STAGES.indexOf(prog.stage)>=STAGES.indexOf('toBoss'); }
 function f31LoreText(o){ const f=prog.f10;
   if(o.kind!=='hokora'||!f31AfterInv()) return o.text;
-  if(prog.bossDefeated){ f.lore|=LORE2.mark; return '境内の端にある、小さな古い祠。空の台座の上に、水のあとのような筋が残っている。'; }
-  f.lore|=LORE2.hokora; return o.text+'昔は「九頭竜の涙」と呼ばれる玉を納めていた台座だと、町の古い人が言っていた。'; }
+  if(prog.bossDefeated){ f.lore|=LORE2.mark; return LORE_NOTE.mark; }
+  f.lore|=LORE2.hokora; return o.text+LORE_NOTE.name; }
 function f31LoreMark(o){ return o.kind==='hokora'&&f31AfterInv(); }
 let PAPER=null, GLOW=null;
 function f31PaperSpot(){ // 深刻以上の被害（倒壊・押しつぶされた家）のうち、拠点にいちばん近い1棟
@@ -4754,7 +4815,7 @@ function f31BuildLore(){ const s=f31PaperSpot(); if(s){ const gy=groundH(s.x,s.z
   const L=LORE.find(o=>o.kind==='hokora'); if(L){ const c=Math.cos(L.yaw), sn=Math.sin(L.yaw), lx=0, lz=0.08; const x=L.x+lx*c+lz*sn, z=L.z-lx*sn+lz*c;
     GLOW=mesh(G.cyl,bmat(0xbfe6ff,0.0),x,groundH(L.x,L.z)+0.425,z,0.08,0.006,0.08); GLOW.visible=false; GLOW.renderOrder=3; world.add(GLOW); } }
 function f31Interact(L){ if(!PAPER||!f31AfterInv()) return; const d=dist(P.x,P.z,PAPER.x,PAPER.z); if(d<1.8) L.push({d,label:'調べる：紙片',act:()=>{ const f=prog.f10, first=!(f.lore&LORE2.paper); f.lore|=LORE2.paper;
-  queueDialog([[{name:'紙片'},'雨に濡れて、ところどころ読めない。「……玉は代々、わしらが……（にじんで読めない）……山へは戻さぬ……」']]); if(first) saveGame(); }}); }
+  queueDialog([[{name:'紙片'},LORE_NOTE.paper]]); if(first) saveGame(); }}); }
 function f31LoreVis(){ if(PAPER) PAPER.m.visible=f31AfterInv();
   if(GLOW){ const on=!!prog.bossDefeated&&f10Phase()==='dusk'; GLOW.visible=on; if(on) GLOW.material.opacity=0.22+0.12*Math.sin(S.time*1.6); } }
 
@@ -7860,6 +7921,7 @@ const keys=new Set(); const mouse={x:0,y:0,active:false};
 const ray=new THREE.Raycaster(); const groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0); const feetPlane=groundPlane.clone(); const mp=new THREE.Vector3(); const ndc=new THREE.Vector2();
 window.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
+  if(!$('shopRecords').hidden){journalKey(e);return;}
   if(S.mode==='menu'&&!$('inv').hidden){
     if(BAG_FX.phase==='closing'&&(k==='tab'||k==='0')){ e.preventDefault(); openInv(); return; }
     if(BAG_FX.phase==='opening'){ if(k==='escape'||k==='tab'||k==='0'){e.preventDefault(); closeOverlay();} return; }
@@ -9438,9 +9500,9 @@ function renderDepot(){ const t=trk(), L=TRUCK_SYS, hm=trkHpMax(t);
 }
 
 // ================= オーバーレイ管理 =================
-function hideAllOv(){ bagCancelPlacement(); beltCancel(); bagFxFinish(false,false); for(const id of ['title','howto','pause','craft','depotOv','mgmtOv','shopRecords','bookOv','inv','dead','result','quests','mapOv','store','npcOv']) $(id).hidden=true; const c=document.getElementById('defenseChoice');if(c)c.remove(); }
+function hideAllOv(){ journalReset(); bagCancelPlacement(); beltCancel(); bagFxFinish(false,false); for(const id of ['title','howto','pause','craft','depotOv','mgmtOv','shopRecords','bookOv','inv','dead','result','quests','mapOv','store','npcOv']) $(id).hidden=true; const c=document.getElementById('defenseChoice');if(c)c.remove(); }
 function openPause(){ if(S.mode!=='playing') return; S.mode='paused'; keys.clear(); cam.dragDY=0; $('pause').hidden=false; f11Pause(); f31Pause();
-  $('pauseInfo').textContent=`経過 ${fmtTime(stats.time)}　撃退 ${stats.kills}　見切り ${stats.perfect}`; }
+  journalEntries(); $('pauseInfo').textContent=`経過 ${fmtTime(stats.time)}　撃退 ${stats.kills}　見切り ${stats.perfect}`; }
 function openCraft(at){ CRAFT.at=at==='truck'?'truck':at==='hq'?'hq':at==='works'?'works':'bench'; CRAFT.det=false; stopBeastVoices51(); S.mode='menu'; keys.clear(); renderCraft(); $('craft').hidden=false; }
 function renderHuntRecords(){
   const list=$('invHuntRecords'); list.innerHTML='';
@@ -9458,7 +9520,7 @@ function openInv(){
   if(!prog.bag) bagReset();
   f7Flush(); bagObserve(); f31Inv(); f34Body(); renderHuntRecords();
   const st=p3dState(); $('btnBook').hidden=!(st.rod.basic||st.casts||Object.keys(st.book).length);
-  $('btnShopRecords').hidden=!p3bState().e3.map&&!p3eSearchCount();
+  journalEntries();
   stopBeastVoices51(); S.mode='menu'; keys.clear(); held.act=false; held.atk=false;
   const carry=$('bagCarry'); carry.hidden=!prog.chapter2?.unlocked;
   if(!carry.hidden) carry.textContent=`素材の重さ ${carryN()}/${P3B.carry.cap}`;
@@ -9477,10 +9539,11 @@ function openInv(){
   if(focus&&BAG_FX.phase==='open') $('bagCard').focus({preventScroll:true});
 }
 function closeOverlay(){
+  if(!$('shopRecords').hidden){journalClose();return;}
   bagCancelPlacement(); beltCancel();
   if(!$('inv').hidden){ equipSuspend(); bagFxRequest(false); return; }
-  if(!$('shopRecords').hidden||(!$('bookOv').hidden&&BAG_UI.back==='bag')){
-    $('shopRecords').hidden=true; $('bookOv').hidden=true; BAG_UI.back=null; openInv(); return;
+  if(!$('bookOv').hidden&&BAG_UI.back==='bag'){
+    $('bookOv').hidden=true; BAG_UI.back=null; openInv(); return;
   } $('pause').hidden=true; $('craft').hidden=true; $('depotOv').hidden=true; $('mgmtOv').hidden=true; $('bookOv').hidden=true; $('store').hidden=true; $('npcOv').hidden=true; $('quests').hidden=true; $('mapOv').hidden=true; $('inv').hidden=true; $('howto').hidden=true; if(S.mode==='paused'||S.mode==='menu'){ clearCamPitchInput(); S.mode='playing'; } cv.focus(); if(dlgQueue.length) nextDialog(); }
 function fmtTime(s){ s=Math.floor(s); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; }
 
@@ -9671,6 +9734,7 @@ function saveGame(){
       fences:GAPS.map(g=>g.fence.type?{type:g.fence.type,hp:g.fence.broken?0:g.fence.hp}:null),
       traps:traps.map(saveTrap),stats,nodes:NODES.map(n=>n.avail?1:0),g4:prog.g4,f4:f4Save(),f7:f7Save(),f8:f8Save(),paddy:paddySave(),f9:f9Save(),f10:f10Save(),conv:facSave('conv'),kama:kamaSave(),kami:kamiSave(),suzuki:szSave(),p3:p3Save(),stash:stashSave(),p3c:p3cSave(),p3d:prog.p3d}; // v0.81：拠点本部（p3）・資材置き場（stash）。新しいキー // v0.73：スズキ（新しいキー suzuki）
     if(prog.bag){ bagObserve(); data.bag=prog.bag; }
+    if(prog.journal) data.journal=prog.journal;
     localStorage.setItem(SAVE_KEY,JSON.stringify(data));
     return true;
   }catch(e){ storageOK=false; return false; }
@@ -9725,6 +9789,7 @@ function applySave(d){
     prog.conv=facLoad('conv',d.conv); prog.kama=kamaLoad(d.kama); prog.kami=kamiLoad(d.kami); prog.p3=p3Load(d.p3,prog.chapter2.progress.e3farm); prog.stash=stashLoad(d.stash); prog.p3c=p3cLoad(d.p3c); p3cVehApply();
     const truck=prog.chapter2.progress.truck;
     if(truck&&typeof truck==='object'&&!Array.isArray(truck)) trkSys(truck,d.logAttr?.v===1?d.logAttr.bed:null);
+    prog.journal=journalLoad(d.journal);
     prog.p3d=p3dLoad(d.p3d); P3D.fish=null; szApplyLoad(d.suzuki); // v0.73：スズキ（古いセーブは「まだ仲間でない」） // v0.67：上志比の採集・伐採・獣（古いセーブは何も取っていない状態） // v0.63：変換炉・v0.64：かまど（古いセーブは未建設）
     { const f=f7Load(d.f7); prog.f7=f||f7FromInv(); prog.f7Migrated=!f; f7Sync(); } // 古いセーブは今の個数を新品の束にする（1回だけ）
     const q=d.g4; if(q&&typeof q==='object'){ const g=prog.g4; g.board=!!q.board; g.hint=q.board?1:0; g.track=num(q.track,-1,-1,QUESTS.length-1); g.closure=q.closure?1:0;
@@ -10576,7 +10641,8 @@ function frame(now){
   const tv=!(touchMode&&S.mode==='playing'); if($('touch').hidden!==tv){ $('touch').hidden=tv; if(tv){ joy.id=null; joy.x=0; joy.y=0; joyBase.classList.remove('on'); held.atk=false; } }
   if(S.mode!=='title'){ updateLabels(S.mode==='playing'?raw:0); }
   updateLighting(raw);
-  if($('inv').hidden) updateCamera(rdt);
+  if($('inv').hidden&&$('shopRecords').hidden) updateCamera(rdt);
+  journalDraw(now);
   bagFxDraw(now);
   equipDraw(now,rdt);
   if(!$('inv').hidden){
@@ -12602,31 +12668,6 @@ function p3eSearchFinish(spot){
   }
   if(p3eSearchCount()===12) toast('よろず屋の全調査地点を確認した（12/12）');
   return true;
-}
-function p3eSearchRecords(){
-  bagCancelPlacement(); beltCancel(); bagFxFinish(false,false);
-  const panel=$('shopRecords'), list=$('shopRecordList');
-  $('inv').hidden=true; panel.hidden=false; list.replaceChildren();
-  const count=p3eSearchCount();
-  $('shopRecordTitle').textContent=`よろず屋の調査記録（${count}/12）`;
-  if(!count){ list.textContent='まだ調査記録はない。'; return; }
-  for(const spot of P3E_SHOP_SEARCH){
-    if(!p3eSearchDone(spot.id)) continue;
-    const row=document.createElement('details'), title=document.createElement('summary'), text=document.createElement('p');
-    title.textContent=`${spot.level}階・${spot.name}${spot.title?' — '+spot.title:''}`;
-    const minute=p3bState().e3.shop[spot.id], time=`${Math.floor(minute/60)}:${String(minute%60).padStart(2,'0')}`;
-    text.style.whiteSpace='pre-wrap';
-    text.textContent=`上志比・よろず屋　発見時刻 ${time}\n${spot.first}`;
-    if(spot.give) text.textContent+='\n取得済み：'+p3eSearchRewardText(spot.give);
-    if(spot.id==='hallKey') text.textContent+='\n取得済み：集会所の鍵 ×1';
-    if(spot.detail) text.textContent+='\n\n'+spot.detail;
-    row.append(title);
-    if(spot.photo){
-      const photo=document.createElement('img'); photo.src=p3eShopAsset('family.webp'); photo.alt='よろず屋の正面で撮られた家族写真';
-      photo.style.cssText='max-width:100%;max-height:50vh'; row.append(photo);
-    }
-    row.append(text); list.append(row);
-  }
 }
 
 function p3eShopFloor(level){
@@ -18240,7 +18281,10 @@ function equipDraw(now,dt){
           ' ／ フレーム間隔 '+elapsed.toFixed(1)+' ms ／ 描画処理 '+draw.toFixed(1)+' ms ／ '+metrics.calls+' calls ／ '+metrics.triangles+' 三角形';
       }
     }
-  }catch(e){ console.warn('[装備プレビュー]',e?.message||e); equipFallback(); }
+  }catch(e){
+    const reason=phase+' ／ '+(e?.message||e);
+    console.warn('[装備プレビュー]',reason); equipFallback(reason);
+  }
 }
 function equipDispose(){
   equipDetachCanvas();
@@ -18406,6 +18450,254 @@ function equipBind(){
   panel.addEventListener('touchcancel',cancel,{passive:true});
 }
 
+const JOURNAL={from:null,phase:'closed',until:0,turnUntil:0,records:[],index:0,spread:false,pointer:null,hold:null,suppress:false};
+function journalRecords(){
+  const e3=p3bState().e3, records=[];
+  for(const s of P3E_SHOP_SEARCH){
+    if(!p3eSearchDone(s.id)) continue;
+    const give=s.id==='hallKey'?'集会所の鍵 ×1':s.give?p3eSearchRewardText(s.give):'';
+    records.push({id:'shop:'+s.id,region:'上志比',place:'よろず屋',where:s.level+'階・'+s.name,
+      title:s.title||s.name,text:s.first,detail:s.detail,photo:s.photo,give,minute:e3.shop[s.id],paper:s.id==='diary'?'rule':s.detail?'':'grid'});
+  }
+  for(const [i,s] of P3E_FARM_SEARCH.entries()){
+    if(e3.s[i]) records.push({id:'farm:'+i,region:'上志比',place:'古い農家',title:s.name||s.label,text:s.first,paper:'grid'});
+  }
+  for(const clue of CLUES){
+    if(prog.clues[clue.id]) records.push({id:'clue:'+clue.id,region:'光明寺',place:'周辺の手掛かり',title:clue.title,text:clue.text,paper:'rule'});
+  }
+  const lore=prog.f10.lore;
+  for(const item of LORE){
+    if(lore&item.id) records.push({id:'lore:'+item.id,region:'光明寺',place:'周辺の手掛かり',title:item.name,text:item.text,
+      detail:item.kind==='hokora'?[lore&LORE2.hokora?LORE_NOTE.name:'',lore&LORE2.mark?LORE_NOTE.mark:''].filter(Boolean).join('\n\n'):''});
+  }
+  if(lore&LORE2.paper) records.push({id:'lore:16',region:'光明寺',place:'周辺の手掛かり',title:'紙片',text:LORE_NOTE.paper});
+  return records;
+}
+function journalLoad(saved,records=journalRecords()){
+  const valid=new Set(records.map(record=>record.id));
+  const ids=list=>Array.isArray(list)?[...new Set(list.filter(id=>valid.has(id)))]:[];
+  return {last:valid.has(saved?.last)?saved.last:null,read:ids(saved?.read),marks:ids(saved?.marks)};
+}
+function journalState(){
+  return prog.journal??={last:null,read:[],marks:[]};
+}
+function journalRemember(){
+  // Update only the optional metadata without changing the saved game snapshot.
+  if(!storageOK||stfNoSave()) return;
+  try{
+    const saved=readSave();
+    if(saved) localStorage.setItem(SAVE_KEY,JSON.stringify({...saved,journal:journalState()}));
+  }catch(e){}
+}
+function journalEntries(){
+  const n=journalRecords().filter(record=>!journalState().read.includes(record.id)).length;
+  for(const id of ['btnShopRecords','btnPauseJournal']){
+    $(id).textContent='調査手帳'+(n?' • 未読 '+n:'');
+  }
+}
+function journalButton(parent,label,action){
+  return bagButton(parent,label,()=>{if(JOURNAL.phase==='open') action();});
+}
+function journalToc(){
+  const toc=$('shopRecordList'), marks=$('journalBookmarks'), state=journalState();
+  toc.replaceChildren(); marks.replaceChildren();
+  const query=$('journalSearch').value.normalize('NFKC').trim().toLocaleLowerCase('ja');
+  const groups=new Map(), matches=JOURNAL.records.filter(r=>[r.title,r.region,r.place,r.where,r.text,r.detail].join(' ').normalize('NFKC').toLocaleLowerCase('ja').includes(query));
+  const jump=(r,index,container)=>{
+    const b=journalButton(container,r.title,()=>{journalGo(index); journalShowIndex(false);});
+    b.dataset.record=r.id;
+    if(!state.read.includes(r.id)) bagElement('small','未読',b,'journalNew');
+  };
+  if(state.marks.length){
+    bagElement('h3','しおり',marks);
+    for(const r of matches.filter(r=>state.marks.includes(r.id))) jump(r,JOURNAL.records.indexOf(r),marks);
+  }
+  if(!matches.length) bagElement('p',query?'一致する記録がありません。':'まだ調査記録はない。',toc);
+  for(const r of matches){
+    let region=groups.get(r.region);
+    if(!region){
+      bagElement('h3',r.region,toc);
+      region={node:bagElement('div','',toc),places:new Map()}; groups.set(r.region,region);
+    }
+    let place=region.places.get(r.place);
+    if(!place){
+      bagElement('h4',r.place,region.node);
+      place=bagElement('div','',region.node); region.places.set(r.place,place);
+    }
+    jump(r,JOURNAL.records.indexOf(r),place);
+  }
+}
+function journalShowIndex(open){
+  $('journalIndex').hidden=!open; $('journalContents').setAttribute('aria-expanded',String(open));
+  if(open){ journalToc(); $('journalSearch').focus({preventScroll:true}); }
+  else $('journalContents').focus({preventScroll:true});
+}
+function journalMark(id){
+  const marks=journalState().marks, i=marks.indexOf(id);
+  if(i>=0) marks.splice(i,1); else marks.push(id);
+  journalSound('mark'); journalRemember();
+  const button=$('journalPages').querySelector('[data-mark="'+id+'"]');
+  button?.setAttribute('aria-pressed',String(i<0));
+  if(button) button.textContent=i<0?'しおりを外す':'しおりを挟む';
+  journalToc();
+}
+function journalRender(){
+  const pages=$('journalPages'), records=JOURNAL.records, state=journalState();
+  const spread=matchMedia('(min-width: 701px)').matches;
+  JOURNAL.spread=spread;
+  pages.dataset.single=String(!spread); pages.replaceChildren();
+  const entries=records.slice(JOURNAL.index,JOURNAL.index+(spread?2:1));
+  let changed=false;
+  if(entries.length&&state.last!==entries[0].id){state.last=entries[0].id;changed=true;}
+  for(const entry of entries){
+    const page=bagElement('article','',pages,'journalLeaf');
+    page.dataset.record=entry.id; page.dataset.paper=entry.paper||'plain'; page.tabIndex=0;
+    const marked=state.marks.includes(entry.id);
+    const b=journalButton(page,marked?'しおりを外す':'しおりを挟む',()=>journalMark(entry.id));
+    b.dataset.mark=entry.id; b.setAttribute('aria-pressed',String(marked)); b.setAttribute('aria-label',entry.title+' '+b.textContent);
+    bagElement('h3',entry.title,page);
+    const time=Number.isInteger(entry.minute)?'　発見時刻 '+Math.floor(entry.minute/60)+':'+String(entry.minute%60).padStart(2,'0'):'';
+    bagElement('p',[entry.region,entry.place,entry.where].filter(Boolean).join('・')+time,page);
+    bagElement('p',entry.text,page);
+    if(entry.photo){
+      const image=bagElement('img','',page); image.src=p3eShopAsset('family.webp');image.alt='よろず屋の正面で撮られた家族写真'; image.draggable=false;
+    }
+    if(entry.give) bagElement('p','取得済み：'+entry.give,page);
+    if(entry.detail) bagElement('p',entry.detail,page);
+    if(!state.read.includes(entry.id)){state.read.push(entry.id);changed=true;}
+  }
+  if(!entries.length) bagElement('article','まだ調査記録はない。',pages,'journalLeaf');
+  $('journalProgress').textContent='よろず屋 '+p3eSearchCount()+'/12';
+  $('journalPageNumber').textContent=entries.length?(JOURNAL.index+1)+(entries.length>1?'–'+(JOURNAL.index+entries.length):'')+' / '+records.length:'0 / 0';
+  $('journalPrev').disabled=JOURNAL.index===0;
+  $('journalNext').disabled=JOURNAL.index+entries.length>=records.length;
+  journalToc();
+  if(changed) journalRemember();
+}
+function journalSound(kind){
+  if(!AC||!SND.se||S.muted) return;
+  if(kind==='open'){noise(.12,.026,720);noise(.10,.017,1180,.14);}
+  else if(kind==='close') noise(.14,.022,850);
+  else noise(kind==='mark'?.06:.11,.016,kind==='mark'?950:1600);
+}
+function journalGo(index){
+  if(JOURNAL.phase!=='open') return;
+  const next=clamp(index,0,Math.max(0,JOURNAL.records.length-1));
+  if(next===JOURNAL.index) return;
+  const sheet=$('journalSheet'), now=performance.now();
+  const ms=(BAG_FX.timing==='off'||BAG_FX.quality==='minimum')?0:BAG_FX.timing==='short'||JOURNAL.turnUntil>now?130:300;
+  if(ms){
+    sheet.hidden=false; sheet.dataset.back=String(next<JOURNAL.index);
+    sheet.removeAttribute('data-turn'); void sheet.offsetWidth;
+    sheet.dataset.turn='true';sheet.style.setProperty('--journal-span',ms+'ms'); JOURNAL.turnUntil=now+ms;
+  }
+  JOURNAL.index=next; journalRender(); journalSound('page');
+}
+function journalStep(dir){
+  const next=JOURNAL.index+dir*(JOURNAL.spread?2:1);
+  if(next<JOURNAL.records.length) journalGo(next);
+}
+function journalPhase(phase,ms){
+  const panel=$('shopRecords');
+  JOURNAL.phase=phase; JOURNAL.until=performance.now()+ms;
+  panel.dataset.phase=phase;panel.style.setProperty('--journal-span',ms+'ms');
+}
+function journalOpen(from='bag'){
+  if(!['menu','paused'].includes(S.mode)||JOURNAL.phase!=='closed') return;
+  JOURNAL.from=from;
+  bagCancelPlacement();beltCancel();bagFxFinish(false,false);
+  $('inv').hidden=true;$('pause').hidden=true;$('shopRecords').hidden=false;
+  S.mode='menu'; keys.clear(); held.atk=false;held.act=false;stopBeastVoices51();
+  JOURNAL.records=journalRecords();
+  const index=JOURNAL.records.findIndex(r=>r.id===journalState().last);
+  JOURNAL.index=Math.max(0,index);
+  $('journalSearch').value='';
+  $('journalIndex').hidden=true;$('journalContents').setAttribute('aria-expanded','false');
+  const card=$('journalCard');
+  card.style.setProperty('--journal-text',BAG_UI.text==='large'?'19px':'16px');
+  card.dataset.quality=BAG_FX.quality;
+  const ms=BAG_FX.timing==='off'?0:BAG_FX.timing==='short'?348:600;
+  journalPhase(ms?'opening':'open',ms);journalRender();journalSound('open');
+  card.focus({preventScroll:true});
+}
+function journalReset(){
+  JOURNAL.from=null;JOURNAL.pointer=null;JOURNAL.hold=null;JOURNAL.suppress=false;
+  journalPhase('closed',0);$('shopRecords').hidden=true;
+  JOURNAL.turnUntil=0;$('journalSheet').hidden=true;$('journalSheet').removeAttribute('data-turn');
+}
+function journalFinishClose(){
+  const from=JOURNAL.from;
+  journalReset();
+  if(from==='pause'){S.mode='paused';$('pause').hidden=false;journalEntries();$('btnPauseJournal').focus();}
+  else if(from==='bag'){openInv();$('btnShopRecords').focus({preventScroll:true});}
+}
+function journalClose(){
+  if(JOURNAL.phase==='closed'||JOURNAL.phase==='closing') return;
+  JOURNAL.pointer=null;JOURNAL.hold=null;JOURNAL.turnUntil=0;$('journalSheet').hidden=true;
+  journalSound('close');
+  if(BAG_FX.timing==='off') journalFinishClose();
+  else journalPhase('closing',BAG_FX.timing==='short'?174:300);
+}
+function journalInterrupt(){
+  JOURNAL.pointer=null; JOURNAL.hold=null; JOURNAL.suppress=false; JOURNAL.turnUntil=0;
+  $('journalSheet').hidden=true;$('journalSheet').removeAttribute('data-turn');
+  if(JOURNAL.phase==='opening') journalPhase('open',0);
+  if(JOURNAL.phase==='closing'){journalFinishClose();return;}
+  if(JOURNAL.phase==='open'&&JOURNAL.spread!==matchMedia('(min-width: 701px)').matches) journalRender();
+}
+function journalDraw(now){
+  if(JOURNAL.phase==='closed') return;
+  if(JOURNAL.phase==='opening'&&now>=JOURNAL.until) journalPhase('open',0);
+  if(JOURNAL.phase==='closing'&&now>=JOURNAL.until){journalFinishClose();return;}
+  if(JOURNAL.turnUntil&&now>=JOURNAL.turnUntil){JOURNAL.turnUntil=0;$('journalSheet').hidden=true;}
+  const hold=JOURNAL.hold;
+  if(hold&&now>=hold.next){hold.next=now+145;JOURNAL.suppress=true;journalStep(hold.dir);}
+}
+function journalKey(e){
+  const key=e.key;
+  if(key==='Escape'){e.preventDefault();if(!$('journalIndex').hidden) journalShowIndex(false);else journalClose();}
+  else if(!$('journalIndex').hidden) return;
+  else if(key==='ArrowLeft'||key==='ArrowRight'){e.preventDefault();journalStep(key==='ArrowRight'?1:-1);}
+}
+function journalBind(){
+  $('btnPauseJournal').onclick=()=>journalOpen('pause');
+  $('btnShopRecordClose').onclick=journalClose;
+  $('journalContents').onclick=()=>{if(JOURNAL.phase==='open') journalShowIndex($('journalIndex').hidden);};
+  $('journalSearch').oninput=journalToc;
+  const pages=$('journalPages');
+  pages.addEventListener('pointerdown',e=>{
+    if(JOURNAL.phase!=='open'||!$('journalIndex').hidden) return;
+    if(e.isPrimary===false){JOURNAL.pointer=null;return;}
+    if(e.button!==0||e.target.closest('button')) return;
+    JOURNAL.pointer={id:e.pointerId,x:e.clientX,y:e.clientY};
+  });
+  window.addEventListener('pointermove',e=>{
+    const p=JOURNAL.pointer;
+    if(p?.id===e.pointerId&&Math.abs(e.clientY-p.y)>35&&Math.abs(e.clientY-p.y)>Math.abs(e.clientX-p.x)) JOURNAL.pointer=null;
+  });
+  for(const [id,dir] of [['journalPrev',-1],['journalNext',1]]){
+    const b=$(id);
+    b.onpointerdown=e=>{
+      if(JOURNAL.phase!=='open'||b.disabled||e.button!==0||e.isPrimary===false) return;
+      JOURNAL.suppress=false; b.setPointerCapture?.(e.pointerId);
+      JOURNAL.hold={id:e.pointerId,dir,next:performance.now()+440};
+    };
+    b.onclick=()=>{if(JOURNAL.suppress) JOURNAL.suppress=false;else journalStep(dir);};
+    b.onkeydown=()=>{JOURNAL.suppress=false;};
+  }
+  window.addEventListener('pointerup',e=>{
+    if(JOURNAL.hold?.id===e.pointerId) JOURNAL.hold=null;
+    const p=JOURNAL.pointer;
+    if(p?.id!==e.pointerId) return;
+    JOURNAL.pointer=null;
+    const dx=e.clientX-p.x,dy=e.clientY-p.y;
+    if(Math.abs(dx)>=42&&Math.abs(dx)>Math.abs(dy)*1.35) journalStep(dx<0?1:-1);
+  });
+  window.addEventListener('pointercancel',()=>{JOURNAL.pointer=null;JOURNAL.hold=null;});
+  for(const type of ['resize','blur','pagehide']) window.addEventListener(type,journalInterrupt);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden) journalInterrupt();});
+}
+
 let howFrom='title';
 $('btnHow').onclick=()=>{ howFrom='title'; $('title').hidden=true; $('howto').hidden=false; };
 $('btnPauseHow').onclick=()=>{ howFrom='pause'; $('pause').hidden=true; $('howto').hidden=false; };
@@ -18424,7 +18716,7 @@ $('btnSave').onclick=()=>{ saveGame(); toast(storageOK?(ev.kind||bossActive?'セ
 $('btnToTitle').onclick=()=>{ resetCamPitch(); truckSoundReset(); saveGame(); regionResetHome(); if(SZ.m) SZ.m.g.visible=false; /* v0.70 */ truckHideAll(); /* v0.77 */ hideAllOv(); $('hud').hidden=true; S.mode='title'; lightMode='dusk'; snapLight(); P.x=158; P.z=22; $('title').hidden=false; $('btnContinue').hidden=!readSave(); for(const f of floats) f.d.style.display='none'; for(const b of hpBars) b.style.display='none'; for(const [,b] of barkEls){b.t=0;b.d.style.display='none';} };
 $('btnCraftClose').onclick=closeOverlay; $('btnDepotClose').onclick=closeOverlay; $('btnMgmtClose').onclick=closeOverlay; $('btnBookClose').onclick=closeOverlay; $('btnBook').onclick=()=>{ BAG_UI.back='bag'; p3dOpenBook(); }; $('btnStoreClose').onclick=closeOverlay; $('btnNpcClose').onclick=closeOverlay; mapPtr(); $('objective').addEventListener('pointerdown',e=>{ e.stopPropagation(); objOpen.pin=!objOpen.pin; if(!objOpen.pin) objOpen.t=0; }); $('btnQuestClose').onclick=closeOverlay;
 $('btnInvClose').onclick=closeOverlay; bagBind(); equipBind();
-$('btnShopRecords').onclick=p3eSearchRecords; $('btnShopRecordClose').onclick=closeOverlay;
+$('btnShopRecords').onclick=()=>journalOpen(); journalBind();
 $('btnRetry').onclick=retryFromBase;
 $('btnRestart').onclick=()=>{ try{ localStorage.removeItem(SAVE_KEY);}catch(e){} startNew(); };
 $('btnContinuePlay').onclick=()=>{ $('result').hidden=true; S.mode='playing'; cv.focus();
