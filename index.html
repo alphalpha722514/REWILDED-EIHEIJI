@@ -1078,7 +1078,7 @@ img.ld{background:rgba(255,255,255,.05);border-radius:10px;}
       </section>
       <section class="equipPanel" id="equipPanel" aria-labelledby="equipTitle">
         <header class="equipHead"><h3 id="equipTitle">装備</h3>
-          <label>描画 <select id="equipQuality"><option value="standard">標準</option><option value="light">軽量</option><option value="minimum">静止表示</option></select></label>
+          <label>描画 <select id="equipQuality"><option value="standard">標準</option><option value="light">軽量</option><option value="minimum">最低負荷</option><option value="auto">自動</option></select></label>
           <button type="button" id="equipTry" aria-pressed="false">試着する</button>
         </header>
         <div class="equipFigure" id="equipFigure">
@@ -1115,8 +1115,8 @@ img.ld{background:rgba(255,255,255,.05);border-radius:10px;}
     </div>
     <footer class="bagFoot">
       <label class="bagFxSettings">演出<select id="bagFxTiming"><option value="standard">標準</option><option value="short">短縮</option><option value="off">演出なし</option></select></label>
-      <label class="bagFxSettings">描画<select id="bagFxQuality"><option value="standard">標準</option><option value="light">軽量</option><option value="minimum">2D</option></select></label>
-      <output id="bagFxStats" hidden></output><button id="btnShopRecords" type="button">調査手帳</button><button id="btnBook" type="button" hidden>魚と水辺の図鑑</button>
+      <label class="bagFxSettings">描画<select id="bagFxQuality"><option value="standard">標準</option><option value="light">軽量</option><option value="minimum">最低負荷</option><option value="auto">自動</option></select></label>
+      <output id="uiQualityEffective" hidden></output><output id="bagFxStats" hidden></output><button id="btnShopRecords" type="button">調査手帳</button><button id="btnBook" type="button" hidden>魚と水辺の図鑑</button>
       <label class="bagTextSize">文字<select id="bagTextSize"><option value="normal">標準</option><option value="large">大きい</option></select></label></footer>
   </section>
 </div>
@@ -10631,7 +10631,8 @@ function updateCamera(dt){
 let last=performance.now();
 function frame(now){
   requestAnimationFrame(frame);
-  f11Frame(Math.max(0,(now-last)/1000)); const raw=clamp((now-last)/1000,0,F11D.rawMax); let rdt=Math.min(raw,0.05); last=now; // 時刻が戻っても負にしない。長いコマは0.25秒で止める（F11）
+  const uiFrameMs=now-last;
+  f11Frame(Math.max(0,uiFrameMs/1000)); const raw=clamp((now-last)/1000,0,F11D.rawMax); let rdt=Math.min(raw,0.05); last=now; // 時刻が戻っても負にしない。長いコマは0.25秒で止める（F11）
   if(S.mode==='nushiFarewell52')updateFarewell52(rdt);
   if(S.mode==='playing'){
     if(!F11.hold) f11Sim(raw); // 0.05秒ごとに小分けして進める（低FPSでもゲーム内の時間は実時間どおり）。hold はテスト用（実際のコマで進めない）
@@ -10645,6 +10646,7 @@ function frame(now){
   journalDraw(now);
   bagFxDraw(now);
   equipDraw(now,rdt);
+  uiSampleLoad(uiFrameMs,now,BAG_FX.phase==='open'||JOURNAL.phase==='open');
   if(!$('inv').hidden){
     beltUndoView();
     const hold=BAG_UI.hold;
@@ -10652,7 +10654,8 @@ function frame(now){
   }
   updateRain(rdt);
   updateChunks(rdt); updateRice(); if(REG.live&&REG.live.update) REG.live.update(rdt); else if(REG.cur==='komyoji') regionGateKomyoji();
-  renderer.render(scene,camera); f11AfterRender(); f11Update(rdt); f31Update();
+  if($('shopRecords').hidden){ renderer.render(scene,camera); f11AfterRender(); }
+  f11Update(rdt); f31Update();
 }
 
 // ================= v0.60（P2 作業A）地域の作る・捨てる・移動 =================
@@ -17266,7 +17269,7 @@ function bagControls(){
   $('bagSort').value=prog.bag.sort;
   $('bagSortLabel').hidden=prog.bag.mode==='manual';
   $('bagTextSize').value=BAG_UI.text;
-  $('bagFxTiming').value=BAG_FX.timing; $('bagFxQuality').value=BAG_FX.quality;
+  $('bagFxTiming').value=BAG_FX.timing; uiQualityControls();
   $('bagCard').style.setProperty('--bag-size',BAG_UI.text==='large'?'18px':'15px');
 }
 function bagBind(){
@@ -17342,12 +17345,8 @@ function bagBind(){
   $('bagFxReverse').onclick=()=>{if(BAG_FX.phase==='closing') openInv(); else closeOverlay();};
   $('bagBeltCancel').onclick=beltCancel;
   $('bagBeltUndo').onclick=beltUndo;
-  for(const [id,key] of [['bagFxTiming','timing'],['bagFxQuality','quality']]) $(id).onchange=e=>{
-    if(key==='quality'){ equipDetachCanvas(); bagFxDispose(); }
-    BAG_FX[key]=e.target.value;
-    $('inv').classList.toggle('bagSoftBackground',!LOWQ&&BAG_FX.quality==='standard');
-    try{ localStorage.setItem(BAG_FX_KEY,JSON.stringify({timing:BAG_FX.timing,quality:BAG_FX.quality})); }catch(error){}
-  };
+  $('bagFxTiming').onchange=e=>{BAG_FX.timing=e.target.value;uiSavePrefs();};
+  $('bagFxQuality').onchange=e=>uiSetQuality(e.target.value);
   $('bagPlacementCancel').onclick=()=>{
     const button=grid.querySelector('button.bagMoving');
     bagCancelPlacement(); button?.focus({preventScroll:true});
@@ -17381,13 +17380,70 @@ function getUiPreviewRenderer(light){
   return uiPreviewRenderer||=new THREE.WebGLRenderer({canvas:$('bagStage'),alpha:true,antialias:!light,powerPreference:'low-power'});
 }
 const BAG_FX_KEY='eiheiji_bagFx';
+const UI_QUALITY_OPTIONS=['standard','light','minimum','auto'];
+const UI_LOAD={tier:0,ms:0,frames:0,slow:0,fast:0,changed:-Infinity};
 const BAG_FX={phase:'closed',progress:0,goal:0,previous:0,model:null,failed:false,
   timing:matchMedia('(prefers-reduced-motion:reduce)').matches?'off':'standard',quality:'standard',soundAt:-Infinity,stats:null};
 try{
   const pref=JSON.parse(localStorage.getItem(BAG_FX_KEY)||'null');
   if(['standard','short','off'].includes(pref?.timing)) BAG_FX.timing=pref.timing;
-  if(['standard','light','minimum'].includes(pref?.quality)) BAG_FX.quality=pref.quality;
+  if(UI_QUALITY_OPTIONS.includes(pref?.quality)){
+    BAG_FX.quality=pref.quality; BAG_FX.hasQuality=true;
+  }
 }catch(e){}
+function uiQuality(){
+  return BAG_FX.quality==='auto'?UI_QUALITY_OPTIONS[UI_LOAD.tier]:BAG_FX.quality;
+}
+function uiQualityControls(){
+  $('bagFxQuality').value=BAG_FX.quality;
+  $('equipQuality').value=BAG_FX.quality;
+  const status=$('uiQualityEffective'), i=UI_QUALITY_OPTIONS.indexOf(uiQuality());
+  status.hidden=BAG_FX.quality!=='auto';
+  status.textContent='自動：'+['標準','軽量','最低負荷'][i];
+}
+function uiQualityApply(){
+  const q=uiQuality();
+  if(EQUIP_UI.quality!==q){
+    equipDetachCanvas(); bagFxDispose(false);
+    EQUIP_UI.quality=q; EQUIP_UI.dirty=true;
+  }
+  $('inv').classList.toggle('bagSoftBackground',!LOWQ&&q==='standard');
+  $('journalCard').dataset.quality=q;
+  uiQualityControls();
+}
+function uiSavePrefs(){
+  try{
+    localStorage.setItem(BAG_FX_KEY,JSON.stringify({timing:BAG_FX.timing,quality:BAG_FX.quality}));
+    localStorage.setItem(EQUIP_QUALITY_KEY,uiQuality());
+  }catch(error){}
+}
+function uiSetQuality(value){
+  if(!UI_QUALITY_OPTIONS.includes(value)) return;
+  BAG_FX.quality=value;
+  Object.assign(UI_LOAD,{tier:0,ms:0,frames:0,slow:0,fast:0,changed:performance.now()});
+  uiQualityApply();uiSavePrefs();
+}
+function uiSampleLoad(ms,now,active){
+  if(BAG_FX.quality!=='auto') return;
+  const load=UI_LOAD;
+  if(!active||document.hidden){
+    load.ms=load.frames=load.slow=load.fast=0;return;
+  }
+  if(ms<=0||ms>=250) return;
+  load.ms+=ms;load.frames++;
+  if(load.ms<1500) return;
+  const avg=load.ms/load.frames;
+  load.ms=load.frames=0;
+  load.slow=avg>=36?load.slow+1:0;
+  load.fast=avg<=21?load.fast+1:0;
+  // Keep the active transition and interaction stable. A later window can act on the result.
+  if(now-load.changed<6500||BAG_UI.hold||BAG_UI.moving!==null||BELT_UI.drag||BELT_UI.pick||
+    EQUIP_UI.drag||EQUIP_UI.points.size||JOURNAL.hold||JOURNAL.pointer||JOURNAL.turnUntil) return;
+  const tier=clamp(load.tier+(load.slow>=2?1:load.fast>=3?-1:0),0,2);
+  if(tier===load.tier) return;
+  load.tier=tier;load.changed=now;load.slow=load.fast=0;
+  uiQualityApply();
+}
 function bagSound(action){
   if(!AC||!SND.se||S.muted) return;
   const now=performance.now();
@@ -17539,9 +17595,9 @@ function createBagModel(light){
   }
   return {scene,view,pose,weave};
 }
-function bagFxDispose(){
+function bagFxDispose(releaseRenderer=true){
   const art=BAG_FX.model;
-  if(uiPreviewRenderer){ uiPreviewRenderer.dispose(); uiPreviewRenderer=null; }
+  if(releaseRenderer&&uiPreviewRenderer){ uiPreviewRenderer.dispose(); uiPreviewRenderer=null; }
   if(!art) return;
   const assets=new Set();
   art.scene.traverse(o=>{if(o.geometry) assets.add(o.geometry); if(o.material) assets.add(o.material);});
@@ -17595,9 +17651,9 @@ function bagFxRequest(open){
   const phase=BAG_FX.phase;
   if(open?(phase==='open'||phase==='opening'):(phase==='closed'||phase==='closing')) return;
   bagSound(open?'open':'close');
-  const light=BAG_FX.quality==='light';
-  $('inv').classList.toggle('bagSoftBackground',!LOWQ&&BAG_FX.quality==='standard');
-  if(BAG_FX.failed||BAG_FX.timing==='off'||BAG_FX.quality==='minimum'||document.hidden){
+  const quality=uiQuality(), light=quality==='light';
+  $('inv').classList.toggle('bagSoftBackground',!LOWQ&&quality==='standard');
+  if(BAG_FX.failed||BAG_FX.timing==='off'||quality==='minimum'||document.hidden){
     bagFxFinish(open); return;
   }
   try{
@@ -17774,8 +17830,9 @@ const EQUIP_UI={quality:'standard',part:null,trial:null,original:false,drag:null
   points:new Map(),view:null,goal:null,pan:false,dirty:true,flash:null,rafLast:0,stats:null,pickerOpen:false,pickerReveal:false};
 try{
   const quality=localStorage.getItem(EQUIP_QUALITY_KEY);
-  if(['standard','light','minimum'].includes(quality)) EQUIP_UI.quality=quality;
+  if(!BAG_FX.hasQuality&&UI_QUALITY_OPTIONS.slice(0,3).includes(quality)) BAG_FX.quality=quality;
 }catch(e){}
+EQUIP_UI.quality=uiQuality();
 const equipPart=id=>G47[id]?.slot||(Object.hasOwn(WEAPONS,id)?'weapon':null);
 const equipName=id=>G47[id]?.name||WEAPONS[id]?.name||'未装備';
 const equipCurrent=part=>part==='weapon'?P.weapon:prog.gear.equip[part];
@@ -18013,7 +18070,7 @@ function equipRender(){
   if(!equipShowing()) return;
   const live=equipLive(), trial=EQUIP_UI.trial, shown=trial&&!EQUIP_UI.original?trial:live;
   $('equipPanel').dataset.ready='true';
-  $('equipQuality').value=EQUIP_UI.quality;
+  uiQualityControls();
   const toggle=$('equipTry');
   toggle.setAttribute('aria-pressed',String(!!trial));
   toggle.textContent=trial?'試着をやめる':'試着する';
@@ -18380,10 +18437,7 @@ function equipBind(){
     const part=EQUIP_UI.part,id=part&&equipRead(equipDisplayState(),part);
     if(id) equipDragBegin(e,id,part);
   };
-  $('equipQuality').onchange=e=>{
-    EQUIP_UI.quality=e.target.value; EQUIP_UI.dirty=true;
-    try{localStorage.setItem(EQUIP_QUALITY_KEY,EQUIP_UI.quality);}catch(error){}
-  };
+  $('equipQuality').onchange=e=>uiSetQuality(e.target.value);
   $('equipZoomIn').onclick=()=>equipZoom(.84);
   $('equipZoomOut').onclick=()=>equipZoom(1/.84);
   $('equipPan').onclick=()=>{
@@ -18585,7 +18639,7 @@ function journalGo(index){
   const next=clamp(index,0,Math.max(0,JOURNAL.records.length-1));
   if(next===JOURNAL.index) return;
   const sheet=$('journalSheet'), now=performance.now();
-  const ms=(BAG_FX.timing==='off'||BAG_FX.quality==='minimum')?0:BAG_FX.timing==='short'||JOURNAL.turnUntil>now?130:300;
+  const ms=(BAG_FX.timing==='off'||uiQuality()==='minimum')?0:BAG_FX.timing==='short'||JOURNAL.turnUntil>now?130:300;
   if(ms){
     sheet.hidden=false; sheet.dataset.back=String(next<JOURNAL.index);
     sheet.removeAttribute('data-turn'); void sheet.offsetWidth;
@@ -18615,7 +18669,7 @@ function journalOpen(from='bag'){
   $('journalIndex').hidden=true;$('journalContents').setAttribute('aria-expanded','false');
   const card=$('journalCard');
   card.style.setProperty('--journal-text',BAG_UI.text==='large'?'19px':'16px');
-  card.dataset.quality=BAG_FX.quality;
+  card.dataset.quality=uiQuality();
   const ms=BAG_FX.timing==='off'?0:BAG_FX.timing==='short'?348:600;
   journalPhase(ms?'opening':'open',ms);journalRender();journalSound('open');
   card.focus({preventScroll:true});
