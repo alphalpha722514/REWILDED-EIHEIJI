@@ -10,8 +10,8 @@ import subprocess
 ROOT = Path(__file__).resolve().parent.parent
 REF = 'b8086b1013ae354446d57a6faa76822872be5d01'
 BLOB = '1e53254dd7f39b28f06e8dd2cafc48c4f6948c0d'
-SEARCH_REF = 'f08aa4dddf178e4d5092522b7c58ce0fdb91ea24'
-SEARCH_BLOB = 'abde3ca47f62ad5e9c81aea52814a9d04950fc5e'
+SEARCH_REF = '9c126575f4a9539068359e1530a14cf6a5d8e9d6'
+SEARCH_BLOB = '564bd0608c57874c1b92a3104c3ecd5b3b6c95a4'
 VARIANTS = {
     'interior': (REF, BLOB, 'eiheiji_p3e3shop_', 'E3-3a よろず屋 iPhone検収用'),
     'search': (SEARCH_REF, SEARCH_BLOB, 'eiheiji_p3e3search_', 'E3-3b よろず屋の調査 iPhone検収用'),
