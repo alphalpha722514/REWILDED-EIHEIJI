@@ -135,8 +135,9 @@ async function verify(variant,order,saved) {
 async function main() {
   const saved = new Map();
   const bagPreview = process.env.SHOP_STARTUP_BAG === '1';
-  const normalKey = bagPreview?'eiheiji_p3e3uibag_save':'eiheiji_p3e3search_save';
-  const checkKey = bagPreview?'eiheiji_p3e3uicheck_save':'eiheiji_p3e3check_save';
+  const animationPreview = process.env.SHOP_STARTUP_ANIMATION === '1';
+  const normalKey = animationPreview?'eiheiji_p3e3ui2_save':bagPreview?'eiheiji_p3e3uibag_save':'eiheiji_p3e3search_save';
+  const checkKey = animationPreview?'eiheiji_p3e3ui2check_save':bagPreview?'eiheiji_p3e3uicheck_save':'eiheiji_p3e3check_save';
   await verify('normal',['notice','hallKey'],saved);
   const normalSave = saved.get(normalKey);
   await verify('check',['hallKey','notice'],saved);

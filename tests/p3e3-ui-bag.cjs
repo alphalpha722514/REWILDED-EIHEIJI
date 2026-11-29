@@ -4,10 +4,13 @@ const vm=require('node:vm');
 process.env.SHOP_STARTUP_BAG='1';
 const {openPage,go,html}=require('./p3e3-shop-startup.cjs');
 
-const prefix='eiheiji_p3e3uicheck_';
+const animationPreview=process.env.SHOP_STARTUP_ANIMATION==='1';
+const prefix=animationPreview?'eiheiji_p3e3ui2check_':'eiheiji_p3e3uicheck_';
+const normalPrefix=animationPreview?'eiheiji_p3e3ui2_':'eiheiji_p3e3uibag_';
 const protectedKeys=['eiheiji_vs_beasts_v010','eiheiji_bagText','REWILDED_EIHEIJI_SETTINGS','eiheiji_p3e3shop_save',
   'eiheiji_p3e3search_save','eiheiji_p3e3check_save','eiheiji_p3e3search_detail','eiheiji_vs_beasts_p3e3farm',
-  'eiheiji_p3e3uibag_save','eiheiji_p3e3uibag_bagText'];
+  'eiheiji_p3e3uibag_save','eiheiji_p3e3uibag_bagText','eiheiji_p3e3uicheck_save','eiheiji_bagFx',
+  'eiheiji_p3e3ui2_save','eiheiji_p3e3ui2_bagFx'].filter(key=>!key.startsWith(prefix));
 const checkHTML=html('check');
 const normalHTML=html('normal');
 const saved=new Map(protectedKeys.map(key=>[key,'protected']));
@@ -31,6 +34,10 @@ function verifyStorage(html,prefix){
   store.setItem(prefix+'bagText','large');
   store.setItem(prefix+'save','work');
   assert.equal(store.getItem(prefix+'bagText'),'large');
+  if(animationPreview){
+    store.setItem(prefix+'bagFx','off');
+    assert.equal(store.getItem(prefix+'bagFx'),'off');
+  }
   store.clear();
   for(const [key,val] of initial) assert.equal(values.get(key),val);
 }
@@ -47,7 +54,7 @@ assert(/\.bagSlot\.bagMoving::after\{[^}]*position:absolute[^}]*pointer-events:n
 assert(/\.bagMoveLabel\{display:none;[^}]*pointer-events:none\}[^}]*\.bagMoving \.bagMoveLabel\{display:block\}/.test(checkHTML),'移動元の文字は選択中だけ表示');
 const targetSelector='.bagPlacing button[data-slot]:not(:disabled):not(.bagMoving)';
 assert(checkHTML.includes(targetSelector+'::before{'),'有効な移動先だけに目印を付けるCSS');
-verifyStorage(normalHTML,'eiheiji_p3e3uibag_');
+verifyStorage(normalHTML,normalPrefix);
 verifyStorage(checkHTML,prefix);
 
 async function run(){
@@ -179,7 +186,9 @@ async function run(){
   assert.deepEqual(kindRanks,[...kindRanks].sort((a,b)=>a-b));
   field('bagSort','obtained');
   assert.deepEqual(slots(),JSON.parse(g('JSON.stringify(prog.bag.obtained)')));
-  press(slot('oldSnacks')); tick(40); press(slot('oldSnacks'),'pointerup');
+  // In UI-2 an automatic-mode hold uses edible items; a material still does nothing.
+  const held=animationPreview?'seed':'oldSnacks';
+  press(slot(held)); tick(40); press(slot(held),'pointerup');
   assert.equal(g('BAG_UI.moving'),null);
   field('bagMode','manual');
   verifyNativeGuards();

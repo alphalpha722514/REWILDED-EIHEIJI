@@ -10,9 +10,11 @@ const THREE = require('three');
 
 const root = path.resolve(__dirname,'..');
 const bagPreview = process.env.SHOP_STARTUP_BAG === '1';
+const animationPreview = process.env.SHOP_STARTUP_ANIMATION === '1';
+const folder=animationPreview?'p3e3-ui-animation':bagPreview?'p3e3-ui-bag':'p3e3-shop-search';
 const previews = {
-  normal: `previews/${bagPreview?'p3e3-ui-bag':'p3e3-shop-search'}/index.html`,
-  check: `previews/${bagPreview?'p3e3-ui-bag-check':'p3e3-shop-search-check'}/index.html`,
+  normal: `previews/${folder}/index.html`,
+  check: `previews/${folder}-check/index.html`,
 };
 const mainAnchor = 'requestAnimationFrame(frame);\n\n})();';
 const noop = () => {};
@@ -31,9 +33,10 @@ class TestRenderer {
   setSize() {}
   setPixelRatio() {}
   render() {}
+  dispose() {}
 }
 
-function openPage(variant, html, saved = new Map(), {transitions = false, holdTimers = false} = {}) {
+function openPage(variant, html, saved = new Map(), {transitions = false, holdTimers = false, animation = false, Renderer = TestRenderer} = {}) {
   const {document, Event, HTMLSelectElement} = parseHTML(html);
   const valueDescriptor = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value');
   if(!valueDescriptor.set) Object.defineProperty(HTMLSelectElement.prototype,'value',{
@@ -68,7 +71,7 @@ function openPage(variant, html, saved = new Map(), {transitions = false, holdTi
   const context = vm.createContext(vm.constants.DONT_CONTEXTIFY);
   Object.assign(context,{
     document, Storage, localStorage: new Storage(),
-    THREE: {...THREE, WebGLRenderer: TestRenderer, TextureLoader: class {
+    THREE: {...THREE, WebGLRenderer: Renderer, TextureLoader: class {
       load() { return new THREE.Texture(); }
     }},
     console: {...console, error: err => errors.push(err)},
@@ -76,7 +79,7 @@ function openPage(variant, html, saved = new Map(), {transitions = false, holdTi
     innerWidth: 390, innerHeight: 844, devicePixelRatio: 2,
     screen: {width:390,height:844}, navigator: {userAgent:'Node startup test'},
     location: new URL(previews[variant],'http://game.local/'),
-    matchMedia: query => ({matches:query === '(pointer:coarse)'}),
+    matchMedia: query => ({matches:query === '(pointer:coarse)' || (!animation && query === '(prefers-reduced-motion:reduce)')}),
     requestAnimationFrame: cb => frames.push(cb),
     setTimeout: (cb,ms) => {
       if(transitions && (ms === 250 || ms === 500)) queueMicrotask(cb);
@@ -229,4 +232,4 @@ async function main() {
 }
 
 if(require.main === module) main().catch(error => { console.error(error); process.exitCode=1; });
-module.exports = {openPage,go,html};
+module.exports = {openPage,go,html,TestRenderer};
