@@ -17291,7 +17291,12 @@ function bagBind(){
   window.addEventListener('pagehide',()=>{interrupt();equipDispose();bagFxDispose();});
   document.addEventListener('visibilitychange',()=>{ if(document.hidden) interrupt(); });
   $('bagStage').addEventListener('webglcontextlost',event=>{
-    event.preventDefault(); BAG_FX.failed=true; bagFxInterrupt(); equipFallback(); bagFxDispose();
+    event.preventDefault(); BAG_FX.failed=true; bagFxInterrupt(); equipFallback('WebGLコンテキスト消失'); bagFxDispose();
+  });
+  $('bagStage').addEventListener('webglcontextrestored',()=>{
+    BAG_FX.failed=false; EQUIP_UI.failed=false; EQUIP_UI.dirty=true;
+    equipDiagnostic('WebGLコンテキスト復旧');
+    if(equipShowing()) equipRender();
   });
   $('bagFxReverse').onclick=()=>{if(BAG_FX.phase==='closing') openInv(); else closeOverlay();};
   $('bagBeltCancel').onclick=beltCancel;
@@ -17982,7 +17987,8 @@ function equipRender(){
     button.setAttribute('aria-pressed',String(EQUIP_UI.part===part));
     button.setAttribute('aria-expanded',String(EQUIP_UI.pickerOpen&&EQUIP_UI.part===part));
     button.setAttribute('aria-controls','equipPicker');
-    button.setAttribute('aria-label',EQUIP_LABELS[part]+' '+equipName(id));
+    button.title=EQUIP_LABELS[part]+' '+equipName(id);
+    button.setAttribute('aria-label',button.title);
     bagElement('span',EQUIP_LABELS[part],button);
     if(id){
       equipPicture(id,button);
@@ -18121,7 +18127,7 @@ function equipSceneFx(art,time){
   const limit=quality==='standard'?10:0;
   if(art.shadow) art.shadow.visible=quality==='standard';
   art.fill.visible=quality==='standard';
-  for(const s of art.particles) s.visible=false;
+  art.particles.forEach(sprite=>{ sprite.visible=false; });
   for(const [k,set] of ['blue','raw'].entries()){
     const emit=state.emit[set].filter(e=>e.userData.layer.visible);
     if(!limit||!emit.length) continue;
@@ -18154,7 +18160,15 @@ function equipDetachCanvas(){
   $('equipPanel').removeAttribute('data-ready');
   if(EQUIP_UI.art) EQUIP_UI.art.dim=null;
 }
-function equipFallback(){
+function equipDiagnostic(status){
+  const el=$('equipDiagnostic');
+  if(!el) return;
+  const state=equipDisplayState();
+  el.textContent=`${status} ／ ${EQUIP_UI.quality} ／ `+
+    EQUIP_PARTS.map(part=>EQUIP_LABELS[part]+' '+equipName(equipRead(state,part))).join('・');
+}
+function equipFallback(reason){
+  if(reason) equipDiagnostic(reason);
   EQUIP_UI.failed=true; equipDetachCanvas();
   const holder=$('equipStatic'), sig=JSON.stringify(equipDisplayState());
   holder.hidden=false;
@@ -18176,9 +18190,11 @@ function equipDraw(now,dt){
     if(EQUIP_UI.dirty) equipPlacePicker(null);
     EQUIP_UI.dirty=false; return;
   }
+  let phase='WebGL初期化';
   try{
     const canvas=$('bagStage'), stage=$('equipStage'), still=$('equipStill'), quality=EQUIP_UI.quality;
     const painter=getUiPreviewRenderer(quality!=='standard');
+    phase='主人公の生成';
     const art=EQUIP_UI.art||=equipCreateScene();
     if(canvas.parentNode!==stage){
       stage.appendChild(canvas); canvas.classList.add('equipCanvas');
@@ -18191,7 +18207,7 @@ function equipDraw(now,dt){
       painter.setSize(width,height,false); art.camera.aspect=width/height; art.camera.updateProjectionMatrix();
       EQUIP_UI.dirty=true;
     }
-    equipModelState(art);
+    phase='装備モデルの更新'; equipModelState(art);
     const v=EQUIP_UI.view, goal=EQUIP_UI.goal;
     if(goal){
       let remaining=0;
@@ -18203,15 +18219,16 @@ function equipDraw(now,dt){
     if(quality==='light'&&!EQUIP_UI.dirty&&now-EQUIP_UI.rafLast<32) return;
     const started=performance.now(), elapsed=now-EQUIP_UI.rafLast;
     const time=quality==='standard'?now*.001:0;
-    equipPose(art,time); equipSceneFx(art,time);
-    if(EQUIP_UI.dirty) equipPlacePicker(art);
+    phase='姿勢・防具エフェクト'; equipPose(art,time); equipSceneFx(art,time);
+    phase='候補の投影'; if(EQUIP_UI.dirty) equipPlacePicker(art);
     canvas.hidden=false;
-    painter.render(art.scene,art.camera);
+    phase='WebGL描画'; painter.render(art.scene,art.camera);
     if(quality==='minimum'){
       if(still.width!==canvas.width||still.height!==canvas.height){still.width=canvas.width;still.height=canvas.height;}
       const ctx=still.getContext('2d');
       if(ctx){ctx.clearRect(0,0,still.width,still.height);ctx.drawImage(canvas,0,0);still.hidden=false;canvas.hidden=true;}
     }else still.hidden=true;
+    if(EQUIP_UI.dirty) equipDiagnostic('描画成功');
     EQUIP_UI.dirty=false; EQUIP_UI.rafLast=now;
     const meter=$('equipPerf'); meter.hidden=!F11.on;
     if(F11.on&&painter.info?.render){
