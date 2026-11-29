@@ -32,7 +32,7 @@ class TestRenderer {
   render() {}
 }
 
-function openPage(variant, html, saved = new Map()) {
+function openPage(variant, html, saved = new Map(), {transitions = false} = {}) {
   const {document, Event} = parseHTML(html);
   const frames = [];
   const errors = [];
@@ -60,7 +60,9 @@ function openPage(variant, html, saved = new Map()) {
   const context = vm.createContext(vm.constants.DONT_CONTEXTIFY);
   Object.assign(context,{
     document, Storage, localStorage: new Storage(),
-    THREE: {...THREE, WebGLRenderer: TestRenderer},
+    THREE: {...THREE, WebGLRenderer: TestRenderer, TextureLoader: class {
+      load() { return new THREE.Texture(); }
+    }},
     console: {...console, error: err => errors.push(err)},
     performance: {now: () => now}, atob, URL,
     innerWidth: 390, innerHeight: 844, devicePixelRatio: 2,
@@ -68,7 +70,11 @@ function openPage(variant, html, saved = new Map()) {
     location: new URL(previews[variant],'http://game.local/'),
     matchMedia: query => ({matches:query === '(pointer:coarse)'}),
     requestAnimationFrame: cb => frames.push(cb),
-    setTimeout: () => 0, clearTimeout: noop, setInterval: () => 0, clearInterval: noop,
+    setTimeout: (cb,ms) => {
+      if(transitions && (ms === 250 || ms === 500)) queueMicrotask(cb);
+      return 0;
+    },
+    clearTimeout: noop, setInterval: () => 0, clearInterval: noop,
     Image: class {},
     addEventListener: (...args) => document.addEventListener(...args),
   });
@@ -209,4 +215,5 @@ async function main() {
   console.log('PASS 11 ページ再読み込み後の復帰');
 }
 
-main().catch(error => { console.error(error); process.exitCode=1; });
+if(require.main === module) main().catch(error => { console.error(error); process.exitCode=1; });
+module.exports = {openPage,go,html};

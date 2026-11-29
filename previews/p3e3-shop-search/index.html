@@ -9995,7 +9995,6 @@ function updateProgress(dt){ f31Tick(dt);
 }
 function objective(){
   if(REG.cur!=='komyoji'){ const o=stfObjective(); if(o) return o; } // v0.77：上志比の山王へ（作業F）
-  if(REG.cur==='kamishihi'&&p3eSearchReady()){ const b=p3cBld(16); return ['集会所で上志比の異変に関する手掛かりを探す',!P3A.inside&&b?{x:b[0],z:b[1]}:null]; }
   if(REG.cur!=='komyoji'&&REG.live&&REG.live.objective) return REG.live.objective(); // v0.60 ほかの地域
   if(prog.bossDefeated&&chapter2Opening().openingStarted){
     if(ev.kind==='chapter2')return ['第二章：三方向の混成部隊からやぐらを守る。猪・熊は柵と罠で止め、猿を迎撃',CORE];
@@ -15277,6 +15276,11 @@ function stfObjective(){ const p=stfP(), st=stfStage();
     return null; }
   if(REG.cur==='kamishihi'){ const m=stfMeetStage(), a=stfAnchor();
     if((m==='meet'||m==='talk')&&a) return ['第二章：上志比を探索し、山王方面の様子を確かめよう',a];
+    // 第2章の E3-3b。後続の物語段階の目標は、通常の復興案内より先にここで判定する。
+    if(prog.chapter2?.currentChapter===2&&m==='done'&&!ev.kind&&!bossActive&&p3eSearchReady()){
+      const b=p3cBld(16);
+      return ['集会所で上志比の異変に関する手掛かりを探す',!P3A.inside&&b?{x:b[0],z:b[1]}:null];
+    }
     if(m==='done'&&p.radioHeard!==undefined&&p.mutantMet===true){ const o=p3bObjective(); if(o) return o; return ['第二章：スズキとともに上志比を探索しよう',null]; } }
   return null; }
 // ---- 画面の演出：暗転・カメラ ----
