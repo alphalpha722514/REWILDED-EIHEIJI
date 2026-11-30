@@ -11887,6 +11887,7 @@ function p3cObjective(){ const c=p3cState(); if(!p3cOn()) return null; const n=(
     const pend=P3C_BUILD.filter(id=>P3C_FAC[id].lv<=c.lv&&!p3cDone(id)); if(pend.length) return [`上志比復興：拠点の管理で、${pend.map(id=>P3C_FAC[id].name).join(pend.length===2?'と':'・')}の工事を進めよう`,tg];
     if(P3C_REQ.some(q=>p3cReqState(q)==='open')) return ['上志比復興：拠点の管理の「依頼」で、新しい依頼を受けよう',tg];
     const run=P3C_REQ.find(q=>['run','ready'].includes(p3cReqState(q))); if(run){ c.trk=run.id; return p3cTrackObj(); } return null; }
+  if(c.rio.fixed&&!c.rio.done) return ['上志比復興：リオに修理が済んだことを伝えよう',P3A.inside?null:p3cFactoryDoor()];
   if(c.rio.talk&&!c.rio.done) return [`上志比復興：リオとコンプレッサーを直そう（部品 ${c.rio.parts.filter(Boolean).length}/2）`,P3A.inside?null:p3cFactoryDoor()];
   if(p3cNewRoute()&&n>0&&!p3cDone('housing')){
     const dr=P3A.doors.find(d=>d.id==='hq');
