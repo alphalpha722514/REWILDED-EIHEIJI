@@ -12693,9 +12693,11 @@ const P3E_HALL_SEARCH=[
   {id:'table',room:'tatami',x:7.9,z:7.76,name:'長机と生活用品',
     first:'長机の上に使いかけの生活用品が並んでいる。持ち出せる物は見当たらない。'},
   {id:'evacuees',room:'office',x:15.7,z:1.34,name:'避難者名簿・移動記録',
-    first:'事務机に避難者名簿と、集会所を出るときの申し送りが残されている。'},
+    first:'事務机に避難者名簿と、集会所を出るときの申し送りが残されている。',
+    detail:'集会所での避難生活を続けることが困難になったため、残っている住民は別の場所へ移動することになった。\n\n外の様子を確認しながら、できる限りまとまって行動すること。集会所へ戻った者は、この記録を確認すること。'},
   {id:'damage',room:'office',x:17.3,z:5.76,name:'周辺地域の被害記録',
-    first:'壁の地図のそばに、住宅地や道路で目撃したことをまとめた記録がある。'},
+    first:'壁の地図のそばに、住宅地や道路で目撃したことをまとめた記録がある。',
+    detail:'サルの群れが住宅地に入り込んでいる。\n\n人が近づこうとすると、見張りをしているような個体が鳴き声を上げ、周囲から別のサルが集まってくる。\n\n一部の道路には、家具や木材が積み上げられている。偶然できたものとは思えない。'},
   {id:'stock',room:'stock',x:18.10,z:8.57,name:'備蓄物資の棚',give:{preservedFood:2,supplies:2},
     first:'倉庫の棚に、まだ使える保存食と生活用品が残っている。',
     again:'使える備蓄物資は回収した。棚には空き箱が残っている。'},
@@ -13614,6 +13616,7 @@ function p3eHallProps({X,Z,prop,flat,cols}){
   prop(15.17,10.62,0.28,0.055,0.04,0xa47e63,false,0.57);
 }
 function p3eHallDone(id){ return Object.hasOwn(p3bState().e3.hall||{},id); }
+function p3eHallReady(){ return p3eHallDone('evacuees')&&p3eHallDone('damage'); }
 function p3eHallCount(){ return P3E_HALL_SEARCH.filter(spot=>p3eHallDone(spot.id)).length; }
 function p3eHallLockedText(){
   if(!p3eSearchDone('notice')&&!p3eSearchDone('hallKey')) return '鍵が掛かっている。よろず屋で集会所の手掛かりを探そう。';
@@ -13653,10 +13656,19 @@ function p3eHallInteract(mark){
   });
 }
 function p3eHallFinish(spot){
+  const ready=p3eHallReady();
   if(!p3eCommitSearch(p3bState().e3.hall??={},spot)) return false;
   if(spot.give){
     if(P3A.inside&&P3A.inId==='hall') p3bRebuildKeepingDoors();
     sfx('pickup'); toast('取得：'+p3eSearchRewardText(spot.give));
+  }
+  if(!ready&&p3eHallReady()){
+    const together=SZ.order==='follow'&&p3cSzNear()&&SZ.upT<=0;
+    const lines=[[STF_HERO,'「ここに避難していた人たちは、別の場所に移ったみたいだな。」']];
+    if(together) lines.push([STF_SZW,'「おっ！ ってことは、まだどこかにいるかもしれないってことだよな！」']);
+    lines.push([STF_HERO,'「でも、この記録が本当なら、サルたちが町を占拠していることになる。」']);
+    if(together) lines.push([STF_SZW,'「サルが町を占拠ぁ？ ……なんか、普通のサルじゃなさそうだな。とにかく、探しに行こうぜ。」']);
+    queueDialog(lines);
   }
   if(p3eHallCount()===P3E_HALL_SEARCH.length) toast('集会所の全調査地点を確認した（8/8）');
   return true;
@@ -15745,8 +15757,9 @@ function stfObjective(){ const p=stfP(), st=stfStage();
     return null; }
   if(REG.cur==='kamishihi'){ const m=stfMeetStage(), a=stfAnchor();
     if((m==='meet'||m==='talk')&&a) return ['第二章：上志比を探索し、山王方面の様子を確かめよう',a];
-    // 第2章の E3-3b。後続の物語段階の目標は、通常の復興案内より先にここで判定する。
+    // 第2章 よろず屋・集会所。物語上の探索目標を通常の復興案内より先に判定する。
     if(prog.chapter2?.currentChapter===2&&m==='done'&&!ev.kind&&!bossActive&&p3eSearchReady()){
+      if(p3eHallReady()) return ['住民の避難先を特定する',null];
       const b=p3cBld(16);
       return ['集会所で上志比の異変に関する手掛かりを探す',!P3A.inside&&b?{x:b[0],z:b[1]}:null];
     }
