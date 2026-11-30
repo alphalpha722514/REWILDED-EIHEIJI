@@ -770,6 +770,14 @@ body.touchmode #items .hslot{width:min(var(--hbMax),calc((100vw - var(--hbL) - v
 .wkMat img{width:20px;height:20px;}
 .wkMat .bd{color:var(--dur);font-size:11px;}
 .wkTabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);margin-bottom:10px;flex:none;}
+#mgmtOv .wk{--recovery-brass:#d8b87a;background:linear-gradient(148deg,#3f4229,#282619 62%);border:1px solid #866b47;box-shadow:inset 0 0 0 3px #3f3022,0 18px 48px #060603b8;}
+#mgmtOv .wkHead{flex-wrap:wrap;}
+#mgmtOv .wkSub{color:#f1e2bd;min-width:0;line-height:1.35;}
+#mgmtOv .wkTab{min-height:44px;}
+#mgmtOv .wkTab.on,#mgmtOv .wkCard.sel{border-color:var(--recovery-brass);}
+#mgmtOv button:focus-visible{outline:2px solid var(--recovery-brass);outline-offset:-2px;}
+#mgmtOv .wkStats{grid-template-columns:minmax(90px,1fr) minmax(35px,1fr) auto;}
+#mgmtOv .wkStats .v{white-space:nowrap;}
 .wkTabs::-webkit-scrollbar{display:none;}
 .wkTab{flex:none;display:flex;align-items:center;gap:6px;border:1px solid transparent;border-bottom:none;border-radius:6px 6px 0 0;background:transparent;padding:7px 12px 8px;font-size:14px;color:var(--washi-dim);}
 .wkTab img{width:22px;height:22px;}
@@ -9829,7 +9837,7 @@ function applySave(d){
     prog.f9=f9Load(d.f9); // 古いセーブは「頼んでいない」で始める
     prog.f8=f8Load(d.f8); // 古いセーブは未開始のまま始める
     prog.paddy=paddyLoad(d.paddy); // v0.79：拠点の田んぼ（古いセーブは育っている途中から）
-    prog.conv=facLoad('conv',d.conv); prog.kama=kamaLoad(d.kama); prog.kami=kamiLoad(d.kami); prog.p3=p3Load(d.p3,prog.chapter2.progress.e3farm); prog.stash=stashLoad(d.stash); prog.p3c=p3cLoad(d.p3c); p3cVehApply();
+    prog.conv=facLoad('conv',d.conv); prog.kama=kamaLoad(d.kama); prog.kami=kamiLoad(d.kami); prog.p3=p3Load(d.p3,prog.chapter2.progress.e3farm); prog.stash=stashLoad(d.stash); prog.p3c=p3cLoad(d.p3c); p3cApplyAdmissions(); p3cVehApply();
     const truck=prog.chapter2.progress.truck;
     if(truck&&typeof truck==='object'&&!Array.isArray(truck)) trkSys(truck,d.logAttr?.v===1?d.logAttr.bed:null);
     prog.journal=journalLoad(d.journal);
@@ -11160,7 +11168,7 @@ function p3aBuildHQ(ctx){ const H=P3A.HQ, L=H.L, W=H.W, c=Math.cos(H.rot), s=Mat
   const ym=new THREE.Mesh(ctx.own(yd.geo()),vcMat); ym.receiveShadow=true; ym.castShadow=true; ctx.add(ym);
   { const [wx,wz]=WX(L/2+9,9); ctx.obox(wx,wz,3.4,1.6,H.rot,'car',{h:kamiH(wx,wz)+1.8,p3a:1}); }
   // 入口（半開きのシャッターの前）
-  { const [dx,dz]=WX(L/2+1.4,-8.5); P3A.doors.push({id:'hq',x:dx,z:dz,label:'拠点本部'}); }
+  { const [dx,dz]=WX(L/2+1.4,-8.5); P3A.doors.push({id:'hq',x:dx,z:dz,facing:Math.PI/2-P3A.HQ.rot,label:'拠点本部'}); }
   return {x:H.x,z:H.z}; }
 // ---- 周辺住宅：種類で外観を分ける（一般住宅・農家住宅・農業倉庫・車庫・作業小屋・元商店）----
 function p3aHouse(ctx,gb,yd,b,type,rnd){ const [x,z,l0,w0,rot]=b; const L=Math.max(5,l0), W=Math.max(4,w0), c=Math.cos(rot), s=Math.sin(rot);
@@ -11648,7 +11656,7 @@ function p3bMarks(){ const p=p3bState(), X=P3A_IN.x, Z=P3A_IN.z, M=[], O=44;
       if(p3cDone('housing')) M.push({id:'rest',x:X+O+5,z:Z+7.4,label:'布団で休む（朝まで・体力が全快）',rest:1}); } }
   M.push({id:'down',x:X+O+2,z:Z+2,label:'1階へ下りる',down:true}); M.push({id:'exit',x:X+1.2,z:Z+8.5,label:'外へ出る',exit:true}); return M; }
 function p3bRepLabel(f,i){ const s=P3B.rep[f].spots[i]; return `${P3B.rep[f].name}：${s.name}（${p3bNeedText(s.cost)}）`; } // 持っている数は調べる所に近づいたときに数え直す
-function p3bNeedText(c){ return Object.entries(c).map(([k,v])=>{ const h=Math.min(v,bedHaveAll(k)); return `${RNAME[k]}${h}/${v}`; }).join('・'); }
+function p3bNeedText(c,sources=p3cMaterialSources()){ return Object.entries(c).map(([k,v])=>{ const h=Math.min(v,p3cHave(k,sources)); return `${RNAME[k]}${h}/${v}`; }).join('・'); }
 function p3bInteract(k){ const p=p3bState();
   if(k.exit) return p3aExit(); if(k.sv!=null&&!p.hq.sv[k.sv]) return p3bSurvey(k.sv); if(k.up) return p3bFloor(true); if(k.down) return p3bFloor(false); if(k.rep) return p3bRepair(k.rep[0],k.rep[1]); if(k.find) return p3bFind(k.find);
   if(k.stash) return stashMenu('kami'); if(k.craft) return openCraft('hq'); if(k.mgmt) return p3cOpenMgmt(); if(k.rest) return p3cRest(); }
@@ -11660,8 +11668,15 @@ function p3bTalkCheck(say){ const p=p3bState(); if(p.hq.talk||!p.hq.sv.every(Boo
   if(!p3bSzInside()||dist(SZ.x,SZ.z,P.x,P.z)>14){ if(say&&!(typeof szHere==='function'&&szHere()&&SZ.x>P3A_IN.x-60)) setTimeout(()=>toast('スズキがいない。外へ出て「ついて来て」と声をかけ、一緒に見に来よう',true),2800); else if(say&&SZ.down) setTimeout(()=>toast('スズキが倒れている。助け起こしてから、一緒に見よう',true),2800); return; }
   if(S.mode!=='playing') return; p.hq.talk=1; saveGame(); queueDialog(P3B_TALK.map(([w,t])=>[w==='S'?STF_SZW:w==='H'?STF_HERO:null,t]),()=>{ p.hq.plan=1; saveGame(); p3bRebuildSoon(); banner('上志比復興計画を開始','まずは倉庫と総合作業場を直そう',3.4); }); }
 async function p3bRepair(f,i){ const p=p3bState(), F=P3B.rep[f], sp=F.spots[i]; if(p.rep[f][i]||P3A.busy) return;
-  if(!bedAfford(sp.cost)){ sfx('deny'); toast(`${F.name}：${sp.name}　素材が足りない（${p3bNeedText(sp.cost)}）`,true); return; }
-  P3A.busy=true; S.mode='dialog'; await stfFade(true); bedPay(sp.cost); p.rep[f][i]=1; const h=F.hours/F.spots.length; p3bAdvance(h); sfx('craft'); p3bRebuild(); await stfWait(450); S.mode='playing'; await stfFade(false); P3A.busy=false;
+  const sources=p3cMaterialSources();
+  if(Object.entries(sp.cost).some(([k,n])=>p3cHave(k,sources)<n)){
+    sfx('deny'); toast(F.name+'：'+sp.name+'　素材が足りない（'+p3bNeedText(sp.cost)+'）',true); return;
+  }
+  if(!p3cCommit([...sources,p.rep[f]],()=>{
+    for(const [k,n] of Object.entries(sp.cost)) p3cTake(k,n,sources);
+    p.rep[f][i]=1;
+  })) return;
+  P3A.busy=true; S.mode='dialog'; await stfFade(true); const h=F.hours/F.spots.length; p3bAdvance(h); sfx('craft'); p3bRebuild(); await stfWait(450); S.mode='playing'; await stfFade(false); P3A.busy=false;
   const n=p.rep[f].filter(Boolean).length; saveGame();
   if(n===F.spots.length){ banner(`${F.name}を直した`,f==='storage'?'倉庫の棚に素材を預けられる。次は総合作業場':'総合作業場でクラフトと手入れができる',3.2); }
   else toast(`${sp.name}：直した（${F.name} ${n}/${F.spots.length}）。${Math.round(h*60)}分たった（${p3bClockText()}）`); }
@@ -11736,11 +11751,73 @@ function p3cLoad(q){ const c=p3cFresh(); if(!q||typeof q!=='object'||q.v!==1) re
   c.rio.done=b(r.done); c.rio.fixed=b(r.fixed)||c.rio.done; c.rio.talk=b(r.talk)||c.rio.fixed; c.rio.shelf=b(r.shelf)||c.rio.talk; c.rio.met=b(r.met)||c.rio.shelf;
   c.rio.parts=c.rio.fixed?[1,1]:Array.isArray(r.parts)?[0,1].map(i=>b(r.parts[i])):[0,0]; if(!c.rio.talk) c.rio.parts=[0,0];
   c.soichi.found=b(o.found); c.soichi.coop=b(o.coop); c.soichi.joinDone=b(o.joinDone); c.soichi.resident=b(o.resident); c.soichi.job=typeof o.job==='string'?o.job.slice(0,24):''; // 宗一は P3-D で使う（今は枠だけ）
+  if(q.admissions&&typeof q.admissions==='object'){
+    const admissions={};
+    for(const id of p3cAdmissionOrder()){
+      const n=q.admissions[id];
+      if(n===1||n===0&&!p3cRescueId(id)) admissions[id]=n;
+    }
+    if(Object.keys(admissions).length) c.admissions=admissions;
+  }
   c.forge=p3cForgeLoad(q.forge); c.vup=p3cVupLoad(q.vup); // v0.85 C-4
   return c; }
+// 掲示板の既存住民IDとは別に、E3-5 の正本で使用するIDをそのまま使う。
+const P3C_RESCUE_IDS=['hideout','refuge-door','refuge-back'];
+function p3cRescueId(id){ return P3C_RESCUE_IDS.includes(id); }
+function p3cAdmissionOrder(){ return [...P3C_RESCUE_IDS,'sumie','rio','evac']; }
 function p3cState(){ return prog.p3c||(prog.p3c=p3cFresh()); }
 function p3cOn(){ return !!(prog&&prog.p3&&prog.p3.hq&&prog.p3.hq.plan); } // 拠点設立の会話のあとから救助できる
-function p3cResidents(){ const c=p3cState(), L=[]; if(c.sumie.done) L.push('sumie'); if(c.rio.done) L.push('rio'); if(c.ev&&c.ev.res) L.push('evac'); if(c.soichi.resident) L.push('soichi'); return L; } // 正式に住む人（宗一の協力者は数えない：指示書 §8.2）
+function p3cNamedResidents(){
+  const c=p3cState(), ids=[];
+  if(c.sumie.done) ids.push('sumie');
+  if(c.rio.done) ids.push('rio');
+  if(c.ev.res) ids.push('evac');
+  if(c.soichi.resident) ids.push('soichi');
+  return ids;
+}
+function p3cRescued(){ return P3C_RESCUE_IDS.filter(id=>prog.p3?.e3?.survivors?.people[id]===3); }
+function p3cNewRoute(){ return p3cRescued().length===3; }
+function p3cRescueResident(id){ return p3cState().admissions?.[id]===1&&prog.p3?.e3?.survivors?.people[id]===3; }
+function p3cResidents(){
+  const c=p3cState();
+  return [...p3cNamedResidents().filter(id=>c.admissions?.[id]!==0),...p3cRescued().filter(id=>c.admissions?.[id]===1)];
+}
+function p3cWaiting(){
+  const c=p3cState();
+  return [...p3cRescued().filter(id=>c.admissions?.[id]!==1),...p3cNamedResidents().filter(id=>c.admissions?.[id]===0)];
+}
+function p3cBuilders(){
+  // 復興を始めた住民は入居前も工事を手伝える。避難先にいる救出者は働かない。
+  const residents=p3cResidents();
+  return residents.concat(p3cNamedResidents().filter(id=>p3cState().admissions?.[id]===0));
+}
+function p3cApplyAdmissions(){
+  if(!p3cOn()||!p3cDone('housing')) return 0;
+  if(!p3cNewRoute()) return 0;
+  const c=p3cState();
+  const free=Math.max(0,P3C.cap[p3cLevel()]-p3cResidents().length);
+  const admitted=P3C_RESCUE_IDS.filter(id=>!p3cRescueResident(id)).slice(0,free);
+  for(const id of admitted) (c.admissions??={})[id]=1;
+  return admitted.length;
+}
+function p3cCanAdmitNamed(id){
+  return p3cOn()&&p3cDone('housing')&&p3cState().admissions?.[id]===0
+    &&p3cNamedResidents().includes(id)&&p3cResidents().length<P3C.cap[p3cLevel()];
+}
+function p3cAdmitNamed(id){
+  if(!p3cCanAdmitNamed(id)) return;
+  if(!p3cCommit([p3cState().admissions],()=>{ p3cState().admissions[id]=1; })) return;
+  p3cResVis();
+  toast(p3cPersonName(id)+'が本部に入居した');
+}
+function p3cQueueNamed(id){
+  // フラグのない既存住民は従来どおり居住済み。新しい救助だけを待機にできる。
+  if(p3cNewRoute()||p3cResidents().length>P3C.cap[p3cLevel()]) (p3cState().admissions??={})[id]=0;
+}
+function p3cAdmissionText(id){
+  if(p3cState().admissions?.[id]!==0) return '上志比の拠点の住民（'+p3cResidents().length+'/'+P3C.cap[p3cLevel()]+'）';
+  return '上志比の拠点に協力・共同住居の入居待ち';
+}
 function p3cLevel(){ const c=prog&&prog.p3c; return c&&c.lv>=1?c.lv:1; } // 復興の段階（v0.83：拠点の管理で上げる）
 function p3cDay(){ const t=prog&&prog.f10?prog.f10.tod:0; return t>=P3C.work[0]&&t<P3C.work[1]; }
 // ---- 場所（地図の建物。§27-4：建物の番号は承認を待つ案）----
@@ -11750,11 +11827,28 @@ function p3cSumieDoor(){ const b=p3cBld(P3C.sumieBld); if(!b) return null; const
 function p3cFactoryDoor(){ const b=p3cBld(P3C.rioBld); if(!b) return null; const L=b[2], W=b[3]; const [x,z]=p3cLocal(b,-L/2+4,-W/2-1.0); return {x,z}; }
 // ---- 形（住民は地域の外に1回だけ作り、場所と見え方だけ変える）----
 const P3CM={};
-function p3cModel(k){ if(!P3CM[k]){ const m=makeHuman(P3C_LOOK[k]); m.g.visible=false; scene.add(m.g); P3CM[k]={m,face:0,ph:Math.random()*6,x:0,z:0}; } return P3CM[k]; }
+function p3cPersonName(id){ return P3C_WHO[id]?.name||P3E5_PEOPLE.find(p=>p.id===id)?.name||id; }
+function p3cPeopleAtBase(){ return P3C_RES.concat(p3cRescued().filter(p3cRescueResident)); }
+function p3cModel(k){
+  if(!P3CM[k]){
+    const p=P3E5_PEOPLE.find(p=>p.id===k);
+    const m=p?p3e5Model(p):makeHuman(P3C_LOOK[k]);
+    if(!p) scene.add(m.g);
+    m.g.visible=false;
+    P3CM[k]={m,face:0,ph:Math.random()*6,x:0,z:0};
+  }
+  return P3CM[k];
+}
 function p3cResHideAll(){ for(const k in P3CM) P3CM[k].m.g.visible=false; }
 // 今どこに見せるか：{x,z,y} か null
 function p3cWhere(k){ const c=p3cState(); if(REG.cur!=='kamishihi'||!P3A.on) return null;
   const js=p3cJobSpot(k); if(js){ if(js.inside?(P3A.inside&&P3A.inId==='hq'):!P3A.inside) return js; return null; }
+  if(p3cRescueId(k)){
+    if(!p3cRescueResident(k)||!P3A.inside||P3A.inId!=='hq') return null;
+    const i=P3C_RESCUE_IDS.indexOf(k);
+    const [x,z]=p3cDay()?[[5.5,6.6],[7.0,3.4],[30,4.5]][i]:[[48.5,6.2],[57.8,6.2],[55.8,14.1]][i];
+    return {x:P3A_IN.x+x,z:P3A_IN.z+z,y:0};
+  }
   if(k==='soichi') return p3dSoichiWhere(); // v0.84
   if(k==='sumie'){ if(c.sumie.done){ if(P3A.inside&&P3A.inId==='hq'){ const sp=P3C.spots.sumie[p3cDay()?'day':'night']; return {x:P3A_IN.x+sp[0],z:P3A_IN.z+sp[1],y:0}; } if(!P3A.inside&&P3C.sumieOut>0){ const d=p3cSumieDoor(); if(d&&dist(P.x,P.z,d.ox,d.oz)<30) return {x:d.ox,z:d.oz}; P3C.sumieOut=0; } return null; } // 助けたあと、しばらく戸口にいる（離れたら本部へ）
     return null; } // 助ける前は家の中
@@ -11762,19 +11856,20 @@ function p3cWhere(k){ const c=p3cState(); if(REG.cur!=='kamishihi'||!P3A.on) ret
   if(k==='rio'){ if(c.rio.done){ if(P3A.inside&&P3A.inId==='hq'){ const sp=P3C.spots.rio[p3cDay()?'day':'night']; return {x:P3A_IN.x+sp[0],z:P3A_IN.z+sp[1],y:0}; } return null; }
     if(c.rio.shelf&&P3A.inside&&P3A.inId==='factory'){ const o=P3IN.factory.o, at=!c.rio.talk?[21.0,3.6]:c.rio.fixed?[13.6,11.6]:[13.4,11.4]; return {x:o.x+at[0],z:o.z+at[1],y:0}; } return null; } // 見つけた直後は部品庫の戸口、話のあとはコンプレッサーのそば
   return null; }
-function p3cJobSpot(k){ const c=p3cState(); if(!p3cResidents().includes(k)||!c.job||!c.job[k]||!p3cDay()) return null; const id=c.job[k].slice(2), i=P3C_RES.indexOf(k), off=[-2.5,2.5,0][i]||0;
-  if(id==='housing') return {x:P3A_IN.x+44+6+i*10,z:P3A_IN.z+10.2,y:0,inside:true};
+function p3cJobSpot(k){ const c=p3cState(); const job=c.job?.[k]; if(!job||!p3cDay()||!(job.startsWith('b:')?p3cBuilders():p3cResidents()).includes(k)) return null;
+  const id=job.slice(2), i=P3C_RES.concat(P3C_RESCUE_IDS).indexOf(k), off=[-2.5,2.5,0,-1.3,1.3,-3.6,3.6][i]||0;
+  if(id==='housing') return {x:P3A_IN.x+50+i*3.7,z:P3A_IN.z+10.2,y:0,inside:true};
   if(id==='defense'){ const dr=P3A.doors.find(d=>d.id==='hq'), H=P3A.HQ; if(!dr) return null; const ox=dr.x-H.x, oz=dr.z-H.z, L=Math.hypot(ox,oz)||1, x=dr.x+ox/L*10+off*(-oz/L), z=dr.z+oz/L*10+off*(ox/L); return {x,z,inside:false}; }
   const S=P3C_SITE[id]; if(S){ const at=id==='farm'?[S.a+off*2,S.d-7.6]:id==='garage'?[S.a+4.6,S.d+off]:[S.a+off,S.d+2.2]; const w=p3cHQLocal(at[0],at[1]); return {x:w.x,z:w.z,inside:false}; } return null; } // v0.83：農園・車両整備場・収集運搬施設
-function p3cResVis(){ for(const k of P3C_RES){ const w=p3cWhere(k); if(!w){ if(P3CM[k]) P3CM[k].m.g.visible=false; continue; } const R=p3cModel(k); R.x=w.x; R.z=w.z; R.m.g.position.set(w.x,w.y!=null?w.y:groundH(w.x,w.z),w.z); R.m.g.visible=true; } }
+function p3cResVis(){ for(const k of p3cPeopleAtBase()){ const w=p3cWhere(k); if(!w){ const m=P3CM[k]?.m||P3E5_MODELS[k]; if(m) m.g.visible=false; continue; } const R=p3cModel(k); R.x=w.x; R.z=w.z; R.m.g.position.set(w.x,w.y!=null?w.y:groundH(w.x,w.z),w.z); R.m.g.visible=true; } }
 function p3cUpdate(dt){ const c=prog&&prog.p3c; if(!c||REG.cur!=='kamishihi') return; if(P3C.sumieOut>0){ P3C.sumieOut-=dt; if(P3C.sumieOut<=0) p3cResVis(); } if(P3C.evacOut>0){ P3C.evacOut-=dt; if(P3C.evacOut<=0) p3cResVis(); } p3cMarkSpin(dt);
   P3C.vt=(P3C.vt||0)+dt; if(P3C.vt>0.5){ P3C.vt=0; p3cResVis(); p3cHints(); }
   for(const k in P3CM){ const R=P3CM[k], m=R.m; if(!m.g.visible) continue; R.ph+=dt; const pd=dist(R.x,R.z,P.x,P.z), want=pd<7?Math.atan2(P.x-R.x,P.z-R.z):R.face; R.face+=clamp(angDiff(R.face,want),-4*dt,4*dt); m.g.rotation.y=R.face;
     m.armR.rotation.set(-0.15+Math.sin(R.ph*1.3)*0.04,0,-0.1); m.armL.rotation.set(-0.15-Math.sin(R.ph*1.3)*0.04,0,0.1); m.body.rotation.x=Math.sin(R.ph*1.1)*0.015; }
   if(P3A.inside&&P3A.inId==='factory') p3cFactoryTick(); }
 // 住民と話す（本部の中）
-function p3cResInteractables(L){ for(const k of P3C_RES){ const R=P3CM[k]; if(!R||!R.m.g.visible) continue; const c=p3cState(); if(k==='rio'&&!c.rio.done) continue; const d=dist(P.x,P.z,R.x,R.z); if(d>2.0) continue; L.push({d:d+0.2,label:k==='evac'?'避難住民に声をかける':`${P3C_WHO[k].name}と話す`,act:()=>p3cTalk(k)}); } }
-function p3cTalk(k){ if(k==='soichi'){ p3dSoichiTalk(); return; } const night=!p3cDay(); const list=k==='evac'?(night?P3C_LINES.evacNight:P3C_LINES.evacTalk):night?P3C_LINES.night.filter(l=>l[0]===k):P3C_LINES[k+'Talk']; const i=(R3CT[k]||0)%list.length; R3CT[k]=i+1; p3cSay([list[i]]); }
+function p3cResInteractables(L){ for(const k of p3cPeopleAtBase()){ const R=P3CM[k]; if(!R||!R.m.g.visible) continue; const c=p3cState(); if(k==='rio'&&!c.rio.done) continue; const d=dist(P.x,P.z,R.x,R.z); if(d>2.0) continue; L.push({d:d+0.2,label:k==='evac'?'避難住民に声をかける':`${p3cPersonName(k)}と話す`,act:()=>p3cTalk(k)}); } }
+function p3cTalk(k){ if(p3cRescueResident(k)){ queueDialog([[{name:p3cPersonName(k)},'ここで休めるようになって助かりました。']]); return; } if(k==='soichi'){ p3dSoichiTalk(); return; } const night=!p3cDay(); const list=k==='evac'?(night?P3C_LINES.evacNight:P3C_LINES.evacTalk):night?P3C_LINES.night.filter(l=>l[0]===k):P3C_LINES[k+'Talk']; const i=(R3CT[k]||0)%list.length; R3CT[k]=i+1; p3cSay([list[i]]); }
 const R3CT={};
 // 台詞を出す（スズキがそばにいないときはスズキの台詞を出さない。代わりの地の文があればそれを出す）
 function p3cSzNear(){ return typeof szHere==='function'&&szHere()&&!SZ.down&&dist(SZ.x,SZ.z,P.x,P.z)<16; }
@@ -11792,17 +11887,21 @@ function p3cObjective(){ const c=p3cState(); if(!p3cOn()) return null; const n=(
     if(P3C_REQ.some(q=>p3cReqState(q)==='open')) return ['上志比復興：拠点の管理の「依頼」で、新しい依頼を受けよう',tg];
     const run=P3C_REQ.find(q=>['run','ready'].includes(p3cReqState(q))); if(run){ c.trk=run.id; return p3cTrackObj(); } return null; }
   if(c.rio.talk&&!c.rio.done) return [`上志比復興：リオとコンプレッサーを直そう（部品 ${c.rio.parts.filter(Boolean).length}/2）`,P3A.inside?null:p3cFactoryDoor()];
+  if(p3cNewRoute()&&n>0&&!p3cDone('housing')){
+    const dr=P3A.doors.find(d=>d.id==='hq');
+    return ['上志比復興：拠点の管理で、共同住居の工事を進めよう',P3A.inside?null:dr||null];
+  }
   const L=[]; if(!c.sumie.done){ const d=p3cSumieDoor(); if(d) L.push(d); } if(!c.rio.done){ const d=p3cFactoryDoor(); if(d) L.push(d); }
   let tg=null, best=1e9; if(!P3A.inside) for(const d of L){ const e=dist(P.x,P.z,d.x,d.z); if(e<best){ best=e; tg={x:d.x,z:d.z}; } }
-  return [`上志比復興：逃げ遅れた人を探そう（住民 ${n}/${P3C.cap[p3cLevel()]}）`,tg]; }
+  return [p3cNewRoute()?(c.sumie.done?'上志比復興：整備工場跡で協力者を探そう':'上志比復興：住宅地と整備工場跡で協力者を探そう'):`上志比復興：逃げ遅れた人を探そう（住民 ${n}/${P3C.cap[p3cLevel()]}）`,tg]; }
 // ---- 澄江の家（住宅地）：外 ----
 function p3cOutside(L){ if(!p3cOn()) return; const c=p3cState(), sd=p3cSumieDoor(); if(!sd||c.sumie.done) return; const d=dist(P.x,P.z,sd.ox,sd.oz)-0.6; if(d>2.0) return;
   if(!c.sumie.met) L.push({d,label:'家の戸を調べる（中から音がする）',act:()=>{ if(S.mode!=='playing') return; c.sumie.met=1; saveGame(); p3cSay(P3C_LINES.sumie1); }});
   else L.push({d,label:`戸の前のがれきをどかす（${c.sumie.hits}/${P3C.hits}）`,act:p3cSumieHit}); }
 function p3cSumieHit(){ const c=p3cState(); if(c.sumie.done||S.mode!=='playing') return; const sd=p3cSumieDoor(); c.sumie.hits++; sfx('hit'); S.shake=Math.max(S.shake,0.1); chips(sd.x,groundH(sd.x,sd.z)+0.6,sd.z,8,0x9a8a74);
   if(c.sumie.hits<P3C.hits){ floatText(sd.x,1.6,sd.z,`どかす ${c.sumie.hits}/${P3C.hits}`,'#e8e0cc'); saveGame(); p3cPileVis(); return; }
-  c.sumie.done=1; p3cPileVis(); sfx('break'); P3C.sumieOut=25; p3cResVis(); saveGame(); // 澄江は戸口に出てくる（しばらくしたら本部へ）
-  p3cSay(P3C_LINES.sumie2,()=>{ banner('山下澄江が仲間になった',`上志比の拠点の住民（${p3cResidents().length}/${P3C.cap[p3cLevel()]}）`,3.2); saveGame(); }); }
+  c.sumie.done=1; p3cQueueNamed('sumie'); p3cPileVis(); sfx('break'); P3C.sumieOut=25; p3cResVis(); saveGame(); // 澄江は戸口に出てくる（しばらくしたら本部へ）
+  p3cSay(P3C_LINES.sumie2,()=>{ banner('山下澄江が仲間になった',p3cAdmissionText('sumie'),3.2); saveGame(); }); }
 function p3cPileVis(){ const c=p3cState(), pl=P3C.pile; if(!pl) return; const n=c.sumie.done?P3C.hits:c.sumie.hits; pl.forEach((m,i)=>{ m.visible=!c.sumie.done&&i>=n; }); if(P3C.pileCol) P3C.pileCol.active=!c.sumie.done; }
 // ---- 整備工場跡（リオ）：外の入口 ----
 function p3cFactoryEntered(){ const c=p3cState(); if(!c.rio.met&&!c.rio.done) setTimeout(()=>{ if(P3A.inside&&P3A.inId==='factory') toast('奥の方から、金属をたたく音がする'); },900); }
@@ -11841,7 +11940,7 @@ function p3cFactoryInteract(k){ const c=p3cState(); if(k.exit) return p3aExit();
   if(k.part!=null){ c.rio.parts[k.part]=1; sfx('pickup'); toast(k.part===0?'替えのベルトを見つけた':'ヒューズと配線を見つけた'); saveGame(); p3bRebuild(); return; }
   if(k.fix){ if(!c.rio.parts.every(Boolean)){ sfx('deny'); toast(`まだ部品が足りない（替えのベルト${c.rio.parts[0]?'○':'×'}・ヒューズと配線${c.rio.parts[1]?'○':'×'}）`,true); return; } p3cRioFix(); } }
 async function p3cRioFix(){ const c=p3cState(); P3A.busy=true; S.mode='dialog'; await stfFade(true); c.rio.fixed=1; p3bAdvance(P3C.rioFix.hours); sfx('craft'); p3bRebuild(); p3cResVis(); await stfWait(400); S.mode='playing'; await stfFade(false); P3A.busy=false; saveGame();
-  p3cSay(P3C_LINES.rioFix,()=>{ c.rio.done=1; saveGame(); p3cResVis(); banner('南部リオが仲間になった',`上志比の拠点の住民（${p3cResidents().length}/${P3C.cap[p3cLevel()]}）`,3.2); }); }
+  p3cSay(P3C_LINES.rioFix,()=>{ c.rio.done=1; p3cQueueNamed('rio'); saveGame(); p3cResVis(); banner('南部リオが仲間になった',p3cAdmissionText('rio'),3.2); }); }
 // ---- 外の形：澄江の家の前のがれき・整備工場跡の建物（上志比を作るとき）----
 function p3cBuildSites(ctx){ P3C.pile=null; P3C.pileCol=null; P3C.heardS=0;
   const sd=p3cSumieDoor(); if(sd){ const h=kamiH(sd.x,sd.z), a=sd.rot, L=[]; const piece=(fn)=>{ const g=new GB(); g.jit=0.04; fn(g); const m=new THREE.Mesh(ctx.own(g.geo()),vcMat); m.castShadow=true; ctx.add(m); L.push(m); };
@@ -11880,28 +11979,99 @@ const P3C_RATE=[0,1,1.5,1.8];
 function p3cFacFresh(){ const o={}; for(const id of ['housing','defense','farm','garage','haul','works']) o[id]={dl:{},h:0,done:0}; return o; } /* v0.85：総合加工設備 */ // P3C_BUILD と同じ（起動のときに呼ばれるので定数を使わない）
 function p3cFacLoad(q){ const o=p3cFacFresh(); if(!q||typeof q!=='object') return o; for(const id of P3C_BUILD){ const s=q[id]; if(!s||typeof s!=='object') continue; const F=P3C_FAC[id];
   for(const k in F.cost){ const n=num(s.dl&&s.dl[k],0,0,F.cost[k]); if(n>0) o[id].dl[k]=n; } o[id].done=s.done?1:0; o[id].h=o[id].done?F.hours:Math.min(F.hours,Math.max(0,+s.h||0)); } return o; }
-function p3cJobLoad(q){ const o={sumie:'',rio:'',evac:'',soichi:''}; if(!q||typeof q!=='object') return o; for(const k in o){ const v=q[k]; if(typeof v==='string'&&(v===''||v==='w:farm'||v==='w:haul'||(v.startsWith('b:')&&P3C_BUILD.includes(v.slice(2))))) o[k]=v; } return o; }
+function p3cJobLoad(q){ const o={sumie:'',rio:'',evac:'',soichi:''}; if(!q||typeof q!=='object') return o; for(const k of [...Object.keys(o),...P3C_RESCUE_IDS]){ const v=q[k]; if(typeof v==='string'&&(v===''||v==='w:farm'||v==='w:haul'||(v.startsWith('b:')&&P3C_BUILD.includes(v.slice(2))))) o[k]=v; } return o; }
 function p3cFac(){ const c=p3cState(); if(!c.fac) c.fac=p3cFacFresh(); for(const id of P3C_BUILD) if(!c.fac[id]) c.fac[id]={dl:{},h:0,done:0}; if(!c.job) c.job={sumie:'',rio:'',evac:'',soichi:''}; if(c.job.soichi===undefined) c.job.soichi=''; return c.fac; }
 function p3cDone(id){ if(id==='storage'||id==='workshop') return p3bDone(id); const s=p3cFac()[id]; return !!(s&&s.done); }
 function p3cNeedLeft(id){ const F=P3C_FAC[id], s=p3cFac()[id], o={}; for(const k in F.cost){ const n=F.cost[k]-(s.dl[k]||0); if(n>0) o[k]=n; } return o; }
 function p3cStocked(id){ return Object.keys(p3cNeedLeft(id)).length===0; }
-function p3cWorkers(id){ const c=p3cState(); p3cFac(); return p3cResidents().filter(k=>c.job[k]==='b:'+id); }
-// 納める素材：持ち物 → 本部の倉庫（直してあれば）→ 本部のそばの KEI truck の荷台（30m 以内）
-function p3cTruckNearHQ(){ if(typeof trk!=='function') return false; const t=trk(), dr=P3A.doors.find(d=>d.id==='hq'); if(!t||!t.repaired||t.region!=='kamishihi'||!dr) return false; return dist(TRUCK.x,TRUCK.z,dr.x,dr.z)<30; }
-function p3cHave(k){ let n=inv[k]||0; if(p3bDone('storage')) n+=(prog.stash.kami[k]||0); if(p3cTruckNearHQ()) n+=(trk().bed.mats[k]||0); return n; }
-function p3cTake(k,n){ let a=Math.min(inv[k]||0,n); inv[k]-=a; n-=a; const S=prog.stash.kami; if(n>0&&p3bDone('storage')&&S[k]){ const b=Math.min(S[k],n); S[k]-=b; if(S[k]<=0) delete S[k]; n-=b; }
-  if(n>0&&p3cTruckNearHQ()){ const m=trk().bed.mats; const b=Math.min(m[k]||0,n); if(b>0){ m[k]-=b; if(m[k]<=0) delete m[k]; n-=b; } } return n; }
-function p3cDeliver(id){ const s=p3cFac()[id], need=p3cNeedLeft(id), got=[]; for(const k in need){ const n=Math.min(need[k],p3cHave(k)); if(n<=0) continue; p3cTake(k,n); s.dl[k]=(s.dl[k]||0)+n; got.push(`${RNAME[k]}${n}`); }
-  if(!got.length){ sfx('deny'); toast(`${P3C_FAC[id].name}：納められる素材が無い（持ち物・本部の倉庫・本部のそばの荷台）`,true); return; }
-  sfx('pickup'); toast(`${P3C_FAC[id].name}に納めた：${got.join('・')}${p3cStocked(id)?'。素材がそろった':''}`); saveGame(); p3cRebuildIfIn(); }
+function p3cWorkers(id){ const c=p3cState(); p3cFac(); return p3cBuilders().filter(k=>c.job[k]==='b:'+id); }
+// 納入は持ち物、本部の倉庫、施工現場に近い荷台の順。掲示板からは本部の入口を基準にする。
+function p3cTruckMaterials(site=P3A.doors.find(d=>d.id==='hq'),radius=30){
+  const t=trk();
+  if(!site||!t.repaired||t.region!=='kamishihi'||REG.cur!=='kamishihi') return null;
+  return dist(TRUCK.x,TRUCK.z,site.x,site.z)<radius?t.bed.mats:null;
+}
+function p3cMaterialSources(bed=p3cTruckMaterials()){
+  return [inv,p3bDone('storage')?prog.stash.kami:null,bed].filter(Boolean);
+}
+function p3cHave(k,sources=p3cMaterialSources()){ return sources.reduce((n,stock)=>n+(stock[k]||0),0); }
+function p3cTake(k,n,sources){
+  for(const stock of sources){
+    const take=Math.min(stock[k]||0,n);
+    if(take>0){ stock[k]-=take; n-=take; if(stock!==inv&&!stock[k]) delete stock[k]; }
+    if(!n) break;
+  }
+}
+// saveGame のバッグ監視も含め、書き込みに失敗した取引を取り消す。
+function p3cCommit(records,mutate,undo){
+  const before=records.map(record=>({...record}));
+  const bag=prog.bag&&{...prog.bag};
+  const counts=BAG_UI.counts, fresh=new Set(BAG_UI.newItems), flashed=new Set(BAG_UI.flashed);
+  mutate();
+  if(saveGame()===true) return true;
+  for(const [i,record] of records.entries()){
+    for(const k of Object.keys(record)) if(!Object.hasOwn(before[i],k)) delete record[k];
+    Object.assign(record,before[i]);
+  }
+  if(bag) Object.assign(prog.bag,bag);
+  BAG_UI.counts=counts; BAG_UI.newItems=fresh; BAG_UI.flashed=flashed;
+  undo?.();
+  toast('保存できなかったため、変更を取り消しました。',true);
+  return false;
+}
+function p3cDeliverySite(id){
+  const site=P3C_SITE[id];
+  if(site) return p3cHQLocal(site.a,site.d);
+  if(id==='defense') return szKamiBase();
+  return null;
+}
+function p3cDeliver(id,direct=false){
+  if(!p3cOn()||REG.cur!=='kamishihi'||!P3C_BUILD.includes(id)||p3cDone(id)||P3C_FAC[id].lv>p3cLevel()) return false;
+  let sources;
+  if(direct){
+    const site=p3cDeliverySite(id);
+    if(P3A.inside||!site||dist(P.x,P.z,site.x,site.z)>=8) return false;
+    sources=p3cMaterialSources(p3cTruckMaterials(site,TRUCK_SYS.bed.near));
+  }else sources=p3cMaterialSources();
+  const s=p3cFac()[id];
+  const amounts=Object.entries(p3cNeedLeft(id)).map(([k,n])=>[k,Math.min(n,p3cHave(k,sources))]).filter(([,n])=>n>0);
+  if(!amounts.length){ sfx('deny'); toast(P3C_FAC[id].name+'：納められる素材が無い（持ち物・本部の倉庫・近くの荷台）',true); return false; }
+  if(!p3cCommit([...sources,s.dl],()=>{
+    for(const [k,n] of amounts){ p3cTake(k,n,sources); s.dl[k]=(s.dl[k]||0)+n; }
+  })) return false;
+  const detail=amounts.map(([k,n])=>RNAME[k]+n).join('・');
+  sfx('pickup'); toast(P3C_FAC[id].name+'に納めた：'+detail+(p3cStocked(id)?'。素材がそろった':''));
+  p3cRebuildIfIn();
+  return true;
+}
 function p3cWhy(id){ const F=P3C_FAC[id]; if(p3cDone(id)) return '完成'; if(F.lv>p3cLevel()) return `Lv${F.lv} で解放`; if(!F.cost) return '';
   if(!p3cStocked(id)) return '素材が足りない'; if(!p3cWorkers(id).length) return '担当の住民がいない'; if(!p3cDay()) return '勤務時間外（8:00〜17:00）'; return ''; }
 // 工事を進める（時計が進むときだけ。上志比にいなくても進む：指示書 §21.2。閉じている間は進まない：§21.3）
 function p3cWorkTick(sec){ const c=prog&&prog.p3c; if(!c||!c.fac||!p3cDay()) return; const hrs=sec/P3B.hour; p3cFac(); p3cWorkOut(hrs);
   for(const id of P3C_BUILD){ const s=c.fac[id], F=P3C_FAC[id]; if(s.done||F.lv>p3cLevel()||!p3cStocked(id)) continue; const n=p3cWorkers(id).length; if(!n) continue;
-    s.h=Math.min(F.hours,s.h+hrs*P3C_RATE[Math.min(3,n)]); if(s.h>=F.hours-1e-6){ s.done=1; s.h=F.hours; for(const k of p3cWorkers(id)) c.job[k]=''; banner(`${F.name}ができた`,F.desc,3.2); sfx('craft'); saveGame(); p3cRebuildIfIn(); } } }
+    s.h=Math.min(F.hours,s.h+hrs*P3C_RATE[Math.min(3,n)]);
+    if(s.h>=F.hours-1e-6){
+      s.done=1; s.h=F.hours;
+      for(const k of p3cWorkers(id)) c.job[k]='';
+      if(id==='housing'&&p3cApplyAdmissions()) p3cResVis();
+      banner(F.name+'ができた',F.desc,3.2);
+      sfx('craft'); saveGame(); p3cRebuildIfIn();
+    }
+  }
+}
 function p3cRebuildIfIn(){ if(P3A.inside&&P3A.inId==='hq') p3bRebuildSoon(); if(REG.cur==='kamishihi'){ p3cDefenseVis(); p3cFac2Vis(); } }
-function p3cSetJob(k,v){ const c=p3cState(); p3cFac(); c.job[k]=v; saveGame(); toast(`${P3C_WHO[k].name}：${v?p3cJobName(v)+'を担当':'待機'}`); }
+function p3cSetJob(k,v){
+  const builders=p3cBuilders();
+  if(!builders.includes(k)) return false;
+  if(v.startsWith('b:')){
+    const id=v.slice(2);
+    if(!P3C_BUILD.includes(id)||p3cDone(id)||P3C_FAC[id].lv>p3cLevel()) return false;
+  }else if(v&&(!p3cResidents().includes(k)||!['w:farm','w:haul'].includes(v)||!p3cDone(v.slice(2))||p3cLevel()<2)) return false;
+  const c=p3cState(); p3cFac();
+  if(!p3cCommit([c.job],()=>{ c.job[k]=v; })) return false;
+  toast(p3cPersonName(k)+'：'+(v?p3cJobName(v)+'を担当':'待機'));
+  return true;
+}
 // 共同住居：布団で休む（次の朝 6:00 まで時間を進め、体力を全快）
 function p3cRest(){ if(S.mode!=='playing'||P3A.busy) return; P3A.busy=true; S.mode='dialog'; (async()=>{ await stfFade(true); const t=prog.f10.tod, left=(F10C.cyc-t)%F10C.cyc||F10C.cyc; p3bAdvance(left/P3B.hour); P.hp=P.maxHp; await stfWait(500); S.mode='playing'; await stfFade(false); P3A.busy=false; saveGame(); toast(`布団で休んだ。朝になった（${p3bClockText()}）。体力が全快した`); })(); }
 // ---- 管理画面 ----
@@ -11915,25 +12085,38 @@ function p3cMgCards(){ const c=p3cState(), out=[];
   if(MG.tab==='fac'){ for(const id in P3C_FAC){ const F=P3C_FAC[id], s=F.cost&&!F.hero?p3cFac()[id]:null, why=p3cWhy(id), dn=p3cDone(id), lock=F.lv>p3cLevel();
       let sub=dn?'完成':lock?`Lv${F.lv} で解放`:''; if(!dn&&!lock&&s){ const tot=Object.values(F.cost).reduce((a,b)=>a+b,0), got=Object.values(s.dl).reduce((a,b)=>a+b,0); sub=p3cStocked(id)?`工事 ${Math.floor(s.h/F.hours*100)}%`:`素材 ${got}/${tot}`; }
       out.push({id,ic:F.ic,name:F.name,sub,done:dn,lock,why,fac:id,desc:F.desc,btn:!dn&&!lock&&F.cost&&!p3cStocked(id)?'納める':null,act:()=>p3cDeliver(id)}); } }
-  if(MG.tab==='res'){ for(const k of p3cResidents()){ if(!P3C_WHO[k]) continue; const job=c.job&&c.job[k]||'', w=p3cJobState(k), room=k==='evac'||k==='soichi'?'拠点本部 2階の共同住居3':'拠点本部';
-      out.push({id:'r_'+k,ic:'p3c_res_'+k,name:P3C_WHO[k].name+(k==='sumie'?'（山下澄江）':k==='rio'?'（南部リオ）':k==='soichi'?'（川村宗一）':''),sub:job?`${p3cJobName(job)}・${w}`:'待機',res:k,btn:'担当を決める',act:()=>p3cJobMenu(k),
-        desc:`居住：${room}（正式居住）<br>勤務時間：8:00〜17:00<br>仕事：${p3cJobName(job)}（${w}）${job==='w:haul'?`<br>これまでに集めた量：${Object.entries(c.got||{}).map(([m,n])=>RNAME[m]+n).join('・')||'まだない'}（本部の倉庫へ）`:job==='w:farm'?`<br>収穫箱：野菜 ${c.out&&c.out.veg||0}`:''}`}); }
+  if(MG.tab==='res'){
+    const formal=p3cResidents(), waiting=p3cWaiting(), workers=p3cBuilders();
+    for(const k of formal.concat(waiting)){
+      const resident=formal.includes(k), canWork=workers.includes(k);
+      const person=P3E5_PEOPLE.find(p=>p.id===k), job=canWork?c.job[k]||'':'', w=canWork?p3cJobState(k):'';
+      const room=k==='refuge-back'||k==='evac'||k==='soichi'?'拠点本部 2階の共同住居3':'拠点本部';
+      const place=person?P3E5_SHELTERS[person.place].label:'拠点本部で協力';
+      const why=person&&!p3cNewRoute()?'救出した3人全員の安全確保後に受け入れる':!p3cOn()?'拠点の設立後に受け入れる':!p3cDone('housing')?'共同住居の完成を待っている':p3cCanAdmitNamed(k)?'共同住居に空きあり':'共同住居に空きがない';
+      const title={sumie:'山下澄江',rio:'南部リオ',soichi:'川村宗一'};
+      out.push({id:'r_'+k,ic:person?'p3c_housing':'p3c_res_'+k,name:title[k]?p3cPersonName(k)+'（'+title[k]+'）':p3cPersonName(k),
+        sub:resident?'正式入居・'+w:person?'救出済み・入居待ち':'入居待ち・'+w,res:k,admit:p3cCanAdmitNamed(k),btn:canWork?'担当を決める':null,act:()=>p3cJobMenu(k),
+        desc:(resident?'居住：'+room+'（正式入居）':'待機場所：'+place+'<br>入居待ち：'+why)
+          +(canWork?'<br>勤務時間：8:00〜17:00<br>仕事：'+p3cJobName(job)+'（'+w+'）':'')
+          +(job==='w:haul'?'<br>これまでに集めた量：'+(Object.entries(c.got||{}).map(([m,n])=>RNAME[m]+n).join('・')||'まだない')+'（本部の倉庫へ）':job==='w:farm'?'<br>収穫箱：野菜 '+(c.out?.veg||0):'')});
+    }
+    if(c.soichi.coop&&!c.soichi.resident) out.push({id:'r_coop',ic:'p3c_res_soichi',name:'川村宗一',sub:'協力者・河原',desc:'釣りで協力している。復興 Lv2 以降、空き部屋があれば声をかけて入居を頼める。'});
     if(!out.length) out.push({id:'r_none',ic:'p3c_res_sumie',name:'まだ住民がいない',sub:'',done:true,desc:'上志比のどこかに、逃げ遅れた人がいるかもしれない'}); }
   if(MG.tab==='req'){ const ST={lock:'段階がまだ',wait:'条件がまだ',open:'受けられる',run:'進行中',ready:'報告できる',done:'済み'};
-    for(const q of P3C_REQ){ const st=p3cReqState(q), r=p3cReq(q.id), F=P3C_FAC[q.fac], n=r?r.s.filter(Boolean).length:0, why=st==='lock'?`復興 Lv${q.lv} で受けられる`:st==='wait'?(!p3cReqGiverOK(q)?(q.giver==='soichi'?'上志比の川辺で釣りをすると出会う':`${P3C_WHO[q.giver].name}が住民になってから`):q.needTxt||''):'';
+    for(const q of P3C_REQ){ const st=p3cReqState(q), r=p3cReq(q.id), F=P3C_FAC[q.fac], n=r?r.s.filter(Boolean).length:0, why=st==='lock'?`復興 Lv${q.lv} で受けられる`:st==='wait'?(!p3cReqGiverOK(q)?(q.giver==='soichi'?'上志比の川辺で釣りをすると出会う':`${P3C_WHO[q.giver].name}の救助後`):q.needTxt||''):'';
       const steps=q.steps.map((x,i)=>`${r&&r.s[i]?'✓':'・'} ${x.label}${x.k==='clear'&&r&&!r.s[i]&&r.h[i]?`（${r.h[i]}/${x.hits}）`:''}`).join('<br>');
       out.push({id:'q_'+q.id,ic:F.ic,name:`${F.name}：${q.name}${q.key?'【必須】':''}`,sub:st==='run'?`進行中 ${n}/${q.steps.length}${c.trk===q.id?'・表示中':''}`:ST[st],done:st==='done',lock:st==='lock'||st==='wait',
         desc:`${q.desc}<br>頼んだ人：${P3C_WHO[q.giver].name}${why?`<br><b>${why}</b>`:''}${q.key?`<br>復興 Lv${q.key} に必要な依頼`:''}${q.direct?`<br>報告：${P3C_WHO[q.giver].name}に話しかける`:''}<div class="tag">手順</div>${steps}<div class="tag">報酬</div>${q.rwTxt}`,
         btn:st==='open'&&!q.direct?'受ける':st==='ready'&&!q.direct?'報告する':st==='run'&&c.trk!==q.id?'目的に表示':null,act:()=>st==='open'?p3cReqAccept(q.id):st==='ready'?p3cReqReport(q.id):p3cReqTrack(q.id)}); }
-    out.push({id:'q_sumie',ic:'p3c_res_sumie',name:'救助：住宅地の家',sub:c.sumie.done?'済み':'未',done:!!c.sumie.done,desc:'住宅地で戸が開かなくなった家（報酬：住民が増える）'});
-    out.push({id:'q_rio',ic:'p3c_res_rio',name:'救助：整備工場跡',sub:c.rio.done?'済み':'未',done:!!c.rio.done,desc:'整備工場跡に残っている人（報酬：住民が増える）'}); }
+    out.push({id:'q_sumie',ic:'p3c_res_sumie',name:'救助：住宅地の家',sub:c.sumie.done?'済み':'未',done:!!c.sumie.done,desc:'住宅地で戸が開かなくなった家。救助後は復興に協力する。'});
+    out.push({id:'q_rio',ic:'p3c_res_rio',name:'救助：整備工場跡',sub:c.rio.done?'済み':'未',done:!!c.rio.done,desc:'整備工場跡に残っている人。救助後は復興に協力する。'}); }
   return out; }
 function p3cJobMenu(k){ const c=p3cState(), opts=[{label:'待機'+(c.job[k]===''?'（いま）':''),act:()=>{ p3cSetJob(k,''); p3cRenderMgmt(); }}];
   for(const id of P3C_BUILD){ if(p3cDone(id)||P3C_FAC[id].lv>p3cLevel()) continue; const v='b:'+id, n=p3cWorkers(id).filter(x=>x!==k).length; opts.push({label:`${P3C_FAC[id].name}の工事${c.job[k]===v?'（いま）':''}（ほかに${n}人）${p3cStocked(id)?'':'・素材が足りない'}`,act:()=>{ p3cSetJob(k,v); p3cRenderMgmt(); }}); }
-  for(const [v,fac] of [['w:farm','farm'],['w:haul','haul']]){ if(!p3cDone(fac)) continue; const n=p3cResidents().filter(x=>x!==k&&c.job[x]===v).length; opts.push({label:`${p3cJobName(v)}${c.job[k]===v?'（いま）':''}（ほかに${n}人）`,act:()=>{ p3cSetJob(k,v); p3cRenderMgmt(); }}); }
-  chooseDefense(`${P3C_WHO[k].name}の担当`,opts,true); }
+  for(const [v,fac] of [['w:farm','farm'],['w:haul','haul']]){ if(!p3cDone(fac)||!p3cResidents().includes(k)) continue; const n=p3cResidents().filter(x=>x!==k&&c.job[x]===v).length; opts.push({label:`${p3cJobName(v)}${c.job[k]===v?'（いま）':''}（ほかに${n}人）`,act:()=>{ p3cSetJob(k,v); p3cRenderMgmt(); }}); }
+  chooseDefense(p3cPersonName(k)+'の担当',opts,true); }
 function p3cRenderMgmt(){ const c=p3cState(); p3cFac(); const L=p3cLevel();
-  $('mgmtSub').textContent=`復興 Lv${L}・住民 ${p3cResidents().length}/${P3C.cap[L]}・${p3cBldTime()}`; $('mgmtHave').innerHTML=p3cMatsHtml();
+  $('mgmtSub').textContent=`復興 Lv${L}・入居 ${p3cResidents().length}/${P3C.cap[L]}・入居待ち ${p3cWaiting().length}・避難先から救出 ${p3cRescued().length}/3・${p3cBldTime()}`; $('mgmtHave').innerHTML=p3cMatsHtml();
   const tabs=$('mgmtTabs'); tabs.innerHTML=''; for(const t of MG_TABS){ const b=document.createElement('button'); b.className='wkTab'+(MG.tab===t.id?' on':''); b.id='mgmtTab_'+t.id; b.innerHTML=`${icImg(t.ic)}${t.name}`; b.onclick=()=>{ MG.tab=t.id; MG.sel=null; MG.det=false; p3cRenderMgmt(); }; tabs.appendChild(b); }
   const list=$('mgmtList'); list.innerHTML=''; const cards=p3cMgCards();
   if(MG.tab==='lv'){ const p=document.createElement('div'); p.className='lvPath'; let h=''; for(let lv=1;lv<=3;lv++){ if(lv>1) h+=`<span class="lvLine${L>=lv?' done':''}"></span>`; h+=`<span class="lvNode${L>=lv?' done':L+1===lv?' next':''}" title="Lv${lv}">${lv}</span>`; } p.innerHTML=h; list.appendChild(p); }
@@ -11944,13 +12127,18 @@ function p3cRenderMgmt(){ const c=p3cState(); p3cFac(); const L=p3cLevel();
     d.onclick=()=>{ MG.sel=x.id; MG.det=true; p3cRenderMgmt(); }; list.appendChild(d); }
   const det=$('mgmtDet'), x=cards.find(q=>q.id===MG.sel); det.classList.toggle('hide',!MG.det); det.innerHTML=''; if(!x) return;
   let body=`<div class="ds">${x.desc||''}</div>`;
-  if(x.fac){ const F=P3C_FAC[x.fac]; if(F.cost){ const s=p3cFac()[x.fac], rows=Object.keys(F.cost).map(k=>{ const a=s.dl[k]||0, b=F.cost[k]; return `<span>${RNAME[k]}</span><span class="bar"><i style="width:${Math.min(100,a/b*100)}%"></i></span><span class="v">${a}/${b}</span>`; }).join('');
-      const ws=p3cWorkers(x.fac).map(k=>P3C_WHO[k].name), n=ws.length, eff=P3C_RATE[Math.min(3,n)]; const left=Math.max(0,F.hours-s.h);
+  if(x.fac){ const F=P3C_FAC[x.fac]; if(F.cost){ const s=p3cFac()[x.fac], rows=Object.keys(F.cost).map(k=>{ const a=s.dl[k]||0, b=F.cost[k]; return `<span>${RNAME[k]}</span><span class="bar"><i style="width:${Math.min(100,a/b*100)}%"></i></span><span class="v">${a}/${b}${a<b?'（不足 '+(b-a)+'）':''}</span>`; }).join('');
+      const ws=p3cWorkers(x.fac).map(p3cPersonName), n=ws.length, eff=P3C_RATE[Math.min(3,n)]; const left=Math.max(0,F.hours-s.h);
       body+=`<div class="tag">納めた素材（数は暫定）</div><div class="wkStats">${rows}</div><div class="tag">工事</div><div class="ds">工期 ${F.hours}時間・進み ${Math.floor(s.h/F.hours*100)}%・担当 ${n?ws.join('・'):'なし'}（効率 ${eff?eff.toFixed(1):'0'}倍）${n&&!p3cDone(x.fac)?`・あと約${(left/eff).toFixed(1)}時間（勤務時間だけ進む）`:''}${x.why&&x.why!=='完成'?`<br><b>止まっている：${x.why}</b>`:''}</div>`; }
     else if(F.costTxt) body+=`<div class="tag">必要な素材（案・暫定）</div><div class="ds">${F.costTxt}・工期 ${F.hours}時間</div>`;
     else body+=`<div class="ds">工期 ${F.hours}時間（主人公が直した）</div>`; }
   det.innerHTML=`<button class="back">← 一覧へ</button>${icImg(x.ic,'bigIc')}<div class="tag">${MG_TABS.find(t=>t.id===MG.tab).name}</div><h3>${x.name}</h3>${body}`;
   if(x.btn){ const go=document.createElement('button'); go.className='pri go'; go.id='mgmtGo'; go.textContent=x.btn; go.onclick=()=>{ x.act(); p3cRenderMgmt(); }; det.appendChild(go); }
+  if(x.admit){
+    const accept=document.createElement('button'); accept.className='pri go'; accept.id='mgmtAdmit';
+    accept.textContent='入居を受け入れる'; accept.onclick=()=>{ p3cAdmitNamed(x.res); p3cRenderMgmt(); };
+    det.appendChild(accept);
+  }
   det.querySelector('.back').onclick=()=>{ MG.det=false; p3cRenderMgmt(); }; }
 function p3cBldTime(){ return `${p3bClockText()}（勤務 8:00〜17:00${p3cDay()?'・勤務中':'・時間外'}）`; }
 function p3cMatsHtml(){ const ks=["wood","stone","iron","rope","straw","bamboo","hide","oldParts"].concat(['seed','gatePart','liftJack','winchPart'].filter(k=>p3cLevel()>=2&&p3cHave(k)>0)).concat(['hardwood','ore','spindle'].filter(k=>p3cLevel()>=3||p3cHave(k)>0)); /* v0.85：Lv3 の素材 */ return ks.map(k=>`<span class="wkMat" title="${RNAME[k]}">${icImg(k==="oldParts"?"p3c_parts":['gatePart','liftJack','winchPart'].includes(k)?'p3c_'+k:k==='seed'?'p3c_seed':matIcon(k))}${RNAME[k]} <b>${p3cHave(k)}</b></span>`).join("")+`<span class="wkMat" style="opacity:.75">持ち物＋本部の倉庫${p3cTruckNearHQ()?"＋荷台":""}</span>`; }
@@ -12047,27 +12235,47 @@ function p3cReqGiverOK(q){ const c=p3cState(); if(q.giver==='soichi') return !!c
 function p3cReqState(q){ const r=p3cReq(q.id); if(r&&r.r) return 'done'; if(r&&r.a) return p3cReqAll(q,r)?'ready':'run'; if(!p3cOn()||!p3cReqGiverOK(q)) return 'wait'; if(p3cLevel()<q.lv) return 'lock'; if(q.need&&!q.need()) return 'wait'; return 'open'; }
 function p3cSpot(st){ if(st.f){ const o=P3IN.factory.o; return {x:o.x+st.f[0],z:o.z+st.f[1],inside:'factory'}; } if(st.w) return {x:st.w[0],z:st.w[1]}; const H=P3A.HQ, c=Math.cos(H.rot), s=Math.sin(H.rot), [a,d]=st.h; return {x:H.x+a*c-d*s,z:H.z+a*s+d*c}; }
 function p3cHQLocal(a,d){ const H=P3A.HQ, c=Math.cos(H.rot), s=Math.sin(H.rot); return {x:H.x+a*c-d*s,z:H.z+a*s+d*c}; }
-function p3cStepLabel(q,r,i){ const st=q.steps[i]; if(st.k==='clear') return `${st.label}（${r.h[i]}/${st.hits}）`; if(st.k==='fix') return `${st.label}（${p3bNeedText(st.cost)}）`; return st.label; }
+function p3cStepLabel(q,r,i){ const st=q.steps[i]; if(st.k==='clear') return `${st.label}（${r.h[i]}/${st.hits}）`; if(st.k==='fix') return `${st.label}（${p3bNeedText(st.cost,p3cReqRepairSources(st))}）`; return st.label; }
 function p3cGive(o){ for(const k in o) inv[k]=(inv[k]||0)+o[k]; }
 // 受ける・手順・報告
 function p3cReqAccept(id){ const q=P3C_REQ_BY[id], c=p3cState(); if(p3cReqState(q)!=='open') return; c.req[id]=Object.assign(p3cReqFresh(q),{a:1}); c.trk=id; saveGame(); sfx('pickup');
   p3cMgClose(); p3cSay(q.offer,()=>{ toast(`依頼を受けた：${q.name}。目的の表示を見て進めよう`); p3cReqVis(); }); }
 function p3cMgClose(){ if(!$('mgmtOv').hidden) closeOverlay(); } // 管理画面を閉じてから会話（会話の1行目が飛ばないように）
 function p3cReqTrack(id){ const c=p3cState(); c.trk=id; saveGame(); toast(`目的に表示：${P3C_REQ_BY[id].name}`); }
+function p3cReqRepairSources(st){ return p3cMaterialSources(st.f?p3cTruckMaterials():p3cTruckMaterials(p3cSpot(st),TRUCK_SYS.bed.near)); }
 function p3cReqDo(id,i){ const q=P3C_REQ_BY[id], r=p3cReq(id); if(!q||!r||!r.a||r.r||!p3cStepOpen(q,r,i)||S.mode!=='playing'||P3A.busy) return; const st=q.steps[i], sp=p3cSpot(st);
-  if(st.k==='fix'){ if(!bedAfford(st.cost)){ sfx('deny'); toast(`${st.label}：素材が足りない（${p3bNeedText(st.cost)}）`,true); return; } bedPay(st.cost); sfx('craft'); }
+  const sources=st.k==='fix'?p3cReqRepairSources(st):null;
+  if(sources&&Object.entries(st.cost).some(([k,n])=>p3cHave(k,sources)<n)){
+    sfx('deny'); toast(st.label+'：素材が足りない（'+p3bNeedText(st.cost,sources)+'）',true); return;
+  }
   if(st.k==='clear'){ r.h[i]++; sfx('hit'); S.shake=Math.max(S.shake,0.1); chips(sp.x,groundH(sp.x,sp.z)+0.6,sp.z,8,0x9a8a74); if(r.h[i]<st.hits){ floatText(sp.x,1.6,sp.z,`${r.h[i]}/${st.hits}`,'#e8e0cc'); saveGame(); return; } sfx('break'); }
   if(st.k==='look'||st.k==='take') sfx('pickup');
-  r.s[i]=1; if(st.give) p3cGive(st.give); if(!p3cState().trk) p3cState().trk=id; saveGame(); p3cReqVis(); if(sp.inside) p3bRebuildSoon();
-  if(st.evac){ p3cEvacFound(); return; }
+  const c=p3cState(), admissions=c.admissions&&{...c.admissions};
+  const records=[...(sources||[inv]),r.s,c,c.ev];
+  if(!p3cCommit(records,()=>{
+    if(sources) for(const [k,n] of Object.entries(st.cost)) p3cTake(k,n,sources);
+    r.s[i]=1; if(st.give) p3cGive(st.give);
+    if(!c.trk) c.trk=id;
+    if(st.evac){ c.ev.res=1; p3cQueueNamed('evac'); }
+  },()=>{ if(admissions) c.admissions=admissions; })) return;
+  if(sources) sfx('craft');
+  if(st.evac) p3cEvacFound();
+  p3cReqVis(); if(sp.inside) p3bRebuildSoon();
+  if(st.evac) return;
   if(st.msg) toast(st.give?`${st.msg}：${facCostText(st.give)}`:st.msg,!!st.give);
   const n=r.s.filter(Boolean).length; setTimeout(()=>{ if(S.mode!=='playing') return; if(p3cReqAll(q,r)) toast(`「${q.name}」：すべて済んだ。拠点の管理（本部の掲示板）で報告しよう`,true); else toast(`「${q.name}」 ${n}/${q.steps.length}`); },2800); }
 function p3cReqReport(id){ const q=P3C_REQ_BY[id], r=p3cReq(id); if(!r||r.r||!p3cReqAll(q,r)) return; if(q.take) for(const k in q.take){ if((inv[k]||0)<q.take[k]){ sfx('deny'); toast(`${RNAME[k]}を持っていない`,true); return; } }
-  if(q.take) for(const k in q.take) inv[k]-=q.take[k]; r.r=1; p3cGive(q.reward); const c=p3cState(); if(c.trk===id) c.trk=''; saveGame(); sfx('craft');
+  const c=p3cState();
+  if(!p3cCommit([inv,r,c],()=>{
+    for(const k in q.take||{}) inv[k]-=q.take[k];
+    r.r=1; p3cGive(q.reward);
+    if(c.trk===id) c.trk='';
+  })) return;
+  sfx('craft');
   p3cMgClose(); p3cSay(q.done,()=>{ if(q.onDone) q.onDone(); else banner(`依頼を達成：${q.name}`,Object.keys(q.reward).length?`報酬：${facCostText(q.reward)}`:q.rwTxt,3.2); p3cReqVis(); p3cDefenseVis(); saveGame(); }); }
 // 避難住民を見つけた（蔵の戸を開けた）
-function p3cEvacFound(){ const c=p3cState(); c.ev.res=1; P3C.evacOut=25; saveGame(); p3cResVis();
-  p3cSay(P3C_LINES.evacFound,()=>{ banner('避難住民が仲間になった',`上志比の拠点の住民（${p3cResidents().length}/${P3C.cap[p3cLevel()]}）。澄江に報告しよう`,3.4); saveGame(); }); }
+function p3cEvacFound(){ P3C.evacOut=25; p3cResVis();
+  p3cSay(P3C_LINES.evacFound,()=>{ banner('避難住民が仲間になった',p3cAdmissionText('evac')+'。澄江に報告しよう',3.4); saveGame(); }); }
 // 目的の表示（追いかけている依頼）
 function p3cTrackObj(){ const c=p3cState(), q=P3C_REQ_BY[c.trk], r=q&&p3cReq(q.id); if(!q||!r||!r.a||r.r) return null; const dr=P3A.doors.find(d=>d.id==='hq');
   if(p3cReqAll(q,r)){ if(q.direct){ const w=p3dSoichiWhere(); return [`上志比の依頼「${q.name}」：${P3C_WHO[q.giver].name}に話しかけて報告しよう`,P3A.inside||!w?null:{x:w.x,z:w.z}]; } return [`上志比の依頼「${q.name}」：拠点の管理で報告しよう`,P3A.inside||!dr?null:{x:dr.x,z:dr.z}]; }
@@ -12089,7 +12297,14 @@ function p3cLvConds(L){ L=L||p3cLevel(); const nr=p3cResidents().length;
       {id:'c_req',name:'指定の復興依頼',v:k?'達成':p3cReq('lift')&&p3cReq('lift').a?'進行中':'未着手',ok:k,desc:'車両整備場：整備工場の特殊部品の回収'}]; }
   return []; }
 function p3cLvReady(){ const L=p3cLevel(); if(L>=3) return false; const q=p3cLvConds(L); return q.length&&q.every(x=>x.ok); }
-function p3cLevelUp(){ if(!p3cLvReady()) return; const c=p3cState(); c.lv=Math.min(3,c.lv+1); const U=P3C_LVUP[c.lv]; saveGame(); sfx('craft'); P3C.hqPlan=null; if(P3A.inside&&P3A.inId==='hq') p3bRebuildSoon(); p3cFac2Vis();
+function p3cLevelUp(){
+  if(!p3cLvReady()) return;
+  const c=p3cState(), admissions=c.admissions&&{...c.admissions};
+  if(!p3cCommit([c],()=>{ c.lv++; p3cApplyAdmissions(); },()=>{
+    if(admissions) c.admissions=admissions;
+  })) return;
+  const U=P3C_LVUP[c.lv];
+  p3cResVis(); sfx('craft'); P3C.hqPlan=null; if(P3A.inside&&P3A.inId==='hq') p3bRebuildSoon(); p3cFac2Vis();
   p3cMgClose(); p3cSay(U.lines,()=>{ banner(`上志比の復興 Lv${c.lv}`,U.sub,3.6); saveGame(); }); }
 // Lv2 で2階の閉じた部屋（西）を開ける：共同住居3（避難住民の部屋）
 function p3cHqPlan(){ const L=p3cLevel(); if(L<2) return P3B_PLAN; if(P3C.hqPlan&&P3C.hqPlanLv===L) return P3C.hqPlan; const PL=Object.assign({},P3B_PLAN); // Lv3 でもう一つ（東）も開ける：共同住居4
@@ -12100,11 +12315,18 @@ function p3cHqPlan(){ const L=p3cLevel(); if(L<2) return P3B_PLAN; if(P3C.hqPlan
 function p3cJobName(job){ if(!job) return '待機'; if(job.startsWith('b:')) return `${P3C_FAC[job.slice(2)].name}の工事`; if(job==='w:farm') return '農園の世話'; if(job==='w:haul') return '町の素材集め（収集運搬）'; return '待機'; }
 function p3cJobState(k){ const c=p3cState(), job=c.job[k]||''; if(!job) return '待機'; if(!p3cDay()) return '勤務時間外'; if(job.startsWith('b:')) return p3cStocked(job.slice(2))?'工事中':'素材を待っている'; return '働いている'; }
 function p3cWorkOut(hrs){ const c=p3cState(); if(!c.acc) c.acc={farm:0,haul:{}}; if(!c.out) c.out={veg:0}; if(!c.got) c.got={};
-  for(const [job,fac] of [['w:farm','farm'],['w:haul','haul']]){ if(!p3cDone(fac)) continue; const n=p3cResidents().filter(k=>c.job[k]===job).length; if(!n) continue; const eff=P3C_RATE[Math.min(3,n)]*hrs;
+  for(const [job,fac] of [['w:farm','farm'],['w:haul','haul']]){ if(c.lv<2||!p3cDone(fac)) continue; const n=p3cResidents().filter(k=>c.job[k]===job).length; if(!n) continue; const eff=P3C_RATE[Math.min(3,n)]*hrs;
     if(fac==='farm'){ c.acc.farm+=eff*P3C_WORK.farm.veg; const g=Math.floor(c.acc.farm); if(g>0){ c.acc.farm-=g; c.out.veg=Math.min(P3C_WORK.farm.cap,(c.out.veg||0)+g); } }
     else { const m=c.lv>=3?P3C_WORK.lv3:1; for(const k in P3C_WORK.haul){ c.acc.haul[k]=(c.acc.haul[k]||0)+eff*P3C_WORK.haul[k]*m; const g=Math.floor(c.acc.haul[k]); if(g>0){ c.acc.haul[k]-=g; prog.stash.kami[k]=(prog.stash.kami[k]||0)+g; c.got[k]=(c.got[k]||0)+g; } } } } }
 // ---- Lv2 の施設：外の形・農園の収穫・車両整備場（KEI truck を直す・改修）----
 function p3cFac2Outside(L){ if(REG.cur!=='kamishihi'||P3A.inside) return; p3cWorksOutside(L); /* v0.85 C-4 */ const c=p3cState();
+  for(const id of P3C_BUILD){
+    if(id==='works'||!p3cOn()||p3cLevel()<P3C_FAC[id].lv||p3cDone(id)||p3cStocked(id)) continue;
+    const site=p3cDeliverySite(id);
+    if(!site||!p3cTruckMaterials(site,TRUCK_SYS.bed.near)) continue;
+    const d=dist(P.x,P.z,site.x,site.z);
+    if(d<8) L.push({d,label:P3C_FAC[id].name+'へ納入（近くの荷台）',act:()=>p3cDeliver(id,true)});
+  }
   if(p3cDone('farm')){ const b=p3cHQLocal(P3C_SITE.farm.a+11,P3C_SITE.farm.d-6.5), d=dist(P.x,P.z,b.x,b.z); if(d<2.2){ const n=c.out&&c.out.veg||0; L.push({d,label:n?`農園の収穫を受け取る（野菜 ${n}）`:'農園の収穫箱（まだ空）',act:()=>{ const v=c.out.veg||0; if(!v){ toast('収穫箱は空。住民を「農園の世話」の担当にすると、勤務時間に野菜がたまる'); return; } inv.veg=(inv.veg||0)+v; c.out.veg=0; sfx('pickup'); toast(`農園の野菜を受け取った：野菜${v}`); saveGame(); }}); } }
   if(p3cDone('garage')){ const g=p3cHQLocal(P3C_SITE.garage.a,P3C_SITE.garage.d), d=dist(P.x,P.z,g.x,g.z)-3.2; if(d<2.2) L.push({d:d+0.6,label:p3cGarageParked()?'車両整備場（直す・改修・荷台の施設・燃料）':'車両整備場（KEI truck を屋根の下に止めて使う）',act:()=>{ if(!p3cGarageParked()){ toast('車両整備場：KEI truck を屋根の下に止めると、直す・改修・荷台の施設・燃料ができる（素材は本部の倉庫の分も使える）'); return; } openDepot(); }}); } }
 function p3cGarageParked(){ if(REG.cur!=='kamishihi'||P3A.inside||!p3cDone('garage')||typeof trk!=='function') return false; const t=trk(); if(!t||t.region!=='kamishihi'||TRUCK.drive) return false; const g=p3cHQLocal(P3C_SITE.garage.a,P3C_SITE.garage.d); return dist(TRUCK.x,TRUCK.z,g.x,g.z)<3.4; }
@@ -12498,7 +12720,7 @@ function p3dSoichiTalk(){ const c=p3cState(), st=p3dState(), r=p3cReq('soichi'),
     if(r&&r.a&&!r.r){ const i=q.steps.findIndex((s,j)=>p3cStepOpen(q,r,j)); if(i===3){ p3cReqDo('soichi',3); return; } p3cSay([['soichi','道具箱と、リールと、仕掛けの箱や。河原のどこかにあるはずなんやが……。',1]]); return; } return; }
   const opts=[{label:'図鑑を見せる',act:()=>{ p3dOpenBook(); }},{label:'釣りのこつを聞く',act:()=>p3cSay([P3D_LINES.tips[Math.floor(Math.random()*P3D_LINES.tips.length)]])}];
   if(st.ara.caughtReleased&&!st.ara.reported) opts.unshift({label:'見慣れない魚のことを話す',act:p3dAraReport});
-  if(!c.soichi.resident&&p3cLevel()>=2&&p3cResidents().length<P3C.cap[p3cLevel()]) opts.push({label:'本部の空き部屋に住まないか',act:()=>p3cSay(P3D_LINES.movein,()=>{ c.soichi.resident=1; saveGame(); p3cResVis(); banner('宗一が本部に住むことになった',`上志比の拠点の住民（${p3cResidents().length}/${P3C.cap[p3cLevel()]}）`,3.2); })});
+  if(!c.soichi.resident&&p3cLevel()>=2&&p3cResidents().length<P3C.cap[p3cLevel()]) opts.push({label:'本部の空き部屋に住まないか',act:()=>p3cSay(P3D_LINES.movein,()=>{ if(c.soichi.resident||p3cResidents().length>=P3C.cap[p3cLevel()]) return; if(!p3cCommit([c.soichi],()=>{ c.soichi.resident=1; })) return; p3cResVis(); banner('宗一が本部に住むことになった',`上志比の拠点の住民（${p3cResidents().length}/${P3C.cap[p3cLevel()]}）`,3.2); })});
   chooseDefense('宗一',opts); }
 function p3dAraReport(){ const st=p3dState(); if(!st.ara.caughtReleased||st.ara.reported) return; p3cSay(P3D_LINES.ara,()=>{ st.ara.reported=1; if(!st.ara.rodRewardClaimed){ st.ara.rodRewardClaimed=1; st.rod.guard=1; } saveGame(); banner('「川守の釣り竿」を入手','釣り図鑑に「保護報告済み」が記録される',3.6); toast('「川守の釣り竿」を入手。釣り図鑑に「保護報告済み」が記録される。',true); }); }
 // 宗一の依頼の場所の形（流木・水際の石・河原の小屋）
@@ -14436,6 +14658,7 @@ function p3aInteractables(L){ if(p3ShopFading||!P3A.on||REG.cur!=='kamishihi') r
     const I=P3A.interior; if(!I) return;
     const def=P3IN[I.id];
     for(const k of I.marks){
+      if(k.person&&p3cRescueResident(k.person.id)) continue;
       const search=k.shopSearch||k.hallSearch;
       const d=k.shopSearch?p3eSearchScore(k):k.hallSearch?p3eHallScore(k):dist(P.x,P.z,k.x,k.z);
       if(search?d===Infinity:d>(k.r||1.8)||(k.band&&!p3eShopCanUse(k))) continue;
@@ -14632,7 +14855,7 @@ function p3e5Marks(id){
   const {o,w,d,label}=P3E5_SHELTERS[id];
   return [
     {x:o.x+w/2,z:o.z+d-0.68,glow:false,exit:true,r:1.43,label:label+'から出る'},
-    ...P3E5_PEOPLE.filter(p=>p.place===id).map(p=>({
+    ...P3E5_PEOPLE.filter(p=>p.place===id&&!p3cRescueResident(p.id)).map(p=>({
       person:p,glow:false,r:1.7,
       get x(){ return o.x+(p3e5Person(p.id)===3?p.safe[0]:p.x); },
       get z(){ return o.z+(p3e5Person(p.id)===3?p.safe[1]:p.z); },
@@ -14651,8 +14874,16 @@ for(const id of Object.keys(P3E5_SHELTERS)){
     lights:[s.w*0.23,s.w*0.78].map(at=>({wall:'s',at,w:1.12,op:id==='hideout'?0.13:0.29})),
   };
 }
+function p3e5Model(p){
+  if(!P3E5_MODELS[p.id]){
+    const model=P3E5_MODELS[p.id]=makeHuman(p.look);
+    scene.add(model.g);
+  }
+  return P3E5_MODELS[p.id];
+}
 function p3e5Visual(dt=0){
   for(const p of P3E5_PEOPLE){
+    if(p3cRescueResident(p.id)) continue;
     const floor=P3E5_SHELTERS[p.place];
     let model=P3E5_MODELS[p.id];
     if(!P3A.inside||P3A.inId!==p.place){
@@ -14661,10 +14892,7 @@ function p3e5Visual(dt=0){
     }
     const found=p3e5Person(p.id), cut=p.id==='hideout'?p3e5Cut:null;
     const visible=p.id!=='hideout'||found>0||!!cut?.reveal;
-    if(visible&&!model){
-      model=P3E5_MODELS[p.id]=makeHuman(p.look);
-      scene.add(model.g);
-    }
+    if(visible&&!model) model=p3e5Model(p);
     if(!model) continue;
     model.g.visible=visible;
     if(!visible) continue;
@@ -14713,6 +14941,7 @@ function p3e5Talk(mark){
   if(S.mode!=='playing'||P3A.busy||!P3A.inside||!P3A.interior.marks.includes(mark)||dist(P.x,P.z,mark.x,mark.z)>mark.r) return;
   if(mark.exit) return p3aExit();
   const p=mark.person, n=p3e5Person(p.id), home=p.id==='hideout', speaker={name:p.name};
+  if(p3cRescueResident(p.id)) return;
   if(home&&!n){ p3e5Begin(); return; }
   held.act=false; dlgLock=performance.now();
   const end=()=>{ p3ShopActionAfter=performance.now()+220; };
@@ -14743,6 +14972,10 @@ function p3e5Talk(mark){
     if(P3E5_MODELS[p.id]?.g.visible) P3E5_MODELS[p.id].safetyMove=0;
     p3e5Visual();
     const count=p3e5SafeCount();
+    if(count===3&&p3cApplyAdmissions()){
+      p3cResVis();
+      saveGame();
+    }
     toast('住民の安全を確保した（'+count+'/3）');
     if(count===P3E5_PEOPLE.length){
       const finish=[[speaker,'助けてくれてありがとう。でも、まだほかにも逃げている人がいるかもしれない。'],
@@ -14920,7 +15153,7 @@ function p3e5Journal(){
   for(const p of P3E5_PEOPLE){
     const n=p3e5Person(p.id);
     if(n) records.push(entry(p.id,p.name,P3E5_SHELTERS[p.place].label,
-      n===3?'救出済み。入口や窓から離れた屋内で安全を確保した。':n===2?'救出待ち。身を守って屋内にいる。':'発見済み。周囲の安全と待機場所の確認が必要だ。'));
+      n===3?(p3cRescueResident(p.id)?'救出済み。上志比の拠点本部に入居した。':'救出済み。入口や窓から離れた屋内で安全を確保した。'):n===2?'救出待ち。身を守って屋内にいる。':'発見済み。周囲の安全と待機場所の確認が必要だ。'));
   }
   return records;
 }
@@ -15588,6 +15821,10 @@ function p3eOldMapDraw(ctx,c,X,Z,scale,lab){
     if(hall&&p3eSearchDone('notice')){
       const x=X(hall[0]),z=Z(hall[1]);
       c.strokeStyle='#8fe6dc'; c.beginPath(); c.arc(x,z,7,0,TAU); c.stroke();
+    }
+    if(p3cNewRoute()){
+      const hq=p3cBld(P3A.HQ.i);
+      if(hq) p3eOldMapBuilding(c,X,Z,hq,lab,'拠点本部');
     }
     if(p3e5Ready()){
       const data=p3e5State();
@@ -19481,6 +19718,8 @@ function equipBind(){
 const JOURNAL={from:null,phase:'closed',until:0,turnUntil:0,records:[],index:0,spread:false,pointer:null,hold:null,suppress:false};
 function journalRecords(){
   const e3=p3bState().e3, records=p3e5Journal();
+  if(p3cOn()) records.push({id:'base:established',region:'上志比',place:'拠点本部',title:'上志比復興計画',
+    text:'山王駅の東にある建物を拠点に決めた。倉庫と総合作業場を直し、安全に暮らせる場所を整える。',paper:'rule'});
   for(const s of P3E_SHOP_SEARCH){
     if(!p3eSearchDone(s.id)) continue;
     const give=s.id==='hallKey'?'集会所の鍵 ×1':s.give?p3eSearchRewardText(s.give):'';
