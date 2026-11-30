@@ -18053,7 +18053,10 @@ function haulDeliver(t,load){
       bedLogPop(t); inv.wood=(inv.wood||0)+wood;
       f.delivered=(f.delivered|0)+1; f.yard=(f.yard|0)+1;
     })) return false;
-    f4LogsDirty(); floatText(F4.yard.x,1.8,F4.yard.z,'木材+'+wood,'#f0dca0'); g4CheckQuests();
+    f4LogsDirty(); floatText(F4.yard.x,1.8,F4.yard.z,'木材+'+wood,'#f0dca0');
+    const completed=prog.g4.qdone.filter(Boolean).length;
+    g4CheckQuests();
+    if(prog.g4.qdone.filter(Boolean).length!==completed) saveGame();
     return true;
   }
   const expected=Object.entries(load.mats);
