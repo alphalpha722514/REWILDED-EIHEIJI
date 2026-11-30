@@ -455,10 +455,10 @@ async def main():
                     await ev(f'[P.facing,cam.pitch.in]={json.dumps(previous)};setCam(P.facing);p3aSzFollow()')
 
             async def upper_floor():
-                fixtures = await ev("""(()=>{const f=P3A.interior, {o}=f.def, old=[P.x,P.z];
+                fixtures = await ev("""(()=>{const f=P3A.interior, {o}=f.def, old=[P.x,P.z,P.facing];
                   try {return f.def.plan().fixtures.map(({id,room,x,z,turn})=>{
                     const m=f.g.getObjectByName('shopHome-'+id), r=f.rooms.find(r=>r.id===room);
-                    if(!m||!r) return [id,false];
+                    if(!m||!r) return [id,false,[]];
                     const b=new THREE.Box3().setFromObject(m), near=(a,b)=>Math.abs(a-b)<0.004;
                     const match=f.cols.some(c=>c.active&&near(c.minX,b.min.x)&&near(c.maxX,b.max.x)&&
                       near(c.minZ,b.min.z)&&near(c.maxZ,b.max.z)&&near(c.h,b.max.y));
@@ -469,16 +469,19 @@ async def main():
                     if(turn===2) P.z=b.min.z-0.54;
                     if(turn===1) P.x=b.max.x+0.54;
                     if(turn===-1) P.x=b.min.x-0.54;
+                    P.facing=(turn+2)*Math.PI/2;
                     const offers=[]; p3aInteractables(offers);
-                    return [id,center&&match&&hit&&szFree(P.x,P.z,P.r)&&!offers.length];
-                  });} finally {[P.x,P.z]=old;}})()""")
-                expected = {'kotatsu','tvStand','phoneStand','futon','dresser','sink','stove',
-                            'cupboard','fridge','linenCloset'}
-                check(len(fixtures)==len(expected) and {id for id,_ in fixtures}==expected and
-                      await ev("P3A.interior.marks.filter(m=>!m.shopSearch).map(m=>m.id).join()==='stairs'"),
-                      'E3-3b用の家具一覧に固有IDが10件あり、操作地点は階段のみ')
-                for id, ok in fixtures:
-                    check(ok, f'{id} の部屋・実物・当たりが一致し、正面に立っても調査の案内は出ない')
+                    return [id,center&&match&&hit&&szFree(P.x,P.z,P.r),offers.map(a=>a.label)];
+                  });} finally {[P.x,P.z,P.facing]=old;}})()""")
+                expected = {'kotatsu': [], 'tvStand': ['家族写真を調べる'], 'phoneStand': ['家族からの手紙を調べる'],
+                            'futon': [], 'dresser': ['店主の日記を調べる'], 'sink': [], 'stove': [],
+                            'cupboard': ['台所を調べる'], 'fridge': [], 'linenCloset': []}
+                check(len(fixtures) == len(expected) and {id for id, _, _ in fixtures} == expected.keys() and
+                      await ev("P3A.interior.marks.map(m=>m.id).sort().join()==='diary,kitchen,letter,photo,stairs'"),
+                      '2階の家具は10件、操作地点は階段とE3-3bの調査4件')
+                for id, geometry_ok, offers in fixtures:
+                    check(geometry_ok, f'{id} の部屋・実物・当たりが一致し、正面に立てる')
+                    check(offers == expected[id], f'{id} 正面の案内は {expected[id]}（実測 {offers}）')
                 paths = [
                     ('living', [(11,5.6),(11,7.1),(8,7),(6,7),(6,3.6)]),
                     ('living', [(11,9.6),(11,7.1),(8,7),(4,6),(1.6,6),(1.6,2)]),

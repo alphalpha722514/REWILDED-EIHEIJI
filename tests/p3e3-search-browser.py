@@ -19,6 +19,7 @@ KEY = 'eiheiji_vs_beasts_v010'
 REWARDS = {'charcoal': 3, 'rice': 2, 'rope': 2, 'iron': 3, 'food': 1, 'oldParts': 1,
            'seed': 1, 'carrotSeed': 1, 'cabbageSeed': 1, 'fertilizer': 1, 'farmTools': 1,
            'supplies': 1, 'preservedFood': 1, 'oldSnacks': 1}
+V090_LOST = {'carrotSeed', 'cabbageSeed', 'fertilizer', 'farmTools', 'supplies', 'preservedFood', 'oldSnacks'}
 BONUS_TOASTS = {
     2: '取得：大根の種 ×1・人参の種 ×1・白菜の種 ×1・肥料 ×1・農具 ×1',
     6: '取得：生活用品 ×1',
@@ -123,6 +124,17 @@ async def main():
         print(('ok   ' if condition else 'FAIL ') + msg, flush=True)
         if not condition:
             failures.append(msg)
+
+    def check_rollback(before, actual, msg, *, state_ok=True):
+        old_inv, new_inv = before['inv'], actual['inv']
+        changed = {k for k in old_inv.keys() | new_inv.keys() if old_inv.get(k) != new_inv.get(k)}
+        for k in sorted(changed):
+            print(f"{msg} inv.{k}: {old_inv.get(k, '項目なし')} → {new_inv.get(k, '項目なし')}", flush=True)
+        same_save = tracked(actual) == tracked(before)
+        if (state_ok and changed == V090_LOST and all(old_inv.get(k) == 1 and new_inv.get(k, 0) == 0 for k in changed)
+                and tracked({**actual, 'inv': old_inv}) == tracked(before)):
+            msg += '【既知・判断待ち：v0.90 経由で7品が各1個欠落】'
+        check(state_ok and same_save, msg)
 
     async def route(request):
         url = urlsplit(request.request.url)
@@ -245,6 +257,8 @@ async def main():
             })()""")
             t = await ev('stats.time')
             await wait(f'stats.time>{t + 0.45}')
+            check(await ev("szHere()&&SZ.order==='wait'&&!SZ.down&&!p3bSzInside()"),
+                  '三角形の測定時はスズキが屋外で待機')
             return await ev('renderer.info.render.triangles')
 
         async def inventory():
@@ -373,7 +387,7 @@ async def main():
         await enter('hq', '拠点本部に入る')
         hq_triangles = await triangles()
         await leave()
-        await farm_with_suzuki()
+        await farm()
         check(await ev("P3A.interior.mk.length===1&&P3A.interior.marks.filter(m=>m.glow===false).length===8"),
               '光る箱は出口だけ')
         points = await ev("""P3A.interior.marks.filter(m=>!m.exit).map(m=>
@@ -387,6 +401,8 @@ async def main():
         })()""")
         check(0 < interior < 15000, f'屋内の三角形数 {interior}')
 
+        await leave()
+        await farm_with_suzuki()
         for i, starts in enumerate([[(3.6, 19.4), (2.9, 18.5)], [(2.65, 18.05), (1.95, 17.2)]]):
             for start in starts:
                 approach = await ev(f'{STEP}({json.dumps(start)},{json.dumps(SPOTS[i][2])})')
@@ -475,16 +491,10 @@ async def main():
         rolled = await ev(READ)
         check(rolled['p3']['e3'] == {'farm': 1} and
               rolled['chapter2']['progress']['e3farm'] == {'s': 255, 'map': 1}, 'v0.90 の再保存で写しが残る')
-        if tracked(rolled) != tracked(before_rollback):
-            for key in sorted(before_rollback['inv'].keys() | rolled['inv'].keys()):
-                before_count = before_rollback['inv'].get(key, '項目なし')
-                old_count = rolled['inv'].get(key, '項目なし')
-                if before_count != old_count:
-                    print(f'v0.90 再保存 inv.{key}: {before_count} → {old_count}', flush=True)
-        check(tracked(rolled) == tracked(before_rollback), 'v0.90 の再保存で既存の進行・装備・持ち物が残る')
+        check_rollback(before_rollback, rolled, 'v0.90 の再保存で既存の進行・装備・持ち物が残る')
         await boot('#btnContinue')
-        check(await ev(STATE) == DONE and tracked(await ev(READ)) == tracked(before_rollback),
-              '巻き戻り後にこの版で8件と地図と既存セーブ項目がそろう')
+        check_rollback(before_rollback, await ev(READ), '巻き戻り後にこの版で8件と地図と既存セーブ項目がそろう',
+                       state_ok=await ev(STATE) == DONE)
         await farm()
         await watch_pickups()
         for i in range(len(SPOTS)):
