@@ -15265,7 +15265,7 @@ function e4Update(ctx,x,z){
   const r=ctx.recovery, level=e4Level(), outside=!P3A.inside;
   if(r.level!==level){
     const houses=(r.level>=2)!==(level>=2), roadside=(r.level>=3)!==(level>=3);
-    const dirty=c=>houses&&c.recoveryHouses||roadside&&c.recoveryRoad;
+    const dirty=c=>houses&&c.recoveryHouses||roadside&&(c.recoveryRoad||c.poles.some(p=>p.lamp));
     if(E1.busy&&dirty(E1.busy.c)) e1Cancel();
     if(E1.cells&&(houses||roadside)) for(const c of E1.cells.values()) if(c.o&&dirty(c)) e1Drop(c);
     r.level=level;
@@ -15587,7 +15587,7 @@ function e1Step(budget){ const J=E1.busy, c=J.c, D=KAMI.D, t0=performance.now();
     { const cs=Math.cos(F.rot), sn=Math.sin(F.rot); for(const [lx,lz] of info.pil) J.cols.push(addCircle(b[0]+lx*cs-lz*sn,b[1]+lx*sn+lz*cs,0.14,'post',{h:info.y0+info.fh+2.5})); } } // 家の前に出た柱（玄関・下屋・入口の庇）
   if(J.stage===0){ if(J.i>=c.bld.length) J.stage=1; return false; } // 家が済んだら、次のフレームで道の小物
   if(J.stage===1){ J.stage=2; const A=J.A, B=J.B, rnd=J.rnd; e2Floor(J,c); // v0.88：林床
-    for(const P of c.poles){ const h=kamiH(P.x,P.z); e1Pole(A,P.x,h,P.z,P.a); if(P.lamp) e4Lamp(A,J.lamps,P,h); J.cols.push(addCircle(P.x,P.z,0.28,'pole',{h:h+8.8})); if(P.next) e1Wire(B,[P.x,P.z],[P.next.x,P.next.z],h+8.2,kamiH(P.next.x,P.next.z)+8.2); }
+    for(const P of c.poles){ const h=kamiH(P.x,P.z); e1Pole(A,P.x,h,P.z,P.a); if(J.level>=3&&P.lamp) e4Lamp(A,J.lamps,P,h); J.cols.push(addCircle(P.x,P.z,0.28,'pole',{h:h+8.8})); if(P.next) e1Wire(B,[P.x,P.z],[P.next.x,P.next.z],h+8.2,kamiH(P.next.x,P.next.z)+8.2); }
     for(const Y of c.yab){ if(J.prop<1&&rnd()>J.prop) continue; e1Yabane(B,Y.x,kamiH(Y.x,Y.z),Y.z,Y.a); }
     for(const j of c.jn){ const r=hash2(j.x*0.3,j.z*0.7), r2=hash2(j.z*0.9,j.x*0.4), RS=p3aRoadSegs({x:j.x,z:j.z},14); let best=null; // 交差点の角（道の上でない所）
       for(let k=0;k<12;k++){ const a=k/12*TAU, px=j.x+Math.cos(a)*5.5, pz=j.z+Math.sin(a)*5.5; if(!p3aOnRoad(RS,px,pz)&&e1Free(px,pz,0.4,null)&&kamiCls(px,pz)!==2){ best=[px,pz,Math.atan2(j.z-pz,j.x-px)]; break; } }
