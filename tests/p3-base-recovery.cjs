@@ -278,7 +278,7 @@ async function reviewCases(){
   })()`);
   assert.deepEqual(preserved,[3,1,1,1,1,1,'w:haul',1]);
   const aquatic=json(reopened.game,`(()=>{
-    P3D.fish={fishPick:FISH_BY.fAyu,x:P.x,z:P.z,y:0,place:'九頭竜川',area:'se'};
+    P3D.fish={st:'reel',rod:'basic',g:0,t:0,fishPick:FISH_BY.fAyu,x:P.x,z:P.z,y:0,place:'九頭竜川',area:'se'};
     p3dLanded(); P3D.fish=null;
     inv.wood=4;
     const meal=p3dDishCook('ayuShio');
