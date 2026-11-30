@@ -11265,7 +11265,7 @@ const P3B_SV=[{x:11,z:3.6,label:'倉庫の資材と棚を調べる',msg:'倉庫�
 // 拠点設立の会話（指示書 v1.1 §3.3【正式採用・変更禁止】。1字も変えない）
 /* 話す人は "S"＝スズキ・"H"＝主人公・null＝地の文（話す人の名前は作業Fの STF_SZW・STF_HERO を使う。後ろで定義されるので会話を始めるときに引く） */
 const P3B_TALK=[["S","うわ、広っ！ ここなら雨の日でも走り回れるな。"],["H","走るための建物じゃないぞ。"],["S","そっか。でも、屋根も壁もあるし、案外まだ使えそうじゃね？"],[null,"主人公は棚に残された工具や、奥へ続く階段を見渡す。"],["H","……ここなら倉庫も作業場も作れる。上の階を直せば、住む場所にもなる。"],["S","ってことは、上志比の新しい基地ってことか！"],["H","まだ何もできてない。でも、ここを直せば、戻ってきた人たちが暮らせる場所になる。"],["S","いいじゃん！ じゃあ、何から始める？"],["H","まずは倉庫と作業場だ。使えそうなものを探そう。"],["S","おっしゃ！ ……で、掃除ってどこからやればいいんだ？"]];
-function p3Fresh(){ return {v:1,hq:{sv:[0,0,0],talk:0,plan:0,beasts:0,visited:0},rep:{storage:[0,0,0],workshop:[0,0,0]},got:{gen:0,yardTruck:0,yardHits:0},e3:{farm:0,s:Array(8).fill(0),map:0,shop:{}}}; }
+function p3Fresh(){ return {v:1,hq:{sv:[0,0,0],talk:0,plan:0,beasts:0,visited:0},rep:{storage:[0,0,0],workshop:[0,0,0]},got:{gen:0,yardTruck:0,yardHits:0},e3:{farm:0,s:Array(8).fill(0),map:0,shop:{},hall:{}}}; }
 function p3eFarmMerge(e3,record,copy){
   const s=copy?.s, bits=Number.isInteger(s)&&s>=0&&s<=255?s:0;
   e3.s=e3.s.map((_,i)=>Number(Boolean((Array.isArray(record?.s)&&record.s[i])||(bits&(1<<i)))));
@@ -11288,6 +11288,10 @@ function p3Load(q,copy){ const p=p3Fresh();
     const done=q.e3.shop;
     if(done&&typeof done==='object') for(const id of Object.keys(done)){
       if(P3E_SHOP_SEARCH.some(spot=>spot.id===id)&&Number.isInteger(done[id])&&done[id]>=0&&done[id]<1440) p.e3.shop[id]=done[id];
+    }
+    const hall=q.e3.hall;
+    if(hall&&typeof hall==='object') for(const id of Object.keys(hall)){
+      if(Number.isInteger(hall[id])&&hall[id]>=0&&hall[id]<1440&&P3E_HALL_SEARCH.some(spot=>spot.id===id)) p.e3.hall[id]=hall[id];
     }
   }
   if(p.hq.plan) p.hq.talk=1; else p.hq.talk=0; /* 会話の途中で閉じたときは、次に入ったときに会話をやり直す */ if(p.hq.talk) p.hq.sv=[1,1,1]; if(p.rep.workshop.some(Boolean)&&!p.rep.storage.every(Boolean)) p.rep.workshop=[0,0,0]; return p; }
@@ -12632,9 +12636,9 @@ function p3eSearchOpen(mark){
 function p3eSearchRewardText(give){
   return Object.entries(give).map(([id,n])=>`${RNAME[id]} ×${n}`).join('・');
 }
-function p3eSearchFinish(spot){
-  if(p3eSearchDone(spot.id)) return false;
-  const done=p3bState().e3.shop??={}, give=spot.give||{};
+function p3eCommitSearch(done,spot){
+  if(Object.hasOwn(done,spot.id)) return false;
+  const give=spot.give||{};
   f7Flush();
   // 同じセーブで読み戻せる上限を使い、食料の束も含め事前に全件を検査する。
   const entries=Object.entries(give);
@@ -12655,14 +12659,14 @@ function p3eSearchFinish(spot){
     toast('調査を保存できなかった。結果は確定していない。',true);
     return false;
   }
+  return true;
+}
+function p3eSearchFinish(spot){
+  if(!p3eCommitSearch(p3bState().e3.shop??={},spot)) return false;
+  const give=spot.give||{};
   if(P3A.inside&&P3A.interior?.id==='shop'&&P3A.interior.level===spot.level&&
-    ['supplies','food','snacks','agriculture','notice','stock','hallKey','kitchen','diary'].includes(spot.id)){
-    const doors=P3A.interior.doors.map(d=>[d.o,d.m.position.clone()]);
-    p3bRebuild();
-    P3A.interior.doors.forEach((d,i)=>{ d.o=doors[i][0]; d.m.position.copy(doors[i][1]); });
-    p3bInteriorTick(0);
-  }
-  if(entries.length||spot.id==='hallKey'){
+    ['supplies','food','snacks','agriculture','notice','stock','hallKey','kitchen','diary'].includes(spot.id)) p3bRebuildKeepingDoors();
+  if(spot.give||spot.id==='hallKey'){
     sfx('pickup'); toast('取得：'+(spot.id==='hallKey'?'集会所の鍵 ×1':p3eSearchRewardText(give)));
   }
   if(spot.id==='notice') toast('地図に集会所の位置が記録された');
@@ -12678,6 +12682,26 @@ function p3eSearchFinish(spot){
   if(p3eSearchCount()===12) toast('よろず屋の全調査地点を確認した（12/12）');
   return true;
 }
+
+const P3E_HALL_SEARCH=[
+  {id:'board',room:'entry',x:5.3,z:14.55,name:'玄関の掲示板',
+    first:'掲示板に避難時の注意書きが残っている。玄関に荷物を置かず、廊下を空けておくようにと書いてある。'},
+  {id:'bedding',room:'tatami',x:3.1,z:8.7,name:'布団と毛布',
+    first:'畳の上に敷いたままの布団と、畳みかけの毛布がある。ここで何人かが夜を明かしたようだ。'},
+  {id:'message',room:'tatami',x:7.6,z:2.56,name:'大広間の書き置き',
+    first:'長机に「水の容器は窓側へ。使ったら蓋を閉めること」と書かれた紙が残っている。'},
+  {id:'table',room:'tatami',x:7.9,z:7.76,name:'長机と生活用品',
+    first:'長机の上に使いかけの生活用品が並んでいる。持ち出せる物は見当たらない。'},
+  {id:'evacuees',room:'office',x:15.7,z:1.34,name:'避難者名簿・移動記録',
+    first:'事務机に避難者名簿と、集会所を出るときの申し送りが残されている。'},
+  {id:'damage',room:'office',x:17.3,z:5.76,name:'周辺地域の被害記録',
+    first:'壁の地図のそばに、住宅地や道路で目撃したことをまとめた記録がある。'},
+  {id:'stock',room:'stock',x:18.10,z:8.57,name:'備蓄物資の棚',give:{preservedFood:2,supplies:2},
+    first:'倉庫の棚に、まだ使える保存食と生活用品が残っている。',
+    again:'使える備蓄物資は回収した。棚には空き箱が残っている。'},
+  {id:'firstAid',room:'stock',x:15.17,z:10.75,name:'救急用品の収納場所',
+    first:'救急用品の戸棚に空の箱と仕切りが残っている。持ち出せるものは見当たらない。'},
+];
 
 function p3eShopFloor(level){
   const lower=level===1, o={x:lower?21000:21044,z:21180}, w=12.6, d=13.6;
@@ -13590,17 +13614,52 @@ function p3eHallProps({X,Z,prop,flat,cols}){
   prop(15.17,10.62,0.28,0.055,0.04,0xa47e63,false,0.57);
 }
 function p3eHallDone(id){ return Object.hasOwn(p3bState().e3.hall||{},id); }
+function p3eHallCount(){ return P3E_HALL_SEARCH.filter(spot=>p3eHallDone(spot.id)).length; }
 function p3eHallLockedText(){
   if(!p3eSearchDone('notice')&&!p3eSearchDone('hallKey')) return '鍵が掛かっている。よろず屋で集会所の手掛かりを探そう。';
   return p3eSearchDone('notice')?'鍵が掛かっている。よろず屋で集会所の鍵を探そう。':'鍵に「集会所」と書いてある。よろず屋で集会所について調べよう。';
 }
 function p3eHallMarks(){
   const {o}=P3IN.hall;
-  return [{x:o.x+12.2,z:o.z+14.28,exit:true,glow:false,r:1.4,label:'集会所から出る'}];
+  const exit={x:o.x+12.2,z:o.z+14.28,exit:true,glow:false,r:1.4,label:'集会所から出る'};
+  return [exit,...P3E_HALL_SEARCH.map(spot=>({
+    x:o.x+spot.x,z:o.z+spot.z,hallSearch:spot,glow:false,
+    get label(){ return spot.name+(p3eHallDone(spot.id)?'を確認する':'を調べる'); }
+  }))];
+}
+function p3eHallScore(mark){
+  const room=P3A.interior.rooms.find(r=>r.id===mark.hallSearch.room);
+  if(P.x<room.x0||P.x>room.x1||P.z<room.z0||P.z>room.z1) return Infinity;
+  const dx=mark.x-P.x, dz=mark.z-P.z, d=Math.hypot(dx,dz);
+  if(d>1.55) return Infinity;
+  const facing=d?(dx*Math.sin(P.facing)+dz*Math.cos(P.facing))/d:1;
+  return d+0.42*(1-facing);
 }
 function p3eHallInteract(mark){
-  if(S.mode!=='playing'||P3A.busy||!P3A.inside||P3A.inId!=='hall') return;
-  if(mark.exit&&dist(P.x,P.z,mark.x,mark.z)<=mark.r) return p3aExit();
+  const room=P3A.interior;
+  if(S.mode!=='playing'||P3A.busy||!P3A.inside||room?.id!=='hall'||!room.marks.includes(mark)) return;
+  if(mark.exit){
+    if(dist(P.x,P.z,mark.x,mark.z)<=mark.r) return p3aExit();
+    return;
+  }
+  if(p3eHallScore(mark)===Infinity) return;
+  const spot=mark.hallSearch, inspected=p3eHallDone(spot.id);
+  const lines=[[null,inspected&&spot.again?spot.again:spot.first]];
+  if(spot.detail) lines.push([null,spot.detail]);
+  held.act=false; dlgLock=performance.now();
+  queueDialog(lines,()=>{
+    p3ShopActionAfter=performance.now()+220;
+    if(!inspected) p3eHallFinish(spot);
+  });
+}
+function p3eHallFinish(spot){
+  if(!p3eCommitSearch(p3bState().e3.hall??={},spot)) return false;
+  if(spot.give){
+    if(P3A.inside&&P3A.inId==='hall') p3bRebuildKeepingDoors();
+    sfx('pickup'); toast('取得：'+p3eSearchRewardText(spot.give));
+  }
+  if(p3eHallCount()===P3E_HALL_SEARCH.length) toast('集会所の全調査地点を確認した（8/8）');
+  return true;
 }
 
 // 古い農家の母屋と土蔵（座標は P3IN.farm.o からの m）
@@ -13951,6 +14010,12 @@ function p3bRebuild(){
   p3inDispose(); p3aInteriorBuild();
   if(visible) p3inActivate(old.level);
 }
+function p3bRebuildKeepingDoors(){
+  const doors=P3A.interior.doors.map(d=>[d.o,d.m.position.clone()]);
+  p3bRebuild();
+  P3A.interior.doors.forEach((d,i)=>{ d.o=doors[i][0]; d.m.position.copy(doors[i][1]); });
+  p3bInteriorTick(0);
+}
 // 引き戸と、手前の壁を隠す（毎フレーム）
 function p3bInteriorTick(dt){ const I=P3A.interior; if(!I||!I.g.visible) return;
   if(I.id==='hall'){
@@ -14057,7 +14122,18 @@ async function p3aExit(){
 function p3aMove(dx,dz){ P.x+=dx; P.z+=dz; }
 function p3aSzFollow(){ if(typeof szHere!=='function'||!szHere()||SZ.order!=='follow'||SZ.down) return false; szCombatReset(); szRescueCancel(); SZ.crumbs.length=0; szPlaceBehind(); return true; } // ついて来ているスズキを主人公の後ろへ
 function p3aInteractables(L){ if(p3ShopFading||!P3A.on||REG.cur!=='kamishihi') return;
-  if(P3A.inside){ const I=P3A.interior; if(!I) return; const def=P3IN[I.id]; for(const k of I.marks){ const d=k.shopSearch?p3eSearchScore(k):dist(P.x,P.z,k.x,k.z); if(k.shopSearch?d===Infinity:d>(k.r||1.8)||(k.band&&!p3eShopCanUse(k))) continue; L.push({d,preferOverFollow:I.id==='shop',label:k.rep?p3bRepLabel(k.rep[0],k.rep[1]):k.req?p3cStepLabel(P3C_REQ_BY[k.req[0]],p3cReq(k.req[0]),k.req[1]):k.label,act:()=>k.req?p3cReqDo(k.req[0],k.req[1]):def.interact(k)}); } p3cResInteractables(L); return; }
+  if(P3A.inside){
+    const I=P3A.interior; if(!I) return;
+    const def=P3IN[I.id];
+    for(const k of I.marks){
+      const search=k.shopSearch||k.hallSearch;
+      const d=k.shopSearch?p3eSearchScore(k):k.hallSearch?p3eHallScore(k):dist(P.x,P.z,k.x,k.z);
+      if(search?d===Infinity:d>(k.r||1.8)||(k.band&&!p3eShopCanUse(k))) continue;
+      const label=k.rep?p3bRepLabel(k.rep[0],k.rep[1]):k.req?p3cStepLabel(P3C_REQ_BY[k.req[0]],p3cReq(k.req[0]),k.req[1]):k.label;
+      L.push({d,preferOverFollow:I.id==='shop'||I.id==='hall',label,act:()=>k.req?p3cReqDo(k.req[0],k.req[1]):def.interact(k)});
+    }
+    p3cResInteractables(L); return;
+  }
   p3bOutside(L); }
 // ---- v0.85 P3-D（D-3）川の音（§19.3）：本流の流れ（いちばん近い本流までの距離）・支流と水路のせせらぎ・浅瀬の水音（ときどき）・河原の風。鳥は f31Sched（昼） ----
 var RIVSND=null; // var：起動の途中で参照されても止まらないように
