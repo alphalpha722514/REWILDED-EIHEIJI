@@ -1,0 +1,144 @@
+--- wt-e33/index.html	2026-11-28 04:53:43.228171111 +0000
++++ e33/impl/job/work/index.html	2026-11-28 05:15:12.622795456 +0000
+@@ -5611,7 +5611,7 @@
+   extra:suzukiClub};
+ // v0.70（P2 作業E）スズキの仲間 AI の数と状態（使い方は「v0.70 スズキの仲間 AI」の節）
+ const SZA={back:2.6,side:2.4,runD:7,speed:6.2,catch:8.0,walk:1.6,roamR:6,still:2.0,roamWait:[2,4],baseWait:[4,10],warp:25,fightR:15,
+-  r:0.42,talkR:2.3,crumb:0.6,crumbN:100,losT:0.25,stuckT:0.8,stuckD:0.35,sideT:0.55,turn:10}; // すべて暫定
++  r:0.42,talkR:2.3,talkReleaseR:2.7,crumb:0.6,crumbN:100,losT:0.25,stuckT:0.8,stuckD:0.35,sideT:0.55,turn:10}; // すべて暫定
+ // 第2段階（戦い）。蹴りの威力・間隔は指示書で確定、間合い・動きの長さ・押し返し（[ふつう,クマ,変異したサル,ヌシ]）・体勢崩しは暫定（2026-11-15 ユーザー了承）
+ const SZK={low:{dmg:18,cd:1.0,range:1.4,arc:0.87,dur:0.45,hit:0.18,kb:[0,0,0,0],poise:6,kind:'light'},
+   spin:{dmg:45,cd:2.5,range:1.8,arc:1.31,dur:0.8,hit:0.42,kb:[1.0,0.4,0.55,0],poise:18,kind:'heavy'},
+@@ -12894,27 +12894,43 @@
+   return P3IN.shop.floors.findIndex(f=>x>=f.o.x&&x<=f.o.x+f.w&&z>=f.o.z&&z<=f.o.z+f.d)+1;
+ }
+ // 店先の空点を共用する。屋内保存でも屋外の当たりは検索できる。
+-function p3eShopFrontPoint(door,player,r=SZ.r){
++function p3eShopFrontPoint(door,player,r=SZ.r,expand=false){
+   if(!door) return null;
+   const avoidSuzuki=SZ.joined&&SZ.region===REG.cur&&(SZ.down||SZ.order==='wait');
+   const arrival=REG.live?.arrival;
+   const sx=Math.sin(door.facing), sz=Math.cos(door.facing);
+-  for(const out of [1.35,2.2,3.4,4.8]){
+-    for(const side of [0,1.4,-1.4,2.8,-2.8]){
+-      // 保存精度にそろえた座標そのもので空きを判定する。
+-      const x=Math.round((door.x+out*sx+side*sz)*100)/100, z=Math.round((door.z+out*sz-side*sx)*100)/100;
+-      if(dist(player.x,player.z,x,z)<=P.r+r||(arrival&&dist(arrival.x,arrival.z,x,z)<=P.r+r)) continue;
+-      if(avoidSuzuki&&dist(SZ.x,SZ.z,x,z)<=SZ.r+r) continue;
+-      if(szWalkable(x,z)&&szFree(x,z,r+0.08)) return {x,z};
++  function candidate(out,side){
++    // 保存精度にそろえた座標そのもので空きを判定する。
++    const x=Math.round((door.x+out*sx+side*sz)*100)/100, z=Math.round((door.z+out*sz-side*sx)*100)/100;
++    if(dist(player.x,player.z,x,z)<=P.r+r||(arrival&&dist(arrival.x,arrival.z,x,z)<=P.r+r)) return null;
++    if(avoidSuzuki&&dist(SZ.x,SZ.z,x,z)<=SZ.r+r) return null;
++    return szWalkable(x,z)&&szFree(x,z,r+0.08)?{x,z}:null;
++  }
++  for(const out of [1.35,2.2,3.4,4.8]) for(const side of [0,1.4,-1.4,2.8,-2.8]){
++    const point=candidate(out,side);
++    if(point) return point;
++  }
++  if(expand){
++    // 通常の20点が埋まったときは戸口から近い順に、正面・側面を半円状に探す。
++    for(let radius=1;radius<=24;radius+=0.5){
++      const steps=Math.ceil(Math.PI*radius);
++      for(let i=-steps;i<=steps;i++){
++        const angle=i*Math.PI/(2*steps), point=candidate(radius*Math.cos(angle),radius*Math.sin(angle));
++        if(point) return point;
++      }
+     }
+   }
+   return null;
+ }
+ // 屋外の地形と当たりを戻してから呼ぶ。入店前から屋外で待つ相手は呼び手が除く。
+ function p3eShopReturnSuzuki(){
+-  const door=P3A.doors.find(d=>d.inId==='shop'), point=p3eShopFrontPoint(door,P);
++  const door=P3A.doors.find(d=>d.inId==='shop'), point=p3eShopFrontPoint(door,P,SZ.r,true);
++  if(!door) return;
+   if(point) szPut(point.x,point.z,door.facing);
+-  else szPlaceBehind();
++  else {
++    szPut(door.x+Math.sin(door.facing),door.z+Math.cos(door.facing),door.facing);
++    resolve(SZ,false);
++  }
+   SZ.wx=SZ.x; SZ.wz=SZ.z; SZ.place=false; SZ.crumbs.length=0;
+ }
+ function p3eShopCanUse(mark){
+@@ -13204,13 +13220,23 @@
+ }
+ function p3inBuildFloor(id,DEF,level){ const g=new THREE.Group(); g.name='p3aInterior'; scene.add(g); const gb=new GB(); gb.jit=0.06; const X=DEF.o.x, Z=DEF.o.z, cols=[], rooms=[], uppers=[], doors=[];
+   const PL=DEF.plan(), {inner:WALL=0xd9d3c4,outer:WALL2=0xb9b4a8,trim:TRIM=0x5d5448}=PL.colors||{}, {wh:WH=2.6,cut:CUT=1.15,t:T=0.25}=PL;
+-  // 壁：下の部分（腰まで）はまとめて描き、上の部分は壁ごとに分けて、カメラと主人公の間に来たら隠す（手前の壁で主人公が見えなくならないように）
+-  const upper=(x0,z0,x1,z1,fn)=>{ const ub=new GB(); fn(ub); const m=new THREE.Mesh(ub.geo(),vcMat); g.add(m); uppers.push({m,x0:X+x0,z0:Z+z0,x1:X+x1,z1:Z+z1}); };
++  const wholeWall=id==='shop'&&level===2; // 住居階では腰壁・笠木・輪郭も上壁と一緒に隠す。
++  const upper=(x0,z0,x1,z1,fn)=>{ const ub=new GB(); fn(ub); const m=new THREE.Mesh(ub.geo(),vcMat); g.add(m); uppers.push({m,x0:X+x0,z0:Z+z0,x1:X+x1,z1:Z+z1}); return m; };
+   const wall=(w)=>{ const [x0,z0,x1,z1,outer,gap,door,style={}]=w, col=style.color??(outer?WALL2:WALL), L=dist(x0,z0,x1,z1), a=Math.atan2(z1-z0,x1-x0), ca=Math.abs(Math.cos(a))>0.5;
+-    const seg=(s0,s1)=>{ if(s1-s0<0.05) return; const mx=lerp(x0,x1,(s0+s1)/2/L), mz=lerp(z0,z1,(s0+s1)/2/L); gb.frame(X+mx,0,Z+mz,a); gb.box(0,CUT/2,0,s1-s0,CUT,T,cc(col)); gb.box(0,CUT+0.02,0,s1-s0,0.04,T+0.02,cc(TRIM));
++    const seg=(s0,s1)=>{ if(s1-s0<0.05) return; const mx=lerp(x0,x1,(s0+s1)/2/L), mz=lerp(z0,z1,(s0+s1)/2/L);
+       const posts=PL.posts?[-(s1-s0)/2+0.11,(s1-s0)/2-0.11]:[];
+-      for(const px of posts) gb.box(px,CUT/2,0,0.22,CUT,T+0.02,cc(TRIM));
+-      upper(lerp(x0,x1,s0/L),lerp(z0,z1,s0/L),lerp(x0,x1,s1/L),lerp(z0,z1,s1/L),ub=>{ ub.frame(X+mx,0,Z+mz,a); ub.box(0,(CUT+WH)/2,0,s1-s0,WH-CUT,T,cc(col)); for(const px of posts) ub.box(px,(CUT+WH)/2,0,0.22,WH-CUT,T+0.02,cc(TRIM)); ub.box(0,WH+0.04,0,s1-s0,0.08,T+0.04,cc(TRIM));
++      let outline;
++      const mesh=upper(lerp(x0,x1,s0/L),lerp(z0,z1,s0/L),lerp(x0,x1,s1/L),lerp(z0,z1,s1/L),ub=>{
++        const low=wholeWall?ub:gb;
++        low.frame(X+mx,0,Z+mz,a); low.jit=gb.jit;
++        low.box(0,CUT/2,0,s1-s0,CUT,T,cc(col)); low.box(0,CUT+0.02,0,s1-s0,0.04,T+0.02,cc(TRIM));
++        for(const px of posts) low.box(px,CUT/2,0,0.22,CUT,T+0.02,cc(TRIM));
++        if(wholeWall){
++          const geo=low.geo();
++          outline=new THREE.Mesh(inkGeo(geo,0.05),inkMat);
++          geo.dispose(); ub.jit=0;
++        }
++        ub.frame(X+mx,0,Z+mz,a); ub.box(0,(CUT+WH)/2,0,s1-s0,WH-CUT,T,cc(col)); for(const px of posts) ub.box(px,(CUT+WH)/2,0,0.22,WH-CUT,T+0.02,cc(TRIM)); ub.box(0,WH+0.04,0,s1-s0,0.08,T+0.04,cc(TRIM));
+         if(PL.ceilingEdge&&outer){
+           // 天井は室内側の縁を残す。手前の上壁を隠すと窓・天井板も一緒に隠れる。
+           const inward=(ca?z0===0:x0!==0)?1:-1;
+@@ -13223,6 +13249,7 @@
+           }
+         }
+       });
++      if(outline){ mesh.add(outline); mesh.receiveShadow=true; }
+       cols.push(addBox(X+mx,Z+mz,ca?s1-s0:T,ca?T:s1-s0,'wall',{h:WH,p3a:1})); };
+     if(gap){ seg(0,gap[0]); seg(gap[1],L); const gm=(gap[0]+gap[1])/2/L, gx=lerp(x0,x1,gm), gz=lerp(z0,z1,gm), gw=gap[1]-gap[0];
+       upper(lerp(x0,x1,gap[0]/L),lerp(z0,z1,gap[0]/L),lerp(x0,x1,gap[1]/L),lerp(z0,z1,gap[1]/L),ub=>{ ub.frame(X+gx,0,Z+gz,a); ub.box(0,WH-0.15,0,gw,0.3,T,cc(col)); }); // 戸口の上
+@@ -13274,10 +13301,25 @@
+   p3inDispose(); p3aInteriorBuild();
+   if(visible) p3inActivate(old.level);
+ }
++// 住居階では主人公への線に加え、画面下の左・中央・右から床へ届く線も使う。
++const shopFloorRays=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];
++function p3eShopHomeWalls(I){
++  camera.updateMatrixWorld();
++  const c=camera.position;
++  for(const [i,p] of shopFloorRays.entries()){
++    p.set((i-1)*0.94,-0.68,0).unproject(camera).sub(c);
++    p.multiplyScalar((I.floorY-c.y)/p.y).add(c);
++  }
++  for(const u of I.uppers){
++    const hit=p=>p3bSegHit(c.x,c.z,p.x,p.z,u.x0,u.z0,u.x1,u.z1);
++    u.m.visible=!hit(P)&&!shopFloorRays.some(hit);
++  }
++}
+ // 引き戸と、手前の壁を隠す（毎フレーム）
+ function p3bInteriorTick(dt){ const I=P3A.interior; if(!I||!I.g.visible) return;
+   if(I.ember) I.ember.opacity=0.45+Math.sin(P3A.t*1.6)*0.10;
+   for(const d of I.doors){ const near=dist(P.x,P.z,d.x,d.z)<2.4||(typeof szHere==='function'&&szHere()&&dist(SZ.x,SZ.z,d.x,d.z)<2.2); d.o+=((near?1:0)-d.o)*Math.min(1,dt*8); const off=d.o*d.w*0.92; if(d.ax==='x') d.m.position.x=d.x+off; else d.m.position.z=d.z+off; }
++  if(I.id==='shop'&&I.level===2){ p3eShopHomeWalls(I); return; }
+   const cx=camera.position.x, cz=camera.position.z; for(const u of I.uppers) u.m.visible=!p3bSegHit(cx,cz,P.x,P.z,u.x0,u.z0,u.x1,u.z1); }
+ function p3bSegHit(ax,az,bx,bz,cx,cz,dx,dz){ const d1=(bx-ax)*(cz-az)-(bz-az)*(cx-ax), d2=(bx-ax)*(dz-az)-(bz-az)*(dx-ax), d3=(dx-cx)*(az-cz)-(dz-cz)*(ax-cx), d4=(dx-cx)*(bz-cz)-(dz-cz)*(bx-cx); return d1*d2<0&&d3*d4<0; }
+ // 店の暗転は物理入力の立ち上がりだけを使う。連打が明転にまたがった場合は最後の押下から少し待つ。
+@@ -14661,7 +14703,14 @@
+   if(REG.cur==='komyoji'||(REG.cur==='kamishihi'&&szKamiBaseOK()&&!P3A.inside)) C.push({label:(REG.cur==='kamishihi'?'上志比の拠点で過ごせ':'拠点で過ごせ')+now('base'),act:()=>szOrder('base')}); chooseDefense('スズキへの指示',C); } // v0.82：上志比の拠点（拠点設立のあと）でも
+ function szInteractables(L){ if(!szHere()) return; const d=dist(P.x,P.z,SZ.x,SZ.z);
+   if(SZ.down){ if(d<SZF.rescueR) L.push({d:d-0.5,label:touchMode?'スズキを助け起こす（行動ボタンを長押し）':'スズキを助け起こす（E を長押し）',act:szRescueStart}); return; } // v0.72：倒れたスズキは長押しで助け起こす
+-  if(SZ.upT>0) return; if(d<SZA.talkR) L.push({d:d+0.3,label:'スズキに指示する',act:szTalk}); }
++  if(SZ.upT>0) return;
++  const follow=SZ.order==='follow';
++  if(follow&&P3A.inside&&P3A.inId==='shop'){
++    const floor=P3A.interior, band=floor.marks.find(m=>m.id==='stairs').band, o=floor.def.o;
++    const inBand=p=>p.x>=o.x+band[0]&&p.x<=o.x+band[2]&&p.z>=o.z+band[1]&&p.z<=o.z+band[3];
++    if(inBand(P)||inBand(SZ)) return;
++  }
++  if(d<SZA.talkR||(follow&&curInter?.act===szTalk&&d<=SZA.talkReleaseR)) L.push({d:d+0.3,label:'スズキに指示する',act:szTalk}); }
+ // 仲間になる（作業F の初遭遇の後に呼ぶ。今は試遊版のボタンだけが呼ぶ）
+ function szJoin(){ szModel(); SZ.joined=true; SZ.order='follow'; SZ.region=REG.cur; SZ.down=false; SZ.hp=SZ.maxHp; SZ.crumbs.length=0; szPlaceBehind(); }
+ // 地域を移ったとき：ついて来ているスズキは一緒に移る。待っている・拠点にいる・倒れているときは、その地域に残る
