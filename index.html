@@ -525,6 +525,27 @@ button:disabled{opacity:.4;cursor:not-allowed;}
 .invgrid b{color:var(--gold);font-variant-numeric:tabular-nums;}
 .fic{width:40px;height:40px;object-fit:contain;flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4));} .fsp{display:flex;align-items:center;gap:8px;} /* v0.86.1：料理の絵（持ち物・食料庫） */
 .clue{border-left:3px solid var(--moss);padding:4px 10px;margin:6px 0;font-size:13px;line-height:1.7;}
+#hallDamageCut{z-index:54;box-sizing:border-box;flex-direction:column;justify-content:space-between;gap:8px;color:#efe6d1;
+  padding-block:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-bottom));background:transparent;
+  box-shadow:inset 0 7vh #111515,inset 0 -9vh #111515}
+#hallDamageCut[data-stage="document"]{justify-content:center;background:#171715bf;box-shadow:none}
+#hallDamageCut[data-stage="document"] #hallDamagePrompt{display:none}
+#hallDamageCut[data-fallback="true"]{background:#202422}
+#hallDamagePrompt{align-self:flex-start;margin:0;max-width:75%;padding:5px 9px;background:#111515e8;font-weight:700;font-size:clamp(13px,2.8vw,17px)}
+#hallDamagePaper{overflow:auto;overscroll-behavior:contain;touch-action:pan-y;width:min(100%,760px);min-height:0;padding:clamp(10px,2.5vw,24px);
+  box-sizing:border-box;border:1px solid #947e58;border-radius:5px;background:#f4e6c9;color:#322819;box-shadow:0 8px 30px #0009}
+#hallDamagePaper h2{font-size:clamp(18px,3vw,24px);margin:0 0 10px}
+#hallDamageContents{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start;gap:14px}
+#hallDamageText p{margin:0 0 0.35em;padding:0.36em 0.54em;border-left:3px solid transparent;line-height:1.55}
+#hallDamageText p[aria-current="true"]{background:#dbc28d;border-color:#815f29}
+#hallDamageMap{display:block;width:100%;height:auto;border:1px solid #a08d67;box-sizing:border-box}
+#hallDamageActions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;align-self:flex-end}
+#hallDamageActions button{min-height:44px;padding-inline:12px}
+body.hallDamage #hud,body.hallDamage #touch{visibility:hidden}
+@media(max-width:560px) and (orientation:portrait){
+  #hallDamageContents{grid-template-columns:1fr;gap:8px}
+  #hallDamageMap{max-height:24vh;object-fit:contain;background:#e8dab4}
+}
 #dialog{align-items:flex-end;background:transparent;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));}
 #dialog .card{max-width:720px;background:rgba(22,25,26,.94);}
 #dlgName{font-family:var(--display);color:var(--gold);font-size:18px;margin-bottom:6px;}
@@ -1122,6 +1143,21 @@ img.ld{background:rgba(255,255,255,.05);border-radius:10px;}
 </div>
 
 <div class="ov" id="regionLoading" hidden style="z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(18,16,12,.86)"><div style="color:#efe6d2;font-size:20px;letter-spacing:.1em"><b></b>へ移動中……</div></div>
+<div class="ov" id="hallDamageCut" role="dialog" aria-modal="true" aria-label="周辺地域の被害記録" hidden>
+  <p id="hallDamagePrompt" aria-live="polite"></p>
+  <section id="hallDamagePaper" hidden>
+    <h2>周辺地域の被害記録</h2>
+    <div id="hallDamageContents">
+      <div id="hallDamageText"></div>
+      <canvas id="hallDamageMap" width="460" height="268" role="img" aria-label="上志比の集会所周辺の地図"></canvas>
+    </div>
+  </section>
+  <div id="hallDamageActions">
+    <button type="button" id="hallDamageRead" class="pri" hidden>記録を読み終えた</button>
+    <button type="button" id="hallDamageSkip">演出をスキップ</button>
+  </div>
+</div>
+
 <div class="ov" id="dialog" hidden>
   <div class="card">
     <div id="dlgName"></div><div id="dlgTag" hidden>草案（未承認）</div>
@@ -4938,7 +4974,9 @@ function f31AudioUpdate(){ if(!AU.ok) return; f31SetScene(f31Scene()); const now
   AU.rainG.gain.setTargetAtTime(shop||S.mode==='title'?0:0.035*weather.rain*weather.strength,now,0.25);
   const danger=!shop&&night&&zoneNow==='danger'; AU.droneG.gain.setTargetAtTime(danger?0.05:0,now,0.8);
   AU.fireNear=!!(NW.on&&night&&f31NearFire());
-  const paused=S.mode==='paused'||S.mode==='menu'; AU.bgm.gain.setTargetAtTime(SND.bgm?SND.bgmVol*(paused?0.5:1):0,now,0.2); AU.amb.gain.setTargetAtTime(SND.amb?SND.ambVol*(paused?0.5:1):0,now,0.2);
+  const paused=S.mode==='paused'||S.mode==='menu', volume=paused?0.5:1, duck=hallDamageCut?.duck??1;
+  AU.bgm.gain.setTargetAtTime(SND.bgm?SND.bgmVol*volume*duck:0,now,0.2);
+  AU.amb.gain.setTargetAtTime(SND.amb?SND.ambVol*volume*duck:0,now,0.2);
   truckSoundUpdate(now,paused); }
 function f31SndBtns(){ const set=(id,on,nm)=>{ const b=$(id); if(b) b.textContent=`${nm}：${on?'オン':'オフ'}`; }; set('sndSe',!S.muted,'効果音'); set('sndBgm',SND.bgm,'BGM'); set('sndAmb',SND.amb,'環境音'); set('sndCar',SND.car,'車の音'); }
 function f31SndToggle(k){ if(k==='se'){ S.muted=!S.muted;if(S.muted) stopBeastVoices51(); SND.se=!S.muted; } else SND[k]=!SND[k]; f31SndSave(); f31SndBtns(); f31AudioUpdate(); }
@@ -7921,6 +7959,10 @@ const keys=new Set(); const mouse={x:0,y:0,active:false};
 const ray=new THREE.Raycaster(); const groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0); const feetPlane=groundPlane.clone(); const mp=new THREE.Vector3(); const ndc=new THREE.Vector2();
 window.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
+  if(hallDamageCut){
+    if(k==='escape'){ e.preventDefault(); if(!e.repeat) p3eHallDamageEnd('skip'); }
+    return;
+  }
   if(!$('shopRecords').hidden){journalKey(e);return;}
   if(S.mode==='menu'&&!$('inv').hidden){
     if(BAG_FX.phase==='closing'&&(k==='tab'||k==='0')){ e.preventDefault(); openInv(); return; }
@@ -9500,7 +9542,7 @@ function renderDepot(){ const t=trk(), L=TRUCK_SYS, hm=trkHpMax(t);
 }
 
 // ================= オーバーレイ管理 =================
-function hideAllOv(){ journalReset(); bagCancelPlacement(); beltCancel(); bagFxFinish(false,false); for(const id of ['title','howto','pause','craft','depotOv','mgmtOv','shopRecords','bookOv','inv','dead','result','quests','mapOv','store','npcOv']) $(id).hidden=true; const c=document.getElementById('defenseChoice');if(c)c.remove(); }
+function hideAllOv(){ p3eHallDamageEnd('interrupt'); journalReset(); bagCancelPlacement(); beltCancel(); bagFxFinish(false,false); for(const id of ['title','howto','pause','craft','depotOv','mgmtOv','shopRecords','bookOv','inv','dead','result','quests','mapOv','store','npcOv']) $(id).hidden=true; const c=document.getElementById('defenseChoice');if(c)c.remove(); }
 function openPause(){ if(S.mode!=='playing') return; S.mode='paused'; keys.clear(); cam.dragDY=0; $('pause').hidden=false; f11Pause(); f31Pause();
   journalEntries(); $('pauseInfo').textContent=`経過 ${fmtTime(stats.time)}　撃退 ${stats.kills}　見切り ${stats.perfect}`; }
 function openCraft(at){ CRAFT.at=at==='truck'?'truck':at==='hq'?'hq':at==='works'?'works':'bench'; CRAFT.det=false; stopBeastVoices51(); S.mode='menu'; keys.clear(); renderCraft(); $('craft').hidden=false; }
@@ -10633,6 +10675,12 @@ function frame(now){
   requestAnimationFrame(frame);
   const uiFrameMs=now-last;
   f11Frame(Math.max(0,uiFrameMs/1000)); const raw=clamp((now-last)/1000,0,F11D.rawMax); let rdt=Math.min(raw,0.05); last=now; // 時刻が戻っても負にしない。長いコマは0.25秒で止める（F11）
+  if(hallDamageCut){
+    p3eHallDamageTick(hallDamageCut,raw);
+    if(hallDamageCut){ p3eHallDamageDraw(hallDamageCut); f11AfterRender(); f31AudioUpdate(); return; }
+    // 復帰した最初のコマは本編を進めず、直前のカメラで描画する。
+    renderer.render(scene,camera); return;
+  }
   if(S.mode==='nushiFarewell52')updateFarewell52(rdt);
   if(S.mode==='playing'){
     if(!F11.hold) f11Sim(raw); // 0.05秒ごとに小分けして進める（低FPSでもゲーム内の時間は実時間どおり）。hold はテスト用（実際のコマで進めない）
@@ -10657,6 +10705,247 @@ function frame(now){
   if($('shopRecords').hidden){ renderer.render(scene,camera); f11AfterRender(); }
   f11Update(rdt); f31Update();
 }
+
+// 集会所の被害記録。演出カメラと想像場面はゲームの描画・進行データから分ける。
+let hallDamageCut=null;
+const HALL_DAMAGE_TIME={approach:3,highlight:2.2,shot:3.5,return:1.9};
+const HALL_DAMAGE_SHOTS=[
+  {label:'住宅地に入り込んだ群れ',from:[2.8,5.5,11],to:[1.9,4.3,9.7],look:[0,1,-4.5],fov:48},
+  {label:'見張りの声に集まるサル',from:[0.1,2.9,5.5],to:[-0.55,2.55,4.9],look:[-0.95,1.35,-1.5],fov:44},
+  {label:'家具や木材で塞がれた道路',from:[-2.5,3.5,16.5],to:[-1.6,3.0,14.4],look:[0,0.65,8.2],fov:48},
+];
+function p3eHallDamageMap(){
+  const sheet=$('hallDamageMap'), ctx=sheet.getContext('2d'), b=p3cBld(16);
+  if(!ctx||!b) return;
+  const w=sheet.width,h=sheet.height,scale=1.33;
+  const x=v=>(v-b[0])*scale+w/2, y=v=>(v-b[1])*scale+h/2;
+  ctx.fillStyle='#ece0bd'; ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle='#e0d0a5'; ctx.lineWidth=1; ctx.beginPath();
+  for(let u=20;u<w;u+=28){ ctx.moveTo(u,0); ctx.lineTo(u,h); }
+  for(let v=20;v<h;v+=28){ ctx.moveTo(0,v); ctx.lineTo(w,v); }
+  ctx.stroke();
+  ctx.lineJoin='round'; ctx.lineCap='round';
+  for(const road of KAMI.D.roads){
+    if(!road.p.some(([u,v])=>x(u)>-50&&x(u)<w+50&&y(v)>-50&&y(v)<h+50)) continue;
+    ctx.beginPath();
+    road.p.forEach(([u,v],i)=>i?ctx.lineTo(x(u),y(v)):ctx.moveTo(x(u),y(v)));
+    ctx.strokeStyle=road.b?'#9b967d':'#aaa186'; ctx.lineWidth=clamp(scale*road.w,1.4,7); ctx.stroke();
+  }
+  for(const [u,v,l,d,rot] of KAMI.D.bld){
+    if(x(u)<-24||x(u)>w+24||y(v)<-24||y(v)>h+24) continue;
+    ctx.save(); ctx.translate(x(u),y(v)); ctx.rotate(rot); ctx.fillStyle=u===b[0]&&v===b[1]?'#8a5339':'#c1ac83';
+    ctx.fillRect(-l*scale/2,-d*scale/2,l*scale,d*scale); ctx.restore();
+  }
+  ctx.fillStyle='#523e29'; ctx.font='bold 14px sans-serif'; ctx.fillText('集会所',w/2+14,h/2+29);
+}
+function p3eHallDamageStage(cut,stage){
+  cut.stage=stage; cut.time=0; cut.highlight=-2;
+  $('hallDamageCut').dataset.stage=stage;
+  $('hallDamagePaper').hidden=stage!=='document';
+  $('hallDamageRead').hidden=stage!=='document';
+  if(stage==='document'){
+    $('hallDamageRead').disabled=!!cut.tempo;
+    $('hallDamagePaper').scrollTop=0;
+    $('hallDamagePrompt').textContent='';
+    p3eHallDamageMap();
+    p3eHallDamageTone(cut);
+  }else{
+    if(stage==='return') delete $('hallDamageCut').dataset.fallback;
+    $('hallDamagePrompt').textContent=stage==='montage'?'記録から想像した光景':cut.spot.name;
+  }
+}
+function p3eHallDamageBegin(mark){
+  const spot=mark.hallSearch, setting=BAG_FX.timing;
+  const view=camera.clone(), look=new THREE.Vector3();
+  camera.getWorldDirection(look); look.multiplyScalar(2).add(view.position);
+  const cut={view,from:view.position.clone(),look,lookFrom:look.clone(),fov:view.fov,
+    desk:new THREE.Vector3(mark.x-1.30,2.52,mark.z-2.05),
+    document:new THREE.Vector3(mark.x,0.80,mark.z),spot,
+    tempo:setting==='off'?0:setting==='short'?0.55:1,
+    low:uiQuality()!=='standard'||GFX.detail==='lite', duck:1, actors:[], geometries:new Set()};
+  hallDamageCut=cut;
+  S.mode='hallDamage'; curInter=null; clearCinemaInput52(); clearCamPitchInput(); held.act=false; cz.id=null;
+  stopBeastVoices51();
+  const paper=$('hallDamageText');
+  paper.replaceChildren();
+  for(const part of spot.detail.split('\n\n')){
+    const line=document.createElement('p'); line.textContent=part; paper.appendChild(line);
+  }
+  const overlay=$('hallDamageCut');
+  delete overlay.dataset.fallback;
+  overlay.hidden=false; document.body.classList.add('hallDamage');
+  p3eHallDamageStage(cut,cut.tempo?'approach':'document');
+  $('hallDamageSkip').focus({preventScroll:true});
+}
+function p3eHallDamageTone(cut){
+  if(!AC||!AU.ok||AC.state!=='running'||!SND.bgm||S.muted) return;
+  const osc=AC.createOscillator(), gain=AC.createGain(), now=AC.currentTime;
+  osc.type='triangle'; osc.frequency.setValueAtTime(64,now); osc.frequency.linearRampToValueAtTime(53,now+2);
+  gain.gain.setValueAtTime(0,now); gain.gain.setTargetAtTime(0.18,now,0.35);
+  gain.gain.setTargetAtTime(0.009,now+2.6,1.0);
+  osc.connect(gain); gain.connect(AU.bgm);
+  osc.onended=()=>{ osc.disconnect(); gain.disconnect(); };
+  osc.start(now); cut.audio={osc,gain};
+}
+function p3eHallDamageBuildScene(cut){
+  const model=new THREE.Scene();
+  model.background=new THREE.Color(0x777f76);
+  model.fog=new THREE.Fog(0x777f76,19,46);
+  model.add(new THREE.HemisphereLight(0xe1dec4,0x685748,1.1));
+  const light=new THREE.DirectionalLight(0xffdfb3,0.82); light.position.set(-6,12,8); model.add(light);
+  const background=new GB();
+  background.box(0,-0.31,-5,58,0.6,76,cc(0x7b7d5e));
+  background.box(0,0,-6,6.5,0.035,67,cc(0x66675d));
+  for(const x of [-3.26,3.26]) background.box(x,0.075,-6,0.19,0.14,61,cc(0x9e9982));
+  // 事務室で読み取れる範囲だけの再現。舞台の道路は記録上の特定地点を指さない。
+  const houses=[[327,-10,-12],[423,10.7,-9],[321,-11.6,0.6],[305,10.9,5],[441,-11,14]];
+  for(const [i,x,z] of houses.slice(0,cut.low?4:5)){
+    const home=p3cBld(i), gb=new GB(), rot=home[4];
+    const info=e1House(gb,E1NUL,home,{L:home[2],W:home[3],rot},e1Style(home),0,p3aRng(i*7919+31));
+    const geo=gb.geo(); geo.translate(-home[0],-info.y0-0.19,-home[1]); cut.geometries.add(geo);
+    const m=new THREE.Mesh(geo,vcMat); m.rotation.y=rot-Math.sign(x)*Math.PI/2; m.position.set(x,0,z); model.add(m);
+  }
+  background.box(-2.15,0.28,-0.75,1.2,0.6,0.95,cc(0x77644d));
+  // 戸棚とベンチ、積み重なった木材。演出用の見た目だけ。
+  background.frame(-1.8,0,7.7,0.32);
+  background.box(0,0.48,0,1.65,0.96,0.83,cc(0x725c45)); background.box(0,0.60,0.43,1.57,0.08,0.08,cc(0x62503d));
+  background.frame(1.5,0,8.1,-0.21);
+  background.box(0,0.52,0,1.6,0.22,0.75,cc(0x87765c));
+  for(const x of [-0.69,0.69]) background.box(x,0.25,0,0.15,0.5,0.65,cc(0x66543e));
+  background.frame(0,0,8.6,-0.31);
+  for(let i=0;i<5;i++) background.box((i%3-1)*0.38,0.22+i*0.13,0.05*i,2.55,0.17,0.25,cc(i%2?0x8a7660:0x9d8769));
+  const geo=background.geo(); cut.geometries.add(geo); model.add(new THREE.Mesh(geo,vcMat));
+  const actors=[[-2.15,0.58,-0.75,1.26],[-0.52,0.018,-3.95,0.85],[1.8,0.018,-5.5,-0.45],[-1.65,0.018,-8.8,0.45]];
+  for(const [x,y,z,rot] of actors.slice(0,cut.low?3:4)){
+    const actor=makeMonkey();
+    actor.g.position.set(x,y,z); actor.g.rotation.y=rot; actor.startX=x; actor.startZ=z;
+    actor.g.traverse(o=>{ if(o.geometry?.userData.own) cut.geometries.add(o.geometry); });
+    cut.actors.push(actor); model.add(actor.g);
+  }
+  return model;
+}
+function p3eHallDamageDispose(cut){
+  for(const geo of cut.geometries) geo.dispose();
+  for(const a of cut.actors){
+    a.eyeM.dispose(); for(const material of a.flashM) material.dispose();
+    const skeletons=new Set();
+    a.g.traverse(o=>{ if(o.skeleton) skeletons.add(o.skeleton); });
+    for(const s of skeletons) s.dispose?.();
+  }
+  cut.geometries.clear(); cut.actors.length=0; cut.model=null;
+}
+function p3eHallDamageView(cut,t){
+  cut.view.position.copy(cut.from).lerp(cut.desk,t);
+  cut.look.copy(cut.lookFrom).lerp(cut.document,t);
+  cut.view.lookAt(cut.look);
+  cut.view.fov=lerp(cut.fov,48,t);
+}
+function p3eHallDamageTick(cut,dt){
+  cut.duck=lerp(cut.duck,cut.stage==='return'?1:0.24,1-Math.exp(-2.5*dt));
+  if(cut.tempo===0) return;
+  cut.time+=dt/cut.tempo;
+  if(cut.stage==='approach'){
+    p3eHallDamageView(cut,smooth01(clamp(cut.time/HALL_DAMAGE_TIME.approach,0,1)));
+    if(cut.time>=HALL_DAMAGE_TIME.approach) p3eHallDamageStage(cut,'document');
+  }else if(cut.stage==='document'){
+    const lines=$('hallDamageText').children;
+    const index=Math.min(lines.length,Math.floor(cut.time/HALL_DAMAGE_TIME.highlight));
+    if(index!==cut.highlight){
+      cut.highlight=index;
+      for(let i=0;i<lines.length;i++) lines[i].setAttribute('aria-current',String(i===index));
+      $('hallDamageRead').disabled=index<lines.length;
+    }
+  }else if(cut.stage==='montage'){
+    const shot=Math.floor(cut.time/HALL_DAMAGE_TIME.shot);
+    if(shot>=HALL_DAMAGE_SHOTS.length) p3eHallDamageStage(cut,'return');
+    else{
+      if(cut.shot!==shot){
+        cut.shot=shot;
+        $('hallDamagePrompt').textContent='記録から想像した光景　｜　'+HALL_DAMAGE_SHOTS[shot].label;
+      }
+      const frame=HALL_DAMAGE_SHOTS[shot];
+      const t=cut.low?0:smooth01(clamp(cut.time/HALL_DAMAGE_TIME.shot-shot,0,1));
+      cut.view.position.set(frame.from[0]+(frame.to[0]-frame.from[0])*t,
+        frame.from[1]+(frame.to[1]-frame.from[1])*t,frame.from[2]+(frame.to[2]-frame.from[2])*t);
+      cut.view.lookAt(...frame.look);
+      cut.view.fov=frame.fov;
+      const [guard,...group]=cut.actors;
+      if(guard){
+        guard.head.rotation.y=0.45*Math.sin(cut.time*1.4);
+        guard.head.rotation.x=shot===1?0.11:0;
+        for(const [i,member] of group.entries()){
+          const response=clamp((cut.time-HALL_DAMAGE_TIME.shot-0.40-i*0.20)/1.8,0,1);
+          const step=smooth01(response), walk=cut.low?0:Math.sin(response*Math.PI)*Math.sin(cut.time*10)*0.28;
+          member.g.position.x=lerp(member.startX,member.startX-0.65,step);
+          member.g.position.z=lerp(member.startZ,member.startZ+1.3,step);
+          member.head.rotation.y=-0.43*step;
+          for(const [j,leg] of member.legs.entries()) leg.rotation.x=j%2?walk:-walk;
+        }
+      }
+    }
+  }
+  if(cut.stage==='return'){
+    p3eHallDamageView(cut,1-smooth01(clamp(cut.time/HALL_DAMAGE_TIME.return,0,1)));
+    if(cut.time>=HALL_DAMAGE_TIME.return) p3eHallDamageEnd('read');
+  }
+}
+function p3eHallDamageDraw(cut){
+  cut.view.aspect=camera.aspect;
+  if(cut.stage==='montage'){
+    const portraitFov=Math.atan(Math.tan(18*CAM_DEG)/cut.view.aspect)*2/CAM_DEG;
+    cut.view.fov=Math.max(cut.view.fov,portraitFov);
+  }
+  cut.view.updateProjectionMatrix();
+  if(cut.stage==='montage'&&cut.model){
+    try{ renderer.render(cut.model,cut.view); return; }
+    catch(error){
+      console.warn('被害記録の再現場面を描画できませんでした',error);
+      p3eHallDamageDispose(cut); $('hallDamageCut').dataset.fallback='true';
+    }
+  }
+  // 再現場面に入れない端末では文言を渡し、室内の描画を保つ。
+  renderer.render(scene,cut.stage==='montage'?camera:cut.view);
+}
+function p3eHallDamageRead(){
+  const cut=hallDamageCut;
+  if(!cut||cut.stage!=='document'||$('hallDamageRead').disabled) return;
+  if(!cut.tempo){ p3eHallDamageEnd('read'); return; }
+  try{ cut.model=p3eHallDamageBuildScene(cut); }
+  catch(error){
+    console.warn('被害記録の再現場面を組み立てられませんでした',error);
+    p3eHallDamageDispose(cut); $('hallDamageCut').dataset.fallback='true';
+  }
+  p3eHallDamageStage(cut,'montage');
+  $('hallDamageSkip').focus({preventScroll:true});
+}
+function p3eHallDamageEnd(result){
+  const cut=hallDamageCut;
+  if(!cut) return;
+  hallDamageCut=null;
+  if(cut.audio){
+    const {gain,osc}=cut.audio, now=AC.currentTime;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setTargetAtTime(0,now,0.055); osc.stop(now+0.2);
+  }
+  p3eHallDamageDispose(cut);
+  $('hallDamageCut').hidden=true; document.body.classList.remove('hallDamage');
+  S.mode='playing'; clearCinemaInput52(); held.act=false; curInter=null;
+  p3ShopActionAfter=performance.now()+220; cv.focus({preventScroll:true}); f31AudioUpdate();
+  if(result!=='interrupt'&&p3eHallFinish(cut.spot)&&result==='read'){
+    dlgLock=performance.now();
+    const together=SZ.order==='follow'&&p3cSzNear()&&SZ.upT<=0;
+    const lines=[[STF_HERO,'「……おかしい。こいつら、ただ人を襲っているだけじゃない。」']];
+    if(together) lines.push([STF_SZW,'「サルが見張りをして、道まで塞いでるってことか？」']);
+    lines.push([STF_HERO,'「ああ。まるで、この町を自分たちのものにしようとしているみたいだ。」']);
+    if(together) lines.push([STF_SZW,'「……早く、残ってる人たちを見つけないとな。」']);
+    queueDialog(lines);
+  }
+}
+$('hallDamageRead').onclick=p3eHallDamageRead;
+$('hallDamageSkip').onclick=()=>p3eHallDamageEnd('skip');
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) p3eHallDamageEnd('interrupt'); });
+window.addEventListener('pagehide',()=>p3eHallDamageEnd('interrupt'));
+cv.addEventListener('webglcontextlost',()=>p3eHallDamageEnd('interrupt'));
 
 // ================= v0.60（P2 作業A）地域の作る・捨てる・移動 =================
 function regionDefine(id,def){ REG.defs[id]=def; }
@@ -13647,6 +13936,7 @@ function p3eHallInteract(mark){
   }
   if(p3eHallScore(mark)===Infinity) return;
   const spot=mark.hallSearch, inspected=p3eHallDone(spot.id);
+  if(spot.id==='damage'&&!inspected){ p3eHallDamageBegin(mark); return; }
   const lines=[[null,inspected&&spot.again?spot.again:spot.first]];
   if(spot.detail) lines.push([null,spot.detail]);
   held.act=false; dlgLock=performance.now();
@@ -13656,18 +13946,14 @@ function p3eHallInteract(mark){
   });
 }
 function p3eHallFinish(spot){
-  const ready=p3eHallReady();
   if(!p3eCommitSearch(p3bState().e3.hall??={},spot)) return false;
   if(spot.give){
     if(P3A.inside&&P3A.inId==='hall') p3bRebuildKeepingDoors();
     sfx('pickup'); toast('取得：'+p3eSearchRewardText(spot.give));
   }
-  if(!ready&&p3eHallReady()){
-    const together=SZ.order==='follow'&&p3cSzNear()&&SZ.upT<=0;
+  if(spot.id==='evacuees'&&p3eHallReady()){
     const lines=[[STF_HERO,'「ここに避難していた人たちは、別の場所に移ったみたいだな。」']];
-    if(together) lines.push([STF_SZW,'「おっ！ ってことは、まだどこかにいるかもしれないってことだよな！」']);
-    lines.push([STF_HERO,'「でも、この記録が本当なら、サルたちが町を占拠していることになる。」']);
-    if(together) lines.push([STF_SZW,'「サルが町を占拠ぁ？ ……なんか、普通のサルじゃなさそうだな。とにかく、探しに行こうぜ。」']);
+    if(SZ.order==='follow'&&p3cSzNear()&&SZ.upT<=0) lines.push([STF_SZW,'「おっ！ ってことは、まだどこかにいるかもしれないってことだよな！」']);
     queueDialog(lines);
   }
   if(p3eHallCount()===P3E_HALL_SEARCH.length) toast('集会所の全調査地点を確認した（8/8）');
