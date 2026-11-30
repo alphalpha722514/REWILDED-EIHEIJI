@@ -119,8 +119,8 @@ function openPage(variant, html, saved = new Map(), {transitions = false, holdTi
   assert.equal(el('fatal').hidden,true,errors[0]?.stack||el('fatalMsg').textContent);
   assert.equal(typeof context.inspectGame,'function','ゲームの起動処理が完走した');
   const game = code => context.inspectGame(code);
-  function step() {
-    now += 16;
+  function step(elapsed=16) {
+    now += elapsed;
     for(const [id,timer] of timers) if(timer.at<=now){ timers.delete(id); timer.cb(); }
     for(const cb of frames.splice(0)) {
       try { cb(now); }

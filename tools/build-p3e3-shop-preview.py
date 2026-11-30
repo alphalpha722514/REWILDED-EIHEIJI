@@ -20,8 +20,8 @@ EQUIP_REF = '069f93f3c28118cd87f46c590617663becceab1f'
 EQUIP_BLOB = '73cc59f38b549c07734c061cf8bc4f2ee4afe63b'
 INTEGRATED_REF = 'a4a2d38f957c158a40257a42a6499bb97302def6'
 INTEGRATED_BLOB = 'dceaa93c840e2465050ae9d9e71540ad4ab5f989'
-HALL_REF = '0e96492f953add3599c36d70c2086588c10bbb83'
-HALL_BLOB = '751c920a82c70d7eb13fc3f345dc9e526c1462ec'
+HALL_REF = '84eabe57507bd9617f30a7f7db1e32e036612af2'
+HALL_BLOB = '88a6ccc44d26b19b54ca56b614ff19a5972ffd99'
 VARIANTS = {
     'interior': (REF, BLOB, 'eiheiji_p3e3shop_', 'E3-3a よろず屋 iPhone検収用'),
     'search': (SEARCH_REF, SEARCH_BLOB, 'eiheiji_p3e3search_', 'E3-3b よろず屋の調査 iPhone検収用'),

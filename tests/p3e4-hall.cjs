@@ -43,7 +43,14 @@ function controller(page){
     const expected=labels[id]+(again?'を確認する':'を調べる');
     assert(nearby(expected),expected+' / '+g('curInter?.label'));
     g('interact()');
-    assert.equal(g('S.mode'),'dialog');
+    assert.equal(g('S.mode'),id==='damage'&&!again?'hallDamage':'dialog');
+  }
+  function cutUntil(test){
+    for(let i=0;i<200;i++){
+      if(g(test)) return;
+      page.step(125);
+    }
+    assert.fail('演出の時間内に到達しなかった '+test);
   }
   function dialog(max=10){
     const lines=[];
@@ -84,7 +91,7 @@ function controller(page){
     })()`);
     assert.deepEqual(Object.keys(points).sort(),Object.keys(labels).sort());
   }
-  return {g,el,json,tick,hud,through,read,dialog,reachablePoints,notices};
+  return {g,el,json,tick,hud,through,read,cutUntil,dialog,reachablePoints,notices};
 }
 
 const start=(page,id,scenario)=>go(page,id,scenario,{startupFrames:28});
@@ -178,12 +185,73 @@ async function run(){
   assert.equal(mid.g("p3eHallCount()===2&&p3eHallDone('evacuees')&&!p3eHallReady()"),true);
   assert.deepEqual(mid.json('[inv.preservedFood,inv.supplies]'),initial.map(n=>n+2));
 
+  n.g("BAG_FX.timing='standard'; joyBase.classList.add('on')");
   n.read('damage');
+  assert.equal(n.g("!joyBase.classList.contains('on')"),true);
   n.g('szPut(P.x-1,P.z,P.facing)');
+  const cameraState='[camera.position.toArray(),camera.quaternion.toArray(),camera.fov,cam.yaw,cam.curDist,cam.look.toArray()]';
+  const worldState='[prog.f10.tod,P.x,P.z,enemies.map(e=>[e.x,e.z,e.hp,e.state]),boxes.length,REG.live.group.children.length]';
+  const originalCamera=n.json(cameraState), originalWorld=n.json(worldState);
+  const before=normal.saved.get(normalKey);
+  const t0=n.g('performance.now()');
+  assert.equal(n.g("hallDamageCut.stage==='approach'&&hallDamageCut.view!==camera"),true);
+  n.cutUntil("hallDamageCut.stage==='document'");
+  assert.equal(n.g('hallDamageCut.duck<0.26 && hallDamageCut.view.position.distanceTo(hallDamageCut.desk)<0.01'),true);
+  assert.equal(n.el('hallDamagePaper').hidden,false);
+  assert.equal(n.el('hallDamageRead').disabled,true);
+  assert.equal([...n.el('hallDamageText').children].map(x=>x.textContent).join('\n\n'),
+    n.g("P3E_HALL_SEARCH.find(s=>s.id==='damage').detail"));
+  for(let i=0;i<3;i++){
+    n.cutUntil('hallDamageCut.highlight==='+i);
+    assert.equal(n.el('hallDamageText').children[i].getAttribute('aria-current'),'true');
+  }
+  n.cutUntil("!$('hallDamageRead').disabled");
+  assert.equal(n.g("!p3eHallDone('damage') && !journalRecords().some(r=>r.id==='hall:damage')"),true);
+  assert.equal(normal.saved.get(normalKey),before);
+  n.el('hallDamageRead').onclick();
+  assert.equal(n.g('hallDamageCut.model.isScene&&hallDamageCut.model!==scene&&hallDamageCut.actors.length>=3'),true);
+  assert.equal(n.g(`(()=>{
+    let valid=true;
+    hallDamageCut.model.traverse(o=>{
+      if(o.isMesh) valid&&=o.geometry.attributes.position.array.every(Number.isFinite);
+    });
+    return valid;
+  })()`),true,'再現シーンの全頂点が有限である');
+  n.g(`window.hallOriginalRender=renderer.render;
+    renderer.render=(world,camera)=>{window.hallLastWorld=world;window.hallLastCamera=camera;
+      return window.hallOriginalRender.call(renderer,world,camera);};
+    window.hallGeometriesReleased=0;
+    for(const geo of hallDamageCut.geometries) geo.addEventListener('dispose',()=>window.hallGeometriesReleased++);
+    window.hallSharedReleased=0;
+    beastCache.monkey.addEventListener('dispose',()=>window.hallSharedReleased++);
+    window.hallCutGeometries=hallDamageCut.geometries.size;`);
+  const films=['住宅地に入り込んだ群れ','見張りの声に集まるサル','家具や木材で塞がれた道路'];
+  for(const [i,title] of films.entries()){
+    n.cutUntil('hallDamageCut.shot==='+i);
+    assert(n.el('hallDamagePrompt').textContent.includes(title));
+    assert.equal(n.g('window.hallLastWorld===hallDamageCut.model&&window.hallLastCamera!==camera'),true);
+    if(i===1) assert.equal(n.g(`(()=>{
+      const cut=hallDamageCut, view=cut.view;
+      view.updateMatrixWorld();
+      const guard=cut.actors[0].g.position.clone().add(new THREE.Vector3(0,1,0)).project(view);
+      const group=cut.actors[1].g.position.clone().add(new THREE.Vector3(0,0.7,0)).project(view);
+      return [guard,group].every(p=>Math.abs(p.x)<0.85&&Math.abs(p.y)<0.65);
+    })()`),true,'縦画面の見張りと群れが画面内に収まる');
+    assert.deepEqual(n.json(worldState),originalWorld);
+    assert.deepEqual(n.json(cameraState),originalCamera);
+  }
+  n.cutUntil("S.mode==='dialog'");
+  assert.equal(n.g("!hallDamageCut&&p3eHallDone('damage')&&window.hallSharedReleased===0&&window.hallGeometriesReleased===window.hallCutGeometries"),true);
+  assert.deepEqual(n.json(cameraState),originalCamera);
+  assert.deepEqual(n.json(worldState),originalWorld);
+  const seconds=(n.g('performance.now()')-t0)/1000;
+  assert(seconds>=20&&seconds<=25,'標準演出の秒数 '+seconds);
+  n.g('renderer.render=window.hallOriginalRender');
   const story=n.dialog();
-  assert.match(story[1][1],/見張りをしているような個体/);
-  assert.equal(story.length,6);
+  assert.match(story[0][1],/ただ人を襲っているだけじゃない/);
+  assert.equal(story.length,4);
   assert.equal(story.filter(([speaker])=>speaker==='スズキ').length,2);
+  console.log('PASS 被害記録の初回演出 '+seconds.toFixed(2)+'秒、3カット、台詞、世界・カメラ・描画資源の分離');
   n.hud(next);
   assert.equal(n.g('objective()[1]'),null);
   n.g(`(()=>{
@@ -246,15 +314,74 @@ async function run(){
   await start(check,'btnNew','first');
   assert.equal(c.g("P3A.inside&&p3eHallCount()===0"),true);
   c.reachablePoints();
+  c.g("BAG_FX.timing='short'");
+  c.read('damage');
+  assert.equal(c.g('hallDamageCut.tempo'),0.55);
+  c.cutUntil("hallDamageCut.stage==='document'");
+  c.cutUntil("!$('hallDamageRead').disabled");
+  c.el('hallDamageRead').onclick();
+  assert.equal(c.g('hallDamageCut.model.isScene'),true);
+  c.g("document.dispatchEvent(new document.defaultView.Event('pagehide'))");
+  assert.equal(c.g("!hallDamageCut&&S.mode==='playing'&&!p3eHallDone('damage')"),true);
+  assert.equal(c.el('hallDamageCut').hidden,true);
+  const interrupted=openPage('check',checkHTML,new Map(saves),options), interruptedCheck=controller(interrupted);
+  await start(interrupted,'btnContinue');
+  interruptedCheck.hud(hallGoal);
+  assert.equal(interruptedCheck.g("p3eHallCount()===0&&!p3eHallDone('damage')"),true);
+  c.read('damage');
+  c.g("window.originalSet=Storage.prototype.setItem; Storage.prototype.setItem=()=>{throw Error('quota');};");
+  c.el('hallDamageSkip').onclick();
+  assert.equal(c.g("!p3eHallDone('damage')&&S.mode==='playing'&&!hallDamageCut"),true);
+  c.g('Storage.prototype.setItem=window.originalSet');
+  c.read('damage');
+  c.el('hallDamageSkip').onclick();
+  assert.equal(c.g("p3eHallDone('damage')&&S.mode==='playing'&&!hallDamageCut"),true);
+  c.hud(hallGoal);
+  c.read('damage',true);
+  assert.equal(c.dialog().length,2);
+  console.log('PASS 短縮、再現中の中断と再開、保存失敗、スキップ、再調査');
+
+  await start(check,'btnNew','first');
+  c.g("BAG_FX.timing='off'; SZ.order='wait'");
+  c.read('damage');
+  assert.equal(c.g("hallDamageCut.stage==='document'&&!$('hallDamageRead').disabled"),true);
+  c.el('hallDamageRead').onclick();
+  const solo=c.dialog();
+  assert.equal(solo.length,2);
+  assert(solo.every(([speaker])=>speaker==='主人公'));
+  c.hud(hallGoal);
+  c.read('evacuees');
+  const residents=c.dialog();
+  assert.equal(residents.length,3);
+  assert.match(residents[2][1],/別の場所に移った/);
+  assert(!residents.some(([,message])=>message.includes('町を占拠')));
+  c.hud(next);
+  console.log('PASS 演出なし、被害記録先行の単独会話、名簿後の探索目標');
   await start(check,'btnNew','damage');
   assert.equal(c.g("P3A.inside&&p3eHallDone('damage')&&p3eHallCount()===1&&!p3eHallReady()"),true);
   c.g("SZ.order='wait'");
   c.read('evacuees');
-  assert.equal(c.dialog().length,4);
+  assert.equal(c.dialog().length,3);
   c.hud(next);
   assert.equal(c.g('objective()[1]'),null);
   await start(check,'btnNew','evacuees');
   assert.equal(c.g("p3eHallDone('evacuees')&&p3eHallCount()===1&&!p3eHallReady()"),true);
+  c.g("BAG_FX.timing='standard'; BAG_FX.quality='minimum'");
+  c.read('damage');
+  c.cutUntil("hallDamageCut.stage==='document'&&!$('hallDamageRead').disabled");
+  c.el('hallDamageRead').onclick();
+  assert.equal(c.g("hallDamageCut.low&&hallDamageCut.actors.length===3"),true);
+  c.g(`window.hallRenderBackup=renderer.render;
+    renderer.render=(world,view)=>{if(world===hallDamageCut?.model) throw Error('模擬の描画失敗');
+      return window.hallRenderBackup.call(renderer,world,view);};`);
+  c.tick(1);
+  assert.equal(c.el('hallDamageCut').dataset.fallback,'true');
+  assert.equal(c.g("hallDamageCut.stage==='montage'&&hallDamageCut.actors.length===0&&!p3eHallDone('damage')"),true);
+  c.g('renderer.render=window.hallRenderBackup');
+  c.el('hallDamageSkip').onclick();
+  c.hud(next);
+  assert.equal(c.g("p3eHallReady()&&p3eHallCount()===2&&readSave().p3.e3.hall.damage>=0"),true);
+  console.log('PASS 最低負荷、再現の描画失敗時の文章表示、資料2件目のスキップ');
   await start(check,'btnNew','complete');
   assert.equal(c.g('p3eHallReady()&&p3eHallCount()===8&&inv.preservedFood===2&&inv.supplies===2'),true);
   c.read('stock',true); c.dialog();
