@@ -10765,7 +10765,7 @@ function p3eHallDamageBegin(mark){
     low:uiQuality()!=='standard'||GFX.detail==='lite', duck:1, actors:[], geometries:new Set()};
   hallDamageCut=cut;
   S.mode='hallDamage'; curInter=null; clearCinemaInput52(); clearCamPitchInput(); held.act=false; cz.id=null;
-  stopBeastVoices51();
+  joyBase.classList.remove('on'); stopBeastVoices51();
   const paper=$('hallDamageText');
   paper.replaceChildren();
   for(const part of spot.detail.split('\n\n')){
