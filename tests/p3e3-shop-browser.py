@@ -71,12 +71,30 @@ QUIET_YARD = """(()=>{ const doors=P3A.doors.filter(d=>!d.future);
   p3bState().hq.beasts=1; })()"""
 PROGRESS = """JSON.stringify([p3bState().hq,p3bState().e3,prog.chapter2.progress.e3farm,
   inv.oldParts,inv.iron,P.weapon,prog.arms])"""
+# UI-1 のバッグは新規開始時から保存する。UI-4 の野帳はロードまたはメニューで初期化される。
+SAVE_KEYS = {'v', 'chapter2', 'logAttr', 'inv', 'weapon', 'dur', 'full', 'arms', 'f5', 'prog',
+             'fences', 'traps', 'stats', 'nodes', 'g4', 'f4', 'f7', 'f8', 'paddy', 'f9', 'f10',
+             'conv', 'kama', 'kami', 'suzuki', 'p3', 'stash', 'p3c', 'p3d', 'bag'}
 
 
 def check(condition, message):
     if not condition:
         raise AssertionError(message)
     print('ok  ', message, flush=True)
+
+
+def save_differences(path, expected, actual):
+    if isinstance(expected, dict) and isinstance(actual, dict):
+        for key in sorted(expected.keys() | actual.keys()):
+            name = f'{path}.{key}'
+            if key not in actual:
+                yield f'{name}: 欠落（期待 {expected[key]!r}）'
+            elif key not in expected:
+                yield f'{name}: 余分（実測 {actual[key]!r}）'
+            else:
+                yield from save_differences(name, expected[key], actual[key])
+    elif expected != actual:
+        yield f'{path}: 期待 {expected!r}、実測 {actual!r}'
 
 
 async def main():
@@ -110,6 +128,7 @@ async def main():
             page = await ctx.new_page()
             page.on('pageerror', lambda err: errors.append(str(err)))
             page.set_default_timeout(180000)
+            continued = False
 
             await page.clock.install()
 
@@ -124,6 +143,7 @@ async def main():
                 await wait(f'stats.time>={t}')
 
             async def boot(new=False):
+                nonlocal continued
                 await page.goto('http://game.local/', wait_until='load', timeout=300000)
                 await wait("typeof P3IN==='object'")
                 await ev(COUNTER)
@@ -139,6 +159,7 @@ async def main():
                     await ev("regionTravel('kamishihi',null,{force:true})")
                 await wait(f"{PLAYING}&&REG.cur==='kamishihi'")
                 await ev(QUIET_YARD)
+                continued = not new
 
             async def at_door(id='house110', offset=0):
                 await ev(f"""(()=>{{const d=P3A.doors.find(d=>d.id==={json.dumps(id)});
@@ -257,21 +278,31 @@ async def main():
                 check(await ev(f'!REG.inB&&REG.live.group.visible&&({FRONT})'), '店先に戻り、屋外の当たりが復帰')
 
             async def raw_save():
-                snapshot = await ev(f"""(()=>{{const before={SZ_POS};saveGame();return {{
-                  before, after:{SZ_POS}, raw:localStorage.getItem(SAVE_KEY), chapter:prog.chapter2,
+                snapshot = await ev(f"""(()=>{{const before={SZ_POS}, saved=saveGame();return {{
+                  saved, before, after:{SZ_POS}, raw:localStorage.getItem(SAVE_KEY), chapter:prog.chapter2,
                   p3:prog.p3, arms:prog.arms, inv, hp:SZ.down?0:Math.max(1,Math.round(SZ.hp)),
                   state:[1,SZ.joined,SZ.order,SZ.region,SZ.down]
                 }}}})()""")
+                if snapshot['saved'] is not True:
+                    raise AssertionError('saveGame() が今回のセーブを書き込めなかった')
                 raw = snapshot['raw']
                 d = json.loads(raw)
+                # 初回のセーブまでは野帳を初期化するメニューを開かない。
+                save_keys = SAVE_KEYS | {'journal'} if continued else SAVE_KEYS
+                missing, extra = save_keys - d.keys(), d.keys() - save_keys
+                differences = []
+                if missing or extra:
+                    differences.append(f'最上位キー: 欠落 {sorted(missing)}、余分 {sorted(extra)}')
+                for key, field in [('chapter2', 'chapter'), ('p3', 'p3'), ('arms', 'arms'), ('inv', 'inv')]:
+                    if key in d:
+                        differences.extend(save_differences(key, snapshot[field], d[key]))
+                check(not differences, '\n'.join(['既存の保存項目・章進行・拠点・装備・素材が一致',
+                                                  *differences]))
                 chapter = d['chapter2']
                 check(type(chapter['currentChapter']) is int and chapter['currentChapter']==2 and
                       chapter['currentRegion']=='kamishihi' and d['v']==1 and
                       await ev("storageOK&&SAVE_KEY==='eiheiji_vs_beasts_v010'"),
                       'localStorage の生の章番号は数値2、地域と版も一致')
-                check(set(d)==save_keys and chapter==snapshot['chapter'] and
-                      d['p3']==snapshot['p3'] and d['arms']==snapshot['arms'] and
-                      d['inv']==snapshot['inv'], '既存の保存項目・章進行・拠点・装備・素材が一致')
                 suzuki = d['suzuki']
                 check(set(suzuki)=={'v','joined','order','region','x','z','wx','wz','hp','down'} and
                       all(type(suzuki[k]) in (float,int) for k in ('x','z','wx','wz','hp')) and
@@ -344,7 +375,6 @@ async def main():
             check(await ev("!interactables()?.preferOverFollow"), '操作距離の外では店の案内なし')
             await ev("szPut(P.x+1,P.z,0);szOrder('wait')")
             check(await ev("interactables()?.act===szTalk"), '入口を離れれば通常の指示が出る')
-            save_keys = set(await ev("saveGame();Object.keys(JSON.parse(localStorage.getItem(SAVE_KEY)))"))
             await at_door(offset=1.8)
             await ev("szOrder('follow'); szPut(P.x+0.55,P.z,0)")
             await cross(SHOP, inside(1))

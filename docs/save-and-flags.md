@@ -12,6 +12,8 @@
 | `eiheiji_perf` | 性能の設定 | 設定の切り替え時 |
 | `eiheiji_shadow` | 影の設定 | 設定の切り替え時 |
 | `eiheiji_weatherEffects`（`WEATHER_PREF`） | 雨・霧の表示 | 設定の切り替え時 |
+| `eiheiji_bagText` | バッグと野帳の文字サイズ | バッグの設定の切り替え時 |
+| `eiheiji_bagFx`・`eiheiji_equipQuality` | バッグ演出の長さと選択した描画品質、および装備の描画品質 | `uiSavePrefs()` |
 | `__t` | 保存できるかの確認用（すぐ消す） | 起動時 |
 
 ## 2. セーブデータ（`SAVE_KEY` の中身）
@@ -46,9 +48,16 @@
 | `suzuki` | v0.73：スズキの仲間（`v:1`）。`joined` 仲間か（作業F の初遭遇で立てる予定。今は試遊版の呼び出しだけ）・`order` 指示（`follow` ついて来る／`wait` ここで待つ／`base` 拠点で過ごす）・`region` いる地域・`x`,`z` 位置・`wx`,`wz` 待つ所・`hp` 体力（倒れていれば0）・`down` 倒れているか。仲間でないときは `{v:1,joined:false}`。**古いセーブ（キーがない）・形の違う値は「まだ仲間でない」**。ついて来ている・位置が分からないスズキは、読み込んだ後に主人公の近くへ出す。待つ所がなければいた所で待つ。拠点で過ごすのは光明寺だけ（v0.82：拠点設立のあと（`p3.hq.plan`）は上志比の拠点本部の前庭でも。`order:'base'`・`region:'kamishihi'`）。試遊版 `previews/p2-suzuki/` は別の保存キー（`eiheiji_vs_beasts_p2suzuki`） |
 | `p3` | v0.81（P3-B・作業ブランチ `p3b-hq`）：上志比の拠点本部（`v:1`）。`hq`：`sv` 調べた3か所（0/1）・`talk` 拠点設立の会話を始めた・`plan` 会話を終えた（「上志比復興計画を開始」）・`beasts` 前庭のサルを出した・`visited` 入ったことがある。`rep`：`storage`・`workshop` 直した所（0/1 を3つずつ）。`got`：`gen` 発電機から部品を外した・`yardTruck` 前庭の軽トラを解体した・`yardHits` たたいた回数。`p3Save()`／`p3Load()`（`docs/p3b-report.md` §10） | 項目がない旧セーブ・`v` が違う値は「まだ何もない」（`p3Fresh()`）。`plan` があれば会話と調査は済み。会話の途中（`talk` だけ）で閉じたら会話をやり直す。倉庫が直っていないのに作業場が進んでいれば作業場を戻す |
 | `p3.e3.s`・`p3.e3.map` | E3-2 の農家。①〜⑧の調査記録（0/1 の8要素）と古い地図の所持（0/1）。初回に記録を立てて報酬を加え、すぐに保存する。 |
+| `p3.e3.shop` | E3-3b。よろず屋の調査地点IDと発見時刻（ゲーム内の0〜1439分）。集会所の鍵は調査済みIDから導く。[よろず屋の調査](p3e3-shop-search.md) | 項目がない旧セーブは空 |
+| `p3.e3.hall` | E3-4。集会所の調査地点IDと発見時刻（ゲーム内の0〜1439分）。被害記録イベントの完了と次の探索目標は調査記録から導く。[集会所](p3e4-hall.md) | 項目がない旧セーブは空 |
+| `p3.e3.survivors` | E3-5。`clues` は手掛かりIDと発見時刻、`homeSeen` は民家の訪問有無、`people` は住民ごとの状態（1 発見、2 救出待ち、3 救出済み）、`guards` は指定の敵ごとの撃退記録（1）。[生存者の捜索・救出](p3e5-survivors.md) | 項目がない旧セーブでは必要時に初期化する |
 | `stash` | v0.81（P3-B・作業ブランチ `p3b-hq`）：資材置き場（`v:1`）。`komyoji` 光明寺の丸太置き場・`kami` 拠点本部の倉庫。素材（`wood`・`stone`・`iron`・`rope`・`straw`・`bamboo`・`hide`・`charcoal`・`oldParts`）ごとの数。`stashSave()`／`stashLoad()` | 項目がない旧セーブ・`v` が違う値は空。知らない素材・0以下・数でない値は捨て、小数は切り捨て |
 | `p3c` | v0.82（P3-C の C-1・作業ブランチ `p3c1-residents`）：住民（`v:1`）。`hint` 案内を出した。`sumie`：`met` 声をかけた・`hits` がれきをどかした回数（0〜3）・`done` 住民になった。`rio`：`met`・`shelf` 工具棚を動かした・`talk` 話を聞いた・`parts` 部品2つ（0/1）・`fixed` コンプレッサーを直した・`done`。`soichi`：`found`・`coop`・`joinDone`・`resident`・`job`（P3-D から使う枠）。v0.82（C-2・作業ブランチ `p3c2-manage`）：`fac` 施設の工事（`housing`・`defense`：`dl` 納めた素材・`h` 進んだ時間・`done`）・`job` 住民の担当（`sumie`・`rio`：`''` か `'b:施設'`）。v0.83（C-3・作業ブランチ `p3c3-requests`）：`lv` 復興の段階（1〜3）・`req` 依頼（`a` 受けた・`s` 済んだ手順・`h` どかした回数・`r` 報告した）・`trk` 目的に出している依頼・`ev.res` 避難住民が住民・`out.veg` 農園の収穫箱・`acc` 農園と収集運搬の端数・`got` 集めた量・`hint2` 依頼の案内。`fac` に `farm`・`garage`・`haul`、`job` に `evac` と仕事 `'w:farm'`・`'w:haul'`。持ち物 `inv` に `gatePart`・`liftJack`・`winchPart`・`bell`（`docs/p3c-c3.md` §6）。v0.85（C-4）：`fac.works`（総合加工設備の工事）・`req.spindle`（加工機の主軸）・`forge`（`w` 武器ごとの鍛え直し 0〜2・`a` 補強した防具）・`vup`（KEI truck の高度加工 `plate`・`tank`・`frame`）。`p3cSave()`／`p3cLoad()`（`docs/p3c-c1.md` §5・`docs/p3c-c4.md` §4） | 項目がない旧セーブ・`v` が違う値は「まだ誰もいない」（`p3cFresh()`）。後の段階が済んでいれば前の段階も済みにそろえる。v0.83 の項目がない旧セーブは Lv1・依頼なし・避難住民なし。段階は 1〜3 にそろえ、知らない依頼・受けていない依頼は捨てる。v0.85 の項目がない旧セーブは鍛え直し・補強・車両の加工なし（知らない武器・防具・飛去来器は捨てる。車の数値は読み込みのときに元の値から付け直す） |
 | `p3d` | v0.84（P3-D の D-1・D-2。2026-11-20 main へ）：九頭竜川の釣り。`v:1`・`rod`（`basic`・`pro`・`guard`）・`ara`（`observed` 目撃・`caughtReleased` 釣ったあと川へ戻した・`reported` 宗一に報告・`rodRewardClaimed` 川守の釣り竿を受け取った。§14.5 のとおり別々）・`book`（魚ごと：`n`・`max`・`where`・`band`・`seen`）・`book2`（D-2：水生生物ごと：`n`・`where`・`band`・`seen`）・`casts`・`catches`。宗一は `p3c.soichi`・`p3c.job.soichi`・`p3c.req.soichi`。持ち物 `inv` と食べ物の傷み `f7` に魚11種（`fAyu` など）。D-2 で `inv` に `zugani`（モクズガニ）・`kawamushi`（川虫）・魚料理10品（`ayuShio` など）、`f7` にモクズガニと魚料理。`p3dLoad()`（`docs/p3d-d1.md` §3・`docs/p3d-d2.md` §3） | `p3d` が無い旧セーブ・`v` が違う値は「釣り竿なし・記録なし」（`p3dFresh()`）。後の段階が済んでいれば前の段階も済みに（報酬を受け取っていれば川守の釣り竿を持つ）。知らない魚・知らない水生生物は捨てる。`book2` が無ければ「記録なし」。v0.85（D-3）：`obs`（特別な観察地点 `oAyu`・`oSagi`・`oKawasemi` の `n`・`band`。知らない地点は捨てる） |
+| `bag` | UI-1。`mode` は自動・手動、`sort` は整列方式、`order` は配置順（空き枠は `null`）、`obtained` は取得順。UI-2 の `belt` は手持ちバー1〜9の任意登録ID（未登録は `null`）。[背負い袋](p3e3-ui-bag.md)、[道具ベルト](p3e3-ui-animation.md) | 新規開始とロード時に `bagReset()` が初期化する。`bagData()` が旧セーブの不足分を補う |
+| `journal` | UI-4。`last` は最後に読んだ記録ID、`read` は既読ID一覧、`marks` はしおりID一覧。[記録帳](p3e3-ui-integrated.md) | 任意項目。ロード時は `journalLoad()` が有効な記録に絞り、項目なしなら `{last:null,read:[],marks:[]}`。新規開始時は一時停止・バッグ等で初期化されるまで省略される |
+
+E3-3b（`012aa67`、承認版 `3565976`）は `inv` に `preservedFood`（保存食）、`oldSnacks`（昔ながらの菓子）、`supplies`（生活用品）、`carrotSeed`（人参の種）、`cabbageSeed`（白菜の種）、`fertilizer`（肥料）、`farmTools`（農具）を追加した。旧セーブでは既定0。大根の種は既存の `seed` を使う。保存食の束は `f7.hand` と `f7.store` にも記録し、資材置き場の `stash.komyoji` と `stash.kami` は `supplies`、`seed`、`carrotSeed`、`cabbageSeed`、`fertilizer`、`farmTools` を保管できる。[よろず屋の調査](p3e3-shop-search.md)
 
 ### `prog` の中身
 
