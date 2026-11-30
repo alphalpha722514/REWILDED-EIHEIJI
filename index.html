@@ -11230,7 +11230,7 @@ const P3IN={ hq:{o:P3A_IN,w:81,d:19,entry:{x:2.2,z:8.5},gapZ:8.5,gapW:4.2,lights
   hall:{o:{x:21000,z:21220},w:19,d:15,entry:{x:12.2,z:13.6},
     plan:()=>P3E_HALL,props:p3eHallProps,marks:p3eHallMarks,
     canEnter:p3eSearchReady,label:()=>'集会所に入る',preferOverFollow:true,interact:p3eHallInteract,
-    locked:{label:'集会所の入口を調べる',act:p3aEnter},
+    locked:{label:'集会所の入口を調べる',act:door=>p3aEnter(door)},
     lights:[3,7.5,16.4].map(at=>({wall:'s',at,w:1.35,op:0.48}))},
   farm:{preferOverFollow:true,o:{x:21000,z:21120},w:16.4,d:21.7,entry:{x:1.6,z:15.6},gapZ:15.6,gapW:2.4,
     plan:()=>P3E_FARM,props:p3eFarmProps,marks:p3eFarmMarks,canEnter:p3cOn,label:()=>'古い農家に入る',
