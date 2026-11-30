@@ -26,6 +26,8 @@ SURVIVOR_REF = '01c314212878156db91252c30ecee2ca6ba73b02'
 SURVIVOR_BLOB = '45e4a6d9f214d8b431b1ed8bc518dec2e393c596'
 BASE_REF = '2478d228fef698f3a29795945c9d21a01ac637a8'
 BASE_BLOB = 'e6ed471b40b9baadca5b2feb6b96cb8745872e38'
+WORLD_REF = '759c69bfb70c053f8c918ecf6541509b66f5fdef'
+WORLD_BLOB = '9f44e8069523aa6c9133a414ead53f51661a20d4'
 VARIANTS = {
     'interior': (REF, BLOB, 'eiheiji_p3e3shop_', 'E3-3a よろず屋 iPhone検収用'),
     'search': (SEARCH_REF, SEARCH_BLOB, 'eiheiji_p3e3search_', 'E3-3b よろず屋の調査 iPhone検収用'),
@@ -44,6 +46,8 @@ VARIANTS = {
     'survivors-check': (SURVIVOR_REF, SURVIVOR_BLOB, 'eiheiji_p3e5survivorscheck_', 'E3-5 生存者の捜索 独立検証用'),
     'base': (BASE_REF, BASE_BLOB, 'eiheiji_p3base_', 'P3 上志比の拠点復興 iPhone検収用'),
     'base-check': (BASE_REF, BASE_BLOB, 'eiheiji_p3basecheck_', 'P3 上志比の拠点復興 独立検証用'),
+    'world': (WORLD_REF, WORLD_BLOB, 'eiheiji_p3world_', 'P3-E4 上志比の復興景観と暮らし iPhone検収用'),
+    'world-check': (WORLD_REF, WORLD_BLOB, 'eiheiji_p3worldcheck_', 'P3-E4 上志比の復興景観と暮らし 独立検証用'),
 }
 KEYS = {
     'eiheiji_vs_beasts_v010': ('save', 1),
@@ -68,7 +72,8 @@ def replace(src, old, new, count=1):
 def build(src, variant='interior'):
     _, _, prefix, title = VARIANTS[variant]
     preview_keys = {}
-    base = variant in ('base','base-check')
+    world = variant in ('world','world-check')
+    base = world or variant in ('base','base-check')
     survivors = base or variant in ('survivors','survivors-check')
     hall = survivors or variant in ('hall','hall-check')
     equipment = hall or variant in ('equipment','equipment-check','integrated','integrated-check')
@@ -270,6 +275,32 @@ def build(src, variant='interior'):
             </select>'''
             src = replace(src, button, selector + button)
             runtime += '\n' + Path(__file__).with_name('p3-base-recovery-check.js').read_text(encoding='utf-8')
+    if world:
+        old_button = '<button class="pri" id="btnNew">拠点復興を始める</button>'
+        button = '<button class="pri" id="btnNew">復興後の暮らしを確かめる</button>'
+        src = replace(src, old_button, button)
+        src = replace(src, '拠点復興の検収</div>', '復興景観の検収</div>')
+        start = 'worldPreviewCheckStart' if variant == 'world-check' else '()=>worldPreviewStart()'
+        for id in ('btnNew','btnRestart'):
+            src = replace(src, f"$('{id}').onclick=()=>baseRecoveryPreviewStart();", f"$('{id}').onclick={start};")
+        runtime += '\n' + Path(__file__).with_name('p3-recovery-world-preview.js').read_text(encoding='utf-8')
+        if variant == 'world-check':
+            selector = '''<label for="shopCheckCase">検証する状態</label>
+            <select id="shopCheckCase" style="font-size:16px;min-height:44px">
+              <option value="before">復興前の町並み</option>
+              <option value="lv1">Lv.1・本部周辺</option>
+              <option value="lv2">Lv.2・民家と畑</option>
+              <option value="lv3">Lv.3・街灯と住民</option>
+              <option value="farm">Lv.2・農園と収集運搬</option>
+              <option value="fishing">九頭竜川・釣りと宗一の遭遇前</option>
+              <option value="cooking">光明寺・かまどと魚料理</option>
+              <option value="truck">光明寺・KEI truck発見と修理</option>
+              <option value="cargo">上志比・車両整備と運搬</option>
+              <option value="works">Lv.3・総合加工設備</option>
+              <option value="legacy">既存の復興データの読み直し</option>
+            </select>'''
+            src = replace(src, button, selector + button)
+            runtime += '\n' + Path(__file__).with_name('p3-recovery-world-check.js').read_text(encoding='utf-8')
     if bag:
         # Keep the newly tracked distribution files free of inherited line-end spaces.
         src = src.replace('r=Math.max(r,dist(t.x,t.z,cx,cz)); \n',
