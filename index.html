@@ -11851,10 +11851,11 @@ function p3cWhere(k){ const c=p3cState(); if(REG.cur!=='kamishihi'||!P3A.on) ret
     return {x:P3A_IN.x+x,z:P3A_IN.z+z,y:0};
   }
   if(k==='soichi') return p3dSoichiWhere(); // v0.84
-  if(k==='sumie'){ if(c.sumie.done){ if(P3A.inside&&P3A.inId==='hq'){ const sp=P3C.spots.sumie[p3cDay()?'day':'night']; return {x:P3A_IN.x+sp[0],z:P3A_IN.z+sp[1],y:0}; } if(!P3A.inside&&P3C.sumieOut>0){ const d=p3cSumieDoor(); if(d&&dist(P.x,P.z,d.ox,d.oz)<30) return {x:d.ox,z:d.oz}; P3C.sumieOut=0; } return null; } // 助けたあと、しばらく戸口にいる（離れたら本部へ）
+  const shift=p3cDay()||c.admissions?.[k]===0?'day':'night';
+  if(k==='sumie'){ if(c.sumie.done){ if(P3A.inside&&P3A.inId==='hq'){ const sp=P3C.spots.sumie[shift]; return {x:P3A_IN.x+sp[0],z:P3A_IN.z+sp[1],y:0}; } if(!P3A.inside&&P3C.sumieOut>0){ const d=p3cSumieDoor(); if(d&&dist(P.x,P.z,d.ox,d.oz)<30) return {x:d.ox,z:d.oz}; P3C.sumieOut=0; } return null; } // 助けたあと、しばらく戸口にいる（離れたら本部へ）
     return null; } // 助ける前は家の中
-  if(k==='evac'){ if(!c.ev||!c.ev.res) return null; if(P3A.inside&&P3A.inId==='hq'){ const sp=P3C.spots.evac[p3cDay()?'day':'night']; return {x:P3A_IN.x+sp[0],z:P3A_IN.z+sp[1],y:0}; } if(!P3A.inside&&P3C.evacOut>0&&P3C.kuraAt&&dist(P.x,P.z,P3C.kuraAt.x,P3C.kuraAt.z)<30) return {x:P3C.kuraAt.x,z:P3C.kuraAt.z}; P3C.evacOut=0; return null; } // 見つけた直後は蔵の前
-  if(k==='rio'){ if(c.rio.done){ if(P3A.inside&&P3A.inId==='hq'){ const sp=P3C.spots.rio[p3cDay()?'day':'night']; return {x:P3A_IN.x+sp[0],z:P3A_IN.z+sp[1],y:0}; } return null; }
+  if(k==='evac'){ if(!c.ev||!c.ev.res) return null; if(P3A.inside&&P3A.inId==='hq'){ const sp=P3C.spots.evac[shift]; return {x:P3A_IN.x+sp[0],z:P3A_IN.z+sp[1],y:0}; } if(!P3A.inside&&P3C.evacOut>0&&P3C.kuraAt&&dist(P.x,P.z,P3C.kuraAt.x,P3C.kuraAt.z)<30) return {x:P3C.kuraAt.x,z:P3C.kuraAt.z}; P3C.evacOut=0; return null; } // 見つけた直後は蔵の前
+  if(k==='rio'){ if(c.rio.done){ if(P3A.inside&&P3A.inId==='hq'){ const sp=P3C.spots.rio[shift]; return {x:P3A_IN.x+sp[0],z:P3A_IN.z+sp[1],y:0}; } return null; }
     if(c.rio.shelf&&P3A.inside&&P3A.inId==='factory'){ const o=P3IN.factory.o, at=!c.rio.talk?[21.0,3.6]:c.rio.fixed?[13.6,11.6]:[13.4,11.4]; return {x:o.x+at[0],z:o.z+at[1],y:0}; } return null; } // 見つけた直後は部品庫の戸口、話のあとはコンプレッサーのそば
   return null; }
 function p3cJobSpot(k){ const c=p3cState(); const job=c.job?.[k]; if(!job||!p3cDay()||!(job.startsWith('b:')?p3cBuilders():p3cResidents()).includes(k)) return null;
@@ -12114,7 +12115,7 @@ function p3cMgCards(){ const c=p3cState(), out=[];
       const resident=formal.includes(k), canWork=workers.includes(k);
       const person=P3E5_PEOPLE.find(p=>p.id===k), job=canWork?c.job[k]||'':'', w=canWork?p3cJobState(k):'';
       const room=k==='refuge-back'||k==='evac'||k==='soichi'?'拠点本部 2階の共同住居3':'拠点本部';
-      const place=person?P3E5_SHELTERS[person.place].label:'拠点本部で協力';
+      const place=person?P3E5_SHELTERS[person.place].label:'拠点本部の1階';
       const why=person&&!p3cNewRoute()?'救出した3人全員の安全確保後に受け入れる':!p3cOn()?'拠点の設立後に受け入れる':!p3cDone('housing')?'共同住居の完成を待っている':p3cCanAdmitNamed(k)?'共同住居に空きあり':'共同住居に空きがない';
       const title={sumie:'山下澄江',rio:'南部リオ',soichi:'川村宗一'};
       out.push({id:'r_'+k,ic:person?'p3c_housing':'p3c_res_'+k,name:title[k]?p3cPersonName(k)+'（'+title[k]+'）':p3cPersonName(k),
