@@ -12764,11 +12764,23 @@ function p3dMeet(){ const c=p3cState(); if(c.soichi.found||P3D.so||!P3D.fish&&!p
 function p3dMeetTick(dt){ const o=P3D.so, R=p3cModel('soichi'); o.t+=dt; const d=dist(o.x,o.z,P.x,P.z); if(d>1.9&&o.t<5){ const k=Math.min(1,dt*1.6/d); o.x+=(P.x-o.x)*k*1.0; o.z+=(P.z-o.z)*k*1.0; }
   R.x=o.x; R.z=o.z; R.m.g.position.set(o.x,groundH(o.x,o.z),o.z); R.m.g.visible=true; R.face=Math.atan2(P.x-o.x,P.z-o.z); R.m.g.rotation.y=R.face;
   if((d<=1.9||o.t>=5)&&!o.talk){ o.talk=1; P.facing=Math.atan2(o.x-P.x,o.z-P.z);
-    p3cSay(P3D_LINES.meet,()=>{ const c=p3cState(); c.req.soichi=Object.assign(p3cReqFresh(P3C_REQ_BY.soichi),{a:1}); c.trk='soichi'; saveGame(); p3cReqVis(); toast('依頼：宗一の釣り道具（九頭竜川の河原で、道具箱・リール・仕掛けの箱を探す）',true); P3D.so=null; p3cResVis(); }); } }
+    p3dSoichiMeetTalk(); } }
+function p3dSoichiMeetTalk(){
+  p3cSay(P3D_LINES.meet,()=>{
+    const c=p3cState();
+    if(!p3cReq('soichi')?.a){
+      c.req.soichi=Object.assign(p3cReqFresh(P3C_REQ_BY.soichi),{a:1});
+      c.trk='soichi'; saveGame(); p3cReqVis();
+      toast('依頼：宗一の釣り道具（九頭竜川の河原で、道具箱・リール・仕掛けの箱を探す）',true);
+    }
+    P3D.so=null; p3cResVis();
+  });
+}
 function p3dSoichiWhere(){ const c=p3cState(); if(P3D.so) return {x:P3D.so.x,z:P3D.so.z}; if(!c.soichi.found) return null;
   if(c.soichi.resident){ if(P3A.inside&&P3A.inId==='hq'){ const sp=P3C.spots.soichi[p3cDay()?'day':'night']; if(!sp) return null; return {x:P3A_IN.x+sp[0],z:P3A_IN.z+sp[1],y:0}; } if(!P3A.inside&&p3cDay()&&!(p3cState().job.soichi)) return p3dSoichiSpot(); return null; }
   if(!P3A.inside&&(p3cDay()||!c.soichi.coop)) return p3dSoichiSpot(); return null; } // 協力者のあいだ：昼は河原（直してもらう前は夜もいる）
 function p3dSoichiTalk(){ const c=p3cState(), st=p3dState(), r=p3cReq('soichi'), q=P3C_REQ_BY.soichi; if(!c.soichi.coop){
+    if(c.soichi.found&&!r?.a){ p3dSoichiMeetTalk(); return; }
     if(r&&r.a&&!r.r&&p3cReqAll(q,r)){ p3cReqReport('soichi'); return; }
     if(r&&r.a&&!r.r){ const i=q.steps.findIndex((s,j)=>p3cStepOpen(q,r,j)); if(i===3){ p3cReqDo('soichi',3); return; } p3cSay([['soichi','道具箱と、リールと、仕掛けの箱や。河原のどこかにあるはずなんやが……。',1]]); return; } return; }
   const opts=[{label:'図鑑を見せる',act:()=>{ p3dOpenBook(); }},{label:'釣りのこつを聞く',act:()=>p3cSay([P3D_LINES.tips[Math.floor(Math.random()*P3D_LINES.tips.length)]])}];
