@@ -24,6 +24,8 @@ HALL_REF = '84eabe57507bd9617f30a7f7db1e32e036612af2'
 HALL_BLOB = '88a6ccc44d26b19b54ca56b614ff19a5972ffd99'
 SURVIVOR_REF = '01c314212878156db91252c30ecee2ca6ba73b02'
 SURVIVOR_BLOB = '45e4a6d9f214d8b431b1ed8bc518dec2e393c596'
+BASE_REF = '2478d228fef698f3a29795945c9d21a01ac637a8'
+BASE_BLOB = 'e6ed471b40b9baadca5b2feb6b96cb8745872e38'
 VARIANTS = {
     'interior': (REF, BLOB, 'eiheiji_p3e3shop_', 'E3-3a よろず屋 iPhone検収用'),
     'search': (SEARCH_REF, SEARCH_BLOB, 'eiheiji_p3e3search_', 'E3-3b よろず屋の調査 iPhone検収用'),
@@ -40,6 +42,8 @@ VARIANTS = {
     'hall-check': (HALL_REF, HALL_BLOB, 'eiheiji_p3e4hallcheck_', 'E3-4 上志比の集会所 独立検証用'),
     'survivors': (SURVIVOR_REF, SURVIVOR_BLOB, 'eiheiji_p3e5survivors_', 'E3-5 生存者の捜索 iPhone検収用'),
     'survivors-check': (SURVIVOR_REF, SURVIVOR_BLOB, 'eiheiji_p3e5survivorscheck_', 'E3-5 生存者の捜索 独立検証用'),
+    'base': (BASE_REF, BASE_BLOB, 'eiheiji_p3base_', 'P3 上志比の拠点復興 iPhone検収用'),
+    'base-check': (BASE_REF, BASE_BLOB, 'eiheiji_p3basecheck_', 'P3 上志比の拠点復興 独立検証用'),
 }
 KEYS = {
     'eiheiji_vs_beasts_v010': ('save', 1),
@@ -64,7 +68,8 @@ def replace(src, old, new, count=1):
 def build(src, variant='interior'):
     _, _, prefix, title = VARIANTS[variant]
     preview_keys = {}
-    survivors = variant in ('survivors','survivors-check')
+    base = variant in ('base','base-check')
+    survivors = base or variant in ('survivors','survivors-check')
     hall = survivors or variant in ('hall','hall-check')
     equipment = hall or variant in ('equipment','equipment-check','integrated','integrated-check')
     animation = variant in ('animation','animation-check') or equipment
@@ -238,6 +243,33 @@ def build(src, variant='interior'):
             </select>'''
             src = replace(src, button, selector + button)
             runtime += '\n' + Path(__file__).with_name('p3e5-survivors-check.js').read_text(encoding='utf-8')
+    if base:
+        old_button = '<button class="pri" id="btnNew">生存者の捜索を始める</button>'
+        button = '<button class="pri" id="btnNew">拠点復興を始める</button>'
+        src = replace(src, old_button, button)
+        src = replace(src, '住民捜索の検収</div>', '拠点復興の検収</div>')
+        begin = 'baseRecoveryCheckStart' if variant == 'base-check' else '()=>baseRecoveryPreviewStart()'
+        for id in ('btnNew','btnRestart'):
+            src = replace(src, f"$('{id}').onclick=()=>survivorsPreviewStart();", f"$('{id}').onclick={begin};")
+        runtime += '\n' + Path(__file__).with_name('p3-base-recovery-preview.js').read_text(encoding='utf-8')
+        if variant == 'base-check':
+            selector = '''<label for="shopCheckCase">検証する状態</label>
+            <select id="shopCheckCase" style="font-size:16px;min-height:44px">
+              <option value="before">本部の探索前・屋外</option>
+              <option value="established">拠点設立直後</option>
+              <option value="rescued">初期住民3人救出済み・本部入口</option>
+              <option value="materials">共同住居の資材納入前</option>
+              <option value="pair">初期住民2人入居・1人待機</option>
+              <option value="building">共同住居の工事途中</option>
+              <option value="quest">復興依頼の進行途中</option>
+              <option value="near2">Lv.2到達直前・必須依頼の最終手順前</option>
+              <option value="expanded">Lv.2・3人目の入居をロードで確認</option>
+              <option value="haul">Lv.2・自動収集運搬</option>
+              <option value="legacy">住民の入居情報を追加する前の旧セーブ</option>
+              <option value="hall-event">集会所の被害記録イベント前</option>
+            </select>'''
+            src = replace(src, button, selector + button)
+            runtime += '\n' + Path(__file__).with_name('p3-base-recovery-check.js').read_text(encoding='utf-8')
     if bag:
         # Keep the newly tracked distribution files free of inherited line-end spaces.
         src = src.replace('r=Math.max(r,dist(t.x,t.z,cx,cz)); \n',

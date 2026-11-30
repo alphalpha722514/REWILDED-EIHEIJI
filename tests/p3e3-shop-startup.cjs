@@ -15,7 +15,8 @@ const equipmentPreview = process.env.SHOP_STARTUP_EQUIPMENT === '1';
 const integratedPreview = process.env.SHOP_STARTUP_INTEGRATED === '1';
 const hallPreview = process.env.SHOP_STARTUP_HALL === '1';
 const survivorsPreview = process.env.SHOP_STARTUP_SURVIVORS === '1';
-const folder=survivorsPreview?'p3e5-survivors':hallPreview?'p3e4-hall':integratedPreview?'p3e3-ui-integrated':equipmentPreview?'p3e3-ui-equipment':animationPreview?'p3e3-ui-animation':bagPreview?'p3e3-ui-bag':'p3e3-shop-search';
+const recoveryPreview=process.env.SHOP_STARTUP_BASE==='1';
+const folder=recoveryPreview?'p3-base-recovery':survivorsPreview?'p3e5-survivors':hallPreview?'p3e4-hall':integratedPreview?'p3e3-ui-integrated':equipmentPreview?'p3e3-ui-equipment':animationPreview?'p3e3-ui-animation':bagPreview?'p3e3-ui-bag':'p3e3-shop-search';
 const previews = {
   normal: `previews/${folder}/index.html`,
   check: `previews/${folder}-check/index.html`,
@@ -86,7 +87,7 @@ function openPage(variant, html, saved = new Map(), {transitions = false, holdTi
     matchMedia: query => ({matches:query === '(pointer:coarse)' || (!animation && query === '(prefers-reduced-motion:reduce)')}),
     requestAnimationFrame: cb => frames.push(cb),
     setTimeout: (cb,ms) => {
-      if(transitions && (ms === 250 || ms === 500)) queueMicrotask(cb);
+      if(transitions && ([200,250,400,450,500].includes(ms))) queueMicrotask(cb);
       if(holdTimers && ms === 600){
         timers.set(++timerId,{cb,at:now+ms});
         return timerId;
