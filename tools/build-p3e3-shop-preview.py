@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""よろず屋およびバッグの検収用HTMLを、確認済みの本編から生成する。"""
+"""よろず屋・独自UI・集会所の検収用HTMLを、確認済みの本編から生成する。"""
 import argparse
 import hashlib
 import json
@@ -20,6 +20,8 @@ EQUIP_REF = '069f93f3c28118cd87f46c590617663becceab1f'
 EQUIP_BLOB = '73cc59f38b549c07734c061cf8bc4f2ee4afe63b'
 INTEGRATED_REF = 'a4a2d38f957c158a40257a42a6499bb97302def6'
 INTEGRATED_BLOB = 'dceaa93c840e2465050ae9d9e71540ad4ab5f989'
+HALL_REF = '0e96492f953add3599c36d70c2086588c10bbb83'
+HALL_BLOB = '751c920a82c70d7eb13fc3f345dc9e526c1462ec'
 VARIANTS = {
     'interior': (REF, BLOB, 'eiheiji_p3e3shop_', 'E3-3a よろず屋 iPhone検収用'),
     'search': (SEARCH_REF, SEARCH_BLOB, 'eiheiji_p3e3search_', 'E3-3b よろず屋の調査 iPhone検収用'),
@@ -32,6 +34,8 @@ VARIANTS = {
     'equipment-check': (EQUIP_REF, EQUIP_BLOB, 'eiheiji_p3e3ui3check_', 'UI-3 装備 独立検証用'),
     'integrated': (INTEGRATED_REF, INTEGRATED_BLOB, 'eiheiji_p3e3ui6_', '独自UI 統合 iPhone検収用'),
     'integrated-check': (INTEGRATED_REF, INTEGRATED_BLOB, 'eiheiji_p3e3ui6check_', '独自UI 統合 独立検証用'),
+    'hall': (HALL_REF, HALL_BLOB, 'eiheiji_p3e4hall_', 'E3-4 上志比の集会所 iPhone検収用'),
+    'hall-check': (HALL_REF, HALL_BLOB, 'eiheiji_p3e4hallcheck_', 'E3-4 上志比の集会所 独立検証用'),
 }
 KEYS = {
     'eiheiji_vs_beasts_v010': ('save', 1),
@@ -56,7 +60,8 @@ def replace(src, old, new, count=1):
 def build(src, variant='interior'):
     _, _, prefix, title = VARIANTS[variant]
     preview_keys = {}
-    equipment = variant in ('equipment','equipment-check','integrated','integrated-check')
+    hall = variant in ('hall','hall-check')
+    equipment = hall or variant in ('equipment','equipment-check','integrated','integrated-check')
     animation = variant in ('animation','animation-check') or equipment
     bag = variant in ('bag','bag-check') or animation
     keys = KEYS.copy()
@@ -180,6 +185,31 @@ def build(src, variant='interior'):
         src = replace(src, "$('btnNew').onclick=ui3PreviewCheckStart;", "$('btnNew').onclick=uiIntegratedCheckStart;")
         src = replace(src, '<output id="equipPerf" hidden></output>', '<output id="equipPerf" hidden></output><div><details><summary>装備描画の診断</summary><output id="equipDiagnostic" aria-live="polite">未描画</output></details></div>')
         runtime += '\n' + Path(__file__).with_name('p3e3-ui-integrated-check.js').read_text(encoding='utf-8')
+    if hall:
+        src = replace(src, 'よろず屋の前から始める</button>', '集会所の検収を始める</button>')
+        src = replace(src, 'よろず屋の検収</div>', '集会所の検収</div>')
+        src = replace(src, '店先から始めると試遊版を新しく始めます。', '検収を始めると試遊版を新しく始めます。')
+        begin = 'hallPreviewCheckStart' if variant == 'hall-check' else '()=>hallPreviewStart()'
+        src = replace(src, "$('btnNew').onclick=shopPreviewStart;", "$('btnNew').onclick=" + begin + ";")
+        src = replace(src, "$('btnRestart').onclick=shopPreviewStart;", "$('btnRestart').onclick=" + begin + ";")
+        runtime = replace(runtime, "    toast('古い地図を取得済みです。「調べる」でよろず屋に入れます');\n", '')
+        runtime += '\n' + Path(__file__).with_name('p3e4-hall-preview.js').read_text(encoding='utf-8')
+    if variant == 'hall-check':
+        selector = '''<label for="shopCheckCase">検証する状態</label>
+        <select id="shopCheckCase" style="font-size:16px;min-height:44px">
+          <option value="locked">解放前・文書と鍵の両方なし</option>
+          <option value="noticeOnly">解放前・文書のみ</option>
+          <option value="keyOnly">解放前・鍵のみ</option>
+          <option value="unlocked">解放済み・集会所の入口前</option>
+          <option value="first">初回探索・集会所の玄関</option>
+          <option value="evacuees">避難者名簿・移動記録のみ取得済み</option>
+          <option value="damage">周辺地域の被害記録のみ取得済み</option>
+          <option value="complete">全地点を調査済み（8/8）</option>
+          <option value="legacy">集会所の状態がない旧セーブを読み込む</option>
+        </select>'''
+        button = '<button class="pri" id="btnNew">集会所の検収を始める</button>'
+        src = replace(src, button, selector + button)
+        runtime += '\n' + Path(__file__).with_name('p3e4-hall-check.js').read_text(encoding='utf-8')
     if bag:
         # Keep the newly tracked distribution files free of inherited line-end spaces.
         src = src.replace('r=Math.max(r,dist(t.x,t.z,cx,cz)); \n',

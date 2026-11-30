@@ -13,7 +13,8 @@ const bagPreview = process.env.SHOP_STARTUP_BAG === '1';
 const animationPreview = process.env.SHOP_STARTUP_ANIMATION === '1';
 const equipmentPreview = process.env.SHOP_STARTUP_EQUIPMENT === '1';
 const integratedPreview = process.env.SHOP_STARTUP_INTEGRATED === '1';
-const folder=integratedPreview?'p3e3-ui-integrated':equipmentPreview?'p3e3-ui-equipment':animationPreview?'p3e3-ui-animation':bagPreview?'p3e3-ui-bag':'p3e3-shop-search';
+const hallPreview = process.env.SHOP_STARTUP_HALL === '1';
+const folder=hallPreview?'p3e4-hall':integratedPreview?'p3e3-ui-integrated':equipmentPreview?'p3e3-ui-equipment':animationPreview?'p3e3-ui-animation':bagPreview?'p3e3-ui-bag':'p3e3-shop-search';
 const previews = {
   normal: `previews/${folder}/index.html`,
   check: `previews/${folder}-check/index.html`,
@@ -138,7 +139,7 @@ function openPage(variant, html, saved = new Map(), {transitions = false, holdTi
   return {el,game,step,saved};
 }
 
-async function go(page,id,scenario) {
+async function go(page,id,scenario,{startupFrames=12}={}) {
   if(id === 'btnNew' && page.el('title').hidden) page.el('btnToTitle').onclick();
   assert.equal(page.el('title').hidden,false);
   if(scenario) {
@@ -149,7 +150,7 @@ async function go(page,id,scenario) {
   }
   let finished = false;
   const pending = Promise.resolve(page.el(id).onclick()).finally(() => {finished = true;});
-  for(let i=0;i<12;i++) { await Promise.resolve(); page.step(); }
+  for(let i=0;i<startupFrames;i++) { await Promise.resolve(); page.step(); }
   assert(finished,'開始処理が完了した');
   await pending;
   assert.equal(page.game("REG.cur === 'kamishihi' && !REG.busy && S.mode === 'playing'"),true);
@@ -158,6 +159,7 @@ async function go(page,id,scenario) {
 
 function html(variant) {
   const file = previews[variant];
+  if(process.env.SHOP_STARTUP_FIXTURES) return fs.readFileSync(path.join(process.env.SHOP_STARTUP_FIXTURES,file),'utf8');
   return process.env.SHOP_STARTUP_REF
     ? execFileSync('git',['show',process.env.SHOP_STARTUP_REF+':'+file],{cwd:root,maxBuffer:20*1024*1024,encoding:'utf8'})
     : fs.readFileSync(path.join(root,file),'utf8');
