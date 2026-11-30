@@ -100,8 +100,9 @@ async def main():
             await r.abort()
 
     async with async_playwright() as pw:
-        browser = await pw.chromium.launch(chromium_sandbox=True,
-                                          args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+        browser = await pw.chromium.launch(
+            chromium_sandbox=os.environ.get('SHOP_CHROMIUM_SANDBOX') != '0',
+            args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
         for touch in (False, True):
             w, h = (390, 844) if touch else (1280, 720)
             ctx = await browser.new_context(viewport={'width': w, 'height': h}, has_touch=touch, is_mobile=touch)

@@ -1,6 +1,7 @@
 // Start with a fresh preview: raw scale is equipped before any blue particles exist.
 const assert=require('node:assert/strict');
-process.env.SHOP_STARTUP_EQUIPMENT='1';
+// 粒子更新を修正した統合版で検証する。UI-3 の旧検収版も明示指定で再現できる。
+if(process.env.SHOP_STARTUP_EQUIPMENT!=='1') process.env.SHOP_STARTUP_INTEGRATED='1';
 const {openPage,go,html}=require('./p3e3-shop-startup.cjs');
 async function run(){
   const page=openPage('check',html('check'),new Map(),{transitions:true}),g=page.game,el=page.el;

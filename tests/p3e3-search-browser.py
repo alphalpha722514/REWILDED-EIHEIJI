@@ -15,14 +15,23 @@ ROOT = Path(__file__).resolve().parent.parent
 LEGEND = '古い地図：よろず屋・集会所・薬草の生えやすい所'
 BANNER = ['古い地図を手に入れた。', '地図（PC は G、スマホは「地図」ボタン）に印が増えた']
 KEY = 'eiheiji_vs_beasts_v010'
-REWARDS = {'charcoal': 3, 'rice': 2, 'rope': 2, 'iron': 3, 'food': 1, 'oldParts': 1}
+# E3-3b 正式承認版（3565976）の追加8個。数量と通知は docs/p3e3-shop-search.md の入手経路に従う。
+REWARDS = {'charcoal': 3, 'rice': 2, 'rope': 2, 'iron': 3, 'food': 1, 'oldParts': 1,
+           'seed': 1, 'carrotSeed': 1, 'cabbageSeed': 1, 'fertilizer': 1, 'farmTools': 1,
+           'supplies': 1, 'preservedFood': 1, 'oldSnacks': 1}
+BONUS_TOASTS = {
+    2: '取得：大根の種 ×1・人参の種 ×1・白菜の種 ×1・肥料 ×1・農具 ×1',
+    6: '取得：生活用品 ×1',
+    7: '取得：保存食 ×1・昔ながらの菓子 ×1',
+}
 # 案内の基準点と、主人公半径0.5mで立つ位置を個別に検査する。
 SPOTS = [
     ('かまど', (2.6, 19.6, 1.3), (2.9, 19.4), {'charcoal': 2},
      '焚き口の灰をよけると、燃え残りの炭が出てきた。（木炭 ×2）', 'かまどは冷えきっている。'),
     ('流しと水甕', (1.8, 19, 1.3), (1.95, 18.05), {'rice': 2},
      '流しの下の米びつに、米が少し残っていた。（米 ×2）', '甕の水は濁っている。飲まないほうがいい。'),
-    ('農具の棚', (1.2, 7.2, 1.6), (1.2, 7.2), {'rope': 2, 'iron': 1},
+    ('農具の棚', (1.2, 7.2, 1.6), (1.2, 7.2),
+     {'rope': 2, 'iron': 1, 'seed': 1, 'carrotSeed': 1, 'cabbageSeed': 1, 'fertilizer': 1, 'farmTools': 1},
      '農具の間に、束ねた縄が掛けてあった。刃の欠けた鎌も、鉄くずとして使えそうだ。（縄 ×2・屑鉄 ×1）',
      '鍬も鎌も、長く使い込まれている。'),
     ('囲炉裏', (8.5, 17.3, 1.9), (8.5, 15.95), {'charcoal': 1},
@@ -31,10 +40,10 @@ SPOTS = [
      '茶箪笥の下の段に、封をした乾物の袋があった。（食料 ×1）', '湯呑みが一つ、倒れたままになっている。'),
     ('仏壇', (15.1, 17.6, 1.6), (15.1, 17.6), {},
      '小さく手を合わせた。', '小さく手を合わせた。'),
-    ('箪笥と長持', (8.4, 5.9, 1.8), (8.4, 5.9), {},
+    ('箪笥と長持', (8.4, 5.9, 1.8), (8.4, 5.9), {'supplies': 1},
      '引き出しが半分開いたままになっている。長持には、着物が畳まれたまま入っていた。',
      '着物が畳まれたまま残っている。'),
-    ('蔵の棚', (14.5, 2.2, 1.6), (14.5, 2.2), {'oldParts': 1, 'iron': 2},
+    ('蔵の棚', (14.5, 2.2, 1.6), (14.5, 2.2), {'oldParts': 1, 'iron': 2, 'preservedFood': 1, 'oldSnacks': 1},
      '棚の奥の木箱に、折り畳んだ紙が入っていた。広げると、この辺りを描いた古い地図だった。',
      '棚には古い道具の箱が並んでいる。（古い地図は地図の画面で見られる）'),
 ]
@@ -247,7 +256,9 @@ async def main():
             await ev("$('toasts').replaceChildren(); window.pickups=0")
             await press(label(i, again), touch)
             expected = SPOTS[i][5 if again else 4]
+            toasts = [BONUS_TOASTS[i]] if not again and i in BONUS_TOASTS else []
             if i == 5 or (i == 7 and not again):
+                check(await page.locator('#toasts .toast').all_text_contents() == toasts, f'{i+1}のトースト')
                 check(await ev("!$('dialog').hidden&&$('dlgName').textContent===''") and
                       await page.locator('#dlgText').inner_text() == expected, f'{i+1}の地の文')
                 if touch:
@@ -260,7 +271,7 @@ async def main():
                     check(await ev("[...$('banner').childNodes].map(n=>n.textContent)") == BANNER and
                           await ev("$('banner').classList.contains('show')"), '古い地図の案内の帯')
             else:
-                check(await page.locator('#toasts .toast').all_text_contents() == [expected], f'{i+1}のトースト')
+                check(await page.locator('#toasts .toast').all_text_contents() == toasts + [expected], f'{i+1}のトースト')
             inv = await inventory()
             delta = {k: n - before[k] for k, n in inv.items() if n != before[k]}
             expected_reward = {} if again else SPOTS[i][3]
@@ -401,7 +412,7 @@ async def main():
             await search(i)
         after = await inventory()
         check({k: v - initial[k] for k, v in after.items() if v != initial[k]} == REWARDS and
-              sum(REWARDS.values()) == 12 and await ev(STATE) == DONE, '合計12個と地図、調査8件')
+              sum(REWARDS.values()) == 20 and await ev(STATE) == DONE, '合計20個と地図、調査8件')
         for i in range(len(SPOTS)):
             await search(i, again=True)
 
@@ -464,6 +475,12 @@ async def main():
         rolled = await ev(READ)
         check(rolled['p3']['e3'] == {'farm': 1} and
               rolled['chapter2']['progress']['e3farm'] == {'s': 255, 'map': 1}, 'v0.90 の再保存で写しが残る')
+        if tracked(rolled) != tracked(before_rollback):
+            for key in sorted(before_rollback['inv'].keys() | rolled['inv'].keys()):
+                before_count = before_rollback['inv'].get(key, '項目なし')
+                old_count = rolled['inv'].get(key, '項目なし')
+                if before_count != old_count:
+                    print(f'v0.90 再保存 inv.{key}: {before_count} → {old_count}', flush=True)
         check(tracked(rolled) == tracked(before_rollback), 'v0.90 の再保存で既存の進行・装備・持ち物が残る')
         await boot('#btnContinue')
         check(await ev(STATE) == DONE and tracked(await ev(READ)) == tracked(before_rollback),
