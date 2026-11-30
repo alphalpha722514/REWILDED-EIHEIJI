@@ -11117,12 +11117,22 @@ function p3aBuildHQ(ctx){ const H=P3A.HQ, L=H.L, W=H.W, c=Math.cos(H.rot), s=Mat
   for(const sx of [-1,1]) for(let z=-W/2+0.45;z<W/2;z+=0.9) gb.box(sx*(L/2+0.03),fh+F1/2,z,0.05,F1-0.1,0.12,cc(WALL2));
   gb.box(0,fh+F1-0.05,0,L+0.12,0.32,W+0.12,cc(BAND)); // 1階と2階の境の帯
   // 2階：外壁（少し明るい板）と窓の列
+  const panes=new GB(); panes.frame(H.x,y0,H.z,H.rot);
+  const hqWindow=(x,y,z,w,h,face,broken)=>{
+    p3aWin(gb,x,y,z,w,h,face,broken);
+    if(broken) return;
+    const side=Math.sign(face), end=Math.abs(face)===2, warm=cc(0xffe0a1);
+    for(const d of [-1,1]){
+      if(end) panes.box(x+side*0.113,y,z+d*w*0.247,0.015,h-0.05,w*0.48,warm);
+      else panes.box(x+d*w*0.247,y,z+side*0.113,w*0.48,h-0.05,0.015,warm);
+    }
+  };
   gb.box(0,fh+F1+F2/2,0,L,F2,W,cc(0xc3c7c2));
-  for(const sz of [-1,1]) for(let x=-L/2+3;x<L/2-2;x+=4.2){ const br=rnd()<0.45; p3aWin(gb,x,fh+F1+F2*0.52,sz*W/2,2.3,1.35,sz,br);
+  for(const sz of [-1,1]) for(let x=-L/2+3;x<L/2-2;x+=4.2){ const br=rnd()<0.45; hqWindow(x,fh+F1+F2*0.52,sz*W/2,2.3,1.35,sz,br);
     if(rnd()<0.5) gb.box(x+0.6,fh+F1+0.5,sz*(W/2+0.06),0.16,1.0+rnd()*0.8,0.02,cc(RUST)); } // さびの筋
-  for(const sx of [-1,1]) for(let z=-W/2+4;z<W/2-3;z+=4.2) p3aWin(gb,sx*L/2,fh+F1+F2*0.52,z,2.3,1.35,sx*2,rnd()<0.4);
+  for(const sx of [-1,1]) for(let z=-W/2+4;z<W/2-3;z+=4.2) hqWindow(sx*L/2,fh+F1+F2*0.52,z,2.3,1.35,sx*2,rnd()<0.4);
   // 1階の高窓（小さい）
-  for(const sz of [-1,1]) for(let x=-L/2+5;x<L/2-4;x+=7.5) p3aWin(gb,x,fh+F1-1.0,sz*W/2,1.6,0.6,sz,rnd()<0.3);
+  for(const sz of [-1,1]) for(let x=-L/2+5;x<L/2-4;x+=7.5) hqWindow(x,fh+F1-1.0,sz*W/2,1.6,0.6,sz,rnd()<0.3);
   // 北の端（国道側）：大きなシャッター2枚（片方は半開き＝入口）、勝手口、庇
   const NX=L/2; const sh=(z,w,open)=>{ const hgt=3.9, oy=fh+hgt/2; gb.box(NX+0.08,oy,z,0.08,hgt+0.2,w+0.3,cc(0x5c6366)); // 枠
     if(open>0){ gb.box(NX+0.02,fh+open/2,z,0.06,open,w,cc(0x0c0d0e)); } // 開いた所（中は暗い）
@@ -11164,7 +11174,13 @@ function p3aBuildHQ(ctx){ const H=P3A.HQ, L=H.L, W=H.W, c=Math.cos(H.rot), s=Mat
     for(const dx of [-1,1]) for(const dz of [-0.62,0.62]) tk.box(L/2+9+dx*1.05,h+0.25,9+dz,0.5,0.5,0.2,cc(0x1c1c1c)); tk.box(L/2+8.2,h+1.06,9,1.6,0.04,1.4,cc(0x8a6a4c));
     pl.frame(wx,h,wz,H.rot); for(const [x,z,sx,sy,sz,col] of [[0,0,2.6,0.25,1.3,0x6d6f70],[0.5,0.2,1.2,0.35,0.9,0x8a6a4c],[-0.6,-0.1,0.9,0.3,0.7,0x5a5c5e],[1.2,0.4,0.5,0.5,0.2,0x1c1c1c],[-1.2,-0.4,0.5,0.5,0.2,0x1c1c1c]]) pl.box(x,sy/2,z,sx,sy,sz,cc(col));
     const tm=new THREE.Mesh(ctx.own(tk.geo()),vcMat), pm=new THREE.Mesh(ctx.own(pl.geo()),vcMat); tm.castShadow=pm.castShadow=true; ctx.add(tm); ctx.add(pm); const done=!!p3bState().got.yardTruck; tm.visible=!done; pm.visible=done; P3A.yardTruck={x:wx,z:wz,mesh:tm,pile:pm}; }
-  for(let k=0;k<5;k++) prop(-L/2-2-k*0.6,-W/2+2+k*1.3,h=>{ yd.box(-L/2-2-k*0.6,h+0.18,-W/2+2+k*1.3,0.62,0.36,0.62,cc(0x1f1f1f)); }); // 積み上げたタイヤ
+  const debris=new GB(); debris.frame(H.x,0,H.z,H.rot); debris.seed=9; debris.jit=0.05;
+  for(let k=0;k<5;k++) prop(-L/2-2-k*0.6,-W/2+2+k*1.3,h=>{
+    debris.box(-L/2-2-k*0.6,h+0.18,-W/2+2+k*1.3,0.62,0.36,0.62,cc(0x1f1f1f));
+  });
+  // 資材として調べる軽トラとその当たりは、この片付けの対象外。
+  ctx.recovery.panes=e4Mesh(ctx,panes,ctx.recovery.glass);
+  ctx.recovery.yard=e4Mesh(ctx,debris,vcMat);
   const ym=new THREE.Mesh(ctx.own(yd.geo()),vcMat); ym.receiveShadow=true; ym.castShadow=true; ctx.add(ym);
   { const [wx,wz]=WX(L/2+9,9); ctx.obox(wx,wz,3.4,1.6,H.rot,'car',{h:kamiH(wx,wz)+1.8,p3a:1}); }
   // 入口（半開きのシャッターの前）
@@ -11844,6 +11860,7 @@ function p3cResHideAll(){ for(const k in P3CM) P3CM[k].m.g.visible=false; }
 // 今どこに見せるか：{x,z,y} か null
 function p3cWhere(k){ const c=p3cState(); if(REG.cur!=='kamishihi'||!P3A.on) return null;
   const js=p3cJobSpot(k); if(js){ if(js.inside?(P3A.inside&&P3A.inId==='hq'):!P3A.inside) return js; return null; }
+  if(!P3A.inside){ const walk=e4Walk(k); if(walk) return walk; }
   if(p3cRescueId(k)){
     if(!p3cRescueResident(k)||!P3A.inside||P3A.inId!=='hq') return null;
     const i=P3C_RESCUE_IDS.indexOf(k);
@@ -11863,10 +11880,21 @@ function p3cJobSpot(k){ const c=p3cState(); const job=c.job?.[k]; if(!job||!p3cD
   if(id==='housing') return {x:P3A_IN.x+([50,60,70,77,52,57,61][i]||50),z:P3A_IN.z+10.2,y:0,inside:true};
   if(id==='defense'){ const dr=P3A.doors.find(d=>d.id==='hq'), H=P3A.HQ; if(!dr) return null; const ox=dr.x-H.x, oz=dr.z-H.z, L=Math.hypot(ox,oz)||1, x=dr.x+ox/L*10+off*(-oz/L), z=dr.z+oz/L*10+off*(ox/L); return {x,z,inside:false}; }
   const S=P3C_SITE[id]; if(S){ const at=id==='farm'?[S.a+off*2,S.d-7.6]:id==='garage'?[S.a+4.6,S.d+off]:[S.a+off,S.d+2.2]; const w=p3cHQLocal(at[0],at[1]); return {x:w.x,z:w.z,inside:false}; } return null; } // v0.83：農園・車両整備場・収集運搬施設
-function p3cResVis(){ for(const k of p3cPeopleAtBase()){ const w=p3cWhere(k); if(!w){ const m=P3CM[k]?.m||P3E5_MODELS[k]; if(m) m.g.visible=false; continue; } const R=p3cModel(k); R.x=w.x; R.z=w.z; R.m.g.position.set(w.x,w.y!=null?w.y:groundH(w.x,w.z),w.z); R.m.g.visible=true; } }
+function p3cResVis(){ for(const k of p3cPeopleAtBase()){ const w=p3cWhere(k); if(!w){ const m=P3CM[k]?.m||P3E5_MODELS[k]; if(m) m.g.visible=false; continue; } const R=p3cModel(k); R.walk=w.heading!==undefined; if(!R.walk) for(const leg of R.m.legs) leg.rotation.x=0; R.x=w.x; R.z=w.z; R.m.g.position.set(w.x,w.y!=null?w.y:groundH(w.x,w.z),w.z); R.m.g.visible=true; } }
 function p3cUpdate(dt){ const c=prog&&prog.p3c; if(!c||REG.cur!=='kamishihi') return; if(P3C.sumieOut>0){ P3C.sumieOut-=dt; if(P3C.sumieOut<=0) p3cResVis(); } if(P3C.evacOut>0){ P3C.evacOut-=dt; if(P3C.evacOut<=0) p3cResVis(); } p3cMarkSpin(dt);
   P3C.vt=(P3C.vt||0)+dt; if(P3C.vt>0.5){ P3C.vt=0; p3cResVis(); p3cHints(); }
-  for(const k in P3CM){ const R=P3CM[k], m=R.m; if(!m.g.visible) continue; R.ph+=dt; const pd=dist(R.x,R.z,P.x,P.z), want=pd<7?Math.atan2(P.x-R.x,P.z-R.z):R.face; R.face+=clamp(angDiff(R.face,want),-4*dt,4*dt); m.g.rotation.y=R.face;
+  for(const k in P3CM){ const R=P3CM[k], m=R.m; if(!m.g.visible) continue; R.ph+=dt;
+    if(R.walk){
+      const at=e4Walk(k);
+      if(!at){ R.walk=false; m.g.visible=false; for(const leg of m.legs) leg.rotation.x=0; continue; }
+      R.x=at.x; R.z=at.z; m.g.position.set(at.x,groundH(at.x,at.z),at.z);
+      R.face+=clamp(angDiff(R.face,at.heading),-5*dt,5*dt); m.g.rotation.y=R.face;
+      const stride=Math.sin(stats.time*9)*0.32;
+      m.legs[0].rotation.x=stride; m.legs[1].rotation.x=-stride;
+      m.armL.rotation.x=-stride*0.55; m.armR.rotation.x=stride*0.55;
+      continue;
+    }
+    const pd=dist(R.x,R.z,P.x,P.z), want=pd<7?Math.atan2(P.x-R.x,P.z-R.z):R.face; R.face+=clamp(angDiff(R.face,want),-4*dt,4*dt); m.g.rotation.y=R.face;
     m.armR.rotation.set(-0.15+Math.sin(R.ph*1.3)*0.04,0,-0.1); m.armL.rotation.set(-0.15-Math.sin(R.ph*1.3)*0.04,0,0.1); m.body.rotation.x=Math.sin(R.ph*1.1)*0.015; }
   if(P3A.inside&&P3A.inId==='factory') p3cFactoryTick(); }
 // 住民と話す（本部の中）
@@ -15189,6 +15217,85 @@ function p3e5Journal(){
 // 当たり判定は今までの形のまま（大きさ・向きは同じ）。今までの形は、細かい家を出している間だけ頂点をつぶして隠す。
 const GFX={detail:LOWQ?'lite':'std'}; try{ const v=localStorage.getItem('eiheiji_detail'); if(v==='lite'||v==='std') GFX.detail=v; }catch(e){} // 描く細かさ（標準・軽量。2026-11-20 ユーザー「よい」）
 function gfxRad(){ return GFX.detail==='lite'?{in:50,out:80,prop:0.5,ink:35,fine:60,grass:30}:{in:95,out:135,prop:1,ink:85,fine:110,grass:60}; } // 作る・捨てる距離と、輪郭線・細い物・草を描く距離（m。暫定）
+// P3-E4：景観と住民の散歩は復興レベルから導出する。一時メッシュは地域が所有する。
+const E4_HOUSES=new Set([276,294,87]);
+const E4_ROADSIDE=new Set([154,720,774]);
+const E4_SALVAGE=new Set([6,14,19]); // 同じ位置・番号・取得条件のまま、回収可能な金属を整理する
+const E4_LAMP_ROADS=new Set([305,385,476]);
+const E4_WALK=[
+  [[6373.19,778.12],[6360.10,773.14]],
+  [[6351.69,769.95],[6340.20,765.58]],
+];
+function e4Level(){ return p3cOn()?p3cLevel():0; }
+function e4Night(){ return clamp(lightK.night+lightK.dusk*0.68,0,1); }
+function e4Mesh(ctx,gb,material){
+  const m=new THREE.Mesh(ctx.own(gb.geo()),material);
+  m.visible=false; m.receiveShadow=material===vcMat; m.raycast=()=>{};
+  ctx.add(m); return m;
+}
+function e4Init(ctx){
+  const glass=ctx.own(new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0,depthWrite:false}));
+  ctx.recovery={level:-1,glass,panes:null,yard:null,field:null};
+  // 地図の畑 #547 の内側だけに畝を敷く。作物やインタラクションは既存農園が管理する。
+  const beds=new GB(), soil=cc(0x79573c), furrow=cc(0x49372b);
+  beds.frame(6385.4,0,844.8,0.28);
+  const pt=(x,z,y)=>[x,kamiH(beds.wx(x,z),beds.wz(x,z))+y,z];
+  for(let row=-4;row<=4;row++){
+    for(let i=-5;i<5;i++){
+      const z=row*0.82;
+      beds.quad(pt(i,z-0.37,0.045),pt(i,z+0.37,0.045),pt(i+1,z+0.37,0.045),pt(i+1,z-0.37,0.045),furrow);
+      beds.quad(pt(i,z-0.24,0.051),pt(i,z+0.24,0.051),pt(i+1,z+0.24,0.051),pt(i+1,z-0.24,0.051),soil);
+    }
+  }
+  ctx.recovery.field=e4Mesh(ctx,beds,vcMat);
+}
+function e4Update(ctx,x,z){
+  const r=ctx.recovery, level=e4Level(), outside=!P3A.inside;
+  if(r.level!==level){
+    const houses=(r.level>=2)!==(level>=2), roadside=(r.level>=3)!==(level>=3);
+    const dirty=c=>houses&&c.recoveryHouses||roadside&&c.recoveryRoad;
+    if(E1.busy&&dirty(E1.busy.c)) e1Cancel();
+    if(E1.cells&&(houses||roadside)) for(const c of E1.cells.values()) if(c.o&&dirty(c)) e1Drop(c);
+    r.level=level;
+  }
+  const near=outside&&dist(x,z,P3A.HQ.x,P3A.HQ.z)<(GFX.detail==='lite'?95:145);
+  r.glass.opacity=e4Night();
+  if(r.panes) r.panes.visible=level>=1&&near&&r.glass.opacity>0.015;
+  if(r.yard) r.yard.visible=level===0&&near;
+  r.field.visible=level>=2&&outside&&dist(x,z,6385.4,844.8)<(GFX.detail==='lite'?52:89);
+}
+function e4Laundry(g,x,z,F,info,lite){
+  g.frame(x,info.y0+info.fh,z,F.rot);
+  const side=info.door.lx>=0?-1:1, start=side*(F.L/2-1.6), wall=F.W/2, wood=cc(0x665749);
+  for(const u of [-1.15,1.15]) g.box(start+u,2.85,wall+0.32,0.05,0.06,0.68,wood);
+  g.box(start,2.83,wall+0.62,2.36,0.028,0.028,wood);
+  for(const [u,w,h,col] of [[-0.75,0.47,0.62,0xded8be],[-0.14,0.58,0.57,0x839899],[0.62,0.63,0.75,0xbb8b78]]){
+    g.box(start+u,2.82-h/2,wall+0.62,w,h,0.042,cc(col));
+    if(!lite) g.box(start+u,2.82-h+0.04,wall+0.647,w-0.03,0.034,0.008,cc(0x675d50));
+  }
+}
+function e4Lamp(g,glow,p,h){
+  g.frame(p.x,h,p.z,p.a); glow.frame(p.x,h,p.z,p.a);
+  g.box(0,5.9,0.39,0.09,0.11,0.8,cc(0x626365));
+  g.box(0,5.84,0.83,0.38,0.16,0.44,cc(0x585b54));
+  glow.box(0,5.754,0.83,0.31,0.028,0.38,cc(0xffe9b4));
+}
+function e4CanWalk(id){
+  const c=p3cState();
+  return !c.job[id]&&!(id==='sumie'&&P3C.sumieOut>0)
+    &&!(id==='evac'&&P3C.evacOut>0)&&!(id==='soichi'&&P3D.so);
+}
+function e4Walk(id){
+  if(P3A.inside||e4Level()<3||!p3cDay()) return null;
+  const i=p3cResidents().filter(e4CanWalk).indexOf(id);
+  if(i<0||i>=E4_WALK.length) return null;
+  const [a,b]=E4_WALK[i], phase=(stats.time/23+i*0.23)%1;
+  const t=phase<0.5?phase*2:2-phase*2;
+  const x=lerp(a[0],b[0],t), z=lerp(a[1],b[1],t);
+  if(dist(P.x,P.z,x,z)>(GFX.detail==='lite'?32:62)||!kamiReach(x,z)||kamiCls(x,z)===2||!szFree(x,z,0.32)) return null;
+  const heading=Math.atan2(b[0]-a[0],b[1]-a[1])+(phase<0.5?0:Math.PI);
+  return {x,z,heading};
+}
 const E1={DC:80, cells:null, B:null, busy:null, made:0, drop:0, t:0, na:[]};
 const E1C={ TILE:0x2b2f35, TILE2:0x24272c, UNDER:0x3a332c, FOUND:0x9b978d, VENT:0x2c2e30, FRAME:0x9aa0a6, FRAMED:0x4a4e52, AMADO:0x8a8f92, TIM:0x3a2c22,
   BENGARA:[0x7b3b2b,0x6e3426,0x834232], DARK:[0x4b3a2e,0x3f3128], PLASTER:0xe6e2d8, BEIGE:[0xb3a283,0xa89878,0x9a8f78,0xa6957a], WHITE:[0xe6e2d8,0xd9d2bf,0xe8e4dc], GALVA:[0x2e3033,0x3a3d40], BRICK:[0x9a7e66,0x8c7462], GRAY:[0x8e9193,0xa3a6a6],
@@ -15230,10 +15337,10 @@ function e1Gable(gb,L,W,y,col){ for(const sx of [-1,1]) gb.tri([sx*L/2,y,sx*W/2]
 function e1ShedFill(gb,L,W,E,y,rh,oh,cl,cr){ const e=W/2+oh, yb=(y-0.1)+(rh+0.1)*(e+W/2)/(2*e)-0.14; if(yb<=E+0.02) return; for(const [sx,c] of [[-1,cl],[1,cr]]){ const x=sx*L/2; gb.tri([x,E,W/2],[x,E,-W/2],[x,yb,-W/2],c); gb.tri([x,E,-W/2],[x,E,W/2],[x,yb,-W/2],c); } gb.box(0,(E+yb)/2,-W/2,L,yb-E,0.04,cl); } // 片流れの屋根の下の三角の壁と、高い側の壁
 function e1AC(gb,x,y,z,face){ const ax=Math.abs(face)===2, sg=Math.sign(face); if(ax){ gb.box(x+sg*0.25,y,z,0.42,0.55,0.75,cc(0xd8dad6)); gb.box(x+sg*0.47,y,z,0.02,0.36,0.36,cc(0x6d6f70)); } else { gb.box(x,y,z+sg*0.25,0.75,0.55,0.42,cc(0xd8dad6)); gb.box(x,y,z+sg*0.47,0.36,0.36,0.02,cc(0x6d6f70)); } }
 // ---- 1軒（gb：輪郭線あり・fine：細い物（輪郭線なし））。返り値：屋根の高さ・玄関の位置 ----
-function e1House(gb,fine,b,F,style,dmg,rnd){ const [x,z]=b, L=F.L, W=F.W, rot=F.rot, c=Math.cos(rot), s=Math.sin(rot);
+function e1House(gb,fine,b,F,style,dmg,rnd,repaired=false){ const [x,z]=b, L=F.L, W=F.W, rot=F.rot, c=Math.cos(rot), s=Math.sin(rot);
   let hmin=1e9,hmax=-1e9; for(const [a,d] of [[-1,-1],[1,-1],[1,1],[-1,1]]){ const h=groundH(x+a*L/2*c-d*W/2*s,z+a*L/2*s+d*W/2*c); hmin=Math.min(hmin,h); hmax=Math.max(hmax,h); }
   const y0=hmin-0.2, fh=Math.min(1.2,hmax-hmin+0.5); gb.frame(x,y0,z,rot); fine.frame(x,y0,z,rot); gb.seed=x*0.1; gb.jit=0.05;
-  const T=cc(E1C.TILE), T2=cc(E1C.TILE2), U=cc(E1C.UNDER), br=()=>rnd()<0.12+dmg*0.12, r=hash2(x*1.3,z*0.7), r2=hash2(z*2.1,x*1.1);
+  const T=cc(repaired?0x43494b:E1C.TILE), T2=cc(repaired?0x393f41:E1C.TILE2), U=cc(E1C.UNDER), br=()=>{ const chance=rnd(); return !repaired&&chance<0.12+dmg*0.12; }, r=hash2(x*1.3,z*0.7), r2=hash2(z*2.1,x*1.1);
   let top=fh+3, door={lx:0}; const pil=[], W1=(o)=>Object.assign({broken:br()},o||{});
   const sideWins=(L0,W0,y,h,yz,step,o)=>{ for(const sx of [-1,1]) for(let zz=-W0/2+1.2;zz<W0/2-0.8;zz+=step) e1Win(gb,sx*L0/2,y,zz+yz,1.0,h,sx*2,W1(o)); };
   if(style==='irimoya'){ // 入母屋の大きな家（弁柄色や焦げ茶の板壁、1階のまわりに瓦の下屋、2階は小さく、妻は白壁に黒い木組み）。参考：ストリートビュー（八幡神社のまわり）
@@ -15282,7 +15389,7 @@ function e1House(gb,fine,b,F,style,dmg,rnd){ const [x,z]=b, L=F.L, W=F.W, rot=F.
     const rh=W*0.26; roofGable(gb,L,W,E,rh,0.75,T,U); for(const sx of [-1,1]) gb.tri([sx*L/2,E,sx*W/2],[sx*L/2,E,-sx*W/2],[sx*L/2,E+rh,0],col); ridge(gb,L+1.5,E+rh,T);
     e1TileLines(fine,L/2+0.75,W/2+0.75,E-0.75*rh/(W/2),E+rh,L/2+0.75,T2,0.18); top=E+rh; p3aGutter(fine,L,W,E-0.05,0.7); e1AC(gb,L/2,fh+0.7,-W*0.2,2);
   } else if(style==='modernW'||style==='modernT'||style==='modernB'){ // 今の家：白・クリーム（切妻の金属屋根）／ベージュ（ゆるい寄棟・ベランダ）／黒いガルバリウム
-    const col=cc(style==='modernW'?e1pk(E1C.WHITE,r):style==='modernT'?e1pk(r<0.5?E1C.BEIGE:E1C.BRICK,r2):e1pk(E1C.GALVA,r)), h=5.4, E=fh+h, roofC=cc(style==='modernB'?0x232527:e1pk(E1C.METALROOF,r2));
+    const col=cc(style==='modernW'?e1pk(E1C.WHITE,r):style==='modernT'?e1pk(r<0.5?E1C.BEIGE:E1C.BRICK,r2):e1pk(E1C.GALVA,r)), h=5.4, E=fh+h, roofC=cc(style==='modernB'?(repaired?0x3d4851:0x232527):e1pk(E1C.METALROOF,r2));
     e1Found(gb,L,W,Math.min(fh,0.6),false); gb.box(0,fh+h/2,0,L,h,W,col);
     if(style==='modernB') e1Ribs(fine,L,W,fh,h,cc(0x1c1e20),0.36,[1,-1,2,-2]); else e1HLines(fine,L,W,fh,h,cc(style==='modernW'?0xc8c2b4:0x8a7a64),0.36,[1,-1,2,-2]);
     const wf=style==='modernB'?0xe6e6e2:E1C.FRAMED;
@@ -15299,7 +15406,7 @@ function e1House(gb,fine,b,F,style,dmg,rnd){ const [x,z]=b, L=F.L, W=F.W, rot=F.
     const h=5.6, E=fh+h, cA=cc(e1pk(E1C.WHITE,r)), cB=cc(0x4a4d50); e1Found(gb,L,W,Math.min(fh,0.6),false);
     gb.box(-L*0.18,fh+h/2,0,L*0.64,h,W,cA); gb.box(L*0.32,fh+h/2,0,L*0.36,h,W,cB); e1HLines(fine,L,W,fh,h,cc(0xbcb8b0),0.4,[-2]);
     for(const xx of [-L*0.35,-L*0.05]) e1Win(gb,xx,fh+1.5,W/2,0.8,1.6,1,W1({frame:0x2a2c2e})); e1Win(gb,L*0.32,fh+4.0,W/2,0.6,1.4,1,W1({frame:0x2a2c2e}));
-    gb.box(L*0.32,fh+1.05,W/2+0.06,1.0,2.1,0.07,cc(0x8a6a4a)); door.lx=L*0.32; roofShed(gb,L,W,E+0.12,W*0.16,0.35,cc(0x2c3034),U); e1ShedFill(gb,L,W,E,E+0.12,W*0.16,0.35,cA,cB); top=E+W*0.16; e1AC(gb,-L/2,fh+0.6,0,-2);
+    gb.box(L*0.32,fh+1.05,W/2+0.06,1.0,2.1,0.07,cc(0x8a6a4a)); door.lx=L*0.32; roofShed(gb,L,W,E+0.12,W*0.16,0.35,T,U); e1ShedFill(gb,L,W,E,E+0.12,W*0.16,0.35,cA,cB); top=E+W*0.16; e1AC(gb,-L/2,fh+0.6,0,-2);
   } else if(style==='shop'){ // 元商店：1階はガラスの店先と下ろしかけのシャッター、庇、無地の看板、自販機、2階は住まい
     const h1=3.2, h2=2.7, col=cc(r<0.5?0xd5cfbf:0xcbbfa8); e1Found(gb,L,W,Math.min(fh,0.5),false); gb.box(0,fh+(h1+h2)/2,0,L,h1+h2,W,col);
     gb.box(0,fh+1.2,W/2+0.05,L*0.82,2.2,0.06,cc(0x1a1d20)); for(let xx=-L*0.41;xx<=L*0.41+0.01;xx+=L*0.205) gb.box(xx,fh+1.2,W/2+0.09,0.08,2.2,0.04,cc(0x9aa0a6));
@@ -15356,7 +15463,7 @@ function e1Car(gb,lx,lz,ry,kind,r,dmg){ const col=cc(dmg>=2?0xa8a49a:e1pk([0xe6e
   else { gb.box(lx,0.75,lz,3.6,0.7,1.6,col); gb.box(lx-0.2,1.32,lz,2.0,0.55,1.5,gl); gb.box(lx-0.2,1.62,lz,1.9,0.06,1.45,col); }
   for(const dx of [1.1,-0.9]) for(const sz of [-1,1]) gb.box(lx+dx,0.3,lz+sz*0.72,0.55,0.55,0.18,cc(0x1c1c1c)); }
 // ---- 被害の重ね（houseDamage と同じ見た目を、元の向き・大きさの座標で描く。DAMAGED には足さない＝がれきの場所・番号は今までどおり）----
-function e1Damage(gb,b,y0,fh,lv){ if(lv<2) return; const [x,z,l0,w0,rot]=b, L=Math.max(2.4,l0), W=Math.max(2.0,w0); gb.frame(x,y0,z,rot); const r2=hash2(z,x);
+function e1Damage(gb,b,y0,fh,lv,clear=false){ if(lv<2) return; const [x,z,l0,w0,rot]=b, L=Math.max(2.4,l0), W=Math.max(2.0,w0); gb.frame(x,y0,z,rot); const r2=hash2(z,x);
   if(lv===2){ const u0=-L*0.25, v0=fh+1.55, wood=cc(0xe2c08a), nail=cc(0x4a4a4a);
     for(const [a,bb,o] of [[-0.45,0.3,0.16],[0.4,-0.35,0.17],[-0.1,-0.05,0.18],[0.2,0.25,0.19]]) wallStrip(gb,'front',L,W,u0-0.85,v0+a,u0+0.85,v0+bb,0.22,wood,o);
     for(const s of [-1,1]) for(const dv of [-0.3,0.25]) gb.box(u0+s*0.7,v0+dv,W/2+0.21,0.05,0.05,0.02,nail);
@@ -15365,6 +15472,7 @@ function e1Damage(gb,b,y0,fh,lv){ if(lv<2) return; const [x,z,l0,w0,rot]=b, L=Ma
   const wood=cc(0x9a7650), du=L*0.18; gb.box(du,fh+1.0,W/2+0.16,1.15,1.95,0.03,cc(0x15100c));
   wallStrip(gb,'front',L,W,du-0.55,fh+1.9,du-0.1,fh+1.2,0.12,wood,0.19); wallStrip(gb,'front',L,W,du+0.55,fh+0.3,du+0.2,fh+0.95,0.1,wood,0.19);
   const ty=cc(0xf0c020), tk=cc(0x1a1a1a); for(let i=0;i<8;i++){ const t0=i/8, t1=(i+1)/8, col=i%2?ty:tk; wallStrip(gb,'front',L,W,du-0.75+1.5*t0,fh+1.45-0.7*t0,du-0.75+1.5*t1,fh+1.45-0.7*t1,0.1,col,0.21); wallStrip(gb,'front',L,W,du-0.75+1.5*t0,fh+0.75+0.7*t0,du-0.75+1.5*t1,fh+0.75+0.7*t1,0.1,col,0.22); }
+  if(clear) return;
   rubble(gb,du,W/2+1.4,1.6,7,[0x9a7650,0x8a6a44,0xeee6d2],x); gb.box(du+1.8,0.3,W/2+1.2,0.6,0.45,0.45,cc(0x3a6a4a)); gb.box(du+2.2,0.12,W/2+1.5,0.4,0.05,0.3,cc(0x3a6a4a)); }
 // ---- 庭・道の小物（GB に描く。x,z は世界の座標）----
 function e1Blob(gb,x,y,z,sx,sy,sz,col,n=7){ // 丸い茂み（上下を少しつぶした多面体）
@@ -15435,13 +15543,15 @@ function e1NearB(x,z,r){ const g=E1.bg; for(let i=Math.floor((x-r)/8);i<=Math.fl
 function e1Init(ctx,rng){ const D=KAMI.D; E1.cells=new Map(); E1.rng=rng; E1.bg=new Map(); E1.main=null; E1.busy=null; E1.made=0; E1.drop=0; E1.ctx=ctx;
   D.bld.forEach(b=>{ const r=Math.max(b[2],b[3])/2+1; for(let i=Math.floor((b[0]-r)/8);i<=Math.floor((b[0]+r)/8);i++) for(let k=Math.floor((b[1]-r)/8);k<=Math.floor((b[1]+r)/8);k++){ const kk=i*100003+k; let a=E1.bg.get(kk); if(!a){ a=[]; E1.bg.set(kk,a); } a.push(b); } });
   E1.avoid=[]; try{ for(const q of P3C_REQ) for(const st of q.steps||[]){ if(st.f) continue; const p=p3cSpot(st); if(p) E1.avoid.push({x:p.x,z:p.z,r:6}); } for(const k in P3C_SITE){ const p=p3cHQLocal(P3C_SITE[k].a,P3C_SITE[k].d); E1.avoid.push({x:p.x,z:p.z,r:9}); } }catch(e){} // 依頼の場所・Lv2 の施設の場所には小物を置かない
-  D.bld.forEach((b,bi)=>{ const R=rng.get(b); if(!R||p3aSkipBld(bi)||E1.NO.has(bi)) return; if(buildingKind(b)==='green'||dmgLevel(b[0],b[1])>=4||e1InZone(b[0],b[1],8)) return; e1Cell(e1Key(b[0],b[1])).bld.push(bi); });
+  D.bld.forEach((b,bi)=>{ const R=rng.get(b); if(!R||p3aSkipBld(bi)||E1.NO.has(bi)) return; if(buildingKind(b)==='green'||dmgLevel(b[0],b[1])>=4||e1InZone(b[0],b[1],8)) return; const cell=e1Cell(e1Key(b[0],b[1])); cell.bld.push(bi);
+    if(E4_HOUSES.has(bi)) cell.recoveryHouses=true;
+    if(E4_ROADSIDE.has(bi)) cell.recoveryRoad=true; });
   // 電柱（集落の道：30m ごと、片側）と矢羽根（幹線：40m ごと、反対側）。区画をまたいでも同じ所に立つように、道の長さに沿って決める
   const PK={residential:1,unclassified:1,tertiary:1,secondary:1,primary:1,trunk:1,service:0}, YK={secondary:1,primary:1,trunk:1,tertiary:1};
   D.roads.forEach((r,ri)=>{ if(r.b||r.tn||ri===551||!(PK[r.k]||YK[r.k])) return; const sd=hash2(ri*0.37,1.3)<0.5?1:-1; let acc=0, prev=null; const RS=null;
     for(let i=0;i<r.p.length-1;i++){ const [ax,az]=r.p[i],[bx,bz]=r.p[i+1], Ls=dist(ax,az,bx,bz); if(Ls<0.01) continue; const ux=(bx-ax)/Ls, uz=(bz-az)/Ls, nx=-uz, nz=ux, a=Math.atan2(bz-az,bx-ax);
       for(let t=(Math.ceil(acc/30)*30-acc)+12;t<Ls;t+=30){ if(!PK[r.k]) break; const px=ax+ux*t+nx*sd*(r.w/2+1.0), pz=az+uz*t+nz*sd*(r.w/2+1.0); if(!e1NearB(px,pz,32)||kamiCls(px,pz)===2||!e1Free(px,pz,0.4,null)||e1InZone(px,pz,4)||!kamiReach(px,pz)){ prev=null; continue; }
-        const P={x:px,z:pz,a,next:null}; if(prev&&dist(prev.x,prev.z,px,pz)<46) prev.next=P; prev=P; e1Cell(e1Key(px,pz)).poles.push(P); }
+        const P={x:px,z:pz,a,next:null,lamp:E4_LAMP_ROADS.has(ri)&&dist(px,pz,P3A.HQ.x,P3A.HQ.z)<119}; if(prev&&dist(prev.x,prev.z,px,pz)<46) prev.next=P; prev=P; e1Cell(e1Key(px,pz)).poles.push(P); }
       if(YK[r.k]) for(let t=(Math.ceil(acc/40)*40-acc)+20;t<Ls;t+=40){ const px=ax+ux*t-nx*sd*(r.w/2+0.8), pz=az+uz*t-nz*sd*(r.w/2+0.8); if(kamiCls(px,pz)===2||!e1Free(px,pz,0.3,null)||e1InZone(px,pz,4)) continue; e1Cell(e1Key(px,pz)).yab.push({x:px,z:pz,a:a+(sd>0?Math.PI:0)}); }
       acc+=Ls; } });
   // 交差点（道の端が別の道の端と重なる所）：カーブミラー・止まれ・消火栓の標識・ゴミ集積所
@@ -15451,14 +15561,21 @@ function e1Init(ctx,rng){ const D=KAMI.D; E1.cells=new Map(); E1.rng=rng; E1.bg=
 E1.NO=new Set([11]); // 中の物と合わせてある建物（bld[11]：鉄工所の跡。C-4 の依頼の鉄骨）は今の形のまま
 // ---- 1区画を作る（1フレームに少しずつ）----
 const E1NUL={p:[],i:[],v:0,seed:0,jit:0,frame(){},box(){},quad(){},tri(){},wx:()=>0,wz:()=>0}; // 軽量：家と庭の細い物（板の目・瓦の筋・自転車など）を描かない（乱数の使い方は同じ）
-function e1Start(c){ const R=gfxRad(), kw=E1.ctx&&E1.ctx.kw; E1.na=kw?kw.nodes.filter(n=>Math.abs(n.x-c.cx)<70&&Math.abs(n.z-c.cz)<70):[]; /* 採集・がれきの場所には小物を置かない */ E1.busy={c,i:0,A:new GB(),B:new GB(),G:[],F:[],S:new GB(),cols:[],hide:[],rnd:p3aRng(c.k*13+7),stage:0,prop:R.prop,lite:GFX.detail==='lite'}; E1.busy.A.jit=0.05; E1.busy.B.jit=0.04; }
+function e1Start(c){ const R=gfxRad(), kw=E1.ctx&&E1.ctx.kw; E1.na=kw?kw.nodes.filter(n=>Math.abs(n.x-c.cx)<70&&Math.abs(n.z-c.cz)<70):[]; /* 採集・がれきの場所には小物を置かない */ E1.busy={c,i:0,A:new GB(),B:new GB(),G:[],F:[],S:new GB(),lamps:new GB(),cols:[],hide:[],rnd:p3aRng(c.k*13+7),stage:0,prop:R.prop,lite:GFX.detail==='lite',level:e4Level()}; E1.busy.A.jit=0.05; E1.busy.B.jit=0.04; }
 function e1Step(budget){ const J=E1.busy, c=J.c, D=KAMI.D, t0=performance.now();
   while(J.stage===0&&J.i<c.bld.length&&performance.now()-t0<budget){ const bi=c.bld[J.i++], b=D.bld[bi], F=e1Front(b), st=e1Style(b), dmg=dmgLevel(b[0],b[1]), rnd=p3aRng(bi*7919+31), RS=p3aRoadSegs({x:b[0],z:b[1]},Math.max(F.L,F.W)+16);
-    E1.leaf=J.B; const FB=J.lite?E1NUL:J.B, info=e1House(J.A,FB,b,F,st,dmg,rnd); if(!info) continue; e1Damage(J.A,b,info.y0,info.fh,dmg); if(J.prop>=1||rnd()<J.prop) e1Yard(J.A,FB,J.G,J.cols,b,F,st,dmg,rnd,info,RS); J.hide.push({b,roofBase:info.y0+info.fh+2.1,roofPeak:info.top});
+    const repaired=J.level>=2&&E4_HOUSES.has(bi);
+    E1.leaf=J.B;
+    const FB=J.lite?E1NUL:J.B, info=e1House(J.A,FB,b,F,st,dmg,rnd,repaired);
+    if(!info) continue;
+    if(!repaired) e1Damage(J.A,b,info.y0,info.fh,dmg,J.level>=3&&E4_ROADSIDE.has(bi));
+    if(J.prop>=1||rnd()<J.prop) e1Yard(J.A,FB,J.G,J.cols,b,F,st,dmg,rnd,info,RS);
+    if(repaired) e4Laundry(J.A,b[0],b[1],F,info,J.lite);
+    J.hide.push({b,roofBase:info.y0+info.fh+2.1,roofPeak:info.top});
     { const cs=Math.cos(F.rot), sn=Math.sin(F.rot); for(const [lx,lz] of info.pil) J.cols.push(addCircle(b[0]+lx*cs-lz*sn,b[1]+lx*sn+lz*cs,0.14,'post',{h:info.y0+info.fh+2.5})); } } // 家の前に出た柱（玄関・下屋・入口の庇）
   if(J.stage===0){ if(J.i>=c.bld.length) J.stage=1; return false; } // 家が済んだら、次のフレームで道の小物
   if(J.stage===1){ J.stage=2; const A=J.A, B=J.B, rnd=J.rnd; e2Floor(J,c); // v0.88：林床
-    for(const P of c.poles){ const h=kamiH(P.x,P.z); e1Pole(A,P.x,h,P.z,P.a); J.cols.push(addCircle(P.x,P.z,0.28,'pole',{h:h+8.8})); if(P.next) e1Wire(B,[P.x,P.z],[P.next.x,P.next.z],h+8.2,kamiH(P.next.x,P.next.z)+8.2); }
+    for(const P of c.poles){ const h=kamiH(P.x,P.z); e1Pole(A,P.x,h,P.z,P.a); if(P.lamp) e4Lamp(A,J.lamps,P,h); J.cols.push(addCircle(P.x,P.z,0.28,'pole',{h:h+8.8})); if(P.next) e1Wire(B,[P.x,P.z],[P.next.x,P.next.z],h+8.2,kamiH(P.next.x,P.next.z)+8.2); }
     for(const Y of c.yab){ if(J.prop<1&&rnd()>J.prop) continue; e1Yabane(B,Y.x,kamiH(Y.x,Y.z),Y.z,Y.a); }
     for(const j of c.jn){ const r=hash2(j.x*0.3,j.z*0.7), r2=hash2(j.z*0.9,j.x*0.4), RS=p3aRoadSegs({x:j.x,z:j.z},14); let best=null; // 交差点の角（道の上でない所）
       for(let k=0;k<12;k++){ const a=k/12*TAU, px=j.x+Math.cos(a)*5.5, pz=j.z+Math.sin(a)*5.5; if(!p3aOnRoad(RS,px,pz)&&e1Free(px,pz,0.4,null)&&kamiCls(px,pz)!==2){ best=[px,pz,Math.atan2(j.z-pz,j.x-px)]; break; } }
@@ -15479,6 +15596,8 @@ function e1Step(budget){ const J=E1.busy, c=J.c, D=KAMI.D, t0=performance.now();
     const ctx=E1.ctx, o={meshes:[],own:[],cols:J.cols,hide:[]}, add=(geo,mt,sh,rc)=>{ const m=new THREE.Mesh(geo,mt); m.castShadow=!!sh; m.receiveShadow=true; if(rc===false) m.raycast=()=>{}; ctx.group.add(m); o.meshes.push(m); o.own.push(geo); return m; };
     if(J.gA){ add(J.gA,vcMat,true); o.ink=add(e1InkGeo(J.gA,0.06),inkMat,false,false); }
     if(J.gB) o.fine=add(J.gB,vcMat,false);
+    if(J.lamps.i.length){ o.lamps=add(J.lamps.geo(),ctx.recovery.glass,false,false); o.lamps.visible=false; }
+    o.level=J.level;
     if(J.G.length){ const geo=E1.grass||(E1.grass=p3aGrassGeo('grass')), im=new THREE.InstancedMesh(geo,p3aMats().sway,J.G.length), m4=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler(), sc=new THREE.Vector3(), v=new THREE.Vector3();
       J.G.forEach((p,j)=>{ const s=0.7+hash2(p[0],p[1])*0.8; e.set(0,hash2(p[1],p[0])*TAU,0); q.setFromEuler(e); sc.set(s,s,s); v.set(p[0],kamiH(p[0],p[1])-0.03,p[1]); m4.compose(v,q,sc); im.setMatrixAt(j,m4); }); im.receiveShadow=true; ctx.group.add(im); o.meshes.push(im); o.grass=im; }
     if(J.F.length){ const geo=E1.fern||(E1.fern=p3aGrassGeo('fern')), im=new THREE.InstancedMesh(geo,p3aMats().sway,J.F.length), m4=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler(), sc=new THREE.Vector3(), v=new THREE.Vector3(); // 下草（シダ）
@@ -15505,7 +15624,7 @@ function e1Drop(c){ const o=c.o; if(!o) return; const ctx=E1.ctx; for(const m of
 function e1Cancel(){ const J=E1.busy; if(!J) return; for(const k of J.cols) gridRemove(k); if(J.gA) J.gA.dispose(); if(J.gB) J.gB.dispose(); E1.busy=null; }
 function e1RectD(c,px,pz){ const h=E1.DC/2; return Math.hypot(Math.max(0,Math.abs(px-c.cx)-h),Math.max(0,Math.abs(pz-c.cz)-h)); }
 function e1Update(px,pz){ if(!E1.cells||REG.cur!=='kamishihi'||REG.busy) return; if(E1.off){ e1DropAll(); return; } const R=gfxRad(); // E1.off：比べるとき・試験のときに細かい家を出さない
-  for(const c of E1.cells.values()){ if(!c.o) continue; const d=e1RectD(c,px,pz); if(d>R.out){ e1Drop(c); continue; } const o=c.o; if(o.ink) o.ink.visible=d<R.ink; if(o.fine) o.fine.visible=d<R.fine; if(o.grass) o.grass.visible=d<R.grass; if(o.fern) o.fern.visible=d<R.grass+15; if(o.sun) o.sun.visible=d<R.fine; } // 遠い区画は輪郭線・細い物・草を描かない
+  for(const c of E1.cells.values()){ if(!c.o) continue; const d=e1RectD(c,px,pz); if(d>R.out){ e1Drop(c); continue; } const o=c.o; if(o.ink) o.ink.visible=d<R.ink; if(o.fine) o.fine.visible=d<R.fine; if(o.grass) o.grass.visible=d<R.grass; if(o.fern) o.fern.visible=d<R.grass+15; if(o.sun) o.sun.visible=d<R.fine; if(o.lamps) o.lamps.visible=e4Level()>=3&&e4Night()>0.015&&d<R.fine; } // 遠い区画は輪郭線・細い物・草を描かない
   if(E1.busy){ if(e1RectD(E1.busy.c,px,pz)>R.out){ e1Cancel(); } else { e1Step(E1.budget||5); return; } }
   let best=null, bd=1e9; for(const c of E1.cells.values()){ if(c.o) continue; const d=e1RectD(c,px,pz); if(d<R.in&&d<bd){ bd=d; best=c; } }
   if(best){ e1Start(best); e1Step(E1.budget||5); }
@@ -15777,6 +15896,7 @@ function kamishihiBuild(ctx){
   // ---- 7) 光明寺へ戻る道しるべ（国道416号の西の端） ----
   { const ex=D.exitWest, g=new THREE.Group(); g.add(mesh(G.box,mat(0x6b5a44),0,1.1,0,0.14,2.2,0.14)); g.add(mesh(G.box,mat(0xf0ead8),0,2.0,0,1.6,0.42,0.06));
     g.position.set(ex.x+6,kamiH(ex.x+6,ex.z+6)+0,ex.z+6); g.rotation.y=Math.PI/2; ctx.add(g); }
+  e4Init(ctx);
   try{ e1Init(ctx,e1rng); }catch(e){ console.error('E-1',e); E1.cells=null; } // v0.87 P3-E（E-1）：町並みの区画の準備
   if(P3A.on){ try{ p3aBuildHQ(ctx); p3aBuildHouses(ctx); p3aBuildForest(ctx); p3cBuildSites(ctx); p3cBuildDefense(ctx); p3cBuildFac2(ctx); p3cBuildWorks(ctx); p3cReqBuild(ctx); p3dReqBuild(ctx); p3cWorksReqBuild(ctx); }catch(e){ console.error('P3-A',e); } } // P3-A：4地点の試作
   ctx.h=(x,z)=>{ const h=kamiH(x,z), b=bridgeAt(x,z); return b!==null&&b>h?b:h; }; ctx.bridgeAt=bridgeAt; // 作り終えたら、橋の上を歩けるようにする
@@ -15784,7 +15904,7 @@ function kamishihiBuild(ctx){
   // ---- 毎フレーム：区画の細かさ・木・建物の表示と、光明寺へ戻る出口 ----
   ctx.leaving=false;
   let dryX=D.arrival.x, dryZ=D.arrival.z, wetT=-99;
-  ctx.update=dt=>{ const px=camera.position.x, pz=camera.position.z; let made=0; p3aUpdate(dt); rivTilesUpdate(ctx,px,pz); /* v0.85 近くの河原 */ e1Update(px,pz); /* v0.87 近くの家を細かく */
+  ctx.update=dt=>{ const px=camera.position.x, pz=camera.position.z; let made=0; p3aUpdate(dt); e4Update(ctx,px,pz); rivTilesUpdate(ctx,px,pz); /* v0.85 近くの河原 */ e1Update(px,pz); /* v0.87 近くの家を細かく */
     // 歩けるのは川の南側と市荒川まで（2026-11-12 ユーザー決定）。九頭竜川・北岸へ渡る橋・範囲の外に出たら、直前の所へ戻す
     if(S.mode==='playing'&&!REG.busy&&!P3A.inside){ if(!kamiReach(P.x,P.z)){ const msg=bridgeAt(P.x,P.z)!==null?'川の向こうへは渡れない':kamiCls(P.x,P.z)===2?'九頭竜川は深くて入れない':'この先へは行けない';
         P.x=dryX; P.z=dryZ; if(stats.time-wetT>6){ wetT=stats.time; toast(msg); } } else { dryX=P.x; dryZ=P.z; } }
@@ -15964,6 +16084,12 @@ function kamiPlan(ctx,dmg0){ const K=KAMI, D=K.D, A=D.arrival, B=ctx.bounds, cls
 // ---- 形を置く ----
 function kamiScrapLook(){ const sg=new THREE.Group(); for(let k=0;k<4;k++){ const b=mesh(G.box,mat(k%2?0x8a9096:0x9a6a4a),(k-1.5)*0.18,0.06+k*0.02,(hash2(k,1)-0.5)*0.3,0.35,0.03,0.22); b.rotation.y=k*0.8; sg.add(b); }
   const r1=mesh(G.cyl8,mat(0x6a7076),0,0.1,0,0.03,0.7,0.03); r1.rotation.z=Math.PI/2; sg.add(r1); return sg; } // 光明寺のがれきと同じ形（桜隊の札はなし）
+function e4SalvageLook(){
+  const g=new THREE.Group();
+  g.add(mesh(G.box,mat(0x8d704d),0,0.10,0,0.44,0.18,0.34));
+  for(let i=0;i<3;i++) g.add(mesh(G.box,mat(0x788389),0,0.21+i*0.043,0,0.30,0.04,0.20));
+  return g;
+}
 function kamiBuildNodes(ctx,plan){ const kw=ctx.kw;
   const put=(g,x,z,rot,dy=0)=>{ g.position.set(x,groundH(x,z)+dy,z); if(rot!=null) g.rotation.y=rot; const m=bake(g); ctx.own(m.geometry); m.visible=false; ctx.add(m); return m; };
   plan.stone.forEach((p,i)=>kw.nodes.push({k:'stone',key:'s'+i,x:p.x,z:p.z,m:put(f5Pile('stone'),p.x,p.z)}));
@@ -15974,7 +16100,12 @@ function kamiBuildNodes(ctx,plan){ const kw=ctx.kw;
   plan.straw.forEach((p,i)=>kw.nodes.push({k:'straw',key:'w'+i,x:p.x,z:p.z,m:put(f5Pile('straw'),p.x,p.z,hash2(p.x,p.z)*3),mh:put(f5Pile('stubble'),p.x,p.z)}));
   plan.wood.forEach((p,i)=>kw.nodes.push({k:'wood',key:'p'+i,x:p.x,z:p.z,m:put(nodeLook('wood'),p.x,p.z,hash2(p.x,p.z)*TAU)}));
   plan.food.forEach((p,i)=>kw.nodes.push({k:'food',key:'o'+i,x:p.x,z:p.z,chest:p.chest,m:put(nodeLook('food',p.chest),p.x,p.z)}));
-  plan.scrap.forEach((p,i)=>kw.nodes.push({k:'scrap',key:i,x:p.x,z:p.z,m:put(kamiScrapLook(),p.x,p.z,hash2(p.x,p.z)*TAU)})); }
+  plan.scrap.forEach((p,i)=>{
+    const angle=hash2(p.x,p.z)*TAU;
+    const cleaned=E4_SALVAGE.has(i)&&dist(p.x,p.z,P3A.HQ.x,P3A.HQ.z)<125?put(e4SalvageLook(),p.x,p.z,angle):null;
+    kw.nodes.push({k:'scrap',key:i,x:p.x,z:p.z,m:put(kamiScrapLook(),p.x,p.z,angle),cleaned});
+  });
+}
 function kamiPopulate(ctx,dmg0){ ctx.dmg0=dmg0; const kw=ctx.kw={t:0,vt:0,prune:0,nodes:[],logs:[],sp:[],groups:[]};
   kamiFortBuild(ctx); // v0.68：占拠区域（先に作って、獣や採集の場所が重ならないようにする）
   const plan=kamiPlan(ctx,dmg0); kamiBuildNodes(ctx,plan);
@@ -16016,8 +16147,14 @@ function kamiFindTarget(maxD,bs){ const kw=REG.live.kw; let best=null;
 // ---- 採集 ----
 function kamiRockLeft(n){ const v=prog.kami.r[n.key]; return v==null?(n.max||ROCK_MAX):v; } // v0.85：川底の鉱石は n.max
 function kamiNodesUpdate(ctx,T){ const k=prog.kami; if(!ctx||!ctx.kw) return;
+  const streetClear=e4Level()>=3;
   for(const n of ctx.kw.nodes){ const d=dist(P.x,P.z,n.x,n.z), near=d<KW.show;
-    if(n.k==='scrap'){ n.m.visible=near&&!k.sc.includes(n.key); continue; }
+    if(n.k==='scrap'){
+      const show=near&&!k.sc.includes(n.key);
+      n.m.visible=show&&!(n.cleaned&&streetClear);
+      if(n.cleaned) n.cleaned.visible=show&&streetClear;
+      continue;
+    }
     if(n.k==='rock'){ let left=kamiRockLeft(n); if(left<=0&&(k.n[n.key]||0)<=T&&d>2.2){ delete k.r[n.key]; delete k.n[n.key]; left=n.max||ROCK_MAX; } // 岩は人が離れてから戻る（光明寺と同じ）
       const gone=left<=0; n.m.visible=near&&!gone; n.mr.visible=near&&gone; n.col.active=!gone; if(!gone){ const s=0.6+0.4*left/(n.max||ROCK_MAX); n.m.scale.set(s,s,s); } continue; }
     const t=k.n[n.key]; if(t!=null&&t<=T&&!((n.k==='wood'||n.k==='food')&&d<14)) delete k.n[n.key]; // 薪・畑は14m 離れてから戻る（光明寺と同じ）
