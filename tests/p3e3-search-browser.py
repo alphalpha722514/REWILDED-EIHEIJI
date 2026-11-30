@@ -79,13 +79,29 @@ def herb_offset(i):
     return math.cos(angle * math.tau) * (3 + distance * 4), math.sin(angle * math.tau) * (3 + distance * 4)
 
 
-def tracked(d):
-    progress = {k: v for k, v in d['chapter2']['progress'].items() if k != 'e3farm'}
-    p3 = {k: v for k, v in d['p3'].items() if k != 'e3'}
-    # 追従中の座標は再開時に置き直す仕様。同行・待機・地域・体力を比べる。
-    suzuki = {k: d['suzuki'][k] for k in ('v', 'joined', 'order', 'region', 'hp', 'down', 'wx', 'wz')}
-    return [progress, p3, suzuki, d['p3']['e3']['farm'], d['prog'], *(
-        d[k] for k in ('p3c', 'kami', 'p3d', 'weapon', 'dur', 'arms', 'inv', 'stash'))]
+MISSING = object()
+
+
+def save_changes(before, after, path=()):
+    if isinstance(before, dict) and isinstance(after, dict):
+        for key in sorted(before.keys() | after.keys()):
+            yield from save_changes(before.get(key, MISSING), after.get(key, MISSING), (*path, key))
+    elif isinstance(before, list) and isinstance(after, list) and len(before) == len(after):
+        for i, (left, right) in enumerate(zip(before, after)):
+            yield from save_changes(left, right, (*path, str(i)))
+    elif type(before) is not type(after) or before != after:
+        yield path, before, after
+
+
+def rollback_result(expected, actual, allow_loss):
+    changes = list(save_changes(expected, actual))
+    if not changes:
+        return '一致', changes
+    if (allow_loss and {path for path, _, _ in changes} == {('inv', k) for k in V090_LOST}
+            and all(type(old) is int and old == 1 and (new is MISSING or type(new) is int and new == 0)
+                    for _, old, new in changes)):
+        return '承認済みの制限', changes
+    return '不一致', changes
 
 
 # 地図の描画に実際に渡った円・文字・輪郭を採る。ズームや文字のアンチエイリアスに依存しない。
@@ -125,16 +141,17 @@ async def main():
         if not condition:
             failures.append(msg)
 
-    def check_rollback(before, actual, msg, *, state_ok=True):
-        old_inv, new_inv = before['inv'], actual['inv']
-        changed = {k for k in old_inv.keys() | new_inv.keys() if old_inv.get(k) != new_inv.get(k)}
-        for k in sorted(changed):
-            print(f"{msg} inv.{k}: {old_inv.get(k, '項目なし')} → {new_inv.get(k, '項目なし')}", flush=True)
-        same_save = tracked(actual) == tracked(before)
-        if (state_ok and changed == V090_LOST and all(old_inv.get(k) == 1 and new_inv.get(k, 0) == 0 for k in changed)
-                and tracked({**actual, 'inv': old_inv}) == tracked(before)):
-            msg += '【既知・判断待ち：v0.90 経由で7品が各1個欠落】'
-        check(state_ok and same_save, msg)
+    def check_rollback(expected, actual, msg, *, allow_loss, state_ok=True):
+        def show(value):
+            return '項目なし' if value is MISSING else repr(value)
+
+        result, changes = rollback_result(expected, actual, allow_loss)
+        for path, old, new in changes:
+            print(f"{msg} {'.'.join(path)}: {show(old)} → {show(new)}", flush=True)
+        if state_ok and result == '承認済みの制限':
+            print(f'ok（承認済みの制限：v0.90 で7品目が各1個欠落） {msg}', flush=True)
+        else:
+            check(state_ok and result == '一致', msg)
 
     async def route(request):
         url = urlsplit(request.request.url)
@@ -480,21 +497,30 @@ async def main():
         await wait(READY)
         await ev('saveGame()')
         check(await ev('SAVE_KEY') == KEY and await ev(f'{READ}.v') == 1, '保存キーと版番号')
+        saved_inv = (await ev(READ))['inv']
         await boot('#btnContinue')
-        check(await ev(STATE) == DONE, 'この版で読み直しても調査と地図が残る')
-        await ev('saveGame()')
+        # 上志比に戻った瞬間に本編が書いたセーブを各版で採る。描画待ちの時間を混ぜない。
         before_rollback = await ev(READ)
+        check(await ev(STATE) == DONE and before_rollback['inv'] == saved_inv,
+              'この版で読み直しても調査・地図・持ち物が残る')
 
         await boot('#btnContinue', '/old.html')
         check(await ev("p3eFarmMarks().length===1&&prog.p3.e3.s===undefined"), 'v0.90 の実ページを読み込んだ')
-        await ev('saveGame()')
         rolled = await ev(READ)
         check(rolled['p3']['e3'] == {'farm': 1} and
               rolled['chapter2']['progress']['e3farm'] == {'s': 255, 'map': 1}, 'v0.90 の再保存で写しが残る')
-        check_rollback(before_rollback, rolled, 'v0.90 の再保存で既存の進行・装備・持ち物が残る')
+        # 仕様 §5 の s と map は v0.90 では e3farm の写しに残る。他の項目はすべて比較する。
+        old_e3 = dict(before_rollback['p3']['e3'])
+        for key, value in [('s', DONE[0]), ('map', DONE[1])]:
+            if old_e3.get(key) == value:
+                del old_e3[key]
+        old_expected = {**before_rollback, 'p3': {**before_rollback['p3'], 'e3': old_e3}}
+        check_rollback(old_expected, rolled, 'v0.90 の再保存で既存の進行・装備・持ち物が残る', allow_loss=True)
+        # 新版のロード自身が生じさせた欠落を旧版の制限に含めない。
+        old_items, _ = rollback_result({'inv': before_rollback['inv']}, {'inv': rolled['inv']}, allow_loss=True)
         await boot('#btnContinue')
         check_rollback(before_rollback, await ev(READ), '巻き戻り後にこの版で8件と地図と既存セーブ項目がそろう',
-                       state_ok=await ev(STATE) == DONE)
+                       allow_loss=old_items == '承認済みの制限', state_ok=await ev(STATE) == DONE)
         await farm()
         await watch_pickups()
         for i in range(len(SPOTS)):

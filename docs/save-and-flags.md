@@ -59,6 +59,8 @@
 
 E3-3b（`012aa67`、承認版 `3565976`）は `inv` に `preservedFood`（保存食）、`oldSnacks`（昔ながらの菓子）、`supplies`（生活用品）、`carrotSeed`（人参の種）、`cabbageSeed`（白菜の種）、`fertilizer`（肥料）、`farmTools`（農具）を追加した。旧セーブでは既定0。大根の種は既存の `seed` を使う。保存食の束は `f7.hand` と `f7.store` にも記録し、資材置き場の `stash.komyoji` と `stash.kami` は `supplies`、`seed`、`carrotSeed`、`cabbageSeed`、`fertilizer`、`farmTools` を保管できる。[よろず屋の調査](p3e3-shop-search.md)
 
+**v0.90 に戻して保存し直す場合の制限（2026-11-30 総監督確定）。** 現行版で農家の報酬を受け取ってから v0.90 で再保存すると、人参の種・白菜の種・肥料・農具・生活用品・保存食・昔ながらの菓子が各1個消える。この欠落を受け入れ、追加の保存・復元の仕組みは作らない。大根の種は既存の `seed` で残る。現行版での通常のセーブ・ロードと、旧版にあったデータの新版への移行で生じる欠落は、引き続き修正対象とする。
+
 ### `prog` の中身
 
 | キー | 中身 |

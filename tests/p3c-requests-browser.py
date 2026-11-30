@@ -205,11 +205,11 @@ async def main():
 
         # ---- 復興 Lv2 ----
         lv = await mg('lv')
-        ok = await E("p3cLvReady()")
+        ready = await E("p3cLvReady()")
         await E("document.getElementById('mgmt_lvup').click()")
         ll = await dlg()
         lvs = await E("[p3cLevel(), P3C.cap[p3cLevel()], $('banner').textContent]")
-        check(ok and any('指定の復興依頼達成' in c for c in lv) and lvs[0] == 2 and lvs[1] == 4 and '上志比の復興 Lv2' in lvs[2] and ll[0].startswith('澄江｜建物も人も'), f'条件がそろうと Lv2 に上げられる（住める人 4）{lvs}')
+        check(ready and any('指定の復興依頼達成' in c for c in lv) and lvs[0] == 2 and lvs[1] == 4 and '上志比の復興 Lv2' in lvs[2] and ll[0].startswith('澄江｜建物も人も'), f'条件がそろうと Lv2 に上げられる（住める人 4）{lvs}')
         st = await E("P3C_REQ.map(q=>q.id+':'+p3cReqState(q)).join(' ')")
         check(st == 'trace:done salvage:done tools:done bell:done evac:open water:open lift:open road:open soichi:wait spindle:lock', f'Lv2 の依頼が受けられる {st}')
         hq = await E("(()=>{ const d=P3A.doors.find(d=>d.id==='hq'); return [d.x,d.z]; })()")
@@ -283,7 +283,12 @@ async def main():
         hv = await act('農園の収穫を受け取る')
         check(hv.startswith('農園の収穫を受け取る') and await E("inv.veg===3&&p3cState().out.veg===0"), f'収穫箱で野菜を受け取る {hv}')
         cards = await mg('res')
-        check(any(c.startswith('r_evac|') and '町の素材集め' in c for c in cards), f'住民のタブに避難住民と仕事 {[c[:40] for c in cards]}')
+        await pg.locator('#mgmtCard_r_evac .wkNm').click()
+        detail = await pg.locator('#mgmtDet').inner_text()
+        check('r_evac|避難住民正式入居・勤務時間外担当を決める' in cards and
+              await pg.locator('#mgmtDet h3').inner_text() == '避難住民' and
+              '仕事：町の素材集め（収集運搬）（勤務時間外）' in detail,
+              f'住民のタブに避難住民の入居・勤務状態と本人の担当の仕事 {detail}')
         await E("closeOverlay()")
         # ---- 車両整備場 ----
         await E("(()=>{ const t=trk(); t.region='kamishihi'; t.repaired=true; t.hp=40; const g=p3cHQLocal(P3C_SITE.garage.a,P3C_SITE.garage.d); TRUCK.x=g.x; TRUCK.z=g.z; TRUCK.drive=false; P.x=g.x+1.5; P.z=g.z+3.6; prog.stash.kami.wood=50; return 1; })()")

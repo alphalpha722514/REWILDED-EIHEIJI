@@ -111,7 +111,7 @@ async def main():
 
         # ---- 納める：持ち物・本部の倉庫・本部のそばの荷台 ----
         await E("(()=>{ for(const k of P3B.carry.mats) inv[k]=0; inv.wood=10; inv.straw=12; prog.stash.kami={wood:8,rope:6}; const t=trk(); t.region='kamishihi'; t.repaired=true; t.bed.mats={wood:20,iron:4}; const d=P3A.doors.find(d=>d.id==='hq'); TRUCK.x=d.x+8; TRUCK.z=d.z+8; return 1; })()")
-        near = await E("p3cTruckNearHQ()")
+        near = await E("p3cTruckMaterials()===trk().bed.mats")
         await E("p3cDeliver('housing')")
         st = await E("[JSON.stringify(p3cFac().housing.dl), inv.wood, inv.straw, JSON.stringify(prog.stash.kami), JSON.stringify(trk().bed.mats)]")
         check(near and st == ['{"wood":24,"straw":12,"rope":6,"iron":4}', 0, 0, '{}', '{"wood":14}'], f'共同住居に納める：持ち物→本部の倉庫→本部のそばの荷台の順、費用より多く取らない {st}')
