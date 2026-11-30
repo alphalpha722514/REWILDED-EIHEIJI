@@ -15,7 +15,9 @@ const equipmentPreview = process.env.SHOP_STARTUP_EQUIPMENT === '1';
 const integratedPreview = process.env.SHOP_STARTUP_INTEGRATED === '1';
 const hallPreview = process.env.SHOP_STARTUP_HALL === '1';
 const survivorsPreview = process.env.SHOP_STARTUP_SURVIVORS === '1';
-const folder=survivorsPreview?'p3e5-survivors':hallPreview?'p3e4-hall':integratedPreview?'p3e3-ui-integrated':equipmentPreview?'p3e3-ui-equipment':animationPreview?'p3e3-ui-animation':bagPreview?'p3e3-ui-bag':'p3e3-shop-search';
+const recoveryPreview=process.env.SHOP_STARTUP_BASE==='1';
+const worldPreview=process.env.SHOP_STARTUP_WORLD==='1';
+const folder=worldPreview?'p3-recovery-world':recoveryPreview?'p3-base-recovery':survivorsPreview?'p3e5-survivors':hallPreview?'p3e4-hall':integratedPreview?'p3e3-ui-integrated':equipmentPreview?'p3e3-ui-equipment':animationPreview?'p3e3-ui-animation':bagPreview?'p3e3-ui-bag':'p3e3-shop-search';
 const previews = {
   normal: `previews/${folder}/index.html`,
   check: `previews/${folder}-check/index.html`,
@@ -86,7 +88,7 @@ function openPage(variant, html, saved = new Map(), {transitions = false, holdTi
     matchMedia: query => ({matches:query === '(pointer:coarse)' || (!animation && query === '(prefers-reduced-motion:reduce)')}),
     requestAnimationFrame: cb => frames.push(cb),
     setTimeout: (cb,ms) => {
-      if(transitions && (ms === 250 || ms === 500)) queueMicrotask(cb);
+      if(transitions && ([200,250,400,450,500].includes(ms))) queueMicrotask(cb);
       if(holdTimers && ms === 600){
         timers.set(++timerId,{cb,at:now+ms});
         return timerId;
@@ -140,7 +142,7 @@ function openPage(variant, html, saved = new Map(), {transitions = false, holdTi
   return {el,game,step,saved};
 }
 
-async function go(page,id,scenario,{startupFrames=12}={}) {
+async function go(page,id,scenario,{startupFrames=12,region='kamishihi'}={}) {
   if(id === 'btnNew' && page.el('title').hidden) page.el('btnToTitle').onclick();
   assert.equal(page.el('title').hidden,false);
   if(scenario) {
@@ -154,7 +156,7 @@ async function go(page,id,scenario,{startupFrames=12}={}) {
   for(let i=0;i<startupFrames;i++) { await Promise.resolve(); page.step(); }
   assert(finished,'開始処理が完了した');
   await pending;
-  assert.equal(page.game("REG.cur === 'kamishihi' && !REG.busy && S.mode === 'playing'"),true);
+  assert.equal(page.game(`REG.cur === ${JSON.stringify(region)} && !REG.busy && S.mode === 'playing'`),true);
   assert.equal(page.el('hud').hidden,false);
 }
 
