@@ -19718,7 +19718,7 @@ function equipBind(){
 const JOURNAL={from:null,phase:'closed',until:0,turnUntil:0,records:[],index:0,spread:false,pointer:null,hold:null,suppress:false};
 function journalRecords(){
   const e3=p3bState().e3, records=p3e5Journal();
-  if(p3cOn()) records.push({id:'base:established',region:'上志比',place:'拠点本部',title:'上志比復興計画',
+  if(p3cOn()&&p3cNewRoute()) records.push({id:'base:established',region:'上志比',place:'拠点本部',title:'上志比復興計画',
     text:'山王駅の東にある建物を拠点に決めた。倉庫と総合作業場を直し、安全に暮らせる場所を整える。',paper:'rule'});
   for(const s of P3E_SHOP_SEARCH){
     if(!p3eSearchDone(s.id)) continue;
