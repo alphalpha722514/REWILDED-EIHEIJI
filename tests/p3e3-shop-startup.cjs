@@ -14,7 +14,8 @@ const animationPreview = process.env.SHOP_STARTUP_ANIMATION === '1';
 const equipmentPreview = process.env.SHOP_STARTUP_EQUIPMENT === '1';
 const integratedPreview = process.env.SHOP_STARTUP_INTEGRATED === '1';
 const hallPreview = process.env.SHOP_STARTUP_HALL === '1';
-const folder=hallPreview?'p3e4-hall':integratedPreview?'p3e3-ui-integrated':equipmentPreview?'p3e3-ui-equipment':animationPreview?'p3e3-ui-animation':bagPreview?'p3e3-ui-bag':'p3e3-shop-search';
+const survivorsPreview = process.env.SHOP_STARTUP_SURVIVORS === '1';
+const folder=survivorsPreview?'p3e5-survivors':hallPreview?'p3e4-hall':integratedPreview?'p3e3-ui-integrated':equipmentPreview?'p3e3-ui-equipment':animationPreview?'p3e3-ui-animation':bagPreview?'p3e3-ui-bag':'p3e3-shop-search';
 const previews = {
   normal: `previews/${folder}/index.html`,
   check: `previews/${folder}-check/index.html`,
