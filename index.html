@@ -18013,20 +18013,62 @@ function haulStop(quiet){ const n=npcGen; const was=HAUL.on; HAUL.on=false; HAUL
   if(was&&n){ n.x=n.home.x; n.z=n.home.z; if(n.col) n.col.active=true; if(!quiet) saveGame(); } }
 function haulUpdate(dt){ if(!HAUL.on) return; const n=npcGen, t=trk(), H=TRUCK_SYS.haul; HAUL.walk=false;
   if(!n||REG.cur!=='komyoji'||ev.kind||TRUCK.drive||t.region!=='komyoji'||t.tip||!F4.yard){ haulStop(); return; }
-  if(HAUL.t>0){ HAUL.t-=dt; if(HAUL.t>0) return; // 積み下ろし
-    if(HAUL.st==='toTruck'){ if(t.bed.logs.length){ const {code,a}=bedLogPop(t); HAUL.load={log:code,a}; }
-      else if(bedMatN(t)){ const m={}; let k=H.mats; for(const key of Object.keys(t.bed.mats)){ const a=Math.min(k,t.bed.mats[key]); m[key]=a; t.bed.mats[key]-=a; if(t.bed.mats[key]<=0) delete t.bed.mats[key]; k-=a; if(k<=0) break; } HAUL.load={mats:m}; }
-      else { haulStop(); toast('源さん：荷台は空になったで'); return; }
-      truckDoorOpen('tg',2); HAUL.st='toYard'; HAUL.path=haulRoute(true); HAUL.wi=0; saveGame(); }
-    else { const L=HAUL.load; if(L&&L.log){ const w=TSIZE[SIZE_OF[L.log]].wpl; inv.wood+=w; prog.f4.delivered=(prog.f4.delivered|0)+1; prog.f4.yard=(prog.f4.yard|0)+1; f4LogsDirty(); floatText(F4.yard.x,1.8,F4.yard.z,`木材+${w}`,'#f0dca0'); g4CheckQuests(); }
-      else if(L&&L.mats){ let k=0; for(const key in L.mats){ inv[key]=(inv[key]||0)+L.mats[key]; k+=L.mats[key]; } floatText(F4.yard.x,1.8,F4.yard.z,`素材+${k}`,'#f0dca0'); }
-      HAUL.load=null; HAUL.st='toTruck'; HAUL.path=haulRoute(false); HAUL.wi=0; saveGame(); } return; }
+  if(HAUL.t>0){
+    HAUL.t-=dt;
+    if(HAUL.t>0) return;
+    if(HAUL.st==='toTruck'){
+      // 移動中は荷を予約するだけ。荷台から減らすのは納品時の書き込みと同時。
+      if(t.bed.logs.length) HAUL.load={log:t.bed.logs.at(-1),a:bedLogAttrs(t).at(-1)};
+      else if(bedMatN(t)){
+        const mats={}; let left=H.mats;
+        for(const [key,n] of Object.entries(t.bed.mats)){
+          const take=Math.min(left,n); mats[key]=take; left-=take;
+          if(!left) break;
+        }
+        HAUL.load={mats};
+      }else { haulStop(); toast('源さん：荷台は空になったで'); return; }
+      truckDoorOpen('tg',2); HAUL.st='toYard'; HAUL.path=haulRoute(true); HAUL.wi=0;
+    }else{
+      if(!haulDeliver(t,HAUL.load)){ haulStop(true); return; }
+      HAUL.load=null; HAUL.st='toTruck'; HAUL.path=haulRoute(false); HAUL.wi=0;
+    }
+    return;
+  }
   if(!HAUL.path||HAUL.wi>=HAUL.path.length){ HAUL.t=H.load; return; }
   const tg=HAUL.path[HAUL.wi], d=dist(n.x,n.z,tg.x,tg.z);
   if(d<0.6){ HAUL.wi++; HAUL.stuck=0; if(HAUL.wi>=HAUL.path.length) HAUL.t=H.load; return; }
   const a=Math.atan2(tg.x-n.x,tg.z-n.z), sp=Math.min(d,H.walk*dt*(HAUL.load&&HAUL.load.log?0.8:1)); const e={x:n.x+Math.sin(a)*sp,z:n.z+Math.cos(a)*sp,r:0.4}; resolve(e,false);
   const moved=dist(e.x,e.z,n.x,n.z); n.x=e.x; n.z=e.z; HAUL.face=a; HAUL.walk=true;
   HAUL.stuck=moved<sp*0.3?HAUL.stuck+dt:0; if(HAUL.stuck>2.5){ n.x=tg.x; n.z=tg.z; HAUL.stuck=0; } }
+function haulDeliver(t,load){
+  if(!load) return false;
+  const bed=t.bed;
+  if(load.log){
+    const attrs=bedLogAttrs(t);
+    if(bed.logs.at(-1)!==load.log||attrs.at(-1)!==load.a){
+      toast('荷台の丸太が変わったため、源さんの運搬を中断した'); return false;
+    }
+    const wood=TSIZE[SIZE_OF[load.log]].wpl, f=prog.f4;
+    if(!p3cCommit([inv,f,bed.logs,attrs],()=>{
+      bedLogPop(t); inv.wood=(inv.wood||0)+wood;
+      f.delivered=(f.delivered|0)+1; f.yard=(f.yard|0)+1;
+    })) return false;
+    f4LogsDirty(); floatText(F4.yard.x,1.8,F4.yard.z,'木材+'+wood,'#f0dca0'); g4CheckQuests();
+    return true;
+  }
+  const expected=Object.entries(load.mats);
+  if(expected.some(([key,n])=>(bed.mats[key]||0)<n)){
+    toast('荷台の素材が変わったため、源さんの運搬を中断した'); return false;
+  }
+  if(!p3cCommit([inv,bed.mats],()=>{
+    for(const [key,n] of expected){
+      inv[key]=(inv[key]||0)+n; bed.mats[key]-=n;
+      if(!bed.mats[key]) delete bed.mats[key];
+    }
+  })) return false;
+  floatText(F4.yard.x,1.8,F4.yard.z,'素材+'+expected.reduce((total,[,n])=>total+n,0),'#f0dca0');
+  return true;
+}
 function haulPose(n,m){ const L=HAUL.load; n.face+=clamp(angDiff(n.face,HAUL.face),-0.25,0.25);
   if(L){ m.armR.rotation.set(-2.5,0,-0.35); m.armL.rotation.set(-2.5,0,0.35); } else { const s=HAUL.walk?Math.sin(n.phase*9)*0.5:0; m.armR.rotation.set(s,0,0); m.armL.rotation.set(-s,0,0); }
   return HAUL.walk; }
