@@ -18737,6 +18737,12 @@ function journalRecords(){
     records.push({id:'shop:'+s.id,region:'上志比',place:'よろず屋',where:s.level+'階・'+s.name,
       title:s.title||s.name,text:s.first,detail:s.detail,photo:s.photo,give,minute:e3.shop[s.id],paper:s.id==='diary'?'rule':s.detail?'':'grid'});
   }
+  for(const s of P3E_HALL_SEARCH){
+    if(!p3eHallDone(s.id)) continue;
+    const where=P3E_HALL.rooms.find(room=>room[0]===s.room)[1];
+    records.push({id:'hall:'+s.id,region:'上志比',place:'集会所',where,title:s.name,text:s.first,
+      detail:s.detail,give:s.give?p3eSearchRewardText(s.give):'',minute:e3.hall[s.id],paper:s.detail?'rule':'grid'});
+  }
   for(const [i,s] of P3E_FARM_SEARCH.entries()){
     if(e3.s[i]) records.push({id:'farm:'+i,region:'上志比',place:'古い農家',title:s.name||s.label,text:s.first,paper:'grid'});
   }
@@ -18848,7 +18854,8 @@ function journalRender(){
     if(!state.read.includes(entry.id)){state.read.push(entry.id);changed=true;}
   }
   if(!entries.length) bagElement('article','まだ調査記録はない。',pages,'journalLeaf');
-  $('journalProgress').textContent='よろず屋 '+p3eSearchCount()+'/12';
+  const hallProgress=p3eSearchReady()?'　集会所 '+p3eHallCount()+'/'+P3E_HALL_SEARCH.length:'';
+  $('journalProgress').textContent='よろず屋 '+p3eSearchCount()+'/12'+hallProgress;
   $('journalPageNumber').textContent=entries.length?(JOURNAL.index+1)+(entries.length>1?'–'+(JOURNAL.index+entries.length):'')+' / '+records.length:'0 / 0';
   $('journalPrev').disabled=JOURNAL.index===0;
   $('journalNext').disabled=JOURNAL.index+entries.length>=records.length;
