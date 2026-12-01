@@ -20,6 +20,8 @@ REWARDS = {'charcoal': 3, 'rice': 2, 'rope': 2, 'iron': 3, 'food': 1, 'oldParts'
            'seed': 1, 'carrotSeed': 1, 'cabbageSeed': 1, 'fertilizer': 1, 'farmTools': 1,
            'supplies': 1, 'preservedFood': 1, 'oldSnacks': 1}
 V090_LOST = {'carrotSeed', 'cabbageSeed', 'fertilizer', 'farmTools', 'supplies', 'preservedFood', 'oldSnacks'}
+# 記録帳の閲覧状態（2026-12-01 承認の既知の制限）。調べた記録・報酬・物語の進行は含めない。
+JOURNAL_VIEW = {'last', 'read', 'marks'}
 BONUS_TOASTS = {
     2: '取得：大根の種 ×1・人参の種 ×1・白菜の種 ×1・肥料 ×1・農具 ×1',
     6: '取得：生活用品 ×1',
@@ -105,6 +107,14 @@ def rollback_result(expected, actual, allow_loss, rebuilt_order=()):
         if (len(path) == 2 and path[0] == 'inv' and path[1] in V090_LOST
                 and type(old) is int and old == 1 and (new is MISSING or type(new) is int and new == 0)):
             losses.add(path[1])
+        elif path and path[0] == 'journal':
+            # 2026-12-01 総監督の承認：v0.90 で保存し直すと記録帳の閲覧状態（最後に読んだ所・既読・しおり）が消える。
+            # 閲覧状態の3項目だけを許し、ほかの項目が journal に入っていたら不一致にする。
+            if path == ('journal',):
+                if not (new is MISSING and isinstance(old, dict) and set(old) <= JOURNAL_VIEW):
+                    break
+            elif path[1] not in JOURNAL_VIEW:
+                break
         elif path == ('f7', 'hand', 'preservedFood') and (new is MISSING or new == []):
             if not (isinstance(old, list) and len(old) == 1 and isinstance(old[0], list)
                     and len(old[0]) == 2 and type(old[0][0]) is int and old[0][0] == 1
@@ -173,7 +183,7 @@ async def main():
         for path, old, new in changes:
             print(f"{msg} {'.'.join(path)}: {show(old)} → {show(new)}", flush=True)
         if state_ok and result == '承認済みの制限':
-            print(f'ok（承認済みの制限：v0.90 で7品目が各1個欠落） {msg}', flush=True)
+            print(f'ok（承認済みの制限：v0.90 で7品目が各1個欠落・記録帳の閲覧状態） {msg}', flush=True)
         else:
             check(state_ok and result == '一致', msg)
 
