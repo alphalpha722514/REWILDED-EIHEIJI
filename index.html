@@ -4793,8 +4793,11 @@ function f11PrepCheck(){ if(prog.stage==='explore'&&!ev.kind&&prog.clues.filter(
 const F11B={hpMul:1.6, dmgMul:1.1, coreMul:1, rest:10, w2:1}; // v0.30 既定（v0.29 までは 1・1・1・0・0） // w2：第2波の東口のイノシシ1頭を沢口へ（東口だけが先に破られる偏りを減らす）
 function f11InvHp(hp){ return ev.kind==='chapter2'?Math.round(hp*C2_DEFENSE.hpMul):ev.kind==='invasion'?Math.round(hp*F11B.hpMul):hp; }
 function f11InvDmg(dmg,src){ if(!src||src.mode!=='raid')return dmg; return ev.kind==='chapter2'?Math.max(1,Math.round(dmg*C2_DEFENSE.damageMul)):ev.kind==='invasion'?Math.max(1,Math.round(dmg*F11B.dmgMul)):dmg; }
-function f11Rest(dt){ // 波を倒し切ったときだけ呼ぶ。小休止が終わったら true
-  if(ev.kind==='chapter2'){ev.restT=(ev.restT||0)+dt;return ev.restT>=C2_DEFENSE.rest;}
+function f11Rest(dt,battle=ev,seconds){ // 波を倒し切ったときだけ呼ぶ。小休止が終わったら true
+  if(seconds!==undefined||battle.kind==='chapter2'){
+    battle.restT=(battle.restT||0)+dt;
+    return battle.restT>=(seconds??C2_DEFENSE.rest);
+  }
   if(ev.kind!=='invasion'||!(F11B.rest>0)) return true;
   if(!(ev.restT>0)) toast(`第${ev.waveIdx+1}波を退けた。次の群れまで約${F11B.rest}秒（食べる・罠を掛け直すなら今）`);
   ev.restT=(ev.restT||0)+dt; if(ev.restT>=F11B.rest){ ev.restT=0; return true; } return false;
@@ -7471,6 +7474,7 @@ const C2_DEFENSE={warning:30,coreHp:700, // v0.59.1（2026-11-12 ユーザー指
     [['monkey',1,0],['boar',0,0],['monkey',2,1],['bear',2,2],['monkey',0,3],['boar',1,5],['monkey',1,6],['monkey',2,7],['boar',0,9],['monkey',0,10]],
     [['bear',0,0],['monkey',1,0],['monkey',2,1],['boar',1,2],['monkey',0,3],['bear',2,4],['monkey',1,5],['boar',0,6],['monkey',2,7],['boar',2,9],['monkey',0,10],['monkey',1,12]]
   ]};
+function beginDefenseResult(b){ if(b.ended) return false; b.ended=true; return true; }
 function chapter2Opening(){return prog.chapter2?.progress||{};}
 function prepareChapter2(){
   if(!prog.bossDefeated||ev.kind||bossActive||P.dead)return false;
@@ -8353,8 +8357,12 @@ function killEnemy(e,trackingBonus=0){
   if(e.state==='dead'||(e.survivorGuard&&!p3e5GuardDown(e))) return;
   e.state='dead'; e.st=0; e.ind.visible=false; e.stars.visible=false; if(e.sector) e.sector.visible=false; if(e.ringM) e.ringM.visible=false;
   if(e.mode==='p3f'){
-    p3fBattle?.kills.push({type:e.type,hide:(e.type==='mutant'?3:1)+(trackingBonus?1:0),
-      scales:e.type==='mutant'&&!e.scaleDropped?MUT.killDrop:0,meat:Math.random()<0.35});
+    const b=p3fBattle;
+    if(!b||!b.ids.has(e.id)||b.ended) return;
+    const reward={type:e.type,hide:(e.type==='mutant'?3:1)+(trackingBonus?1:0),
+      scales:e.type==='mutant'&&!e.scaleDropped?MUT.killDrop:0,meat:Math.random()<0.35};
+    if(b.main) p3fState().fight.kills[e.p3fSlot]=reward;
+    else b.kills.push(reward);
     sfx('heavyHit'); return;
   }
   stats.kills++; f31Kill(e); // v0.31 経験値
@@ -8926,6 +8934,8 @@ function updateEnemies(dt){
     else if(e.type==='mutant') updateMutant(e,dt);
     else updateBoss(e,dt);
     f10Post(e,prev); if(e.kf) kfPost(e,prev); } finally{ if(sw) tgvEnd(); } }
+    if(P.dead&&S.mode==='dead'&&(p3fBattle||p3fState()?.encounter==='retry')) return;
+    if(p3fBattle?.main&&p3fState().fight?.gate===0){playerDie('p3fGate');return;}
     if(e.removed) continue;
     if(e.state!=='wind'&&e.state!=='chargeWind') e.ind.visible=false;
     if(!['wind','goreWind','tusk'].includes(e.state)&&!(ev.kind==='chapter2'&&e.state==='raid'&&e.c2CoreT>0)) hideSector(e);
@@ -9017,7 +9027,7 @@ function queueWave(i){
   if(ev.kind==='invasion'||ev.kind==='chapter2') toast(`第${i+1}波　${[...new Set(ev.waves[i].map(w=>GAPS[w[1]].name))].join('・')}から接近`,true);
   if(ev.kind==='chapter2'){ sfx('alert'); toast('山の方で、サルの鋭い鳴き声が響いた……',true); if(i===0) say(npcGen,'サルどもが鳴き交わしとる……まるで号令や。どっかに頭がおるんかもしれん'); } // v0.55：統率者の気配（正体は明かさない）
 }
-function raidAlive(){ let n=0; for(const e of enemies) if(ev.ids.has(e.id)&&e.state!=='dead'&&!e.removed) n++; return n; }
+function raidAlive(ids=ev.ids){ let n=0; for(const e of enemies) if(ids.has(e.id)&&e.state!=='dead'&&!e.removed) n++; return n; }
 function updateEvent(dt){
   if(!ev.kind) return;
   if(ev.phase==='warn'){ ev.t-=dt; if(ev.t<=0){ ev.phase='fight'; ev.t=0; queueWave(0); } return; }
@@ -9033,9 +9043,12 @@ function updateEvent(dt){
   // 火の見やぐらの揺れ戻し
   if(bellObj) bellObj.rotation.z*=Math.pow(0.02,dt);
 }
-function clearRaidEnemies(){ for(const e of [...enemies]) if(e.mode==='raid') removeEnemy(e); ev.ids.clear(); }
+function clearRaidEnemies(ids=ev.ids,mode='raid'){
+  for(const e of [...enemies]) if(e.mode===mode&&(mode==='raid'||ids.has(e.id))) removeEnemy(e);
+  ids.clear();
+}
 function winEvent(){
-  if(ev.ended) return; ev.ended=true;
+  if(!beginDefenseResult(ev)) return;
   const kind=ev.kind; ev.kind=null; ev.phase=null; ev.queue=[];
   sfx('win');
   if(kind==='chapter2'){
@@ -9613,16 +9626,20 @@ function playerDie(reason){
   P.dead=true;
   if(reason!=='p3fResume') stats.deaths++;
   if(p3fBattle){
-    p3fBattle.blocked=true;
-    p3fCommit({...p3fState(),encounter:'retry',left:0});
+    p3fBattle.ended=true; p3fBattle.blocked=true;
+    const retry={...p3fState(),encounter:'retry',left:0};
+    delete retry.fight;
+    if(p3fCommit(retry)) p3fCleanup();
+    else clearRaidEnemies(p3fBattle.ids,'p3f');
   }
   stats.hunt.last=null; stats.hunt.streak=0;
   P.vegT=0; P.porridgeT=0;
   S.mode='dead'; keys.clear();
   sfx('lose');
-  $('deadTitle').textContent=reason==='core'?'拠点が突破された……':'力尽きた……';
+  $('deadTitle').textContent=(reason==='core'||reason==='p3fGate')?'拠点が突破された……':'力尽きた……';
   let msg;
-  if(reason==='core') msg='火の見やぐらの耐久が0になった。柵を増やし、罠を門の前に仕掛け、門を抜けてくる獣から先に倒そう。';
+  if(reason==='p3fGate') msg='本部入口の守りが尽きた。前庭を修理し、再び備えよう。';
+  else if(reason==='core') msg='火の見やぐらの耐久が0になった。柵を増やし、罠を門の前に仕掛け、門を抜けてくる獣から先に倒そう。';
   else if(p3fBattle||p3fState()?.encounter==='retry') msg='前庭の迎撃で倒れた。態勢を立て直して再び備えよう。';
   else if(ev.kind) msg='防衛中に倒れた。無理に囲まれず、柵で止まった獣を一体ずつ倒そう。';
   else if(bossActive) msg='ヌシの一撃に倒れた。赤い帯が出たら横へ回避し、大岩にぶつけて目を回したところを強攻撃で狙おう。';
@@ -9632,6 +9649,7 @@ function playerDie(reason){
 }
 function retryFromBase(){
   const defense=prog.chapter2?.progress?.p3f;
+  if(defense&&!P.dead) return;
   const defenseRetry=defense&&(p3fBattle||defense.encounter==='retry');
   const payPenalty=()=>{
     P.full=Math.max(15,P.full-25);
@@ -9643,7 +9661,8 @@ function retryFromBase(){
   if(defenseRetry){
     if(!P.dead) return;
     const left=(defense.step==='main'?3:1)*P3B.hour;
-    if(!p3fCommit({...defense,encounter:'prep',left},[P,prog.arms],payPenalty)) return;
+    const prep={...defense,encounter:'prep',left}; delete prep.fight;
+    if(!p3fCommit(prep,[P,prog.arms],payPenalty)) return;
     p3fCleanup();
   }
   // 進行中のイベントをチェックポイントへ戻す
@@ -10376,7 +10395,8 @@ function objective(){
   if(!ev.kind&&!bossActive&&p3fEligible()){
     const s=p3fState(), here=REG.cur==='kamishihi';
     if((here||s?.encounter==='prep')&&(s?.step!=='counter'||s.encounter!=='none')){
-      const target=s?.step==='small2'&&!kamiMutantOK()?stfAnchor():P3F_SITE.tower;
+      const target=(p3fBattle?.main&&!p3fBattle.blocked)||s?.step==='postwar'?P3F_MAIN.entry:
+        s?.step==='small2'&&!kamiMutantOK()?stfAnchor():P3F_SITE.tower;
       return [p3fStatus(),here&&!P3A.inside?target:null];
     }
   }
@@ -10714,7 +10734,7 @@ function updateCamera(dt){
   for(const o of fadeables){
     if(Math.abs(o.x-P.x)>20||Math.abs(o.z-P.z)>20){ if(o.faded) setFaded(o,false); continue; }
     const sd=segDist(o.x,o.z,cx,cz,P.x,P.z); const dP=dist(o.x,o.z,P.x,P.z), dC=dist(o.x,o.z,cx,cz);
-    setFaded(o,(sd<o.r+0.35&&dP>0.4&&dC<cam.curDist*D+1)||dC<o.r+0.9);
+    setFaded(o,(sd<o.r+0.35&&(dP>0.4||o.coverPlayer)&&dC<cam.curDist*D+1)||dC<o.r+0.9);
   }
 }
 
@@ -11024,7 +11044,11 @@ function regionCtx(id){ const group=new THREE.Group(); group.name='region:'+id; 
     obox(...a){ const o=addOBox(...a); ctx.colliders.push(o); return o; }};
   return ctx; }
 function regionDispose(ctx){ if(!ctx) return;
-  if(ctx.id==='kamishihi') p3fCleanup();
+  if(ctx.id==='kamishihi'){
+    p3fCleanup();
+    const i=fadeables.indexOf(ctx.towerFade);
+    if(i>=0) fadeables.splice(i,1);
+  }
   for(const o of ctx.colliders) gridRemove(o); ctx.colliders.length=0;
   for(const e of [...ctx.enemies]) removeEnemy(e); // v0.61：形・骨の画像も外す（removeEnemy）
   ctx.enemies.length=0;
@@ -11910,6 +11934,7 @@ function p3cModel(k){
 function p3cResHideAll(){ for(const k in P3CM) P3CM[k].m.g.visible=false; }
 // 今どこに見せるか：{x,z,y} か null
 function p3cWhere(k){ const c=p3cState(); if(REG.cur!=='kamishihi'||!P3A.on) return null;
+  if(p3fBattle?.main&&!P3A.inside&&p3cBuilders().includes(k)) return null; // 入居前の手伝いも本部内に避難。担当は保持
   const js=p3cJobSpot(k); if(js){ if(js.inside?(P3A.inside&&P3A.inId==='hq'):!P3A.inside) return js; return null; }
   if(!P3A.inside){ const walk=e4Walk(k); if(walk) return walk; }
   if(p3cRescueId(k)){
@@ -12264,6 +12289,31 @@ const P3F_SITE={
 const P3F_ROUTE={
   left:[[6338,763],[6350,767.6],[6354,760]], right:[[6392,741.5],[6386.3,756],[6381.4,764.8]]
 };
+const P3F_MAIN={
+  gate:120, rest:15, limit:4, entry:{x:6370.49,z:777},
+  waves:[
+    [['watch','left'],['monkey','left'],['monkey','right']],
+    [['monkey','right'],['monkey','left'],['monkey','right'],['mutant','right']],
+    [['watch','right'],['monkey','left'],['monkey','right'],['mutant','left']]
+  ]
+};
+function p3fLoadFight(raw){
+  // 撃破記録は編成順。未完の波より先の記録は報酬に含めない。
+  const gate=Number.isInteger(raw?.gate)&&raw.gate>=0&&raw.gate<=P3F_MAIN.gate?raw.gate:P3F_MAIN.gate;
+  const requested=Number.isInteger(raw?.wave)&&raw.wave>=0&&raw.wave<P3F_MAIN.waves.length?raw.wave:0;
+  const kills=[];
+  let wave=0;
+  for(const [i,plan] of P3F_MAIN.waves.entries()){
+    for(const [role] of plan){
+      const k=Array.isArray(raw?.kills)?raw.kills[kills.length]:null;
+      const type=role==='mutant'?'mutant':'monkey', hide=type==='mutant'?3:1;
+      const valid=k&&(k.hide===hide||k.hide===hide+1)&&typeof k.meat==='boolean';
+      kills.push(i<=wave&&valid?{type,hide:k.hide,meat:k.meat,scales:type==='mutant'?MUT.killDrop:0}:null);
+    }
+    if(i===wave&&i<requested&&kills.every(Boolean)) wave++;
+  }
+  return {wave,gate,kills};
+}
 function p3fState(){ return prog.chapter2.progress.p3f; }
 function p3fLoad(raw){
   const step=['small1','small2','main','postwar','counter'].includes(raw?.step)?raw.step:'small1';
@@ -12280,7 +12330,8 @@ function p3fLoad(raw){
   }
   const trap=['armed','sprung'].includes(raw?.trap)?raw.trap:'empty';
   const repeats=step==='counter'&&Number.isSafeInteger(raw.repeats)&&raw.repeats>0?raw.repeats:0;
-  return {step,encounter,left,damage,reinforced,trap,...(repeats?{repeats}:{})};
+  const fight=encounter==='ready'?{fight:p3fLoadFight(raw.fight)}:{};
+  return {step,encounter,left,damage,reinforced,trap,...fight,...(repeats?{repeats}:{})};
 }
 function p3fEligible(){ return p3cLevel()>=2&&p3cReqDone('trace'); }
 function p3fYard(){
@@ -12298,6 +12349,11 @@ function p3fStatus(){
   const name=step==='main'?'猿の本隊':step==='small1'?'最初の小襲撃':'次の小襲撃';
   if(s?.encounter==='retry') return name+'に敗北。態勢を立て直そう';
   if(p3fStartFailed||p3fBattle?.blocked) return '見張り台で迎撃を再開しよう';
+  if(p3fBattle&&s.fight){
+    const wave=s.fight.wave+1, rest=p3fBattle.restT;
+    return '本隊 第'+wave+'/3波・入口の守り '+s.fight.gate+'/'+P3F_MAIN.gate+
+      (rest>0?'・次の波まで '+Math.max(0,Math.ceil(P3F_MAIN.rest-rest))+'秒':'・西と北東を迎撃');
+  }
   if(p3fBattle) return name+'を迎撃・'+p3fDirection(step)+'側の前庭を守ろう';
   if(s?.encounter==='prep'&&s.left>0) return name+'への準備　残り'+Math.ceil(s.left*60/P3B.hour)+'分';
   if(s?.encounter==='ready') return '猿の本隊が到着・上志比の前庭を守ろう';
@@ -12331,7 +12387,7 @@ function p3fAdvance(sec){
 function p3fWarn(s){
   const bell=p3cReqDone('bell')&&p3cDone('defense')&&s.damage.tower<100;
   const direction=s.step==='main'?'前庭の西と北東':p3fDirection(s.step);
-  const line=direction+'から猿が来るぞ！';
+  const line=direction+'から猿が来るぞ！'+(s.fight?'　住民は本部の中へ！':'');
   sfx(bell?'bell':'alert'); say(P3F_SITE.tower,line);
   if(!bell&&!S.muted&&window.speechSynthesis&&window.SpeechSynthesisUtterance){
     const voice=window.speechSynthesis.getVoices().find(v=>v.localService&&/^ja\b/i.test(v.lang));
@@ -12383,11 +12439,12 @@ function p3fActions(L){
 function p3fCleanup(){
   const b=p3fBattle;
   p3fBattle=null; p3fStartFailed=false;
-  if(b) for(const e of b.members) if(!e.removed) removeEnemy(e);
+  if(b) clearRaidEnemies(b.ids,'p3f');
 }
 function p3fSpawn(b,i){
-  const type=i===3?'mutant':'monkey', r=ET[type].r;
-  const [[ax,az],[bx,bz]]=P3F_ROUTE[b.side], len=dist(ax,az,bx,bz);
+  const [role,side]=b.plan[i];
+  const type=role==='mutant'?'mutant':'monkey', r=ET[type].r;
+  const [[ax,az],[bx,bz]]=P3F_ROUTE[side], len=dist(ax,az,bx,bz);
   const truck=trk(), parked=truck.repaired&&truck.region==='kamishihi';
   // 同じ道の上で、車・先発個体・既存の当たりが空いている位置から入る。
   const entry=[0,2,4,6,8].map(d=>[ax+d*(bx-ax)/len,az+d*(bz-az)/len]).find(([x,z])=>
@@ -12395,19 +12452,25 @@ function p3fSpawn(b,i){
     !enemies.some(e=>!e.removed&&e.state!=='dead'&&dist(x,z,e.x,e.z)<r+e.r));
   if(!entry) return;
   const e=spawnEnemy(type,entry[0],entry[1],'p3f',{
-    p3fRole:type==='mutant'?'mutant':i===0?'watch':'monkey',p3fPoint:1,atkT:1,airY:0
+    p3fRole:role,p3fSide:side,p3fSlot:b.offset+i,p3fPoint:1,atkT:1,airY:0
   });
-  b.members.push(e);
+  b.members.push(e); b.ids.add(e.id); b.cursor++;
+  b.next=b.elapsed+(role==='watch'?12:KFA.reinfGap);
+}
+function p3fWave(s){
+  const main=!!s.fight, side=s.step==='small1'?'left':'right';
+  const wave=s.fight?.wave||0;
+  const plan=main?P3F_MAIN.waves[wave]:(s.step==='small1'?['watch','monkey','monkey']:['watch','monkey','monkey','mutant']).map(role=>[role,side]);
+  const offset=main?P3F_MAIN.waves.slice(0,wave).reduce((n,w)=>n+w.length,0):0;
+  const b={main,plan,offset,total:plan.length,cursor:0,ids:new Set(),members:[],kills:[],
+    restT:0,elapsed:0,next:0,blocked:false,loading:false,ended:false};
+  p3fBattle=b;
+  p3fWarn(s); p3fDeploy(b);
 }
 function p3fStart(s){
-  if(!p3fCommit({...s,encounter:s.step==='main'?'ready':'prep'})){p3fStartFailed=true;return;}
-  if(s.step==='main'){
-    p3fWarn(s);
-    return;
-  }
-  const b={side:s.step==='small1'?'left':'right',total:s.step==='small1'?3:4,members:[],kills:[],elapsed:0,next:0,blocked:false};
-  p3fBattle=b;
-  p3fWarn(s); p3fSpawn(b,0);
+  if(s.step==='main'&&!s.fight) s={...s,encounter:'ready',fight:p3fLoadFight(null)};
+  if(!p3fCommit(s)){p3fStartFailed=true;return;}
+  p3fWave(s);
 }
 function p3fHurtSite(id){
   const s=p3fState(), damage={...s.damage,[id]:Math.min(100,s.damage[id]+25)};
@@ -12420,17 +12483,17 @@ function p3fHurtSite(id){
 // 合図と道順だけを前庭で扱う。接敵後の攻撃・ひるみ・変異猿の跳躍は既存AI。
 function p3fEnemy(e,dt){
   const b=p3fBattle;
-  if(!b||b.blocked||P.dead) return true;
+  if(!b||b.blocked||P.dead||(b.main&&p3fState().fight.gate===0)) return true;
   if(['hurt','stun','trapped','broken'].includes(e.state)) return false;
   if(e.p3fRole==='watch'&&!e.p3fCalled&&e.p3fPoint>=2){
-    const site=P3F_SITE[b.side];
+    const site=P3F_SITE[e.p3fSide];
     if(kfLOS(e.x,e.z,1.5,site.x,site.z,1.5)){
       if(e.state!=='call') f10Notice2(e);
       if(e.st<KFA.callT) return true;
       b.next=b.elapsed; e.p3fCalled=true; setState(e,'idle');
     }
   }
-  const route=P3F_ROUTE[b.side], target=P3F_SITE[b.side];
+  const route=P3F_ROUTE[e.p3fSide], target=P3F_SITE[e.p3fSide];
   const [x,z]=route[e.p3fPoint]||[target.x,target.z];
   const s=p3fState(), trap=P3F_SITE.trap;
   if(e.type==='mutant'&&!(e.airY>0)&&s.trap==='armed'&&dist(e.x,e.z,trap.x,trap.z)<1.1+e.r*0.5){
@@ -12444,7 +12507,7 @@ function p3fEnemy(e,dt){
   if(!e.p3fPastFence&&dist(e.x,e.z,x,z)>1.2){ steer(e,x,z,ET[e.type].speed,dt); e.spd=ET[e.type].speed; return true; }
   if(e.p3fPoint<route.length){ e.p3fPoint++; return true; }
   const built=p3cDone('defense');
-  if(built&&!e.p3fPastFence&&s.damage[b.side]<100){
+  if(built&&!e.p3fPastFence&&s.damage[e.p3fSide]<100){
     if(!e.climbT){
       faceTo(e,Math.atan2(target.x-e.x,target.z-e.z),8,dt);
       if(e.type==='monkey') c2StartClimb(e,{name:target.name,fence:{type:'wood'}});
@@ -12453,66 +12516,103 @@ function p3fEnemy(e,dt){
     e.spd=0; e.climbT-=dt;
     if(e.climbT>0) return true;
     e.climbT=0;
-    if(!p3fHurtSite(b.side)){b.blocked=true;return true;}
+    if(!p3fHurtSite(e.p3fSide)){b.blocked=true;return true;}
   }
-  if(built&&b.side==='right'&&e.type==='mutant'&&s.damage.tower<100){
+  if(built&&!e.p3fHitTower&&e.p3fSide==='right'&&e.type==='mutant'&&s.damage.tower<100){
     const t=P3F_SITE.tower;
     if(dist(e.x,e.z,t.x,t.z)>2){e.p3fPastFence=true;steer(e,t.x,t.z,ET.mutant.speed,dt);return true;}
     if(!p3fHurtSite('tower')){b.blocked=true;return true;}
+    e.p3fHitTower=true;
+  }
+  e.p3fPastFence=true;
+  if(b.main){
+    const gate=P3F_MAIN.entry;
+    if(dist(e.x,e.z,gate.x,gate.z)>2){ steer(e,gate.x,gate.z,ET[e.type].speed,dt); return true; }
+    if(!e.p3fGateT) floatText(e.x,2,e.z,'入口を狙っている！','#f0c34a');
+    e.spd=0; e.p3fGateT=(e.p3fGateT||0)+dt;
+    if(e.p3fGateT>=C2_DEFENSE.coreInterval){
+      e.p3fGateT=0;
+      s.fight.gate=Math.max(0,s.fight.gate-(e.type==='mutant'?12:6));
+      sfx('wood'); floatText(gate.x,2,gate.z,'入口の守り '+s.fight.gate,'#f0c34a');
+    }
+    return true;
   }
   e.p3fEngaged=true; e.aggro=true; setState(e,'kite'); return false;
 }
 function p3fVictory(b){
-  if(b!==p3fBattle||b.kills.length!==b.total||P.dead) return false;
-  const s=p3fState(), next={...s,step:s.step==='small1'?'small2':s.step==='small2'?'main':s.step,encounter:'none',left:0};
+  if(b!==p3fBattle||P.dead||b.loading||b.cursor<b.total||raidAlive(b.ids)) return false;
+  const s=p3fState(), kills=b.main?s.fight.kills:b.kills;
+  if(b.main?(s.fight.wave!==P3F_MAIN.waves.length-1||!s.fight.gate||!kills.every(Boolean)):kills.length!==b.total) return false;
+  const next={...s,step:s.step==='small1'?'small2':s.step==='small2'?'main':s.step,encounter:'none',left:0};
+  if(b.main){next.step='postwar'; delete next.fight;}
   if(s.step==='counter') next.repeats=Math.min(Number.MAX_SAFE_INTEGER,(s.repeats||0)+1);
   f7Flush();
-  const items=b.kills.reduce((a,k)=>({hide:a.hide+k.hide,mutScale:a.mutScale+k.scales,meat:a.meat+Number(k.meat)}),{hide:0,mutScale:0,meat:0});
+  const items=kills.reduce((a,k)=>({hide:a.hide+k.hide,mutScale:a.mutScale+k.scales,meat:a.meat+Number(k.meat)}),{hide:0,mutScale:0,meat:0});
   if(Object.entries(items).some(([id,n])=>inv[id]+n>(id==='meat'?999:9999))){
     b.blocked=true; toast('戦利品を持てない。持ち物を整理して見張り台へ',true); return false;
   }
   const food=prog.f7.hand.meat.map(batch=>[...batch]), intro=F7N.pend.intro;
   const rows=[stats.hunt,...Object.values(stats.hunt.byType)];
+  if(!beginDefenseResult(b)) return false;
   const ok=p3fCommit(next,[inv,stats,prog,P,...rows],()=>{
-    for(const k of b.kills){
+    for(const k of kills){
       stats.kills++; recordHuntKill(k.type); f31Kill(k);
       inv.hide+=k.hide; inv.mutScale+=k.scales;
       if(k.meat) foodAdd('meat',1);
     }
   },()=>{prog.f7.hand.meat=food; F7N.pend.intro=intro;});
-  if(ok){p3fCleanup(); banner('小襲撃を退けた','設備を整え、見張りから次の報告を聞こう',4);}
-  else b.blocked=true;
+  if(ok){
+    p3fCleanup();
+    if(b.main){sfx('win');banner('猿の本隊が撤退した','住民の安全を確認した。設備を整え、本部で戦後の報告を聞こう',5);}
+    else banner('小襲撃を退けた','設備を整え、見張りから次の報告を聞こう',4);
+  } else {b.ended=false;b.blocked=true;}
   return ok;
+}
+function p3fDeploy(b){
+  const fight=p3fState().fight;
+  while(b.cursor<b.total&&fight?.kills[b.offset+b.cursor]) b.cursor++;
+  if(b.loading||b.cursor>=b.total||b.elapsed<b.next||raidAlive(b.ids)>=P3F_MAIN.limit) return;
+  if(b.plan[b.cursor][0]==='mutant'&&!mutantAssets()){
+    // 同期生成に先立って1枠だけ予約。古い波の完了通知から敵を作らない。
+    b.loading=true;
+    mutantLoad().catch(()=>null).then(ok=>{
+      b.loading=false;
+      if(!ok&&b===p3fBattle){b.blocked=true;toast('変異猿を読み込めない。見張り台で迎撃を再開しよう',true);}
+    });
+    return;
+  }
+  p3fSpawn(b,b.cursor);
 }
 function p3fTick(dt){
   const s=p3fState();
   if(!s) return;
   if(s.encounter==='retry'&&S.mode==='playing'&&!P.dead){playerDie('p3fResume');return;}
+  if(p3fBattle?.main&&(P.hp<=0||s.fight?.gate===0)&&!P.dead){
+    playerDie(P.hp<=0?'hp':'p3fGate'); return;
+  }
   if(!p3fYard()||ev.kind||bossActive){
     if(p3fBattle) p3fCleanup();
     return;
   }
   if(P.dead||S.mode!=='playing'||STF.busy||STF.cut) return;
-  if(!p3fEligible()||s.encounter!=='prep'||s.left>0||(s.step!=='small1'&&!kamiMutantOK())) return;
+  if(!p3fEligible()||!['ready','prep'].includes(s.encounter)||s.left>0||(s.step!=='small1'&&!kamiMutantOK())) return;
   if(!p3fBattle){if(!p3fStartFailed) p3fStart(s);return;}
   const b=p3fBattle;
-  if(b.blocked) return;
+  if(b.blocked||b.ended) return;
   b.elapsed+=dt;
-  const n=b.members.length;
-  if(n<b.total&&b.elapsed>=(n===1&&!b.members[0].p3fCalled?12:b.next)){
-    if(n===3&&!mutantAssets()){
-      if(!b.loading){
-        b.loading=true;
-        mutantLoad().catch(()=>null).then(ok=>{
-          b.loading=false;
-          if(!ok&&b===p3fBattle){b.blocked=true;toast('変異猿を読み込めない。見張り台で迎撃を再開しよう',true);}
-        });
-      }
-      return;
+  p3fDeploy(b);
+  if(b.cursor<b.total||b.loading||raidAlive(b.ids)) return;
+  if(b.main&&s.fight.wave<P3F_MAIN.waves.length-1){
+    if(b.restT===0){
+      const side=s.damage.left>=s.damage.right?'left':'right';
+      const report=s.damage[side]?P3F_SITE[side].name+'が傷んでいる。今なら直せる！':'左右の柵は無事だ。今のうちに一息ついて！';
+      say(P3F_MAIN.entry,report); toast('本部の住民から　'+report);
     }
-    p3fSpawn(b,n); b.next=b.elapsed+KFA.reinfGap;
-  }
-  if(b.kills.length===b.total) p3fVictory(b);
+    if(!f11Rest(dt,b,P3F_MAIN.rest)) return;
+    const next={...s,fight:{...s.fight,wave:s.fight.wave+1}};
+    if(!p3fCommit(next)){b.blocked=true;return;}
+    p3fCleanup(); p3fWave(next);
+  } else p3fVictory(b);
 }
 
 function p3cDefenseVis(){ const D=P3C.defG; if(!D) return; const s=p3cFac().defense; D.done.visible=!!s.done; D.wip.visible=!s.done&&Object.keys(s.dl).length>0; const state=p3fState();
@@ -12543,7 +12643,11 @@ function p3cBuildDefense(ctx){ P3C.defG=null; const dr=P3A.doors.find(d=>d.id===
   const peg=mesh(G.cyl8,mat(0x7a5a38),trap.x+0.7,kamiH(trap.x,trap.z)+0.35,trap.z,0.05,0.7,0.05);
   md.add(peg);
   trap.g.position.set(trap.x,kamiH(trap.x,trap.z),trap.z); md.add(trap.g);
-  const g=new THREE.Group(), mw=new THREE.Mesh(ctx.own(wip.geo()),vcMat), mb=new THREE.Mesh(ctx.own(bl.geo()),vcMat); md.castShadow=mw.castShadow=true; g.add(md); g.add(mw); g.add(mb); ctx.add(g); P3C.defG={done:md,wip:mw,bell:mb,sections,trap,h}; p3cDefenseVis(); }
+  const g=new THREE.Group(), mw=new THREE.Mesh(ctx.own(wip.geo()),vcMat), mb=new THREE.Mesh(ctx.own(bl.geo()),vcMat); md.castShadow=mw.castShadow=true; g.add(md); g.add(mw); g.add(mb); ctx.add(g);
+  ctx.towerFade=regFade(sections.tower,P3F_SITE.tower.x,P3F_SITE.tower.z,1.7,2.45);
+  ctx.towerFade.coverPlayer=true;
+  mb.userData.m0=mb.material; ctx.towerFade.ms.push(mb);
+  P3C.defG={done:md,wip:mw,bell:mb,sections,trap,h}; p3cDefenseVis(); }
 // ================= v0.83 P3-C（C-3）：復興依頼・復興 Lv1→Lv2（Lv2→Lv3 の条件）・Lv2 の施設（農園・車両整備場・収集運搬施設）・避難住民 =================
 // 依頼の中身・場所・数・報酬は Claude が決めた（2026-11-19 14:57 ユーザー「あなたに一任します」）。数はすべて暫定。台詞は Claude が書いた（11:48「新しいセリフの作成はまかせます」）。docs/p3c-c3.md
 // 場所：h:[a,d] 拠点本部の向きに沿った位置（a：建物の長い向き・北が＋、d：東が＋）／w:[x,z] 地図の座標／f:[x,z] 整備工場跡の屋内（P3IN.factory.o から）
@@ -17036,7 +17140,9 @@ function szDown(){ SZ.hp=0; SZ.down=true; SZ.downT=0; SZ.upT=0; SZ.kick=null; SZ
 // 戦う範囲の中心：ついて来るときは主人公、待つときは待つ所、拠点では自分（自衛だけ）
 // 第5段階：防衛戦の間は、光明寺にいるスズキはどの指示でも主人公のそばへ来て一緒に戦い（主人公から8m まで）、終わると元の指示に戻る（2026-11-15 ユーザー決定「A」）。
 // 指示そのもの（SZ.order・保存する値）は変えない。上志比にいるスズキは加わらない
-function szOrd(){ return ev.kind&&SZ.region==='komyoji'&&REG.cur==='komyoji'&&SZ.order!=='follow'?'follow':SZ.order; }
+function szOrd(){
+  if(p3fBattle?.main&&SZ.region==='kamishihi'&&REG.cur===SZ.region) return 'follow';
+  return ev.kind&&SZ.region==='komyoji'&&REG.cur==='komyoji'&&SZ.order!=='follow'?'follow':SZ.order; }
 function szAnchor(){ const o=szOrd(); return o==='wait'?{x:SZ.wx,z:SZ.wz}:o==='base'?{x:SZ.x,z:SZ.z}:{x:P.x,z:P.z}; }
 // 戦う相手になるか（近くにいるだけでは戦わない。主人公かスズキを見つけた・たたいた獣だけ）
 function szIsThreat(e,A){ if(e.removed||e.state==='dead'||e.fled||e.kfY>1) return false;
@@ -17045,6 +17151,7 @@ function szIsThreat(e,A){ if(e.removed||e.state==='dead'||e.fled||e.kfY>1) retur
   const o=szOrd(); if(o==='base') return false;
   if(dist(e.x,e.z,A.x,A.z)>SZF.chase) return false; // 追うのは主人公（待つときは待つ所）から8m まで
   if(o==='wait') return busy&&dist(e.x,e.z,SZ.x,SZ.z)<4;
+  if(e.mode==='p3f'&&p3fBattle?.main) return true;
   if(e.mode==='raid') return e.aggro||!!ev.kind; // 防衛戦：主人公の近くの獣と戦う（最大8m）
   if(S.time-(e.hitP||-99)<8||S.time-(e.hitS||-99)<8) return true;
   return busy; }
