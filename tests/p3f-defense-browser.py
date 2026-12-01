@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""本編の前庭でPCとタッチの報告・迎撃・修理を確認。P3F_SHOTS で撮影。"""
+"""前庭の小襲撃と本隊の敗北・再挑戦・勝利をPCとタッチで通す。P3F_SHOTS で撮影。"""
 import asyncio
 import os
 from pathlib import Path
@@ -61,9 +61,19 @@ async def scenario(browser, width, height, touch, route, shots):
         await ev("regionTravel('kamishihi',null,{force:true})")
         await wait("REG.cur==='kamishihi'&&!REG.busy&&S.mode==='playing'")
         await ev("""P.x=P3F_SITE.tower.x;P.z=P3F_SITE.tower.z;P.facing=-Math.PI/2;setCam(P.facing);
-          window.waveCounts=[];window.waveSpawns=[];
+          window.waveCounts=[];window.waveSpawns=[];window.mainPeaks=[0,0,0];
           const spawn=spawnEnemy;spawnEnemy=function(...args){const e=spawn(...args);
-            if(e.mode==='p3f'){waveSpawns.push(e.type);waveCounts.push(enemies.filter(x=>x.mode==='p3f'&&x.state!=='dead').length);}return e;};""")
+            if(e.mode==='p3f'){waveSpawns.push(e.type);waveCounts.push(enemies.filter(x=>x.mode==='p3f'&&x.state!=='dead').length);}return e;};
+          const deploy=p3fDeploy;p3fDeploy=function(b){deploy(b);if(b.main){
+            const n=enemies.filter(e=>e.mode==='p3f'&&e.state!=='dead').length+Number(b.loading);
+            const w=p3fState().fight.wave;mainPeaks[w]=Math.max(mainPeaks[w],n);
+          }};""")
+        await wait("pm.g.visible&&P3C.defG.done.visible&&!P3C.defG.cover.visible&&P3C.defG.sections.tower.visible")
+        await shot('tower-under')
+        await ev("P.x=P3F_SITE.tower.x-5;P.z=P3F_SITE.tower.z;P.facing=Math.PI/2;setCam(P.facing)")
+        await wait("P3C.defG.cover.visible")
+        await shot('tower-outside')
+        await ev("P.x=P3F_SITE.tower.x;P.z=P3F_SITE.tower.z;P.facing=-Math.PI/2;setCam(P.facing)")
         for number, total in [(1, 3), (2, 4)]:
             await act('見張りの報告')
             await wait("p3fState()?.encounter==='prep'&&p3fState().left>0")
@@ -79,7 +89,7 @@ async def scenario(browser, width, height, touch, route, shots):
             assert await ev('Math.max(...waveCounts)') <= total
             await shot(f'raid-{number}')
             # 倒すまでの入力回数には依存させず、本編の被弾・撃破処理を通す。
-            await ev("""for(const e of p3fBattle.members) damageEnemy(e,10000,'heavy',0)""")
+            await ev("for(const e of p3fBattle.members) damageEnemy(e,10000,'heavy',0,{dot:true})")
             await wait('!p3fBattle')
             assert await ev("enemies.filter(e=>e.mode==='p3f').length") == 0
             await ev(f'P.x=P3F_SITE.{side}.x;P.z=P3F_SITE.{side}.z')
@@ -91,14 +101,48 @@ async def scenario(browser, width, height, touch, route, shots):
             await shot(f'repair-{number}')
             await ev('P.x=P3F_SITE.tower.x; P.z=P3F_SITE.tower.z')
         await act('見張りの報告')
-        await wait("p3fState().step==='main'&&p3fState().left>149")
+        await wait("p3fState().step==='main'&&p3fState().left>0")
         await ev('P.x-=100; p3bAdvance(3);')
         await wait("p3fState().left===0")
         assert await ev("!p3fBattle&&p3fState().encounter==='prep'")
         await ev('P.x=P3F_SITE.tower.x;P.z=P3F_SITE.tower.z')
-        await wait("p3fState().encounter==='ready'")
+        await wait("p3fBattle?.main&&p3fState().fight.wave===0")
+        # 無防備の入口を実際の敵が攻撃するまで待ち、以後は同じAIの時計を早送りする。
+        await wait("p3fState().fight?.gate<P3F_MAIN.gate&&p3fBattle.members.some(e=>e.p3fPastFence&&dist(e.x,e.z,P3F_MAIN.entry.x,P3F_MAIN.entry.z)<=2)")
+        await ev("""const e=p3fBattle.members.find(e=>e.p3fPastFence&&dist(e.x,e.z,P3F_MAIN.entry.x,P3F_MAIN.entry.z)<=2);
+          for(let i=0;i<1500&&p3fState().fight.gate>0;i++){e.st+=0.05;p3fEnemy(e,0.05)}""")
+        await wait("S.mode==='dead'&&p3fState().encounter==='retry'")
+        assert '本部入口' in await page.locator('#deadReason').inner_text()
+        assert await ev("enemies.filter(e=>e.mode==='p3f').length") == 0
+        wear = await ev('p3fState().damage')
+        assert wear['left'] + wear['right'] > 0
+        if touch:
+            await page.locator('#btnRetry').tap()
+        else:
+            await page.locator('#btnRetry').click()
+        await wait("S.mode==='playing'&&!P.dead&&p3fState().encounter==='prep'")
+        assert await ev('p3fState().damage') == wear
+        # 敗北の代償は体力半分（厳密な値は tests/death-penalty.cjs）。画面の待ち時間の自然回復だけ許す。
+        assert await ev('P.hp>=Math.ceil(P.maxHp*0.5)&&P.hp<=Math.ceil(P.maxHp*0.5)+2')
+        await ev("waveSpawns.length=0;P.x=P3F_SITE.tower.x;P.z=P3F_SITE.tower.z;p3bAdvance(3)")
+        for wave, count in enumerate([3, 4, 4]):
+            await wait(f"p3fState().fight?.wave==={wave}&&p3fBattle?.members.length==={count}")
+            assert set(await ev('p3fBattle.members.map(e=>e.p3fSide)')) == {'left', 'right'}
+            if wave == 1:
+                # 敵が前庭に来てから撮る。主人公の足元は見張り台のまま。
+                await wait("p3fBattle.members.some(e=>e.climbT>0||e.p3fPastFence)")
+                await ev("""const e=p3fBattle.members.find(e=>e.climbT>0||e.p3fPastFence);
+                  P.facing=Math.atan2(e.x-P.x,e.z-P.z);setCam(P.facing)""")
+                await wait("cam.init&&!P3C.defG.cover.visible&&pm.g.visible")
+                await shot('main-wave-2')
+            await ev("for(const e of p3fBattle.members) damageEnemy(e,10000,'heavy',0,{dot:true})")
+        await wait("!p3fBattle&&p3fState().step==='postwar'")
+        assert await ev("readSave().chapter2.progress.p3f.step") == 'postwar'
+        assert await ev("enemies.filter(e=>e.mode==='p3f').length") == 0
+        assert await ev('mainPeaks') == [3, 4, 4]
+        assert await ev('waveSpawns.length') == 11
         assert not errors, errors
-        print(f'合格 {width}×{height}　報告・準備・2回の迎撃・修理・上限・本隊到着・ページエラー0')
+        print(f'合格 {width}×{height}　見張り台の下と外・小襲撃2回・修理・本隊突破・再挑戦・3波勝利・同時最大4・戦闘後の敵0・ページエラー0')
     finally:
         await context.close()
 

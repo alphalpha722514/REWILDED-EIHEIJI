@@ -10731,10 +10731,15 @@ function updateCamera(dt){
   // カメラと主人公の間、またはカメラのすぐ近くにある木や建物を透かす
   const cx=camera.position.x, cz=camera.position.z;
   if(S.mode!=='title') fadeForest(cx,cz,P.x,P.z);
+  if(REG.cur==='kamishihi'&&!P3A.inside&&P3C.defG){
+    const {cover}=P3C.defG, site=P3F_SITE.tower;
+    // 屋根の半対角線は約1.7m。足元に入った間だけ床板と屋根を外す。
+    cover.visible=dist(P.x,P.z,site.x,site.z)>1.7+P.r;
+  }
   for(const o of fadeables){
     if(Math.abs(o.x-P.x)>20||Math.abs(o.z-P.z)>20){ if(o.faded) setFaded(o,false); continue; }
     const sd=segDist(o.x,o.z,cx,cz,P.x,P.z); const dP=dist(o.x,o.z,P.x,P.z), dC=dist(o.x,o.z,cx,cz);
-    setFaded(o,(sd<o.r+0.35&&(dP>0.4||o.coverPlayer)&&dC<cam.curDist*D+1)||dC<o.r+0.9);
+    setFaded(o,(sd<o.r+0.35&&dP>0.4&&dC<cam.curDist*D+1)||dC<o.r+0.9);
   }
 }
 
@@ -11044,11 +11049,7 @@ function regionCtx(id){ const group=new THREE.Group(); group.name='region:'+id; 
     obox(...a){ const o=addOBox(...a); ctx.colliders.push(o); return o; }};
   return ctx; }
 function regionDispose(ctx){ if(!ctx) return;
-  if(ctx.id==='kamishihi'){
-    p3fCleanup();
-    const i=fadeables.indexOf(ctx.towerFade);
-    if(i>=0) fadeables.splice(i,1);
-  }
+  if(ctx.id==='kamishihi') p3fCleanup();
   for(const o of ctx.colliders) gridRemove(o); ctx.colliders.length=0;
   for(const e of [...ctx.enemies]) removeEnemy(e); // v0.61：形・骨の画像も外す（removeEnemy）
   ctx.enemies.length=0;
@@ -12175,7 +12176,7 @@ function p3cDeliver(id,direct=false){
 function p3cWhy(id){ const F=P3C_FAC[id]; if(p3cDone(id)) return '完成'; if(F.lv>p3cLevel()) return `Lv${F.lv} で解放`; if(!F.cost) return '';
   if(!p3cStocked(id)) return '素材が足りない'; if(!p3cWorkers(id).length) return '担当の住民がいない'; if(!p3cDay()) return '勤務時間外（8:00〜17:00）'; return ''; }
 // 工事を進める（時計が進むときだけ。上志比にいなくても進む：指示書 §21.2。閉じている間は進まない：§21.3）
-function p3cWorkTick(sec){ const c=prog&&prog.p3c; if(!c||!c.fac||!p3cDay()) return; const hrs=sec/P3B.hour; p3cFac(); p3cWorkOut(hrs);
+function p3cWorkTick(sec){ const c=prog&&prog.p3c; if(!c||!c.fac||!p3cDay()||p3fBattle?.main) return; const hrs=sec/P3B.hour; p3cFac(); p3cWorkOut(hrs);
   for(const id of P3C_BUILD){ const s=c.fac[id], F=P3C_FAC[id]; if(s.done||F.lv>p3cLevel()||!p3cStocked(id)) continue; const n=p3cWorkers(id).length; if(!n) continue;
     s.h=Math.min(F.hours,s.h+hrs*P3C_RATE[Math.min(3,n)]);
     if(s.h>=F.hours-1e-6){
@@ -12635,19 +12636,20 @@ function p3cBuildDefense(ctx){ P3C.defG=null; const dr=P3A.doors.find(d=>d.id===
   for(const sx of [-1,1]){ const done=new GB(); done.jit=0.04; done.frame(cx,h,cz,rot);
     for(let k=0;k<7;k++){ const x=sx*(4+k*1.4); done.box(x,0.75,4,0.14,1.5,0.14,cc(0x6a5440)); } done.box(sx*8.2,1.05,4,8.6,0.1,0.08,cc(0x8a6a44)); done.box(sx*8.2,0.55,4,8.6,0.1,0.08,cc(0x8a6a44)); const part=new THREE.Mesh(ctx.own(done.geo()),vcMat); part.castShadow=true;
     sections[sx===1?'left':'right']=part; md.add(part); } // 柵（門の左右）
-  done.box(-12,1.6,-1,2.2,0.12,2.2,cc(0x7a5a3a)); for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]) done.box(-12+a*0.95,0.8,-1+b*0.95,0.14,1.6,0.14,cc(0x6a5440)); done.box(-12,2.4,-1,2.4,0.08,2.4,cc(0x5a4a3a)); // 見張り台
+  for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]) done.box(-12+a*0.95,0.8,-1+b*0.95,0.14,1.6,0.14,cc(0x6a5440));
+  const boards=new GB(); boards.frame(cx,h,cz,rot); boards.jit=done.jit;
+  boards.box(-12,1.6,-1,2.2,0.12,2.2,cc(0x7a5a3a));
+  boards.box(-12,2.4,-1,2.4,0.08,2.4,cc(0x5a4a3a));
   for(const [x,z] of [[-6,1],[5,1.5]]){ wip.box(x,0.2,z,2.2,0.4,0.9,cc(0x9b7a52)); wip.box(x+0.2,0.55,z,1.6,0.3,0.6,cc(0x8a6a44)); } // 工事の資材の山
   const bl=new GB(); bl.frame(cx,h,cz,rot); bl.box(-12,2.05,-1,0.34,0.4,0.34,cc(0x6a5a3a)); bl.box(-12,1.84,-1,0.42,0.06,0.42,cc(0x5a4a2e)); bl.box(-12,2.3,-1,0.08,0.12,0.08,cc(0x3a3020)); // v0.83 半鐘（依頼「火の見やぐらの半鐘」のあと）
   sections.tower=new THREE.Mesh(ctx.own(done.geo()),vcMat); sections.tower.castShadow=true; md.add(sections.tower);
+  const cover=new THREE.Mesh(ctx.own(boards.geo()),vcMat); cover.castShadow=true; sections.tower.add(cover);
   const trap={...P3F_SITE.trap,state:'empty',type:'snare',g:new THREE.Group()};
   const peg=mesh(G.cyl8,mat(0x7a5a38),trap.x+0.7,kamiH(trap.x,trap.z)+0.35,trap.z,0.05,0.7,0.05);
   md.add(peg);
   trap.g.position.set(trap.x,kamiH(trap.x,trap.z),trap.z); md.add(trap.g);
   const g=new THREE.Group(), mw=new THREE.Mesh(ctx.own(wip.geo()),vcMat), mb=new THREE.Mesh(ctx.own(bl.geo()),vcMat); md.castShadow=mw.castShadow=true; g.add(md); g.add(mw); g.add(mb); ctx.add(g);
-  ctx.towerFade=regFade(sections.tower,P3F_SITE.tower.x,P3F_SITE.tower.z,1.7,2.45);
-  ctx.towerFade.coverPlayer=true;
-  mb.userData.m0=mb.material; ctx.towerFade.ms.push(mb);
-  P3C.defG={done:md,wip:mw,bell:mb,sections,trap,h}; p3cDefenseVis(); }
+  P3C.defG={done:md,wip:mw,bell:mb,sections,cover,trap,h}; p3cDefenseVis(); }
 // ================= v0.83 P3-C（C-3）：復興依頼・復興 Lv1→Lv2（Lv2→Lv3 の条件）・Lv2 の施設（農園・車両整備場・収集運搬施設）・避難住民 =================
 // 依頼の中身・場所・数・報酬は Claude が決めた（2026-11-19 14:57 ユーザー「あなたに一任します」）。数はすべて暫定。台詞は Claude が書いた（11:48「新しいセリフの作成はまかせます」）。docs/p3c-c3.md
 // 場所：h:[a,d] 拠点本部の向きに沿った位置（a：建物の長い向き・北が＋、d：東が＋）／w:[x,z] 地図の座標／f:[x,z] 整備工場跡の屋内（P3IN.factory.o から）
@@ -17139,9 +17141,9 @@ SZ.hurt=(d,e)=>STF.sz?stfSzHit(e):szHurt(d,e.x,e.z,5,e); // 変異したサル�
 function szDown(){ SZ.hp=0; SZ.down=true; SZ.downT=0; SZ.upT=0; SZ.kick=null; SZ.tgt=null; SZ.stagger=0; SZ.fight=false; toast('スズキが倒れた！ 近くで長押しすると助け起こせる',true); }
 // 戦う範囲の中心：ついて来るときは主人公、待つときは待つ所、拠点では自分（自衛だけ）
 // 第5段階：防衛戦の間は、光明寺にいるスズキはどの指示でも主人公のそばへ来て一緒に戦い（主人公から8m まで）、終わると元の指示に戻る（2026-11-15 ユーザー決定「A」）。
-// 指示そのもの（SZ.order・保存する値）は変えない。上志比にいるスズキは加わらない
+// 光明寺の防衛戦と上志比の本隊戦は、それぞれ現地の仲間だけが参加する。保存には元の指示を使う。
 function szOrd(){
-  if(p3fBattle?.main&&SZ.region==='kamishihi'&&REG.cur===SZ.region) return 'follow';
+  if(p3fBattle?.main&&!p3fBattle.ended&&SZ.region==='kamishihi'&&REG.cur===SZ.region) return 'follow';
   return ev.kind&&SZ.region==='komyoji'&&REG.cur==='komyoji'&&SZ.order!=='follow'?'follow':SZ.order; }
 function szAnchor(){ const o=szOrd(); return o==='wait'?{x:SZ.wx,z:SZ.wz}:o==='base'?{x:SZ.x,z:SZ.z}:{x:P.x,z:P.z}; }
 // 戦う相手になるか（近くにいるだけでは戦わない。主人公かスズキを見つけた・たたいた獣だけ）

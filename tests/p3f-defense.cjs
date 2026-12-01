@@ -27,8 +27,15 @@ async function run(){
   }
   assert.deepEqual(json("p3fLoad({step:'main',encounter:'prep',left:Infinity,damage:{right:-3,tower:101,left:25},reinforced:{right:1,left:true},trap:'bad'})"),
     {...normal,step:'main',encounter:'prep',left:150,damage:{left:25,right:0,tower:0},reinforced:{left:true,right:false}});
-  g("prog.chapter2.progress.mutantMet=true; prog.p3.hq.plan=1; prog.p3.hq.beasts=1; p3cFac().defense.done=1; inv.wood=8; inv.rope=2; inv.trapKit=1");
+  g("prog.chapter2.progress.defenseComplete=true; prog.chapter2.progress.mutantMet=true; prog.p3.hq.plan=1; prog.p3.hq.beasts=1; p3cFac().defense.done=1; inv.wood=8; inv.rope=2; inv.trapKit=1");
+  assert.equal(g('kamishihiOpen()'),true);
   await travel();
+  at('tower');
+  g('updateCamera(0.05)');
+  assert.equal(g('P3C.defG.done.visible&&!P3C.defG.cover.visible&&P3C.defG.sections.tower.visible'),true);
+  assert.deepEqual(json('[P3C.defG.cover,P3C.defG.sections.tower].map(m=>m.geometry.index.count/3)'),[20,40]);
+  at('left'); g('updateCamera(0.05)');
+  assert.equal(g('P3C.defG.cover.visible'),true);
   at('tower');
   assert.equal(g('p3fReport()'),false);
   g("prog.p3c.lv=2");
@@ -122,6 +129,19 @@ async function run(){
   const fieldCount=()=>g("enemies.filter(e=>e.mode==='p3f').length");
   const fill=()=>g("for(let i=0;i<24;i++) p3fTick(1)");
   const reload=()=>g("saveGame();applySave(readSave());S.mode='playing';p3fTick(0)");
+  function resumeAtTower(){
+    const label='迎撃を再開する';
+    g("const actions=[];p3fActions(actions);actions.find(a=>a.label==='迎撃を再開する').act()");
+    const choice=page.el('defenseChoice');
+    if(choice) [...choice.querySelectorAll('button')].find(el=>el.textContent===label).onclick();
+    assert.equal(g('p3fBattle.blocked'),false);
+  }
+  async function continueAtArrival(){
+    g('continueGame()');
+    for(let i=0;i<90&&g('REG.busy');i++){await Promise.resolve();page.step();}
+    assert.equal(g("!REG.busy&&REG.cur==='kamishihi'"),true);
+    g('p3fTick(0)');
+  }
   const startRetry=()=>{
     g("retryFromBase();");
     assert.equal(g("p3fState().left"),150);
@@ -134,23 +154,24 @@ async function run(){
   const first=p3f=>p3f.chapter2.progress.p3f;
   assert.equal(g("p3fState().fight.wave"),0);
   assert.equal(g("p3fBattle.members[0].hp===ET.monkey.hp"),true);
-  // 西の実経路をたどって入口を突破。先遣隊で消耗した罠もそのまま。
-  g("window.striker=p3fBattle.members[0];for(let i=0;i<2400&&p3fState().fight.gate;i++){striker.st+=0.05;p3fEnemy(striker,0.05)}");
-  assert.equal(g("p3fState().fight.gate"),0);
-  g("p3fTick(0)");
+  // 両経路から実際のAIで入口を突破。先遣隊で消耗した罠もそのまま。
+  g("for(let i=0;i<3000&&p3fState().fight;i++) updateEnemies(0.05)");
   assert.equal(first(snapshot()).encounter,'retry');
   assert.equal(fieldCount(),0);
   assert.match(g("$('deadReason').textContent"),/本部入口/);
   const wear=json('p3fState().damage'), death=g('stats.deaths');
   assert(wear.left>0);
-  reload();
+  await continueAtArrival();
   assert.equal(g('P.dead&&stats.deaths'),death);
   assert.deepEqual(json('p3fState().damage'),wear);
   startRetry();
   assert.deepEqual(json('p3fState().damage'),wear);
   // 主人公の被弾で体力0。保存失敗でも敵を残さず、再起の支払いは1回。
+  g("szJoin();szOrder('wait')");
+  assert.equal(g("szOrd()"),'follow');
   reject(); g("P.iframe=false;hurtPlayer(9999,P.x+1,P.z)");
   assert.equal(g("P.dead&&P.hp===0"),true);
+  assert.equal(g("szOrd()"),'wait');
   assert.equal(fieldCount(),0);
   const failedPay=json('[P.full,P.dur]');
   g("retryFromBase()");
@@ -159,62 +180,107 @@ async function run(){
   // 再建・修理で消費した素材と回復量を追う。
   at('left'); assert.equal(g("p3fRepair('left')"),true);
   at('tower');
-  const residents=json('prog.p3c');
-  g("prog.p3c.sumie.done=1;prog.p3c.job.sumie='b:defense';prog.f10.tod=600;SZ.region=REG.cur;SZ.order='wait';SZ.joined=true");
+  g("prog.p3c.sumie.done=1;prog.p3c.rio.done=1;prog.p3c.job.sumie='b:garage';prog.p3c.job.rio='w:farm';prog.f10.tod=300");
+  g("p3cFac().garage.dl={...P3C_FAC.garage.cost};p3cFac().farm.done=1;p3cFac().farm.h=P3C_FAC.farm.hours;prog.p3c.admissions={sumie:1,rio:1}");
+  const residentState=()=>json('[prog.p3c.admissions,prog.p3c.job,prog.p3c.fac,prog.p3c.out,prog.p3c.acc]');
+  const residents=residentState();
+  g("p3cResVis();p3cWorkTick(P3B.hour)");
+  assert.deepEqual(residentState(),residents);
   assert.equal(g("p3cWhere('sumie')"),null);
+  assert.equal(g("p3cWhere('rio')"),null);
+  assert.match(g("$('banner').textContent"),/西と北東.*住民は本部の中へ/);
   assert.equal(g("szOrd()"),'follow');
+  const guard=json('[szSave().wx,szSave().wz]');
+  assert.equal(g("szSave().order"),'wait');
+  g("SZ.region='komyoji'");
+  assert.equal(g("szOrd()"),'wait');
+  g("SZ.region=REG.cur");
+  g("const scout=p3fBattle.members[0];scout.x=SZ.x;scout.z=SZ.z+1;SZ.rot=0;szCombat(0.05)");
+  assert.equal(g("SZ.fight&&SZ.tgt===p3fBattle.members[0]"),true);
   g("szDown();");
   assert.equal(g("SZ.down&&SZ.order==='wait'"),true);
   fill();
   assert.deepEqual(json("p3fBattle.members.map(e=>e.p3fSide)"),['left','left','right']);
   g("killEnemy(p3fBattle.members[0]);p3fState().fight.gate-=6");
   const partial=json('p3fState().fight');
-  reload(); fill();
+  assert.equal(g('saveGame()'),true);
+  await continueAtArrival();
+  assert.equal(fieldCount(),0);
+  // 到着地点では平常勤務。前庭に戻った瞬間の工期と生産の端数を基準にする。
+  const resumedResidents=residentState();
+  assert.deepEqual(resumedResidents.slice(0,2),residents.slice(0,2));
+  at('tower');g('p3fTick(0)'); fill();
+  assert.equal(snapshot().suzuki.order,'wait');
+  assert.deepEqual(json('[szOrd(),SZ.order,SZ.region,SZ.down,SZ.wx,SZ.wz]'),['follow','wait','kamishihi',true,...guard]);
   assert.deepEqual(json('p3fState().fight'),partial);
   assert.deepEqual(json("p3fBattle.members.map(e=>e.p3fSlot)"),[1,2]);
   assert.equal(fieldCount(),2);
   assert.equal(g("stats.kills"),7);
   g("p3fBattle.members.forEach(e=>killEnemy(e));p3fTick(14)");
   assert.equal(g("p3fState().fight.wave"),0);
+  assert.match(g("$('toasts').textContent"),/本部の住民から.*柵/);
   g("p3fTick(1)");
   assert.equal(first(snapshot()).fight.wave,1);
   // 模型待ちも1枠。同じ波を再開した後の古い非同期通知は個体を生成しない。
-  g("window.assets=mutantAssets;window.loadModel=mutantLoad;window.loads=0;mutantAssets=()=>null;mutantLoad=()=>{loads++;return new Promise(r=>window.finishModel=r)}");
+  g("window.assets=mutantAssets;window.loadModel=mutantLoad;window.pendingModels=[];mutantAssets=()=>null;mutantLoad=()=>new Promise(r=>pendingModels.push(r))");
   fill();
-  assert.equal(g("loads===1&&p3fBattle.loading&&raidAlive(p3fBattle.ids)===3"),true);
-  reload();
-  g("mutantAssets=assets;mutantLoad=loadModel;finishModel(true)");
+  assert.equal(g("pendingModels.length===1&&p3fBattle.loading&&raidAlive(p3fBattle.ids)===3"),true);
+  reload(); fill();
+  assert.equal(g("pendingModels.length===2&&p3fBattle.loading&&raidAlive(p3fBattle.ids)===3"),true);
+  g("pendingModels[0](true)");
   await Promise.resolve(); await Promise.resolve();
+  fill();
+  assert.equal(g("p3fBattle.loading&&p3fBattle.members.length===3&&pendingModels.length===2"),true);
+  g("pendingModels[1](false)");
+  await Promise.resolve(); await Promise.resolve();
+  assert.equal(g("p3fBattle.blocked&&!p3fBattle.loading"),true);
+  g("mutantAssets=assets;mutantLoad=loadModel"); resumeAtTower();
   fill();
   assert.equal(g("p3fBattle.members.length"),4);
   assert.equal(g("new Set(p3fBattle.members.map(e=>e.p3fSlot)).size"),4);
   assert.equal(g("p3fBattle.members[3].hp"),g('ET.mutant.hp'));
+  // 迎撃者が西にいる場合、北東の変異猿は柵から台を経て入口まで進める。
+  at('left');
+  const beforeTower=g('p3fState().damage.tower'), beforeGate=g('p3fState().fight.gate');
+  g("const e=p3fBattle.members[3],gate=p3fState().fight.gate;for(let i=0;i<1400&&p3fState().fight.gate===gate;i++){e.st+=0.05;p3fEnemy(e,0.05)}");
+  assert.equal(g('p3fState().damage.tower'),beforeTower+25);
+  assert.equal(g('p3fState().fight.gate'),beforeGate-12);
+  at('tower');
   g("p3fBattle.members.forEach(e=>killEnemy(e));p3fTick(15)");
   assert.equal(first(snapshot()).fight.wave,2);
   fill(); assert.equal(fieldCount(),4);
   const damage=json('p3fState().damage');
   const rewards=json('[inv.hide,inv.mutScale,inv.meat,stats.kills,prog.exp]');
   g("window.finalBattle=p3fBattle; p3fBattle.members.forEach(e=>killEnemy(e))");
+  const meat=g('p3fState().fight.kills.filter(k=>k.meat).length');
+  const exp=g('Math.min(XP.lv[XP.max-1],prog.exp+9*XP.kill.monkey+2*XP.kill.mutant)');
   reject();g("p3fTick(0)");
   assert.deepEqual(json('[inv.hide,inv.mutScale,inv.meat,stats.kills,prog.exp]'),rewards);
   assert.equal(g("p3fState().step"),'main');
-  restore();g("p3fBattle.blocked=false;p3fTick(0)");
+  restore();resumeAtTower();g("p3fTick(0)");
   assert.equal(first(snapshot()).step,'postwar');
   assert.equal(g("p3fVictory(finalBattle)"),false);
   assert.equal(fieldCount(),0);
   assert.equal(g("stats.kills"),18);
   assert.equal(g("inv.hide"),rewards[0]+15);
   assert.equal(g("inv.mutScale"),rewards[1]+2*g("MUT.killDrop"));
+  assert.equal(g("inv.meat"),rewards[2]+meat);
+  assert.equal(g("prog.exp"),exp);
   assert.deepEqual(json('p3fState().damage'),damage);
   assert.equal(g("p3fState().trap"),'sprung');
   assert.equal(g("szOrd()"),'wait');
   assert.equal(g("SZ.down"),true);
-  assert.equal(g("prog.p3c.job.sumie"),'b:defense');
-  assert.deepEqual(json('prog.p3c.admissions'),residents.admissions);
+  assert.deepEqual(residentState(),resumedResidents);
+  assert.equal(g("!!p3cWhere('sumie')&&!!p3cWhere('rio')"),true);
+  g("p3cWorkTick(P3B.hour)");
+  assert.equal(g("p3cFac().garage.h"),resumedResidents[2].garage.h+1);
+  assert.equal(g("prog.p3c.acc.farm"),resumedResidents[4].farm+g('P3C_WORK.farm.veg'));
   const won=json('[inv.hide,inv.mutScale,inv.meat,stats.kills,prog.exp]');
-  reload();fill();
+  assert.equal(g("saveGame()"),true); await continueAtArrival();
+  at('tower');fill();
   assert.equal(fieldCount(),0);
   assert.equal(g("p3fState().step"),'postwar');
+  assert.deepEqual(json('[szOrd(),SZ.region,SZ.down,SZ.wx,SZ.wz]'),['wait','kamishihi',true,...guard]);
   assert.deepEqual(json('[inv.hide,inv.mutScale,inv.meat,stats.kills,prog.exp]'),won);
   for(const fight of [null,{wave:Infinity,gate:-2,kills:'?'},{wave:2,gate:130,kills:[{hide:10000,meat:1}]}]){
     assert.deepEqual(json(`p3fLoad({step:'main',encounter:'ready',fight:${JSON.stringify(fight)}}).fight`),
