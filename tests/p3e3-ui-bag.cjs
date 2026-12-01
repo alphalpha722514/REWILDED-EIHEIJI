@@ -300,6 +300,7 @@ async function run(){
   assert(slot('naegi').classList.contains('bagFlash'));
   assert(slot('naegi').querySelector('.bagNew'));
   click('naegi'); assert(!slot('naegi').querySelector('.bagNew'));
+  g("prog.bag.sort='name'"); // 並べ替えの設定も通常のセーブ・ロードで残ること（2026-12-01）
   assert.equal(g('saveGame()'),true);
   const savedBag=JSON.parse(saved.get(prefix+'save'));
   assert.equal(savedBag.v,1);
@@ -313,6 +314,7 @@ async function run(){
   await go(loaded,'btnContinue');
   loaded.game('openInv()');
   assert.equal(loaded.game('prog.bag.mode'), 'manual');
+  assert.equal(loaded.game('prog.bag.sort'),'name');
   assert.equal(loaded.game('prog.gear.equip.head'),'forest_head');
   assert.equal(loaded.game('inv.oldSnacks'),5);
   assert.equal(loaded.el('invGrid').querySelector('.bagNew'),null);
