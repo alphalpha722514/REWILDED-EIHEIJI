@@ -9837,7 +9837,7 @@ function applySave(d){
     prog.f9=f9Load(d.f9); // 古いセーブは「頼んでいない」で始める
     prog.f8=f8Load(d.f8); // 古いセーブは未開始のまま始める
     prog.paddy=paddyLoad(d.paddy); // v0.79：拠点の田んぼ（古いセーブは育っている途中から）
-    prog.conv=facLoad('conv',d.conv); prog.kama=kamaLoad(d.kama); prog.kami=kamiLoad(d.kami); prog.p3=p3Load(d.p3,prog.chapter2.progress.e3farm); prog.stash=stashLoad(d.stash); prog.p3c=p3cLoad(d.p3c); p3cApplyAdmissions(); p3cVehApply();
+    prog.conv=facLoad('conv',d.conv); prog.kama=kamaLoad(d.kama); prog.kami=kamiLoad(d.kami); prog.p3=p3Load(d.p3,prog.chapter2.progress); prog.stash=stashLoad(d.stash); prog.p3c=p3cLoad(d.p3c); p3cApplyAdmissions(); p3cVehApply();
     const truck=prog.chapter2.progress.truck;
     if(truck&&typeof truck==='object'&&!Array.isArray(truck)) trkSys(truck,d.logAttr?.v===1?d.logAttr.bed:null);
     prog.journal=journalLoad(d.journal);
@@ -11593,29 +11593,39 @@ function p3eFarmMerge(e3,record,copy){
   e3.s=e3.s.map((_,i)=>Number(Boolean((Array.isArray(record?.s)&&record.s[i])||(bits&(1<<i)))));
   e3.map=record?.map||copy?.map===1||copy?.map===true?1:0;
 }
+function p3eSearchMerge(place,record,copy){
+  const merged={};
+  // 写しを先に読み、同じ地点の有効な本記録があればその時刻を優先する。
+  for(const source of [copy,record]){
+    if(!source||typeof source!=='object'||Array.isArray(source)) continue;
+    const spots=place==='shop'?P3E_SHOP_SEARCH:P3E_HALL_SEARCH;
+    for(const {id} of spots){
+      const minute=source[id];
+      if(Number.isInteger(minute)&&minute>=0&&minute<1440) merged[id]=minute;
+    }
+  }
+  return merged;
+}
 function p3Save(){
   const p=p3bState(), progress=prog.chapter2.progress;
   p3eFarmMerge(p.e3,p.e3,progress.e3farm);
   progress.e3farm={s:p.e3.s.reduce((bits,seen,i)=>bits|(seen<<i),0),map:p.e3.map};
+  // 同じ辞書をシリアライズする。書き込み失敗で調査を取り消すと写しにも残らない。
+  progress.e3shop=p.e3.shop;
+  progress.e3hall=p.e3.hall;
   return p;
 }
-function p3Load(q,copy){ const p=p3Fresh();
-  p3eFarmMerge(p.e3,q?.v===1?q.e3:null,copy);
+function p3Load(q,progress){ const p=p3Fresh(), record=q?.v===1?q.e3:null;
+  p3eFarmMerge(p.e3,record,progress?.e3farm);
+  p.e3.shop=p3eSearchMerge('shop',record?.shop,progress?.e3shop);
+  p.e3.hall=p3eSearchMerge('hall',record?.hall,progress?.e3hall);
   if(!q||typeof q!=='object'||q.v!==1) return p; const b=v=>v?1:0, h=q.hq||{};
   if(Array.isArray(h.sv)) p.hq.sv=[0,1,2].map(i=>b(h.sv[i])); for(const k of ['talk','plan','beasts','visited']) p.hq[k]=b(h[k]);
   for(const f of ['storage','workshop']) if(q.rep&&Array.isArray(q.rep[f])) p.rep[f]=[0,1,2].map(i=>b(q.rep[f][i]));
   const g=q.got||{}; p.got.gen=b(g.gen); p.got.yardTruck=b(g.yardTruck); p.got.yardHits=num(g.yardHits,0,0,99);
   if(q.e3){
     p.e3.farm=b(q.e3.farm);
-    const done=q.e3.shop;
-    if(done&&typeof done==='object') for(const id of Object.keys(done)){
-      if(P3E_SHOP_SEARCH.some(spot=>spot.id===id)&&Number.isInteger(done[id])&&done[id]>=0&&done[id]<1440) p.e3.shop[id]=done[id];
-    }
     if(q.e3.survivors&&typeof q.e3.survivors==='object') p.e3.survivors=p3e5Load(q.e3.survivors);
-    const hall=q.e3.hall;
-    if(hall&&typeof hall==='object') for(const id of Object.keys(hall)){
-      if(Number.isInteger(hall[id])&&hall[id]>=0&&hall[id]<1440&&P3E_HALL_SEARCH.some(spot=>spot.id===id)) p.e3.hall[id]=hall[id];
-    }
   }
   if(p.hq.plan) p.hq.talk=1; else p.hq.talk=0; /* 会話の途中で閉じたときは、次に入ったときに会話をやり直す */ if(p.hq.talk) p.hq.sv=[1,1,1]; if(p.rep.workshop.some(Boolean)&&!p.rep.storage.every(Boolean)) p.rep.workshop=[0,0,0]; return p; }
 function p3bState(){ return prog.p3||(prog.p3=p3Fresh()); }

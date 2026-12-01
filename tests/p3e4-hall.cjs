@@ -99,7 +99,8 @@ const start=(page,id,scenario)=>go(page,id,scenario,{startupFrames:28});
 async function run(){
   const normalHTML=html('normal'), checkHTML=html('check');
   assert(!normalHTML.includes('function hallPreviewCheckStart'));
-  assert(!fs.readFileSync('index.html','utf8').includes('hallPreviewStart'));
+  const currentHTML=fs.readFileSync('index.html','utf8');
+  assert(!currentHTML.includes('hallPreviewStart'));
   const options={transitions:true};
   const normal=openPage('normal',normalHTML,saves,options), n=controller(normal);
   await start(normal,'btnNew');
@@ -289,6 +290,29 @@ async function run(){
   assert.deepEqual(r.json('[inv.preservedFood,inv.supplies]'),initial.map(n=>n+2));
   assert.equal(r.g('p3eSearchDone("hallKey") && readSave().v===1'),true);
   assert.equal(r.notices(completed),0);
+
+  // 配信済み試遊版で実際に調べたデータを本編で保存し、v0.90 が残す部分だけで再開する。
+  const currentSaves=new Map([[gameKey,saves.get(normalKey)]]);
+  const current=openPage('normal',currentHTML,currentSaves,options), live=controller(current);
+  await start(current,'btnContinue');
+  assert.equal(live.g('saveGame()'),true);
+  const rollback=JSON.parse(currentSaves.get(gameKey)), progress=rollback.chapter2.progress;
+  assert.deepEqual(progress.e3hall,rollback.p3.e3.hall);
+  assert.deepEqual(progress.e3shop,rollback.p3.e3.shop);
+  rollback.p3.e3={farm:rollback.p3.e3.farm};
+  currentSaves.set(gameKey,JSON.stringify(rollback));
+  const restored=openPage('normal',currentHTML,currentSaves,options), h=controller(restored);
+  await start(restored,'btnContinue');
+  assert(h.g('p3e5Ready() && p3eHallCount()===8'));
+  assert.equal(h.g('objective()[0]'),live.g('objective()[0]'));
+  const stock=h.json('[inv.preservedFood,inv.supplies]');
+  assert.equal(h.g("p3eHallFinish(P3E_HALL_SEARCH.find(s=>s.id==='stock'))"),false);
+  assert.deepEqual(h.json('[inv.preservedFood,inv.supplies]'),stock);
+  assert.deepEqual(h.json(`p3Load({v:1,e3:{hall:{board:0,damage:-1,message:12}}},
+    {e3hall:{board:15,damage:1439,stock:0,firstAid:1440,table:1.2,evacuees:'1',bedding:true,unknown:2}}).e3.hall`),
+    {board:0,damage:1439,stock:0,message:12});
+  for(const bad of [null,[],true,123,'abc']) assert.deepEqual(h.json('p3Load(null,{e3hall:'+JSON.stringify(bad)+'}).e3.hall'),{});
+  console.log('PASS 本編での写しの保存・片側だけでの復元・次の探索目標・二重取得防止・不正値');
 
   const check=openPage('check',checkHTML,saves,options), c=controller(check);
   assert.equal(c.g('SAVE_KEY'),checkKey);

@@ -225,6 +225,19 @@ async def main():
         async def farm(touch=False):
             await enter('house26', FARM_LABEL, touch)
 
+        async def hall_damage(again=False):
+            await enter('hall16', '集会所に入る')
+            mode = await ev("""(()=>{ const m=P3A.interior.marks.find(m=>m.hallSearch?.id==='damage');
+              P.x=m.x-0.85; P.z=m.z; P.facing=Math.PI/2;
+              p3eHallInteract(m); return S.mode;
+            })()""")
+            check(mode == ('dialog' if again else 'hallDamage'), '被害記録は初回だけ演出、再調査は資料の閲覧')
+            if mode == 'hallDamage':
+                await ev("p3eHallDamageEnd('read')")
+            await finish_dialog()
+            await ev('p3aExit()')
+            await wait(f'{PLAYING}&&!P3A.inside')
+
         async def farm_with_suzuki():
             for order, down, expected in [
                 ('wait', False, 'スズキに指示する'),
@@ -376,6 +389,8 @@ async def main():
         await wait(READY)
         await ev("""(()=>{ szOrder('wait'); saveGame(); const d=readSave();
           delete d.p3.e3.s; delete d.p3.e3.map; delete d.chapter2.progress.e3farm;
+          delete d.p3.e3.shop; delete d.p3.e3.hall;
+          delete d.chapter2.progress.e3shop; delete d.chapter2.progress.e3hall;
           localStorage.setItem(SAVE_KEY,JSON.stringify(d));
         })()""")
         legacy = await ev('localStorage.getItem(SAVE_KEY)')
@@ -495,6 +510,16 @@ async def main():
         await page.keyboard.press('g')
         await ev("regionTravel('kamishihi',null,{force:true})")
         await wait(READY)
+        for spot in ['supplies', 'notice', 'hallKey']:
+            check(await ev(f"p3eSearchFinish(P3E_SHOP_SEARCH.find(s=>s.id==='{spot}'))"), f'往復前によろず屋の{spot}を調査')
+            await finish_dialog()
+        check(await ev("p3eHallFinish(P3E_HALL_SEARCH.find(s=>s.id==='stock'))"), '往復前に集会所の備蓄物資を取得')
+        await hall_damage()
+        # 旧版の制限は各1個の試験。今回調べた棚の追加分だけを使い、農家の7品はそのまま残す。
+        check(await ev('[inv.supplies,inv.preservedFood]') == [9, 3], '農家と両方の棚の物資がそろう')
+        await ev("inv.supplies-=8; foodTake('preservedFood',2)")
+        goal = '集会所で上志比の異変に関する手掛かりを探す'
+        check(await ev('objective()[0]') == goal, '文書と鍵を取得、被害記録は既読、名簿は未調査')
         await ev('saveGame()')
         check(await ev('SAVE_KEY') == KEY and await ev(f'{READ}.v') == 1, '保存キーと版番号')
         saved_inv = (await ev(READ))['inv']
@@ -504,16 +529,24 @@ async def main():
         check(await ev(STATE) == DONE and before_rollback['inv'] == saved_inv,
               'この版で読み直しても調査・地図・持ち物が残る')
 
+        records = before_rollback['p3']['e3']
+        check(set(records['shop']) == {'supplies', 'notice', 'hallKey'} and
+              set(records['hall']) == {'stock', 'damage'}, '往復する調査済み地点と未調査地点')
+        check(all(before_rollback['inv'].get(k) == 1 for k in V090_LOST), '承認済みの7品目は往復前に各1個')
+
         await boot('#btnContinue', '/old.html')
         check(await ev("p3eFarmMarks().length===1&&prog.p3.e3.s===undefined"), 'v0.90 の実ページを読み込んだ')
         rolled = await ev(READ)
         check(rolled['p3']['e3'] == {'farm': 1} and
               rolled['chapter2']['progress']['e3farm'] == {'s': 255, 'map': 1}, 'v0.90 の再保存で写しが残る')
-        # 仕様 §5 の s と map は v0.90 では e3farm の写しに残る。他の項目はすべて比較する。
+        # 旧形式から落ちる本欄は、同じ値が旧版の写しに実在する場合だけ比較先を移す。
         old_e3 = dict(before_rollback['p3']['e3'])
         for key, value in [('s', DONE[0]), ('map', DONE[1])]:
             if old_e3.get(key) == value:
                 del old_e3[key]
+        for field in ('shop', 'hall'):
+            if rolled['chapter2']['progress'].get('e3' + field) == records[field]:
+                del old_e3[field]
         old_expected = {**before_rollback, 'p3': {**before_rollback['p3'], 'e3': old_e3}}
         check_rollback(old_expected, rolled, 'v0.90 の再保存で既存の進行・装備・持ち物が残る', allow_loss=True)
         # 新版のロード自身が生じさせた欠落を旧版の制限に含めない。
@@ -521,14 +554,31 @@ async def main():
         await boot('#btnContinue')
         check_rollback(before_rollback, await ev(READ), '巻き戻り後にこの版で8件と地図と既存セーブ項目がそろう',
                        allow_loss=old_items == '承認済みの制限', state_ok=await ev(STATE) == DONE)
+        check(await ev('objective()[0]') == goal and await ev("p3eHallDone('damage')&&!p3eHallDone('evacuees')"),
+              '巻き戻り後も探索目標とイベントの既読が残る')
+        before = await inventory()
+        for fn, spots, id_ in [('p3eSearchFinish', 'P3E_SHOP_SEARCH', 'supplies'),
+                               ('p3eSearchFinish', 'P3E_SHOP_SEARCH', 'hallKey'),
+                               ('p3eHallFinish', 'P3E_HALL_SEARCH', 'stock')]:
+            check(await ev(f"{fn}({spots}.find(s=>s.id==='{id_}'))===false && S.mode==='playing'"),
+                  f'調査済みの{id_}は再取得・初回会話を起こさない')
+        await hall_damage(again=True)
+        check(await inventory() == before, '両方の棚を再調査しても物資は増えない')
+        check(await ev("p3eSearchFinish(P3E_SHOP_SEARCH.find(s=>s.id==='food'))") and
+              await ev('inv.preservedFood') == before.get('preservedFood', 0) + 6, '未調査の食品棚から初回報酬を受け取れる')
+        check(await ev("p3eHallFinish(P3E_HALL_SEARCH.find(s=>s.id==='evacuees')) && p3e5Ready()") and
+              await ev('objective()[0]===P3E5_TRAIL[0].goal'), '未読の名簿を調べると次の探索目標に進む')
+        await finish_dialog()
         await farm()
         await watch_pickups()
         for i in range(len(SPOTS)):
             await search(i, again=True)
         await boot('#btnNew')
         await finish_dialog()
-        check(await ev(STATE) == EMPTY and await ev(f'{READ}.chapter2.progress.e3farm') == {'s': 0, 'map': 0},
-              'はじめからで調査と地図が両方とも0')
+        fresh = await ev(READ)
+        check(await ev(STATE) == EMPTY and fresh['chapter2']['progress']['e3farm'] == {'s': 0, 'map': 0} and
+              all(fresh['p3']['e3'][f] == fresh['chapter2']['progress']['e3' + f] == {} for f in ('shop', 'hall')),
+              'はじめからで農家・地図・両施設の本欄と写しが初期状態')
         await ctx.close()
 
         ctx, page = await open_page(touch=True)

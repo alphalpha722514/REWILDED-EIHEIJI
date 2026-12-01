@@ -79,6 +79,7 @@ run(`
   inv.supplies=0; cannotSave=true;
   assert(!p3eSearchFinish(byId('supplies'))&&inv.rope===9&&inv.supplies===0);
   assert(!p3eSearchFinish(byId('food'))&&f7Count('preservedFood')===0&&!p3eSearchDone('food'));
+  assert.deepEqual(prog.chapter2.progress.e3shop,{});
   cannotSave=false; assert(p3eSearchFinish(byId('supplies'))&&inv.rope===10&&inv.supplies===6);
   assert.equal(JSON.parse(stored.data).v,1); assert.equal(stored.key,SAVE_KEY);
   assert.equal(JSON.parse(stored.data).inv.supplies,6);
@@ -106,8 +107,21 @@ run(`
     const saved=JSON.parse(stored.data);
     prog.p3=p3Load(saved.p3);
     assert(p3eSearchReady()&&p3eSearchCount()===12&&!p3eSearchFinish(byId('hallKey')));
-    delete saved.p3.e3.shop; prog.p3=p3Load(saved.p3); assert.equal(p3eSearchCount(),0);
+    assert.deepEqual(saved.chapter2.progress.e3shop,saved.p3.e3.shop);
+    delete saved.p3.e3.shop;
+    prog.p3=p3Load(saved.p3,saved.chapter2.progress);
+    const before={...inv}, dialogCount=dialogs.length;
+    assert.equal(p3eSearchCount(),12);
+    assert(p3eSearchReady()&&!p3eSearchFinish(byId('supplies'))&&!p3eSearchFinish(byId('notice')));
+    assert.deepEqual(inv,before); assert.equal(dialogs.length,dialogCount);
+    prog.p3=p3Load(saved.p3); assert.equal(p3eSearchCount(),0);
   }
+  const mixed=p3Load({v:1,e3:{shop:{notice:0,photo:10,hallKey:-1,diary:1440}}},
+    {e3shop:{notice:100,hallKey:1439,letter:0,fridge:'0',diary:1.5,stock:false,kitchen:1440,bogus:10}}).e3.shop;
+  assert.deepEqual(mixed,{notice:0,photo:10,hallKey:1439,letter:0});
+  for(const bad of [null,[],false,'123',123]) assert.deepEqual(p3Load(null,{e3shop:bad}).e3.shop,{});
+  reset(); prog.p3=p3Load(null,{e3shop:{notice:42}});
+  assert(!p3eSearchDone('supplies')&&p3eSearchFinish(byId('supplies'))&&inv.supplies===6);
   reset(); nearby=false; p3eSearchFinish(byId('notice')); p3eSearchFinish(byId('hallKey'));
   assert(p3eSearchReady()&&!dialogs.flat().some(t=>t.includes('行ってみようぜ')));
 
