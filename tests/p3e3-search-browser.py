@@ -86,6 +86,9 @@ def save_changes(before, after, path=()):
     if isinstance(before, dict) and isinstance(after, dict):
         for key in sorted(before.keys() | after.keys()):
             yield from save_changes(before.get(key, MISSING), after.get(key, MISSING), (*path, key))
+    elif path in (('bag', 'obtained'), ('bag', 'order')) and isinstance(before, list) and isinstance(after, list):
+        if before != after:
+            yield path, before, after
     elif isinstance(before, list) and isinstance(after, list) and len(before) == len(after):
         for i, (left, right) in enumerate(zip(before, after)):
             yield from save_changes(left, right, (*path, str(i)))
@@ -93,14 +96,35 @@ def save_changes(before, after, path=()):
         yield path, before, after
 
 
-def rollback_result(expected, actual, allow_loss):
+def rollback_result(expected, actual, allow_loss, rebuilt_order=()):
     changes = list(save_changes(expected, actual))
     if not changes:
         return '一致', changes
-    if (allow_loss and {path for path, _, _ in changes} == {('inv', k) for k in V090_LOST}
-            and all(type(old) is int and old == 1 and (new is MISSING or type(new) is int and new == 0)
-                    for _, old, new in changes)):
-        return '承認済みの制限', changes
+    losses = set()
+    for path, old, new in changes:
+        if (len(path) == 2 and path[0] == 'inv' and path[1] in V090_LOST
+                and type(old) is int and old == 1 and (new is MISSING or type(new) is int and new == 0)):
+            losses.add(path[1])
+        elif path == ('f7', 'hand', 'preservedFood') and (new is MISSING or new == []):
+            if not (isinstance(old, list) and len(old) == 1 and isinstance(old[0], list)
+                    and len(old[0]) == 2 and type(old[0][0]) is int and old[0][0] == 1
+                    and type(old[0][1]) is int and old[0][1] >= 0):
+                break
+        elif path in (('bag', 'obtained'), ('bag', 'order')) and isinstance(old, list) and isinstance(new, list):
+            if not all(k is None or isinstance(k, str) for k in old + new) or not V090_LOST.intersection(old):
+                break
+            kept = [k for k in old if k not in V090_LOST]
+            # 往復前の本編が返した再構築順。品目の追加・欠落・重複や別の並べ替えも検出する。
+            rebuilt = [k for k in rebuilt_order if k not in V090_LOST]
+            exact_rebuild = (rebuilt and new == rebuilt and None not in kept and sorted(kept) == sorted(rebuilt))
+            vacant = [None if k in V090_LOST else k for k in old]
+            if new != kept and not (path[-1] == 'order' and new == vacant) and not exact_rebuild:
+                break
+        else:
+            break
+    else:
+        if allow_loss and losses == V090_LOST:
+            return '承認済みの制限', changes
     return '不一致', changes
 
 
@@ -141,11 +165,11 @@ async def main():
         if not condition:
             failures.append(msg)
 
-    def check_rollback(expected, actual, msg, *, allow_loss, state_ok=True):
+    def check_rollback(expected, actual, msg, *, allow_loss, state_ok=True, rebuilt_order=()):
         def show(value):
             return '項目なし' if value is MISSING else repr(value)
 
-        result, changes = rollback_result(expected, actual, allow_loss)
+        result, changes = rollback_result(expected, actual, allow_loss, rebuilt_order)
         for path, old, new in changes:
             print(f"{msg} {'.'.join(path)}: {show(old)} → {show(new)}", flush=True)
         if state_ok and result == '承認済みの制限':
@@ -526,6 +550,7 @@ async def main():
         await boot('#btnContinue')
         # 上志比に戻った瞬間に本編が書いたセーブを各版で採る。描画待ちの時間を混ぜない。
         before_rollback = await ev(READ)
+        rebuilt_order = await ev("[...bagCounts().keys()]")
         check(await ev(STATE) == DONE and before_rollback['inv'] == saved_inv,
               'この版で読み直しても調査・地図・持ち物が残る')
 
@@ -548,12 +573,13 @@ async def main():
             if rolled['chapter2']['progress'].get('e3' + field) == records[field]:
                 del old_e3[field]
         old_expected = {**before_rollback, 'p3': {**before_rollback['p3'], 'e3': old_e3}}
-        check_rollback(old_expected, rolled, 'v0.90 の再保存で既存の進行・装備・持ち物が残る', allow_loss=True)
+        check_rollback(old_expected, rolled, 'v0.90 の再保存で既存の進行・装備・持ち物が残る',
+                       allow_loss=True, rebuilt_order=rebuilt_order)
         # 新版のロード自身が生じさせた欠落を旧版の制限に含めない。
         old_items, _ = rollback_result({'inv': before_rollback['inv']}, {'inv': rolled['inv']}, allow_loss=True)
         await boot('#btnContinue')
         check_rollback(before_rollback, await ev(READ), '巻き戻り後にこの版で8件と地図と既存セーブ項目がそろう',
-                       allow_loss=old_items == '承認済みの制限', state_ok=await ev(STATE) == DONE)
+                       allow_loss=old_items == '承認済みの制限', state_ok=await ev(STATE) == DONE, rebuilt_order=rebuilt_order)
         check(await ev('objective()[0]') == goal and await ev("p3eHallDone('damage')&&!p3eHallDone('evacuees')"),
               '巻き戻り後も探索目標とイベントの既読が残る')
         before = await inventory()
