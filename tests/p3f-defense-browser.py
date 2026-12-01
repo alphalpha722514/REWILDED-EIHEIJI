@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""前庭の小襲撃と本隊の敗北・再挑戦・勝利をPCとタッチで通す。P3F_SHOTS で撮影。"""
+"""前庭の小襲撃と本隊戦、戦後報告・記録帳・鋼材強化をPCとタッチで通す。P3F_SHOTS で撮影。"""
 import asyncio
 import os
 from pathlib import Path
@@ -26,18 +26,37 @@ async def scenario(browser, width, height, touch, route, shots):
     async def wait(code):
         await page.wait_for_function('s => window.__ev(s)', arg=code, timeout=180000)
 
-    async def act(label):
+    async def press(locator):
+        if touch:
+            await locator.tap()
+        else:
+            await locator.click()
+
+    async def act(label, option=None):
         await wait(f"curInter?.label.includes('{label}')")
         if touch:
             await page.locator('#tbAct').tap()
         else:
             await page.keyboard.press('e')
-        choice = page.locator('#defenseChoice button').filter(has_text=label)
+        choice = page.locator('#defenseChoice button').filter(has_text=option or label)
         if await choice.count():
-            if touch:
-                await choice.first.tap()
-            else:
-                await choice.first.click()
+            await press(choice.first)
+
+    async def enter_hall():
+        await ev("const d=P3A.doors.find(d=>d.id==='hq');P.x=d.x;P.z=d.z")
+        await act('拠点本部に入る')
+        await wait("P3A.inside&&!P3A.busy&&S.mode==='playing'")
+        await ev("P.x=P3F_HALL.x;P.z=P3F_HALL.z")
+
+    async def dialogue(name, fragment, tag=None):
+        await wait("S.mode==='dialog'&&!$('dialog').hidden")
+        assert await page.locator('#dlgName').inner_text() == name
+        assert fragment in await page.locator('#dlgText').inner_text()
+        assert await page.locator('#dlgTag').is_visible()
+        if tag:
+            await shot(tag)
+        await wait('performance.now()-dlgLock>=180')
+        await press(page.locator('#dialog'))
 
     async def shot(tag):
         if shots:
@@ -141,8 +160,62 @@ async def scenario(browser, width, height, touch, route, shots):
         assert await ev("enemies.filter(e=>e.mode==='p3f').length") == 0
         assert await ev('mainPeaks') == [3, 4, 4]
         assert await ev('waveSpawns.length') == 11
+        assert '本隊が撤退' in await page.locator('#banner').inner_text()
+        assert await ev('p3cLevel()===2&&!p3fState().reinforced.left&&!p3fState().reinforced.right')
+        await act('住民の無事')
+        await dialogue('見張り', 'みんな無事')
+        await wait("p3fState().step==='report'")
+        await ev('openMap()')
+        await wait("$('mapObj').textContent.includes('本部入口ホール')")
+        await press(page.locator('#mapClose'))
+
+        # 初勝利後にだけLv3と加工設備を用意し、現場の通常操作で左柵を強化する。
+        await ev('''prog.p3c.lv=3;p3cFac().works.done=1;inv.steel=1;inv.wood=2;
+          P.x=P3F_SITE.left.x;P.z=P3F_SITE.left.z''')
+        wear = await ev('p3fState().damage')
+        await act('左柵', '鋼材で強化')
+        await wait("p3fState().reinforced.left")
+        assert await ev('[inv.steel,inv.wood,readSave().chapter2.progress.p3f.reinforced.right]') == [0, 0, False]
+        assert await ev('p3fState().damage') == wear
+        if not touch:
+            await ev("szJoin()")
+            # 仲間になった直後は既存のスズキの会話が始まることがある。工程5の流れの前に読み終える。
+            for _ in range(20):
+                await page.wait_for_timeout(400)
+                if not await ev("S.mode==='dialog'"):
+                    break
+                await wait('performance.now()-dlgLock>=180')
+                await press(page.locator('#dialog'))
+            assert await ev("S.mode==='playing'")
+        await enter_hall()
+        await act('戦後の報告')
+        await dialogue('本部の住民', '本部を守り切れました', 'postwar-report')
+        await wait("readSave().chapter2.progress.p3f.step==='council'")
+        await page.reload(timeout=300000)
+        await press(page.locator('#btnContinue'))
+        await wait("REG.cur==='kamishihi'&&!REG.busy&&S.mode==='playing'")
+        assert await ev('p3fState().reinforced.left')
+        await enter_hall()
+        await act('戦後の話を続ける')
+        await dialogue('本部の住民' if touch else 'スズキ', '食べ物' if touch else 'こっちから')
+        await dialogue('主人公', '次は反撃')
+        await wait("S.mode==='playing'&&p3fState().step==='counter'")
+        assert await ev("readSave().chapter2.progress.p3f.step") == 'counter'
+        if touch:
+            await press(page.locator('#tbPause'))
+        else:
+            await page.keyboard.press('Escape')
+        await press(page.locator('#btnPauseJournal'))
+        await wait("JOURNAL.phase==='open'")
+        await press(page.locator('#journalContents'))
+        record = page.locator('#shopRecordList [data-record="base:counter"]')
+        assert await record.count() == 1
+        await press(record)
+        await wait("JOURNAL.phase==='open'&&JOURNAL.records[JOURNAL.index].id==='base:counter'")
+        assert '反撃の準備' in await page.locator('#journalPages').inner_text()
+        await shot('counter-journal')
         assert not errors, errors
-        print(f'合格 {width}×{height}　見張り台の下と外・小襲撃2回・修理・本隊突破・再挑戦・3波勝利・同時最大4・戦闘後の敵0・ページエラー0')
+        print(f'合格 {width}×{height}　見張り台の下と外・小襲撃2回・修理・本隊突破・再挑戦・3波勝利・同時最大4・戦闘後の敵0・戦後報告・鋼材強化・反撃の記録帳・ページエラー0')
     finally:
         await context.close()
 

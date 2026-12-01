@@ -22,7 +22,7 @@ async function run(){
   g("startNew(); dlgQueue.length=0; hideAllOv(); S.mode='playing'; prog.bossDefeated=true; prog.stage='cleared'");
   assert.equal(g("saveGame()&&Object.hasOwn(readSave().chapter2.progress,'p3f')"),false);
   const normal=json('p3fLoad(null)');
-  for(const raw of [null,[],false,42,{step:'?',encounter:'prep',left:0}]){
+  for(const raw of [null,[],false,42,{step:['report']},{step:{toString:null}},{step:'?',encounter:'prep',left:0}]){
     assert.deepEqual(json(`p3fLoad(${JSON.stringify(raw)})`),normal);
   }
   assert.deepEqual(json("p3fLoad({step:'main',encounter:'prep',left:Infinity,damage:{right:-3,tower:101,left:25},reinforced:{right:1,left:true},trap:'bad'})"),
@@ -42,6 +42,11 @@ async function run(){
   assert.equal(g('p3fReport()'),false);
   g("prog.p3c.req.trace={a:1,r:1,s:[1,1,1]};");
   assert.match(g('objective()[0]'),/見張り台/);
+  assert(g('saveGame()'));
+  assert.equal(Object.hasOwn(snapshot().chapter2.progress,'p3f'),false);
+  g("applySave(readSave()); S.mode='playing'");
+  assert.match(g('objective()[0]'),/最初の小襲撃/);
+  at('tower');
   reject();
   assert.equal(g('p3fReport()'),false);
   assert.equal(g('p3fState()'),undefined);
@@ -287,12 +292,105 @@ async function run(){
       {wave:0,gate:120,kills:Array(11).fill(null)});
   }
   assert.equal(g("p3fLoad({step:'postwar',encounter:'ready',fight:{wave:2}}).encounter"),'none');
-  for(const step of ['postwar','counter']) assert.equal(json(`p3fLoad({step:'${step}'})`).step,step);
+  // 工程4の勝利データ。Lv2・未強化のまま撤退後の各段階を進める。
+  const counterPages=()=>json("journalRecords().filter(r=>r.title==='反撃の準備')");
+  const stage=()=>first(snapshot()).step;
+  const readLine=()=>g("nextDialog()");
+  const display=()=>json("[$('dlgName').textContent,$('dlgText').textContent]");
+  async function enterReportHall(){
+    await g("const d=P3A.doors.find(d=>d.id==='hq'); P.x=d.x;P.z=d.z; const l=[];p3bOutside(l); l.find(a=>a.label==='拠点本部に入る').act()");
+    assert.equal(g("P3A.inside&&P3A.inId==='hq'"),true);
+    g('P.x=P3F_HALL.x; P.z=P3F_HALL.z');
+  }
+  function checkGuide(pattern){
+    assert.match(g('objective()[0]'),pattern);
+    assert.equal(g("journalRecords().find(r=>r.id==='base:defense').text"),g('p3fStatus()'));
+    g("openMap();sizeMap();drawMap()");
+    assert.equal(page.el('mapObj').textContent,g('objective()[0]'));
+    g("closeOverlay()");
+  }
+  assert.equal(g("p3cLevel()"),2);
+  assert.deepEqual(json("p3fState().reinforced"),{left:false,right:false});
+  checkGuide(/見張り台.*無事/);
+  assert.deepEqual(counterPages(),[]);
+  assert.equal(g('p3fReport()'),false);
+  assert(g('p3fAfterTalk()'));
+  assert.match(display()[1],/みんな無事.*柵や台/);
+  reject();readLine();
+  assert.equal(stage(),'postwar');
+  assert.equal(g('p3fState().step'),'postwar');
+  restore();assert(g('p3fAfterTalk()'));readLine();
+  assert.equal(stage(),'report');
+  checkGuide(/本部入口ホール.*報告/);
+  assert.equal(g("objective()[1]===P3A.doors.find(d=>d.id==='hq')"),true);
+  assert.equal(g('p3fCanReport(p3fState())||p3fAfterTalk()'),false);
+  await enterReportHall();
+  assert.match(g('interactables().label'),/戦後の報告/);
+  assert(g('interactables().act()'));
+  assert.match(display()[1],/西も北東も/);
+  readLine();assert.equal(stage(),'council');
+  assert.equal(display()[0],'澄江'); // 転倒したスズキの指示と位置は変えない。
+  const midway=saved.get('eiheiji_vs_beasts_v010');
+  for(const [setup,name] of [["SZ.joined=false",'澄江'],["SZ.region='komyoji'",'澄江'],["szJoin();SZ.x=P.x;SZ.z=P.z",'スズキ']]){
+    saved.set('eiheiji_vs_beasts_v010',midway);
+    await continueAtArrival();
+    g(setup); await enterReportHall();
+    assert.equal(g('p3fState().step'),'council');
+    assert.match(g('interactables().label'),/話を続ける/);
+    assert(g('interactables().act()'));assert.equal(display()[0],name);
+    readLine();assert.equal(stage(),'pledge');
+    assert.deepEqual(counterPages(),[]);
+    assert.equal(display()[0],'主人公');
+  }
+  await continueAtArrival();await enterReportHall();
+  assert(g('p3fAfterTalk()'));assert.match(display()[1],/次は反撃/);
+  reject();readLine();assert.deepEqual(counterPages(),[]);assert.equal(stage(),'pledge');
+  restore();assert(g('p3fAfterTalk()'));readLine();
+  assert.equal(stage(),'counter');assert.equal(counterPages().length,1);
+  assert.equal(g('p3fAfterTalk()'),false);
+  await continueAtArrival();
+  assert.equal(counterPages().length,1);checkGuide(/反撃の準備/);
+  assert.deepEqual(json('[inv.hide,inv.mutScale,inv.meat,stats.kills,prog.exp]'),won);
+  assert.deepEqual(json('p3fState().damage'),damage);
+  assert.equal(g("p3fState().trap"),'sprung');
+
+  // 左柵だけを強化。納入元をまたぐ書込失敗と二重押しも調べる。
+  at('left');
+  g("prog.p3.rep.storage=[1,1,1];inv.wood=1;inv.steel=0;prog.stash.kami.wood=1;TRUCK.x=P.x;TRUCK.z=P.z;trk().region=REG.cur;trk().repaired=true;trk().bed.mats.steel=1");
+  const steel=()=>g("p3fRepair('left',false,true)");
+  g("p3cFac().works.done=1");assert.equal(steel(),false);
+  g("prog.p3c.lv=3;p3cFac().works.done=0");assert.equal(steel(),false);
+  g("p3cFac().works.done=1;TRUCK.x+=13");assert.equal(steel(),false);
+  const stockState=()=>json('[inv.wood,prog.stash.kami,trk().bed.mats,p3fState()]');
+  g("TRUCK.x=P.x;delete prog.stash.kami.wood");
+  const short=stockState();assert.equal(steel(),false);assert.deepEqual(stockState(),short);
+  g("prog.stash.kami.wood=1");const unspent=stockState(), stored=saved.get('eiheiji_vs_beasts_v010');
+  reject();assert.equal(steel(),false);assert.deepEqual(stockState(),unspent);assert.equal(saved.get('eiheiji_vs_beasts_v010'),stored);
+  restore();assert(steel());assert.equal(steel(),false);
+  assert.deepEqual(json('[inv.wood,prog.stash.kami.wood||0,trk().bed.mats.steel||0]'),[0,0,0]);
+  assert.deepEqual(json('p3fState().damage'),damage);
+  assert.deepEqual(first(snapshot()).reinforced,{left:true,right:false});
+  g("p3fState().damage={left:0,right:0,tower:0};p3fHurtSite('left');p3fHurtSite('right');p3fHurtSite('tower')");
+  await continueAtArrival();
+  assert.deepEqual(json('p3fState().damage'),{left:18.75,right:25,tower:25});
+  assert.deepEqual(json('p3fState().reinforced'),{left:true,right:false});
+  assert(g("p3fHurtSite('left')"));assert.equal(g('p3fState().damage.left'),37.5);
+  at('tower');assert.equal(g("p3fRepair('tower',false,true)"),false);
+  await enterReportHall();
+  g("inv.wood=2;inv.steel=1;p3cOpenMgmt();MG.tab='fac';MG.sel='defense';MG.det=true;p3cRenderMgmt()");
+  const managementButton=[...page.el('mgmtDet').querySelectorAll('button')].find(btn=>btn.textContent.includes('右柵')&&btn.textContent.includes('鋼材で強化'));
+  assert(managementButton);
+  managementButton.onclick();
+  assert.deepEqual(first(snapshot()).reinforced,{left:true,right:true});
+  assert.deepEqual(json('[inv.wood,inv.steel]'),[0,0]);
+  g("closeOverlay()");await g("p3aExit()");at('tower');
+  for(const step of ['postwar','report','council','pledge','counter']) assert.equal(json(`p3fLoad({step:'${step}'})`).step,step);
   g("prog.chapter2.progress.p3f=p3fLoad({step:'counter',repeats:3});");
   assert.equal(g('p3fReport()'),true);
   g("p3bAdvance(1);p3fTick(0);for(let i=0;i<30;i++)p3fTick(1);p3fBattle.members.forEach(e=>killEnemy(e));p3fTick(0)");
   assert.equal(snapshot().chapter2.progress.p3f.repeats,4);
   assert.equal(g('p3fState().step'),'counter');
-  console.log('合格　小襲撃・本隊2経路3波・生成待ちを含む上限4・2種類の敗北と再起・損傷・途中再開・一度の報酬と後始末');
+  assert.equal(counterPages().length,1);
+  console.log('合格　鋼材強化・戦後報告・反撃の記録帳・小襲撃・本隊2経路3波・生成待ちを含む上限4・2種類の敗北と再起・損傷・途中再開・一度の報酬と後始末');
 }
 run().catch(err=>{console.error(err);process.exitCode=1;});
