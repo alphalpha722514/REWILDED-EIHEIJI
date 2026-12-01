@@ -29,6 +29,56 @@ async function travel(id='kamishihi'){
   for(let i=0;i<90&&!done;i++){await Promise.resolve();page.step();}
   assert(done); assert(await pending);
 }
+// 建物と地形を含む本編の衝突グリッド。門柱間の車線は両側4mまで通す。
+function checkPerimeter(){
+  const failures=json(`(()=>{
+    const failures=[],walls=P3F_RING;
+    for(let i=0;i<walls.length;i++){
+      const [x,z,kind]=walls[i],[bx,bz]=walls[(i+1)%walls.length];
+      const len=dist(x,z,bx,bz), dx=(bx-x)/len,dz=(bz-z)/len;
+      if(kind==='gate'){
+        for(const r of [P.r,0.45,SZA.r,TRUCK_CFG.r]) for(let j=-4;j<=4;j+=0.25){
+          const px=(x+bx)/2-dz*j,pz=(z+bz)/2+dx*j;
+          if(!szWalkable(px,pz)||!truckWalk(px,pz)||!szFree(px,pz,r)||resolve({x:px,z:pz,r},false)){
+            failures.push(['門',i,r,j]);break;
+          }
+        }
+      }else{
+        for(let t=0;t<=len;t+=0.2){
+          const px=x+t*dx,pz=z+t*dz;
+          if(resolve({x:px,z:pz,r:0.05},true,true)?.tag!=='p3fFence'){
+            failures.push(['外周',i,t]);break;
+          }
+        }
+      }
+    }
+    const inside=(x,z)=>walls.reduce((odd,[ax,az],i)=>{
+      const [bx,bz]=walls[(i+1)%walls.length];
+      return (az>z)!==(bz>z)&&x<ax+(bx-ax)*(z-az)/(bz-az)?!odd:odd;
+    },false);
+    for(const [site,a,d,l,w] of [['本部',0,0,70.2,35.24],['整備場',28,25,8,7],
+      ['農園',0,30,25,14],['収集運搬',4,-28,9,6],['加工場',-48,0,11,9],['痕跡',-28,27,12,2]]){
+      for(const u of [-0.5,0.5]) for(const v of [-0.5,0.5]){
+        const p=p3cHQLocal(a+u*l,d+v*w);
+        if(!inside(p.x,p.z)) failures.push(['敷地外',site,u,v]);
+      }
+    }
+    for(const side of ['left','right']){
+      const path=P3F_ROUTE[side],r=ET.mutant.r;
+      for(let i=1;i<path.length;i++){
+        const [x,z]=path[i-1],[bx,bz]=path[i],n=Math.ceil(dist(x,z,bx,bz)/0.2);
+        for(let j=0;j<=n;j++){
+          const px=lerp(x,bx,j/n),pz=lerp(z,bz,j/n);
+          if(resolve({x:px,z:pz,r},true,true)?.tag==='p3fFence'){failures.push(['接近路',side,i,j]);break;}
+        }
+      }
+    }
+    return failures;
+  })()`);
+  assert.deepEqual(failures,[]);
+  assert.equal(g("P3F_RING.filter(p=>p[2]==='gate').length"),3);
+  assert.equal(g("P3C.defG.lines.filter(l=>l.cols.some(c=>c.opening)).length"),2);
+}
 async function run(){
   g("startNew(); dlgQueue.length=0; hideAllOv(); S.mode='playing'; prog.bossDefeated=true; prog.stage='cleared'");
   assert.equal(g("saveGame()&&Object.hasOwn(readSave().chapter2.progress,'p3f')"),false);
@@ -41,10 +91,11 @@ async function run(){
   g("prog.chapter2.progress.defenseComplete=true; prog.chapter2.progress.mutantMet=true; prog.p3.hq.plan=1; prog.p3.hq.beasts=1; p3cFac().defense.done=1; inv.wood=8; inv.rope=2; inv.trapKit=1");
   assert.equal(g('kamishihiOpen()'),true);
   await travel();
+  checkPerimeter();
   at('tower');
   g('updateCamera(0.05)');
   assert.equal(g('P3C.defG.done.visible&&!P3C.defG.cover.visible&&P3C.defG.sections.tower.visible'),true);
-  assert.deepEqual(json('[P3C.defG.cover,P3C.defG.sections.tower].map(m=>m.geometry.index.count/3)'),[20,40]);
+  assert.deepEqual(json('[P3C.defG.cover,P3C.defG.sections.tower].map(m=>m.geometry.index.count/3)'),[176,168]);
   at('left'); g('updateCamera(0.05)');
   assert.equal(g('P3C.defG.cover.visible'),true);
   at('tower');
@@ -81,6 +132,8 @@ async function run(){
   at('trap');
   assert.equal(g("p3fRepair('trap')"),true);
   assert.equal(g("inv.trapKit===0&&P3C.defG.trap.state==='armed'"),true);
+  const visibleTrap=()=>json("Object.keys(P3C.defG.trap.models).filter(k=>P3C.defG.trap.models[k].visible)");
+  assert.deepEqual(visibleTrap(),['armed']);
   g("prog.f10.tod=1199; P.x=0; f10Clock(25); p3fTick(1)");
   assert.equal(g("prog.f10.tod===24&&p3fState().left===0&&!p3fBattle"),true);
   boardAtTower();g('p3fTick(0)');
@@ -99,8 +152,19 @@ async function run(){
   assert.equal(g("p3fBattle.members.length"),3);
   assert.equal(g("stats.kills"),0);
   // 実際の道を走り、柵を登り切るまでに損傷するか。
-  g("window.attacker=p3fBattle.members[1]; for(let i=0;i<800&&!attacker.p3fEngaged;i++){attacker.st+=0.05;p3fEnemy(attacker,0.05)}");
+  const crossing=g(`window.attacker=p3fBattle.members[1];let crossed=false;
+    const site=P3F_SITE.left;
+    for(let i=0;i<800&&!attacker.p3fEngaged;i++){
+      const before=attacker.z;attacker.st+=0.05;p3fEnemy(attacker,0.05);
+      if(before<site.z&&attacker.z>=site.z&&Math.abs(attacker.x-site.x)<4){
+        if(!attacker.p3fVault||attacker.p3fVault.height<1.6||p3fState().damage.left<=0) throw Error('無傷の柵を地上で通過');
+        crossed=true;
+      }
+    }
+    crossed`);
+  assert(crossing);
   assert.equal(g("p3fState().damage.left>0&&attacker.p3fEngaged"),true);
+  assert(g("attacker.p3fPastFence&&attacker.z>P3F_SITE.left.z+attacker.r"));
   g("p3fBattle.members.slice(1).forEach(e=>killEnemy(e));");
   const before=json('[inv.hide,inv.meat,stats.kills,prog.exp,stats.hunt,prog.bag]');
   reject();g('p3fTick(0)');
@@ -127,6 +191,9 @@ async function run(){
   assert.equal(g("p3fState().trap==='armed'&&m.hp===m.maxHp&&p3fBattle.blocked"),true);
   restore(); g('p3fBattle.blocked=false;p3fEnemy(m,0.05)');
   assert.equal(g("m.state==='stun'&&p3fState().trap==='sprung'"),true);
+  assert.deepEqual(visibleTrap(),['sprung']);
+  assert(g(`const top=state=>{const geo=P3C.defG.trap.models[state].geometry;
+    geo.computeBoundingBox();return geo.boundingBox.max.y;};top('sprung')>top('armed')+0.5`));
   g("playerDie('enemy')");
   assert.equal(snapshot().chapter2.progress.p3f.encounter,'retry');
   const penalty=g('P.full');
@@ -474,6 +541,22 @@ async function run(){
   g("p3cDefenseVis();updateCamera(0.05)");
   await travel();assert(g("P3C.defG&&P3C.defG!==oldDefense"));
   at('tower');g('updateCamera(0.05)');assert.equal(g('P3C.defG.cover.visible'),false);
+  // 幅8mの同一区画。実ジオメトリの板数・色・開口を操作の前後と再開後で照合する。
+  g("const s=p3fState();s.damage.left=0;s.reinforced.left=false;delete s.patched;p3cDefenseVis();inv.wood=10;inv.rope=2;inv.steel=1");
+  const look=()=>json("(()=>{const m=P3C.defG.sections.left;return [m.userData.look,m.geometry.index.count/3,Array.from(m.geometry.attributes.color.array)]})()");
+  const sound=look();assert.equal(sound[1],314);
+  at('left');assert(g("p3fHurtSite('left')"));assert.equal(look()[1],284);
+  const blocked=()=>g("const {x,z}=P3F_SITE.left;resolve({x,z,r:ET.monkey.r},true,true)?.tag==='p3fFence'");
+  assert(blocked());
+  for(let i=0;i<3;i++) assert(g("p3fHurtSite('left')"));
+  assert.equal(look()[1],92);assert.equal(blocked(),false);
+  assert(g("p3fRepair('left')"));const fresh=look();assert(blocked());
+  assert.equal(fresh[1],sound[1]);assert.notDeepEqual(fresh[2],sound[2]);
+  await continueAtArrival();assert.deepEqual(look(),fresh);
+  at('left');assert(g("p3fRepair('left',false,true)"));const steelLook=look();
+  assert.equal(steelLook[1],744);assert(g("p3fHurtSite('left')"));
+  const wornSteel=look();assert.equal(wornSteel[1],714);
+  await continueAtArrival();assert.deepEqual(look(),wornSteel);assert(blocked());
   console.log('合格　工程6の7件・鋼材強化・戦後報告・反撃の記録帳・小襲撃・本隊2経路3波・生成待ちを含む上限4・2種類の敗北と再起・損傷・途中再開・一度の報酬と後始末');
 }
 run().catch(err=>{console.error(err);process.exitCode=1;});

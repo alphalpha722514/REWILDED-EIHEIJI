@@ -291,3 +291,10 @@ Claude Code で `THREE_JS` に手元の r128、`OLD_HTML` に v0.90 本編を指
 - Chromium：`tests/p3f-preview-browser.py`（`SHOP_CHROMIUM_SANDBOX=0`）が PC 1280×720 と 390×844 で合格（通常版・11状態・通常版の続き・ページエラー0）。`p3f-defense.cjs` も依存のある環境で合格。
 - 未確認：iPhone Safari 実機、FPS・draw call、Lv2・鋼材なしの難しさ、新しい台詞6行と記録帳の本文（未承認）、§5 の住民の声（同梱の音声は足さず、仕様の解釈として保留）。390×844 で素材の一覧が目標の文字に重なる（前から）。
 - 回数：累計74回、残り10回（上限84）。
+
+### 第75回終了時の引き継ぎ（2026-12-01）
+
+- `develop/p3-integrated` の d57698c から、総監督の改善指示のAとBの防衛設備を実装。`gpt-6.2-astra`・`high`、累計75／84回、残り9回。道路305・385・476に合わせた3門と外周、左右の木柵・鋼材・修理材、台・半鐘・罠を本編に反映。調査、座標、施設ごとの三角形、光明寺の音響の流用先、残りの配分は [P3-F改善設計](p3f-improve.md)。
+- 設備単体・正常木柵・空罠・半鐘ありの単一パスは302三角形／6 draw callから13,774／7。地図・形状・衝突・AIを抜き出したNode確認で柵線1,539点、3門の通行、2方向×2種類×6方角の入口到達を確認。全画面・戦闘時の実測は未取得。
+- 本編Nodeの `chapter2-save`、`chapter2-defense`、`death-penalty`、`truck-physics`、`classic-body`、`combat-aim`、`hurt-drop`、`p3e2-herb` 合格。インラインJSと追加試験の構文、撮影PythonのコンパイルとHTML末尾も確認。`p3f-defense.cjs` は新たに柵と保存再開を検証するが、砂場に `linkedom`・`three` がなく起動時に停止。統合試験の合否は未確認。
+- Claude Codeで `node tests/p3f-defense.cjs` と改善前後の `tests/p3f-look-browser.py`（別の `P3F_ROOT`・`P3F_SHOTS`、共通の `THREE_JS`）、新版の防衛・管理・復興依頼のChromium回帰を実行する。ChromiumとiPhone実機はこの回では未実施。76回目は残る施設の外観と縦画面HUDの素材欄・目標の重なりを扱う。Git操作は行っていない。
