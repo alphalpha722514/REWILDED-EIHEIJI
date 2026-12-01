@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -28,7 +29,11 @@ BASE_REF = '2478d228fef698f3a29795945c9d21a01ac637a8'
 BASE_BLOB = 'e6ed471b40b9baadca5b2feb6b96cb8745872e38'
 WORLD_REF = '759c69bfb70c053f8c918ecf6541509b66f5fdef'
 WORLD_BLOB = '9f44e8069523aa6c9133a414ead53f51661a20d4'
+DEFENSE_REF = 'cd494a2'
+DEFENSE_BLOB = '4140799206546eab1826ea065124e85bc4fee479'
 VARIANTS = {
+    'defense': (DEFENSE_REF, DEFENSE_BLOB, 'eiheiji_p3fdefense_', 'P3-F 上志比防衛戦 試遊版'),
+    'defense-check': (DEFENSE_REF, DEFENSE_BLOB, 'eiheiji_p3fdefensecheck_', 'P3-F 上志比防衛戦 独立検証版'),
     'interior': (REF, BLOB, 'eiheiji_p3e3shop_', 'E3-3a よろず屋 iPhone検収用'),
     'search': (SEARCH_REF, SEARCH_BLOB, 'eiheiji_p3e3search_', 'E3-3b よろず屋の調査 iPhone検収用'),
     'check': (SEARCH_REF, SEARCH_BLOB, 'eiheiji_p3e3check_', 'E3-3b よろず屋の調査 独立検証用'),
@@ -72,7 +77,8 @@ def replace(src, old, new, count=1):
 def build(src, variant='interior'):
     _, _, prefix, title = VARIANTS[variant]
     preview_keys = {}
-    world = variant in ('world','world-check')
+    defense = variant in ('defense', 'defense-check')
+    world = defense or variant in ('world','world-check')
     base = world or variant in ('base','base-check')
     survivors = base or variant in ('survivors','survivors-check')
     hall = survivors or variant in ('hall','hall-check')
@@ -148,7 +154,8 @@ def build(src, variant='interior'):
                   "$('btnRestart').onclick=shopPreviewStart;")
     src = replace(src, "$('saveNote').textContent=storageOK?(hasSave?'セーブデータがあります。「ゲーム開始」を選ぶと最初からになります。':'進行は自動でこのブラウザに保存されます。'):",
                   "$('saveNote').textContent=storageOK?(hasSave?'試遊版のセーブがあります。店先から始めると試遊版を新しく始めます。':'試遊版の進行は本編と別に保存されます。'):")
-    src = replace(src, 'function updateEnemies(dt){', 'function updateEnemies(dt){\n  shopPreviewShelter();')
+    if not defense:
+        src = replace(src, 'function updateEnemies(dt){', 'function updateEnemies(dt){\n  shopPreviewShelter();')
     src = replace(src, "$('pause').hidden=false; f11Pause(); f31Pause();",
                   "$('pause').hidden=false; f11Pause(); f31Pause(); shopPreviewRefresh();")
     runtime = Path(__file__).with_name('p3e3-shop-preview.js').read_text(encoding='utf-8')
@@ -301,6 +308,37 @@ def build(src, variant='interior'):
             </select>'''
             src = replace(src, button, selector + button)
             runtime += '\n' + Path(__file__).with_name('p3-recovery-world-check.js').read_text(encoding='utf-8')
+    if defense:
+        button = '<button class="pri" id="btnNew">防衛戦の試遊を始める</button>'
+        src = replace(src, '<button class="pri" id="btnNew">復興後の暮らしを確かめる</button>', button)
+        src = replace(src, '復興景観の検収</div>', '上志比防衛戦の試遊</div>')
+        for id in ('btnNew', 'btnRestart'):
+            src = replace(src, f"$('{id}').onclick=()=>worldPreviewStart();", f"$('{id}').onclick=defensePreviewStart;")
+        if variant == 'defense-check':
+            selector = '''<label for="shopCheckCase">開始する状態</label>
+            <select id="shopCheckCase" style="display:block;max-width:100%;font-size:16px;min-height:44px">
+              <option value="legacy">P3-F 前の旧セーブを読み込む</option>
+              <option value="small">最初の小襲撃の前</option>
+              <option value="prep">本隊への準備の途中</option>
+              <option value="wave1">本隊の第1波</option>
+              <option value="wave3">本隊の第3波の途中</option>
+              <option value="retry">敗北のあと・再挑戦</option>
+              <option value="postwar">勝利直後・見張り台の安否確認前</option>
+              <option value="council">本部の戦後会話の途中</option>
+              <option value="counter">記録帳「反撃の準備」のあと</option>
+              <option value="steel">Lv3・鋼材で柵を強化</option>
+              <option value="absent">スズキ不在の戦後会話</option>
+            </select>'''
+            src = replace(src, '<div class="tact">', '<div class="tact">' + selector)
+        # 共通の開始処理で通過する旧試遊地点の案内だけを外す。
+        for line in (
+            "  else if(p3eSearchReady()) toast('「調べる」で集会所に入れます');",
+            "  if(!enterHall) toast('集会所の記録から、住民の靴跡を探す');",
+            "  toast('住民3人の安全を確保した。スズキと拠点本部を調べよう。');",
+            "  toast('地図と拠点の管理で、復興段階と施設を確かめられます。');",
+        ):
+            runtime = replace(runtime, line + '\n', '')
+        runtime += '\n' + Path(__file__).with_name('p3f-defense-preview.js').read_text(encoding='utf-8')
     if bag:
         # Keep the newly tracked distribution files free of inherited line-end spaces.
         src = src.replace('r=Math.max(r,dist(t.x,t.z,cx,cz)); \n',
@@ -318,9 +356,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--variant', choices=VARIANTS, default='interior')
     parser.add_argument('--out', type=Path, required=True, help='出力する試遊版HTMLのパス')
+    parser.add_argument('--src', type=Path, default=os.environ.get('PREVIEW_BUILD_SRC'),
+                        help='指定版の元HTMLをローカルから読む（PREVIEW_BUILD_SRC、blob照合あり）')
     args = parser.parse_args()
     ref, expected, _, _ = VARIANTS[args.variant]
-    data = subprocess.check_output(['git', '-C', str(ROOT), 'show', f'{ref}:index.html'])
+    source = args.src or (ROOT / 'index.html' if ref == DEFENSE_REF else None)
+    data = source.read_bytes() if source else subprocess.check_output(['git', '-C', str(ROOT), 'show', f'{ref}:index.html'])
     blob = hashlib.sha1(b'blob %d\0' % len(data) + data).hexdigest()
     if blob != expected:
         raise SystemExit(f'元のindex.htmlのblobが異なる: {blob}')
