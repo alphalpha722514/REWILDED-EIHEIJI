@@ -9625,12 +9625,12 @@ function playerDie(reason){
   if(S.mode==='dead') return;
   P.dead=true;
   if(reason!=='p3fResume') stats.deaths++;
+  const saveDefeat=!!p3fBattle||(reason==='p3fResume'&&p3fHasDefeatBackup);
   if(p3fBattle){
-    p3fBattle.ended=true; p3fBattle.blocked=true;
     const retry={...p3fState(),encounter:'retry',left:0};
     delete retry.fight;
-    if(p3fCommit(retry)) p3fCleanup();
-    else clearRaidEnemies(p3fBattle.ids,'p3f');
+    prog.chapter2.progress.p3f=retry;
+    p3fCleanup();
   }
   stats.hunt.last=null; stats.hunt.streak=0;
   P.vegT=0; P.porridgeT=0;
@@ -9644,6 +9644,10 @@ function playerDie(reason){
   else if(ev.kind) msg='防衛中に倒れた。無理に囲まれず、柵で止まった獣を一体ずつ倒そう。';
   else if(bossActive) msg='ヌシの一撃に倒れた。赤い帯が出たら横へ回避し、大岩にぶつけて目を回したところを強攻撃で狙おう。';
   else msg='体力が0になった。予兆（赤い印）を見てから Space で回避し、隙に攻撃しよう。';
+  if(saveDefeat&&saveGame()!==true){
+    msg+=' 敗北の記録を保存できません。再試行します。';
+    p3fRetrySaveAt=performance.now()+2000;
+  }
   $('deadReason').textContent=msg;
   $('dead').hidden=false;
 }
@@ -9663,6 +9667,7 @@ function retryFromBase(){
     const left=(defense.step==='main'?3:1)*P3B.hour;
     const prep={...defense,encounter:'prep',left}; delete prep.fight;
     if(!p3fCommit(prep,[P,prog.arms],payPenalty)) return;
+    if(TRUCK.drive) truckExit(true);
     p3fCleanup();
   }
   // 進行中のイベントをチェックポイントへ戻す
@@ -9825,7 +9830,8 @@ const SAVE_KEY='eiheiji_vs_beasts_v010';
 let storageOK=true;
 function checkpointStage(){ const s=prog.stage; return s==='raid'?'buildFence':s==='invasion'?'invasionPrep':s==='boss'?'toBoss':s; }
 function saveGame(){
-  if(!storageOK) return;
+  const defeat=prog.chapter2?.progress?.p3f?.encounter==='retry';
+  if(!storageOK&&!defeat) return;
   if(stfNoSave()) return; // v0.77：作業F の初遭遇の途中は保存しない（変異した鱗が二重に手に入らないように。始まる前の保存から山王でやり直す）
   try{
     syncChapter2();
@@ -9836,10 +9842,25 @@ function saveGame(){
       traps:traps.map(saveTrap),stats,nodes:NODES.map(n=>n.avail?1:0),g4:prog.g4,f4:f4Save(),f7:f7Save(),f8:f8Save(),paddy:paddySave(),f9:f9Save(),f10:f10Save(),conv:facSave('conv'),kama:kamaSave(),kami:kamiSave(),suzuki:szSave(),p3:p3Save(),stash:stashSave(),p3c:p3cSave(),p3d:prog.p3d}; // v0.81：拠点本部（p3）・資材置き場（stash）。新しいキー // v0.73：スズキ（新しいキー suzuki）
     if(prog.bag){ bagObserve(); data.bag=prog.bag; }
     if(prog.journal) data.journal=prog.journal;
-    localStorage.setItem(SAVE_KEY,JSON.stringify(data));
+    const raw=JSON.stringify(data);
+    try{ localStorage.setItem(SAVE_KEY,raw); }
+    catch(err){
+      // 同じタブで即座に読み直しても、元の迎撃セーブにだけ敗北を引き継ぐ。
+      if(defeat&&!p3fHasDefeatBackup){
+        sessionStorage.setItem(SAVE_KEY,JSON.stringify({base:localStorage.getItem(SAVE_KEY),retry:raw}));
+        p3fHasDefeatBackup=true;
+      }
+      throw err;
+    }
+    storageOK=true;
+    if(p3fHasDefeatBackup){
+      try{sessionStorage.removeItem(SAVE_KEY);}catch(e){}
+      p3fHasDefeatBackup=false;
+    }
     return true;
   }catch(e){ storageOK=false; return false; }
 }
+let p3fHasDefeatBackup=false, p3fRetrySaveAt=0;
 function bedLogSave(){
   const t=prog.chapter2.progress.truck;
   const logs=t?.bed?.logs;
@@ -9858,7 +9879,21 @@ function restoreTrap(t,s){
   setTrap(t,['armed','sprung'].includes(state)?state:'empty',type,remaining);
 }
 function readSave(){
-  try{ const raw=localStorage.getItem(SAVE_KEY); if(!raw) return null; const d=JSON.parse(raw); if(!d||d.v!==1||typeof d.inv!=='object') return null; return d; }
+  try{
+    const raw=localStorage.getItem(SAVE_KEY);
+    try{
+      const backup=JSON.parse(sessionStorage.getItem(SAVE_KEY));
+      if(backup){
+        const retry=JSON.parse(backup.retry);
+        if(backup.base===raw&&retry?.v===1&&retry.inv&&retry.chapter2?.progress?.p3f?.encounter==='retry'){
+          p3fHasDefeatBackup=true;
+          return retry;
+        }
+        sessionStorage.removeItem(SAVE_KEY);
+        p3fHasDefeatBackup=false;
+      }
+    }catch(e){}
+    if(!raw) return null; const d=JSON.parse(raw); if(!d||d.v!==1||typeof d.inv!=='object') return null; return d; }
   catch(e){ return null; }
 }
 const STAGES=['talk','gather','buildFence','raid','explore','invasionPrep','invasion','toBoss','boss','cleared'];
@@ -10767,6 +10802,10 @@ function frame(now){
     p3e5CutTick(raw); renderer.render(scene,p3e5Cut?.view||camera);
     f11AfterRender(); f31AudioUpdate(); return;
   }
+  if(S.mode==='dead'&&!storageOK&&p3fState()?.encounter==='retry'&&now>=p3fRetrySaveAt){
+    p3fRetrySaveAt=now+2000;
+    if(saveGame()) $('deadReason').textContent='敗北を記録しました。拠点で態勢を立て直そう。';
+  }
   if(S.mode==='nushiFarewell52')updateFarewell52(rdt);
   if(S.mode==='playing'){
     if(!F11.hold) f11Sim(raw); // 0.05秒ごとに小分けして進める（低FPSでもゲーム内の時間は実時間どおり）。hold はテスト用（実際のコマで進めない）
@@ -11057,7 +11096,7 @@ function regionCtx(id){ const group=new THREE.Group(); group.name='region:'+id; 
     obox(...a){ const o=addOBox(...a); ctx.colliders.push(o); return o; }};
   return ctx; }
 function regionDispose(ctx){ if(!ctx) return;
-  if(ctx.id==='kamishihi') p3fCleanup();
+  if(ctx.id==='kamishihi'){ p3fCleanup(); P3C.defG=null; }
   for(const o of ctx.colliders) gridRemove(o); ctx.colliders.length=0;
   for(const e of [...ctx.enemies]) removeEnemy(e); // v0.61：形・骨の画像も外す（removeEnemy）
   ctx.enemies.length=0;
@@ -11724,7 +11763,7 @@ function stashPut(w,keys){ const o=prog.stash[w]; let n=0; for(const k of keys){
 function stashTake(w,k,max,quiet){ const o=prog.stash[w], n=Math.min(max,o[k]||0); if(n<=0) return; o[k]-=n; if(o[k]<=0) delete o[k]; inv[k]=(inv[k]||0)+n; if(!quiet){ sfx('pickup'); toast(`${RNAME[k]}を${n}こ取り出した（持ち物の素材 ${carryN()}/${P3B.carry.cap}）`); saveGame(); } }
 // ---- 持ち物の重さ：素材が多すぎると歩くのが遅い（光明寺の境内・拠点本部の中・戦いの間は気にしない）----
 function carryN(){ let n=0; for(const k of P3B.carry.mats) n+=inv[k]||0; return n; }
-function carryOn(){ return !!(prog&&prog.chapter2&&prog.chapter2.unlocked)&&!ev.kind&&!(REG.cur==='komyoji'&&inBase(P.x,P.z,4))&&!P3A.inside; }
+function carryOn(){ return !!(prog&&prog.chapter2&&prog.chapter2.unlocked)&&!ev.kind&&!p3fBattle&&!(REG.cur==='komyoji'&&inBase(P.x,P.z,4))&&!P3A.inside; }
 let carryWarn=0;
 function carrySpeedMul(){ if(!carryOn()) return 1; const n=carryN(); if(n<=P3B.carry.cap){ carryWarn=0; return 1; }
   if(!carryWarn&&S.mode==='playing'){ carryWarn=1; toast(`荷物が重い（素材 ${n}/${P3B.carry.cap}）：歩くのが遅くなる。資材置き場か KEI truck の荷台に移そう`,true); } return P3B.carry.slow; }
@@ -12335,10 +12374,12 @@ function p3fLoadFight(raw){
 }
 function p3fState(){ return prog.chapter2.progress.p3f; }
 function p3fLoad(raw){
-  const step=typeof raw?.step==='string'&&(['small1','small2','main','counter'].includes(raw.step)||Object.hasOwn(P3F_AFTER,raw.step))?raw.step:'small1';
+  const wins=Number.isSafeInteger(raw?.repeats)&&raw.repeats>0?raw.repeats:0;
+  const known=typeof raw?.step==='string'&&(['small1','small2','main','counter'].includes(raw.step)||Object.hasOwn(P3F_AFTER,raw.step));
+  const step=known?raw.step:(wins?'counter':'small1');
   const small=step==='small1'||step==='small2'||step==='counter';
   const limit=step==='main'?3*P3B.hour:P3B.hour;
-  let encounter=step===raw?.step&&['prep','retry'].includes(raw?.encounter)&&(small||step==='main')?raw.encounter:'none';
+  let encounter=(known||wins>0)&&['prep','retry'].includes(raw?.encounter)&&(small||step==='main')?raw.encounter:'none';
   if(step==='main'&&raw?.encounter==='ready') encounter='ready';
   const left=encounter!=='prep'?0:Number.isFinite(raw.left)&&raw.left>=0&&raw.left<=limit?raw.left:limit;
   const damage={}, reinforced={};
@@ -12348,14 +12389,15 @@ function p3fLoad(raw){
     if(id!=='tower') reinforced[id]=raw?.reinforced?.[id]===true;
   }
   const trap=['armed','sprung'].includes(raw?.trap)?raw.trap:'empty';
-  const repeats=step==='counter'&&Number.isSafeInteger(raw.repeats)&&raw.repeats>0?raw.repeats:0;
+  const repeats=step==='counter'?wins:0;
   const fight=encounter==='ready'?{fight:p3fLoadFight(raw.fight)}:{};
   return {step,encounter,left,damage,reinforced,trap,...fight,...(repeats?{repeats}:{})};
 }
 function p3fEligible(){ return p3cLevel()>=2&&p3cReqDone('trace'); }
-function p3fYard(){
+function p3fYard(){ return !TRUCK.drive&&p3fInYard(); }
+function p3fInYard(){
   return REG.cur==='kamishihi'&&!REG.busy&&!P3A.inside&&!P3A.busy&&
-    dist(P.x,P.z,6371.52,769.67)<45&&!TRUCK.drive;
+    dist(P.x,P.z,6371.52,769.67)<45;
 }
 function p3fDirection(step){ return step==='small1'?'西':'北東'; }
 function p3fCanReport(s){
@@ -12504,10 +12546,10 @@ function p3fSpawn(b,i){
   const [[ax,az],[bx,bz]]=P3F_ROUTE[side], len=dist(ax,az,bx,bz);
   const truck=trk(), parked=truck.repaired&&truck.region==='kamishihi';
   // 同じ道の上で、車・先発個体・既存の当たりが空いている位置から入る。
-  const entry=[0,2,4,6,8].map(d=>[ax+d*(bx-ax)/len,az+d*(bz-az)/len]).find(([x,z])=>
+  const entry=[0,2,4,6,8,-4,-8,-12,-16,-20].map(d=>[ax+d*(bx-ax)/len,az+d*(bz-az)/len]).find(([x,z])=>
     szWalkable(x,z)&&szFree(x,z,r)&&(!parked||dist(x,z,TRUCK.x,TRUCK.z)>r+3)&&
     !enemies.some(e=>!e.removed&&e.state!=='dead'&&dist(x,z,e.x,e.z)<r+e.r));
-  if(!entry) return;
+  if(!entry){ b.next=b.elapsed+KFA.reinfGap; return; }
   const e=spawnEnemy(type,entry[0],entry[1],'p3f',{
     p3fRole:role,p3fSide:side,p3fSlot:b.offset+i,p3fPoint:1,atkT:1,airY:0
   });
@@ -12554,9 +12596,22 @@ function p3fEnemy(e,dt){
   const route=P3F_ROUTE[e.p3fSide], target=P3F_SITE[e.p3fSide];
   const [x,z]=route[e.p3fPoint]||[target.x,target.z];
   const s=p3fState(), trap=P3F_SITE.trap;
-  if(e.type==='mutant'&&!(e.airY>0)&&s.trap==='armed'&&dist(e.x,e.z,trap.x,trap.z)<1.1+e.r*0.5){
-    if(!p3fCommit({...s,trap:'sprung'})){b.blocked=true;return true;}
-    p3cDefenseVis(); triggerTrap(P3C.defG.trap,e); return true;
+  const snare=P3C.defG?.trap;
+  if(snare&&e.type==='mutant'&&!(e.airY>0)&&s.trap==='armed'&&dist(e.x,e.z,trap.x,trap.z)<1.1+e.r*0.5){
+    const next={...s,trap:'sprung'};
+    if(b.main) next.fight={...s.fight,kills:s.fight.kills.slice()};
+    const count=b.kills.length;
+    const markers=[e.ind,e.stars,e.sector,e.ringM].filter(Boolean);
+    const visible=markers.map(m=>m.visible);
+    if(!p3fCommit(next,e.h36?[e,e.h36]:[e],()=>{
+      p3cDefenseVis();
+      triggerTrap(snare,e);
+    },()=>{
+      b.kills.length=count;
+      markers.forEach((m,i)=>{m.visible=visible[i];});
+      p3cDefenseVis();
+    })) b.blocked=true;
+    return true;
   }
   if(e.p3fEngaged) return false;
   if(e.type==='mutant'&&dist(e.x,e.z,P.x,P.z)<5.5){
@@ -12648,13 +12703,13 @@ function p3fTick(dt){
   if(p3fBattle?.main&&(P.hp<=0||s.fight?.gate===0)&&!P.dead){
     playerDie(P.hp<=0?'hp':'p3fGate'); return;
   }
-  if(!p3fYard()||ev.kind||bossActive){
+  if(!p3fInYard()||ev.kind||bossActive){
     if(p3fBattle) p3fCleanup();
     return;
   }
   if(P.dead||S.mode!=='playing'||STF.busy||STF.cut) return;
   if(!p3fEligible()||!['ready','prep'].includes(s.encounter)||s.left>0||(s.step!=='small1'&&!kamiMutantOK())) return;
-  if(!p3fBattle){if(!p3fStartFailed) p3fStart(s);return;}
+  if(!p3fBattle){if(!TRUCK.drive&&!p3fStartFailed) p3fStart(s);return;}
   const b=p3fBattle;
   if(b.blocked||b.ended) return;
   b.elapsed+=dt;
@@ -20725,7 +20780,7 @@ $('btnPerf').onclick=()=>f11Toggle(); $('btnPerfRec').onclick=()=>{ f11RecStart(
 $('btnShadow').onclick=()=>{ applyShadow(!shadowPref); toast(shadowPref?'影をオンにした（描画が重くなります）':'影をオフにした'); };
 $('btnShadow').textContent='高画質の影：'+(renderer.shadowMap.enabled?'オン':'オフ');
 $('btnDetail').onclick=()=>{ applyDetail(GFX.detail==='std'?'lite':'std'); toast(GFX.detail==='lite'?'描く細かさ：軽量（近くの家を細かく描く範囲を狭くし、小物を減らす）':'描く細かさ：標準'); }; $('btnDetail').textContent='描く細かさ：'+(GFX.detail==='lite'?'軽量':'標準'); // v0.87 P3-E（§20.4 の軽量版）
-$('btnSave').onclick=()=>{ saveGame(); toast(storageOK?(ev.kind||bossActive?'セーブした（戦闘中は開始前の状態で記録）':'セーブした'):'このブラウザでは保存できない',!storageOK); };
+$('btnSave').onclick=()=>{ storageOK=true; const ok=saveGame()===true; toast(ok?(ev.kind||bossActive?'セーブした（戦闘中は開始前の状態で記録）':'セーブした'):'今はセーブできない',!ok); };
 $('btnToTitle').onclick=()=>{ resetCamPitch(); truckSoundReset(); saveGame(); regionResetHome(); if(SZ.m) SZ.m.g.visible=false; /* v0.70 */ truckHideAll(); /* v0.77 */ hideAllOv(); $('hud').hidden=true; S.mode='title'; lightMode='dusk'; snapLight(); P.x=158; P.z=22; $('title').hidden=false; $('btnContinue').hidden=!readSave(); for(const f of floats) f.d.style.display='none'; for(const b of hpBars) b.style.display='none'; for(const [,b] of barkEls){b.t=0;b.d.style.display='none';} };
 $('btnCraftClose').onclick=closeOverlay; $('btnDepotClose').onclick=closeOverlay; $('btnMgmtClose').onclick=closeOverlay; $('btnBookClose').onclick=closeOverlay; $('btnBook').onclick=()=>{ BAG_UI.back='bag'; p3dOpenBook(); }; $('btnStoreClose').onclick=closeOverlay; $('btnNpcClose').onclick=closeOverlay; mapPtr(); $('objective').addEventListener('pointerdown',e=>{ e.stopPropagation(); objOpen.pin=!objOpen.pin; if(!objOpen.pin) objOpen.t=0; }); $('btnQuestClose').onclick=closeOverlay;
 $('btnInvClose').onclick=closeOverlay; bagBind(); equipBind();

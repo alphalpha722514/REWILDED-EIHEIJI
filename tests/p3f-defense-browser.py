@@ -42,6 +42,15 @@ async def scenario(browser, width, height, touch, route, shots):
         if await choice.count():
             await press(choice.first)
 
+    async def track_waves():
+        await ev("""window.waveCounts=[];window.waveSpawns=[];window.mainPeaks=[0,0,0];
+          const spawn=spawnEnemy;spawnEnemy=function(...args){const e=spawn(...args);
+            if(e.mode==='p3f'){waveSpawns.push(e.type);waveCounts.push(enemies.filter(x=>x.mode==='p3f'&&x.state!=='dead').length);}return e;};
+          const deploy=p3fDeploy;p3fDeploy=function(b){deploy(b);if(b.main){
+            const n=enemies.filter(e=>e.mode==='p3f'&&e.state!=='dead').length+Number(b.loading);
+            const w=p3fState().fight.wave;mainPeaks[w]=Math.max(mainPeaks[w],n);
+          }};""")
+
     async def enter_hall():
         await ev("const d=P3A.doors.find(d=>d.id==='hq');P.x=d.x;P.z=d.z")
         await act('拠点本部に入る')
@@ -79,14 +88,8 @@ async def scenario(browser, width, height, touch, route, shots):
             await ev("prog.p3c.req.bell={r:1,a:1,s:[1]}")
         await ev("regionTravel('kamishihi',null,{force:true})")
         await wait("REG.cur==='kamishihi'&&!REG.busy&&S.mode==='playing'")
-        await ev("""P.x=P3F_SITE.tower.x;P.z=P3F_SITE.tower.z;P.facing=-Math.PI/2;setCam(P.facing);
-          window.waveCounts=[];window.waveSpawns=[];window.mainPeaks=[0,0,0];
-          const spawn=spawnEnemy;spawnEnemy=function(...args){const e=spawn(...args);
-            if(e.mode==='p3f'){waveSpawns.push(e.type);waveCounts.push(enemies.filter(x=>x.mode==='p3f'&&x.state!=='dead').length);}return e;};
-          const deploy=p3fDeploy;p3fDeploy=function(b){deploy(b);if(b.main){
-            const n=enemies.filter(e=>e.mode==='p3f'&&e.state!=='dead').length+Number(b.loading);
-            const w=p3fState().fight.wave;mainPeaks[w]=Math.max(mainPeaks[w],n);
-          }};""")
+        await ev("P.x=P3F_SITE.tower.x;P.z=P3F_SITE.tower.z;P.facing=-Math.PI/2;setCam(P.facing)")
+        await track_waves()
         await wait("pm.g.visible&&P3C.defG.done.visible&&!P3C.defG.cover.visible&&P3C.defG.sections.tower.visible")
         await shot('tower-under')
         await ev("P.x=P3F_SITE.tower.x-5;P.z=P3F_SITE.tower.z;P.facing=Math.PI/2;setCam(P.facing)")
@@ -128,6 +131,11 @@ async def scenario(browser, width, height, touch, route, shots):
         await wait("p3fBattle?.main&&p3fState().fight.wave===0")
         # 無防備の入口を実際の敵が攻撃するまで待ち、以後は同じAIの時計を早送りする。
         await wait("p3fState().fight?.gate<P3F_MAIN.gate&&p3fBattle.members.some(e=>e.p3fPastFence&&dist(e.x,e.z,P3F_MAIN.entry.x,P3F_MAIN.entry.z)<=2)")
+        # 通常セーブの書込みだけを拒否し、敗北直後に同じタブを再読込する。
+        await ev("""const write=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){
+            if(this===localStorage&&k===SAVE_KEY)throw new DOMException('容量不足','QuotaExceededError');
+            return write.call(this,k,v);
+        }""")
         await ev("""const e=p3fBattle.members.find(e=>e.p3fPastFence&&dist(e.x,e.z,P3F_MAIN.entry.x,P3F_MAIN.entry.z)<=2);
           for(let i=0;i<1500&&p3fState().fight.gate>0;i++){e.st+=0.05;p3fEnemy(e,0.05)}""")
         await wait("S.mode==='dead'&&p3fState().encounter==='retry'")
@@ -135,12 +143,25 @@ async def scenario(browser, width, height, touch, route, shots):
         assert await ev("enemies.filter(e=>e.mode==='p3f').length") == 0
         wear = await ev('p3fState().damage')
         assert wear['left'] + wear['right'] > 0
+        deaths = await ev("stats.deaths")
+        assert await ev("JSON.parse(localStorage.getItem(SAVE_KEY)).chapter2.progress.p3f.encounter") == 'ready'
+        assert await ev("readSave().chapter2.progress.p3f.encounter") == 'retry'
+        await page.reload(timeout=300000)
+        await press(page.locator('#btnContinue'))
+        await wait("!REG.busy&&S.mode==='dead'&&p3fState().encounter==='retry'")
+        assert await ev("JSON.parse(localStorage.getItem(SAVE_KEY)).chapter2.progress.p3f.encounter") == 'retry'
+        assert await ev("stats.deaths") == deaths
+        assert await ev("p3fState().damage") == wear
+        await track_waves()
+        fullness, durability, wear_cost = await ev('[P.full,P.dur,P.weapon?WEAPONS[P.weapon].maxDur*0.25:0]')
         if touch:
             await page.locator('#btnRetry').tap()
         else:
             await page.locator('#btnRetry').click()
         await wait("S.mode==='playing'&&!P.dead&&p3fState().encounter==='prep'")
         assert await ev('p3fState().damage') == wear
+        assert await ev("readSave().full") == max(15, fullness - 25)
+        assert await ev("readSave().dur") == max(0, durability - wear_cost)
         # 敗北の代償は体力半分（厳密な値は tests/death-penalty.cjs）。画面の待ち時間の自然回復だけ許す。
         assert await ev('P.hp>=Math.ceil(P.maxHp*0.5)&&P.hp<=Math.ceil(P.maxHp*0.5)+2')
         await ev("waveSpawns.length=0;P.x=P3F_SITE.tower.x;P.z=P3F_SITE.tower.z;p3bAdvance(3)")

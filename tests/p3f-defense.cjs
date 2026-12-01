@@ -7,14 +7,25 @@ const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 const saved=new Map();
 const page=openPage('normal',html,saved,{transitions:true});
 const g=page.game;
+// sessionStorage は同じタブの再読込をまたぎ、通常セーブの容量制限とは別。
+const tab=new Map();
+g('window').sessionStorage={getItem:key=>tab.get(key)??null,setItem:(key,value)=>tab.set(key,value),removeItem:key=>tab.delete(key)};
 const json=expr=>JSON.parse(g('JSON.stringify('+expr+')'));
 const at=id=>g(`P.x=P3F_SITE.${id}.x; P.z=P3F_SITE.${id}.z`);
 const snapshot=()=>JSON.parse(saved.get('eiheiji_vs_beasts_v010'));
 const reject=()=>g('window.write=Storage.prototype.setItem; Storage.prototype.setItem=()=>{throw Error("quota")}');
 const restore=()=>g('Storage.prototype.setItem=window.write');
-async function travel(){
+function boardAtTower(){
+  at('tower');
+  g("Object.assign(trk(),{repaired:true,fueled:true,region:REG.cur});TRUCK.x=P.x;TRUCK.z=P.z;truckBoard()");
+  assert(g('TRUCK.drive'));
+}
+function heavySpeed(){
+  return g("const wood=inv.wood;inv.wood=P3B.carry.cap+1;const speed=carrySpeedMul();inv.wood=wood;speed");
+}
+async function travel(id='kamishihi'){
   let done=false;
-  const pending=g("regionTravel('kamishihi',null,{force:true})").finally(()=>{done=true;});
+  const pending=g(`regionTravel('${id}',null,{force:true})`).finally(()=>{done=true;});
   for(let i=0;i<90&&!done;i++){await Promise.resolve();page.step();}
   assert(done); assert(await pending);
 }
@@ -50,7 +61,10 @@ async function run(){
   reject();
   assert.equal(g('p3fReport()'),false);
   assert.equal(g('p3fState()'),undefined);
-  restore();
+  page.el('btnSave').onclick();
+  assert.equal(page.el('toasts').lastElementChild.textContent,'今はセーブできない');
+  restore();page.el('btnSave').onclick();
+  assert.equal(page.el('toasts').lastElementChild.textContent,'セーブした');
   assert.equal(g('p3fReport()'),true);
   assert.equal(g('p3fState().left'),50);
   assert.equal(g('p3fReport()'),false);
@@ -69,12 +83,19 @@ async function run(){
   assert.equal(g("inv.trapKit===0&&P3C.defG.trap.state==='armed'"),true);
   g("prog.f10.tod=1199; P.x=0; f10Clock(25); p3fTick(1)");
   assert.equal(g("prog.f10.tod===24&&p3fState().left===0&&!p3fBattle"),true);
+  boardAtTower();g('p3fTick(0)');
+  assert.equal(g('p3fBattle'),null);
+  g('truckExit(true)');
+  assert.equal(heavySpeed(),g('P3B.carry.slow'));
   at('tower');g("p3fTick(0); window.outsider=spawnEnemy('monkey',P.x+4,P.z,'field')");
   assert.equal(g("p3fBattle.members.length"),1);
   g("saveGame(); applySave(readSave()); S.mode='playing'; p3fTick(0)");
   assert.equal(g("p3fBattle.members.length"),1);
   // 最初の見張りを先に倒しても、通常到着で残り2体が出る。
-  g("killEnemy(p3fBattle.members[0]); p3fTick(13); p3fTick(2); p3fTick(50)");
+  g("window.raid=p3fBattle;killEnemy(raid.members[0])");
+  boardAtTower();g("p3fTick(13);truckExit(true);p3fTick(2);p3fTick(50)");
+  assert(g("p3fBattle===raid&&raid.kills.length===1&&raid.members[0].state==='dead'"));
+  assert.equal(heavySpeed(),1);
   assert.equal(g("p3fBattle.members.length"),3);
   assert.equal(g("stats.kills"),0);
   // 実際の道を走り、柵を登り切るまでに損傷するか。
@@ -178,10 +199,30 @@ async function run(){
   assert.equal(g("P.dead&&P.hp===0"),true);
   assert.equal(g("szOrd()"),'wait');
   assert.equal(fieldCount(),0);
+  const failedDeaths=g('stats.deaths');
+  const loss=g('WEAPONS[P.weapon].maxDur*0.25');
+  assert.equal(first(snapshot()).encounter,'ready');
+  assert.equal(g("readSave().chapter2.progress.p3f.encounter"),'retry');
+  assert.equal(tab.size,1);
+  const oldBackup=tab.get('eiheiji_vs_beasts_v010');
+  await continueAtArrival(); // 通常の保存先は拒否したまま。
+  assert(g("P.dead&&S.mode==='dead'&&!p3fBattle"));
+  assert.equal(g('stats.deaths'),failedDeaths);
   const failedPay=json('[P.full,P.dur]');
   g("retryFromBase()");
   assert.deepEqual(json('[P.full,P.dur]'),failedPay);
-  restore(); startRetry();
+  restore();page.step(2100);
+  assert.equal(first(snapshot()).encounter,'retry');
+  assert.equal(tab.size,0);
+  await continueAtArrival();
+  assert.equal(g('stats.deaths'),failedDeaths);
+  const [full,dur]=json('[P.full,P.dur]');
+  startRetry();
+  assert.deepEqual(json('[P.full,P.dur]'),[Math.max(15,full-25),Math.max(0,dur-loss)]);
+  assert.equal(g('P.hp'),g('Math.ceil(P.maxHp*0.5)'));
+  tab.set('eiheiji_vs_beasts_v010',oldBackup);
+  assert.equal(g('readSave().chapter2.progress.p3f.encounter'),'ready');
+  assert.equal(tab.size,0);
   // 再建・修理で消費した素材と回復量を追う。
   at('left'); assert.equal(g("p3fRepair('left')"),true);
   at('tower');
@@ -189,7 +230,11 @@ async function run(){
   g("p3cFac().garage.dl={...P3C_FAC.garage.cost};p3cFac().farm.done=1;p3cFac().farm.h=P3C_FAC.farm.hours;prog.p3c.admissions={sumie:1,rio:1}");
   const residentState=()=>json('[prog.p3c.admissions,prog.p3c.job,prog.p3c.fac,prog.p3c.out,prog.p3c.acc]');
   const residents=residentState();
-  g("p3cResVis();p3cWorkTick(P3B.hour)");
+  boardAtTower();
+  g("window.mainRaid=p3fBattle;p3fTick(2);p3cResVis();p3cWorkTick(P3B.hour)");
+  assert(g("p3fBattle===mainRaid&&p3fBattle.main"));
+  g("truckExit(true);p3fTick(0)");
+  assert.equal(heavySpeed(),1);
   assert.deepEqual(residentState(),residents);
   assert.equal(g("p3cWhere('sumie')"),null);
   assert.equal(g("p3cWhere('rio')"),null);
@@ -208,6 +253,9 @@ async function run(){
   assert.deepEqual(json("p3fBattle.members.map(e=>e.p3fSide)"),['left','left','right']);
   g("killEnemy(p3fBattle.members[0]);p3fState().fight.gate-=6");
   const partial=json('p3fState().fight');
+  boardAtTower();g("P.x=TRUCK.x+=100;p3fTick(0);truckExit(true)");
+  assert.equal(g("p3fBattle"),null);
+  assert.equal(heavySpeed(),g('P3B.carry.slow'));
   assert.equal(g('saveGame()'),true);
   await continueAtArrival();
   assert.equal(fieldCount(),0);
@@ -250,7 +298,17 @@ async function run(){
   g("const e=p3fBattle.members[3],gate=p3fState().fight.gate;for(let i=0;i<1400&&p3fState().fight.gate===gate;i++){e.st+=0.05;p3fEnemy(e,0.05)}");
   assert.equal(g('p3fState().damage.tower'),beforeTower+25);
   assert.equal(g('p3fState().fight.gate'),beforeGate-12);
-  at('tower');
+  // 本隊の罠で致死打。失敗で両方を戻し、成功の書込み1回だけで撃破も残す。
+  at('trap');assert(g("p3fRepair('trap')"));
+  g("window.snared=p3fBattle.members[3];Object.assign(snared,{hp:1,x:P.x,z:P.z,state:'idle'})");
+  reject();g("p3fEnemy(snared,0.05)");
+  assert(g("snared.hp===1&&snared.state==='idle'&&p3fState().trap==='armed'&&!p3fState().fight.kills[snared.p3fSlot]"));
+  assert.equal(first(snapshot()).trap,'armed');
+  restore();at('tower');resumeAtTower();
+  g("window.trapWrites=[];const put=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k===SAVE_KEY) trapWrites.push(JSON.parse(v).chapter2.progress.p3f);return put.call(this,k,v)};p3fEnemy(snared,0.05);Storage.prototype.setItem=put");
+  assert(g("trapWrites.length===1&&trapWrites[0].trap==='sprung'&&trapWrites[0].fight.kills[snared.p3fSlot].type==='mutant'"));
+  g("applySave(readSave());S.mode='playing';p3fTick(0)");fill();
+  assert.deepEqual(json("p3fBattle.members.map(e=>e.p3fSlot)"),[3,4,5]);
   g("p3fBattle.members.forEach(e=>killEnemy(e));p3fTick(15)");
   assert.equal(first(snapshot()).fight.wave,2);
   fill(); assert.equal(fieldCount(),4);
@@ -385,12 +443,37 @@ async function run(){
   assert.deepEqual(json('[inv.wood,inv.steel]'),[0,0]);
   g("closeOverlay()");await g("p3aExit()");at('tower');
   for(const step of ['postwar','report','council','pledge','counter']) assert.equal(json(`p3fLoad({step:'${step}'})`).step,step);
-  g("prog.chapter2.progress.p3f=p3fLoad({step:'counter',repeats:3});");
+  for(const invalid of [0,-1,1.5,'2',Number.MAX_SAFE_INTEGER+1]){
+    assert.deepEqual(json(`p3fLoad({step:'?',repeats:${JSON.stringify(invalid)}})`),normal);
+  }
+  assert.equal(g("p3fLoad({step:'?',repeats:3,encounter:'retry'}).encounter"),'retry');
+  g("const d=readSave();Object.assign(d.chapter2.progress.p3f,{step:'?',repeats:3});applySave(d);S.mode='playing'");
+  assert.equal(g('p3fState().step'),'counter');
+  assert.equal(counterPages().length,1);
   assert.equal(g('p3fReport()'),true);
-  g("p3bAdvance(1);p3fTick(0);for(let i=0;i<30;i++)p3fTick(1);p3fBattle.members.forEach(e=>killEnemy(e));p3fTick(0)");
+  // 通常の5候補を停車車両と獣で塞ぐ。道全体の閉塞中は毎フレーム検索しない。
+  g(`const [[ax,az],[bx,bz]]=P3F_ROUTE.right, len=dist(ax,az,bx,bz);
+    const along=d=>[ax+d*(bx-ax)/len,az+d*(bz-az)/len];
+    [TRUCK.x,TRUCK.z]=along(2);trk().repaired=true;trk().region='kamishihi';
+    window.blockers=[5,7,9].map(d=>spawnEnemy('boar',...along(d),'field'));
+    window.walk=szWalkable;window.probes=0;szWalkable=()=>{probes++;return false};
+    p3bAdvance(1);p3fTick(0)`);
+  const probes=g('probes');
+  assert(probes>0);assert.equal(g('p3fBattle.cursor'),0);
+  g("for(let i=0;i<10;i++)p3fTick(0.05)");
+  assert.equal(g('probes'),probes);
+  g("szWalkable=walk;p3fTick(KFA.reinfGap)");
+  assert(g("p3fBattle.cursor===1&&p3fBattle.members[0].z<P3F_ROUTE.right[0][1]"));
+  g("for(let i=0;i<40;i++)p3fTick(1);p3fBattle.members.forEach(e=>killEnemy(e));p3fTick(0)");
   assert.equal(snapshot().chapter2.progress.p3f.repeats,4);
   assert.equal(g('p3fState().step'),'counter');
   assert.equal(counterPages().length,1);
-  console.log('合格　鋼材強化・戦後報告・反撃の記録帳・小襲撃・本隊2経路3波・生成待ちを含む上限4・2種類の敗北と再起・損傷・途中再開・一度の報酬と後始末');
+  g("window.oldDefense=P3C.defG");
+  await travel('komyoji');
+  assert.equal(g("P3C.defG"),null);
+  g("p3cDefenseVis();updateCamera(0.05)");
+  await travel();assert(g("P3C.defG&&P3C.defG!==oldDefense"));
+  at('tower');g('updateCamera(0.05)');assert.equal(g('P3C.defG.cover.visible'),false);
+  console.log('合格　工程6の7件・鋼材強化・戦後報告・反撃の記録帳・小襲撃・本隊2経路3波・生成待ちを含む上限4・2種類の敗北と再起・損傷・途中再開・一度の報酬と後始末');
 }
 run().catch(err=>{console.error(err);process.exitCode=1;});
