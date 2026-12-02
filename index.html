@@ -10077,7 +10077,11 @@ function continueGame(){
   const d=readSave(); if(!d){ startNew(); return; }
   regionResetHome(); const extra=applySave(d); resetWorld(extra); hideAllOv(); $('hud').hidden=false; S.mode='playing'; cv.focus();
   prog.raidDelay=-3; toast('つづきから再開した');
-  { const r=prog.chapter2&&prog.chapter2.currentRegion; if(r&&r!=='komyoji'&&REG.defs[r]) regionTravel(r,null,{force:true}); } // v0.60 最後にいた地域から再開
+  { const r=prog.chapter2&&prog.chapter2.currentRegion; if(r&&r!=='komyoji'&&REG.defs[r]) regionTravel(r,null,{force:true}).then(ok=>{
+    // 2026-12-02：上志比の防衛の準備中（倒れて立て直したあとなど）に保存していたら、拠点の中（本部入口の前）から再開する
+    const a=ok&&REG.cur==='kamishihi'&&p3fState()?.encounter==='prep'?p3fRespawnSpot():null;
+    if(a){ P.x=a.x; P.z=a.z; P.facing=a.facing; setCam(P.facing); szAfterRetry(); }
+  }); } // v0.60 最後にいた地域から再開
   if(prog.f7Migrated){ prog.f7Migrated=false; saveGame(); } // 移行したらすぐ保存（次のロードで新品に戻らない）
 }
 
