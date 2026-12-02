@@ -20,8 +20,8 @@ const cases = {
   counter: "s.step==='counter'&&p3fCanReport(s)&&at(P3F_SITE.tower)",
   steel: "s.step==='counter'&&prog.p3c.fac.works.done&&prog.p3c.req.spindle.r&&at(P3F_SITE.left)",
   absent: "s.step==='council'&&P3A.inId==='hq'&&at(P3F_HALL)&&SZ.region==='komyoji'&&!szHere()",
-  duel1: "s.step==='main'&&s.encounter==='none'&&!p3fCanReport(s)&&enemies.filter(e=>e.mode==='duel'&&!e.removed&&e.type==='monkey'&&e.aggro).length===1&&!COMBAT_PROTO.on",
-  duel2: "s.step==='main'&&s.encounter==='none'&&!p3fCanReport(s)&&enemies.filter(e=>e.mode==='duel'&&!e.removed&&e.type==='monkey'&&e.aggro).length===2&&!COMBAT_PROTO.on",
+  duel1: "s.step==='main'&&s.encounter==='none'&&!p3fCanReport(s)&&enemies.filter(e=>e.mode==='duel'&&!e.removed&&e.type==='monkey'&&e.aggro).length===1&&!COMBAT_PROTO.on&&SZ.region==='komyoji'",
+  duel2: "s.step==='main'&&s.encounter==='none'&&!p3fCanReport(s)&&enemies.filter(e=>e.mode==='duel'&&!e.removed&&e.type==='monkey'&&e.aggro).length===2&&!COMBAT_PROTO.on&&SZ.region==='komyoji'",
   complete: "s.step==='main'&&s.encounter==='none'&&s.trap==='armed'&&!s.reinforced.left&&!s.reinforced.right&&p3cLevel()===3&&['housing','defense','farm','garage','haul','works'].every(id=>prog.p3c.fac[id].done)&&!p3fCanReport(s)&&at(P3F_MAIN.entry,4)",
   'complete-steel': "s.step==='main'&&s.encounter==='none'&&s.trap==='armed'&&s.reinforced.left&&s.reinforced.right&&p3cLevel()===3&&['housing','defense','farm','garage','haul','works'].every(id=>prog.p3c.fac[id].done)&&!p3fCanReport(s)&&at(P3F_MAIN.entry,4)",
 };

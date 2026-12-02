@@ -45,7 +45,8 @@ async function defensePreviewStart(){
   inv.wood=4; inv.rope=2;
   foodAdd('onigiri',2);
   if(stage==='steel') inv.steel=2;
-  if(stage==='absent'){
+  if(stage==='absent'||duel){
+    // 戦闘の比較は主人公とサルだけで比べる（スズキは光明寺で待機）。
     // 仲間の進行を保ち、光明寺に待機している状態を通常の読込処理で作る。
     szApplyLoad({v:1,joined:true,order:'wait',region:'komyoji',
       x:PSPAWN.x,z:PSPAWN.z,wx:PSPAWN.x,wz:PSPAWN.z});
@@ -85,7 +86,7 @@ async function defensePreviewStart(){
 
 // 戦闘の比較（2026-12-02）：同じ場所・同じ装備で、通常猿を出し直せる。敵の体力と攻撃力は本編のまま。
 function defensePreviewDuel(n){
-  for(const e of enemies) if(e.mode==='duel'&&!e.removed) removeEnemy(e);
+  for(const e of enemies.slice()) if(e.mode==='duel'&&!e.removed) removeEnemy(e); // removeEnemy は配列から外すので写しで回す
   const t=P3F_SITE.tower;
   for(let i=0;i<n;i++){
     const spot=stfSpot(t.x-9+i*2.5,t.z-4-i*1.5);

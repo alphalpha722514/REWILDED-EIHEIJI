@@ -151,6 +151,7 @@ UI-3〜UI-6 に適用した当時の記録。2026-11-30 に開発連携体制 V2
 | `docs/p3e3-2-spec.md` | E3-2 の最終仕様と実装計画 |
 | `docs/p3e3-2-plan.md` | E3-2 の設計案と回答 |
 | `docs/p3e3-farm-preview.md` | 古い農家（E3-1）の検収用試遊版 `previews/p3e3-farm/`。開始ボタン・試遊メニュー・保存の分離・作り直し・確認・公開のしかた。2026-11-26 承認・main へ。公開後も残す |
+| [docs/p3f-playtest2.md](docs/p3f-playtest2.md) | P3-F 試遊の指摘への対応（2026-12-02）：拠点の中で起きる・施設完成の確認の状態・サルの戦闘の原因調査と比較試作（`COMBAT_PROTO`、既定は無効）・比較の道具 `tools/p3f-duel-sim.cjs` |
 | [docs/p3f-preview.md](docs/p3f-preview.md) | 上志比防衛戦の試遊版2種の生成、11の検証状態、保存と設定の分離、検収と公開URL |
 | `docs/camera-pitch.md` | 三人称カメラの上下の操作（2026-11-26 承認・v0.90 で main へ・公開済み） |
 | `docs/prompt-ui.md` | 「調べる」の案内（`#prompt`）を小さくする（2026-11-23 ユーザー依頼。まず試遊版 `previews/p3e2-forest/` だけ・作業ブランチ `p3e2-prompt-ui`・承認待ち）：今の作り（すべての対象が `interactables()` → `#prompt` の1か所）・新しい形（名前だけの1行・上の真ん中・まわりを測って重ならない所へ・押すと詳しく・「長押し」は残す）・変えていないもの・今までの形との切り替え・確認 `node tests/p3e2-prompt-ui.cjs`（PC・iPhone 縦・横）・改善前後 `docs/prompt-ui/` |

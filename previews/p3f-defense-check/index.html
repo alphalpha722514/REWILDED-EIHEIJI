@@ -957,6 +957,10 @@ img.ld{background:rgba(255,255,255,.05);border-radius:10px;}
               <option value="counter">記録帳「反撃の準備」のあと</option>
               <option value="steel">Lv3・鋼材で柵を強化</option>
               <option value="absent">スズキ不在の戦後会話</option>
+              <option value="duel1">戦闘の比較・通常猿1体</option>
+              <option value="duel2">戦闘の比較・通常猿2体</option>
+              <option value="complete">施設完成・基本防衛設備（襲撃なしで見て回る）</option>
+              <option value="complete-steel">施設完成・鋼材強化済み（襲撃なしで見て回る）</option>
             </select>
       <div class="btns">
         <button class="pri" id="btnContinue" hidden>つづきから</button>
@@ -1006,6 +1010,11 @@ img.ld{background:rgba(255,255,255,.05);border-radius:10px;}
     <div class="btns" style="margin-bottom:10px;flex-wrap:wrap">
       <button id="shopPreviewSuzuki" type="button">スズキ</button>
       <button id="shopPreviewTime" type="button">時刻</button>
+    </div>
+    <div class="lbl">戦闘の比較（独立検証版だけ）</div>
+    <div class="btns" style="margin-bottom:10px;flex-wrap:wrap">
+      <button id="combatProto" type="button">サルの動き：現行</button>
+      <button id="combatRespawn" type="button">通常猿を出し直す</button>
     </div>
     <p id="pauseInfo" style="font-size:13px;color:var(--washi-dim)"></p>
     <p id="pauseLv" style="font-size:13px;margin:.2em 0 .6em"></p>
@@ -3770,7 +3779,10 @@ function applyPoise(e,info){ const p=poiseDamage(e,info); if(p<=0) return false;
   if(e.m.body&&e.type==='boss') e.m.body.position.y=0; e.hitPlayer=true; setState(e,'broken');
   floatText(e.x,2.2+e.r,e.z,'体勢崩し！','#f0c34a',true); sfx('stun'); S.shake=Math.max(S.shake,0.3); return true; }
 function canFlinch(e,kind,info){ const p=POISE[e.type]; if(!p||!p.fl) return false; if(S.time-e.flinchT<p.fl) return false;
-  if(e.type==='monkey') return !['dead','stun','broken'].includes(e.state);
+  if(e.type==='monkey'){ if(['dead','stun','broken'].includes(e.state)) return false;
+    // 比較試作：構え（wind）と逃げ・間合い取りの間は、軽い攻撃ではひるまない（強攻撃と隙・突進中はひるむ）。連打で何でも止められないようにする。
+    if(COMBAT_PROTO.on&&kind!=='heavy'&&!(info&&info.mv&&info.mv.counter)&&['wind','kite','retreat'].includes(e.state)) return false;
+    return true; }
   if(e.type==='mutant') return !['dead','stun','broken','flee','pounce','scratch','scratch2','scratch2Wind'].includes(e.state)&&(kind==='heavy'||!!(info&&info.mv&&info.mv.counter)||['idle','alert','kite','retreat','recover'].includes(e.state)); // v0.61：強い一撃か、攻撃していない間だけひるむ
   const strong=kind==='heavy'||(info&&info.mv&&(info.mv.counter||famOf(info.weapon)==='club'));
   return strong&&(['idle','chase','recover','return','alert'].includes(e.state)||(kind==='heavy'&&e.state==='wind')); }
@@ -8605,6 +8617,9 @@ function updateBoar(e,dt){
     case 'stun': e.spd=0; e.stunT-=dt; if(e.stunT<=0){ e.cd=0.4; setState(e,'chase'); } break;
   }
 }
+// 2026-12-02 戦闘の比較試作（総監督の指示 §5）。既定は無効で、本編と通常の試遊版の動きは変わらない。
+// 独立検証版の「戦闘の比較」でだけ有効にする。対象はサル（光明寺・上志比の両方の通常猿）。
+const COMBAT_PROTO={on:false,wind:0.62,lock:0.34,whiffRec:0.8,whiffs:0,corner:0,counter:0};
 function updateMonkey(e,dt){
   const pd=dist(e.x,e.z,P.x,P.z);
   const t=targetOf(e);
@@ -8617,10 +8632,15 @@ function updateMonkey(e,dt){
       else if(!e.carry&&e.st>2&&Math.random()<dt*0.12){ const n=nearFood(); if(n){ e.stealNode=n; setState(e,'steal'); } }
       break;
     case 'alert': e.spd=0; faceTo(e,Math.atan2(P.x-e.x,P.z-e.z),10,dt); if(e.st>0.35){ setState(e,'kite'); e.atkT=1.5+Math.random()*1.5; } break;
-    case 'hurt': e.spd=0; if(e.st>0.25){ setState(e,'retreat'); } break;
+    case 'hurt': e.spd=0; if(e.st>0.25){
+      // 比較試作：叩かれて間合いが近いままなら、半分ほどはその場で反撃の構えに入る（試作では構えの間は軽い攻撃でひるまない）。
+      if(COMBAT_PROTO.on&&pd<2.6&&attackSlotFree(e)&&Math.random()<0.5){ COMBAT_PROTO.counter++; setState(e,'wind'); }
+      else setState(e,'retreat'); } break;
     case 'kite': {
       if(e.mode==='field'&&(leashBroken(e)||pd>18)){ setState(e,'return'); break; }
       if(e.mode==='raid'&&!e.aggro){ setState(e,'raid'); break; }
+      // 比較試作：追い詰められたら（主人公が2.4m 以内）その場で構える。逃げながら叩かれ続けるだけにしない。
+      if(COMBAT_PROTO.on&&pd<2.4&&e.st>0.3&&attackSlotFree(e)){ COMBAT_PROTO.corner++; setState(e,'wind'); break; }
       e.atkT-=dt;
       // 距離を保ちつつ回り込む
       const away=Math.atan2(e.x-P.x,e.z-P.z); const want=5.5;
@@ -8639,12 +8659,20 @@ function updateMonkey(e,dt){
       else if(e.st>1.2){ setState(e,'retreat'); }
       break; }
     case 'wind': {
-      e.spd=0; faceTo(e,Math.atan2(P.x-e.x,P.z-e.z),6,dt);
-      showSector(e,1.9,1.8,e.st/0.4);
-      if(e.st>0.4){ hideSector(e);
+      // 比較試作（COMBAT_PROTO.on）：構えを長くし、後半は向きを固める。空振りしたら短い隙（recover）が生まれる。既定は今までどおり。
+      const W=COMBAT_PROTO.on?COMBAT_PROTO.wind:0.4;
+      e.spd=0; if(!COMBAT_PROTO.on||e.st<COMBAT_PROTO.lock) faceTo(e,Math.atan2(P.x-e.x,P.z-e.z),6,dt);
+      showSector(e,1.9,1.8,e.st/W);
+      if(e.st>W){ hideSector(e);
         const d=pd-e.r-P.r; const a=Math.abs(angDiff(e.rot,Math.atan2(P.x-e.x,P.z-e.z)));
-        if(d<1.3&&a<1.0) hurtPlayer(Math.round(11*(e.p3fUnit?.hit??1)),e.x,e.z,4,e); else floatText(e.x,1.9,e.z,'空振り','#c8c4b8'); // v0.45：避けたことを明示
-        setState(e,'retreat'); }
+        if(COMBAT_PROTO.on) sfx('swing');
+        const reach=d<1.3&&a<1.0, hit=reach&&hurtPlayer(Math.round(11*(e.p3fUnit?.hit??1)),e.x,e.z,4,e);
+        if(!reach) floatText(e.x,1.9,e.z,COMBAT_PROTO.on?'空振り・すき！':'空振り',COMBAT_PROTO.on?'#f0c34a':'#c8c4b8',COMBAT_PROTO.on); // v0.45：避けたことを明示
+        else if(COMBAT_PROTO.on&&!hit) floatText(e.x,1.9,e.z,'かわされた・すき！','#f0c34a',true); // 比較試作：回避で外させても隙になる
+        if(COMBAT_PROTO.on&&!hit){ COMBAT_PROTO.whiffs++; setState(e,'recover'); } else setState(e,'retreat'); }
+      break; }
+    case 'recover': { // 比較試作だけで入る：空振りのあと、その場でよろけて動けない（受けるダメージ×1.2 は既存の決まり）
+      e.spd=0; if(e.st>COMBAT_PROTO.whiffRec) setState(e,'retreat');
       break; }
     case 'retreat': {
       const away=Math.atan2(e.x-P.x,e.z-P.z);
@@ -8831,7 +8859,8 @@ function updateEnemyAnim(e,dt){
     const carrying=!!e.carry; m.carry.visible=carrying;
     m.tail.rotation.x=Math.sin(t*3)*0.3;
     if(carrying){ m.legs[0].rotation.x=-2.9; m.legs[1].rotation.x=-2.9; by+=Math.abs(Math.sin(t*9))*0.1; }
-    if(st==='wind'){ bx=-0.4; m.legs[0].rotation.x=-2.6*k1; m.legs[1].rotation.x=-2.6*k1; }
+    if(st==='wind'){ const kw=COMBAT_PROTO.on?Math.min(1,e.st/0.45):k1; bx=-0.4*kw-(COMBAT_PROTO.on&&e.st>COMBAT_PROTO.lock?0.18:0); by-=COMBAT_PROTO.on?0.12*kw:0; m.legs[0].rotation.x=-2.6*kw; m.legs[1].rotation.x=-2.6*kw; }
+    else if(st==='recover'){ bx=0.55; by-=0.16; bz=Math.sin(t*9)*0.16; m.legs[0].rotation.x=0.5; m.legs[1].rotation.x=0.3; } // 比較試作：空振りで前へつんのめる
     else if(st==='dash'){ bx=0.5; m.legs[0].rotation.x=0.9; m.legs[1].rotation.x=0.9; }
     else if(st==='retreat'){ by+=0.15; }
     else if(st==='stun'){ bz=Math.sin(t*8)*0.2; }
@@ -9754,6 +9783,20 @@ function playerDie(reason){
   $('deadReason').textContent=msg;
   $('dead').hidden=false;
 }
+// 2026-12-02 総監督の指示：上志比で拠点設立の会話（p3.hq.plan）が済んでいたら、倒れたあとは拠点の中（本部入口の前、前庭の側）で起きる。
+// 建物・柵・設備の当たりと KEI truck を避けた、歩き出せる所を探す。拠点の前や他の地域はこれまでどおり（その地域の着いた場所）。
+function p3fRespawnSpot(){
+  if(typeof REG==='undefined'||REG.cur!=='kamishihi'||!prog.p3?.hq?.plan) return null;
+  const e=P3F_MAIN.entry, look=P3F_SITE.tower, truck=typeof trk==='function'?trk():null;
+  const parked=truck&&truck.region==='kamishihi';
+  for(const R of [0,1,2,3,4,5,6]) for(let k=0;k<(R?16:1);k++){
+    const a=k/16*TAU, x=e.x+Math.sin(a)*R, z=e.z-2.2+Math.cos(a)*R;
+    if(!szWalkable(x,z)||!szFree(x,z,0.7)) continue;
+    if(parked&&dist(x,z,TRUCK.x,TRUCK.z)<3.6) continue;
+    return {x,z,facing:Math.atan2(look.x-x,look.z-z)};
+  }
+  return null;
+}
 function retryFromBase(){
   const defense=prog.chapter2?.progress?.p3f;
   if(defense&&!P.dead) return;
@@ -9781,7 +9824,7 @@ function retryFromBase(){
   if(bossActive||prog.stage==='boss'){ prog.stage='toBoss'; }
   // v0.56：倒れた代償（2026-11-12 承認）。柵の無料修理はやめた（壊れた柵・傷んだ柵はそのまま）
   setupBoss(); $('bossBar').hidden=true; setBarrier(!(prog.stage==='toBoss'||prog.stage==='cleared'));
-  P.x=PSPAWN.x; P.z=PSPAWN.z; P.facing=0; if(typeof REG!=='undefined'&&REG.cur!=='komyoji'&&REG.live){ const a=REG.live.respawn||REG.live.arrival; P.x=a.x; P.z=a.z; P.facing=a.facing||0; } /* v0.60 ほかの地域で倒れたら、その地域の着いた場所で起きる（2026-11-12 ユーザー決定：上志比は西の端） */ setCam(P.facing); resetCombat(); P.hp=Math.ceil(P.maxHp*0.5); if(!defenseRetry) payPenalty(); P.dead=false; P.atk=null; P.dodge=null; P.stagger=0; P.buffer=null; heavyRing.visible=false;
+  P.x=PSPAWN.x; P.z=PSPAWN.z; P.facing=0; if(typeof REG!=='undefined'&&REG.cur!=='komyoji'&&REG.live){ const a=p3fRespawnSpot()||REG.live.respawn||REG.live.arrival; P.x=a.x; P.z=a.z; P.facing=a.facing||0; } /* v0.60 ほかの地域で倒れたら、その地域の着いた場所で起きる（2026-11-12 ユーザー決定：上志比は西の端） */ setCam(P.facing); resetCombat(); P.hp=Math.ceil(P.maxHp*0.5); if(!defenseRetry) payPenalty(); P.dead=false; P.atk=null; P.dodge=null; P.stagger=0; P.buffer=null; heavyRing.visible=false;
   // 拠点付近の野生の敵を初期位置へ
   if(typeof REG!=='undefined'&&REG.cur==='kamishihi') p3e5RetryGuards();
   stfAfterRetry(); // v0.77：作業F の初遭遇の途中で倒れたら、始まる前に戻す（記録はそのまま）
@@ -10080,7 +10123,11 @@ function continueGame(){
   const d=readSave(); if(!d){ startNew(); return; }
   regionResetHome(); const extra=applySave(d); resetWorld(extra); hideAllOv(); $('hud').hidden=false; S.mode='playing'; cv.focus();
   prog.raidDelay=-3; toast('つづきから再開した');
-  { const r=prog.chapter2&&prog.chapter2.currentRegion; if(r&&r!=='komyoji'&&REG.defs[r]) regionTravel(r,null,{force:true}); } // v0.60 最後にいた地域から再開
+  { const r=prog.chapter2&&prog.chapter2.currentRegion; if(r&&r!=='komyoji'&&REG.defs[r]) regionTravel(r,null,{force:true}).then(ok=>{
+    // 2026-12-02：上志比の防衛の準備中（倒れて立て直したあとなど）に保存していたら、拠点の中（本部入口の前）から再開する
+    const a=ok&&REG.cur==='kamishihi'&&p3fState()?.encounter==='prep'?p3fRespawnSpot():null;
+    if(a){ P.x=a.x; P.z=a.z; P.facing=a.facing; setCam(P.facing); szAfterRetry(); }
+  }); } // v0.60 最後にいた地域から再開
   if(prog.f7Migrated){ prog.f7Migrated=false; saveGame(); } // 移行したらすぐ保存（次のロードで新品に戻らない）
 }
 
@@ -19860,6 +19907,10 @@ async function worldPreviewStart(lv=2,prepare,after){
 }
 
 // 試遊で用意するのは開始時の所持品・進行・現在地。戦闘と会話は本編の処理で進む。
+// 施設の確認の状態では、見張りの報告（襲撃の開始）を出さない。試遊版だけの変更で、本編は変えない。
+let defensePreviewFacility=false;
+const defensePreviewCanReport=p3fCanReport;
+p3fCanReport=function(...a){ return defensePreviewFacility?false:defensePreviewCanReport(...a); };
 function defensePreviewState(stage){
   switch(stage){
     case 'legacy': return null;
@@ -19879,15 +19930,22 @@ function defensePreviewState(stage){
     case 'council': return p3fLoad({step:'council',damage:{left:25,right:50},trap:'sprung'});
     case 'steel':
     case 'counter': return p3fLoad({step:'counter',damage:{left:25,right:50},trap:'sprung'});
+    // 施設の確認（2026-12-02 総監督の指示）：本隊の報告前・設備は無傷・罠は設置済み。鋼材強化の有無だけを変える。
+    case 'duel1':
+    case 'duel2': return p3fLoad({step:'main'});
+    case 'complete': return p3fLoad({step:'main',trap:'armed'});
+    case 'complete-steel': return p3fLoad({step:'main',trap:'armed',reinforced:{left:true,right:true}});
     default: return p3fLoad({step:'main'});
   }
 }
 
 async function defensePreviewStart(){
   const stage=$('shopCheckCase')?.value||'main';
-  if(!(await worldPreviewStart(stage==='steel'?3:2,(p,c)=>{
+  const facility=stage==='complete'||stage==='complete-steel', duel=stage==='duel1'||stage==='duel2';
+  defensePreviewFacility=facility||duel;
+  if(!(await worldPreviewStart(stage==='steel'||facility?3:2,(p,c)=>{
     c.hint=c.hint2=1; // 救助済みの住民を探す案内は既読。
-    if(stage==='steel'){
+    if(stage==='steel'||facility){
       c.fac.works=worldPreviewCompleted('works');
       c.req.spindle=worldPreviewReport('spindle');
     }
@@ -19895,7 +19953,8 @@ async function defensePreviewStart(){
   inv.wood=4; inv.rope=2;
   foodAdd('onigiri',2);
   if(stage==='steel') inv.steel=2;
-  if(stage==='absent'){
+  if(stage==='absent'||duel){
+    // 戦闘の比較は主人公とサルだけで比べる（スズキは光明寺で待機）。
     // 仲間の進行を保ち、光明寺に待機している状態を通常の読込処理で作る。
     szApplyLoad({v:1,joined:true,order:'wait',region:'komyoji',
       x:PSPAWN.x,z:PSPAWN.z,wx:PSPAWN.x,wz:PSPAWN.z});
@@ -19913,6 +19972,16 @@ async function defensePreviewStart(){
     // 退出先を本部の玄関にしてから、通常の遷移でホールへ入る。
     await p3aEnter(P3A.doors.find(door=>door.id==='hq'));
     survivorsPreviewPlace({x:P3F_HALL.x,z:P3F_HALL.z-1},P3F_HALL);
+  }else if(duel){
+    // 戦闘の比較：前庭で通常猿1体か2体と戦う（襲撃は起きない）。装備は試遊版の鍛えた鉈と初期の服。
+    const t=P3F_SITE.tower;
+    survivorsPreviewPlace({x:t.x-3,z:t.z-1.5},P3F_SITE.left);
+    defensePreviewDuel(stage==='duel2'?2:1);
+  }else if(facility){
+    // 明るい時間に、本部入口の前（拠点の中）から前庭と見張り台の方を向いて始める。
+    const e=P3F_MAIN.entry;
+    survivorsPreviewPlace({x:e.x,z:e.z-3},P3F_SITE.tower);
+    toast('施設の確認：襲撃は起きません。外周の柵・3つの門・各施設を見て回れます');
   }else{
     const site=stage==='steel'?P3F_SITE.left:P3F_SITE.tower;
     survivorsPreviewPlace({x:site.x-1,z:site.z},site);
@@ -19921,6 +19990,28 @@ async function defensePreviewStart(){
   p3cDefenseVis();
   if(!saveGame()) toast('試遊の開始状態を保存できませんでした',true);
   p3fTick(0);
+}
+
+// 戦闘の比較（2026-12-02）：同じ場所・同じ装備で、通常猿を出し直せる。敵の体力と攻撃力は本編のまま。
+function defensePreviewDuel(n){
+  for(const e of enemies.slice()) if(e.mode==='duel'&&!e.removed) removeEnemy(e); // removeEnemy は配列から外すので写しで回す
+  const t=P3F_SITE.tower;
+  for(let i=0;i<n;i++){
+    const spot=stfSpot(t.x-9+i*2.5,t.z-4-i*1.5);
+    const e=spawnEnemy('monkey',spot.x,spot.z,'duel',{aggro:true});
+    setState(e,'kite'); e.atkT=1.2+i*0.8;
+  }
+  defensePreviewDuelN=n;
+}
+let defensePreviewDuelN=0;
+function defensePreviewProtoLabel(){
+  const b=$('combatProto'); if(b) b.textContent=COMBAT_PROTO.on?'サルの動き：比較試作（予兆が長い・空振りで隙）':'サルの動き：現行';
+  const r=$('combatRespawn'); if(r) r.disabled=!defensePreviewDuelN;
+}
+if($('combatProto')){
+  $('combatProto').onclick=()=>{ COMBAT_PROTO.on=!COMBAT_PROTO.on; COMBAT_PROTO.whiffs=0; defensePreviewProtoLabel(); };
+  $('combatRespawn').onclick=()=>{ if(!defensePreviewDuelN) return; defensePreviewDuel(defensePreviewDuelN); P.hp=P.maxHp; toast('通常猿を出し直した（体力は満タン）'); };
+  defensePreviewProtoLabel();
 }
 
 // タイトル
