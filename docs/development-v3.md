@@ -54,6 +54,8 @@
 | PHASE 3 | PHASE 2 のあと | 専門ツールの試験（Parallax の本格活用・Paprika3D と比較・Pocock の Skills・Hookify は警告用・Claude Code Setup） |
 | PHASE 5 | 広報を始めるとき | 広報・制作。ゲーム開発の環境とは分ける |
 
+**共通 Skills の置き方（2026-12-02 総監督の決定）**：手順の原本は `docs/` の中の手順書に1つだけ置く。Claude Code 用の `.claude/skills/<名前>/SKILL.md` と Codex 用の `.agents/skills/<名前>/SKILL.md` は、どちらも**通常のファイル**にし、同じ `docs/` の手順書を参照させる（シンボリックリンクは使わない）。すでにシンボリックリンクで作ってあるものがあれば、作業ブランチで通常のファイルに置き換える（2026-12-02 の時点で、どのブランチにも `.claude/skills`・`.agents/skills`・シンボリックリンクは無い）。GitHub Pages の公開設定は変えない。
+
 PHASE 2 で整える共通 Skills の優先順：rewilded-regression → rewilded-save-safety → rewilded-visual-qa（スマホを含める）→ rewilded-combat-balance（装備別・難易度別）。今ある3つ（3d-model-request・change-workflow・phase-status）は共有できる形に直し、同じ役目の Skill を新しく作らない。
 
 ### 安全管理の4層（PHASE 2 で作る）
