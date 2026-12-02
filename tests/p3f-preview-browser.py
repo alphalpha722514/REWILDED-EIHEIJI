@@ -9,6 +9,9 @@ from playwright.async_api import async_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 TOWER = 'dist(P.x,P.z,P3F_SITE.tower.x,P3F_SITE.tower.z)<2.5'
+COMPLETE = ("p3fState()?.step==='main'&&p3fState().encounter==='none'&&p3fState().trap==='armed'&&!p3fCanReport(p3fState())"
+            "&&p3cLevel()===3&&['housing','defense','farm','garage','haul','works','storage','workshop'].every(p3cDone)"
+            "&&f10Phase()==='day'&&dist(P.x,P.z,P3F_MAIN.entry.x,P3F_MAIN.entry.z)<4")
 CASES = {
     'legacy': "!Object.hasOwn(readSave().chapter2.progress,'p3f')&&p3fCanReport()&&" + TOWER,
     'small': "p3fState()?.step==='small1'&&p3fCanReport(p3fState())&&" + TOWER,
@@ -21,7 +24,15 @@ CASES = {
     'counter': "p3fState()?.step==='counter'&&journalRecords().some(r=>r.id==='base:counter')",
     'steel': "p3cLevel()===3&&inv.steel===2&&p3fCanReinforce('left',p3fState())&&curInter?.label.includes('左柵')",
     'absent': "p3fState()?.step==='council'&&P3A.inId==='hq'&&!szHere()&&curInter?.label.includes('話を続ける')",
+    'duel1': "p3fState()?.step==='main'&&!p3fCanReport(p3fState())&&enemies.filter(e=>e.mode==='duel'&&!e.removed&&e.state!=='dead').length===1",
+    'duel2': "p3fState()?.step==='main'&&!p3fCanReport(p3fState())&&enemies.filter(e=>e.mode==='duel'&&!e.removed&&e.state!=='dead').length===2",
+    'complete': COMPLETE + "&&!p3fState().reinforced.left&&!p3fState().reinforced.right",
+    'complete-steel': COMPLETE + "&&p3fState().reinforced.left&&p3fState().reinforced.right",
 }
+# 拠点の中（本部入口の前）で起きた・残った敵がいない・体力は半分
+BASE_SPOT = ("dist(P.x,P.z,P3F_MAIN.entry.x,P3F_MAIN.entry.z)<8&&dist(P.x,P.z,REG.live.arrival.x,REG.live.arrival.z)>30"
+             "&&!p3fBattle&&!enemies.some(e=>e.mode==='p3f'&&!e.removed&&e.state!=='dead')&&P.hp===Math.ceil(P.maxHp*0.5)")
+SHOTS = os.environ.get('P3F_SHOTS')
 
 
 async def scenario(browser, route, width, height, touch):
@@ -94,13 +105,52 @@ async def scenario(browser, route, width, height, touch):
                 assert await page.locator('#dlgName').inner_text() == ('澄江' if stage == 'absent' else 'スズキ')
             if stage == 'retry':
                 await press(page.locator('#btnRetry'))
-                await wait("S.mode==='playing'&&p3fState().encounter==='prep'&&p3fState().damage.left===50")
+                await wait("S.mode==='playing'&&p3fState().encounter==='prep'&&p3fState().damage.left===50&&" + BASE_SPOT)
+            if stage == 'wave1':
+                # 主人公の体力0と本部入口の守り0が同じ時に起きても、敗北と代償は1回だけ。
+                await wait("p3fBattle?.members.length>0")
+                before = await page.evaluate("()=>window.__ev(\"JSON.stringify({d:stats.deaths,f:P.full,w:P.dur})\")")
+                await page.evaluate("()=>window.__ev(\"P.hp=0;p3fState().fight.gate=0;playerDie('hp');playerDie('p3fGate');p3fTick(0)\")")
+                await wait("S.mode==='dead'&&p3fState().encounter==='retry'&&!$('dead').hidden")
+                await press(page.locator('#btnRetry'))
+                await wait("S.mode==='playing'&&p3fState().encounter==='prep'&&" + BASE_SPOT)
+                import json as _json
+                b = _json.loads(before)
+                after = _json.loads(await page.evaluate("()=>window.__ev(\"JSON.stringify({d:stats.deaths,f:P.full,w:P.dur})\")"))
+                assert after['d'] == b['d'] + 1, (b, after)
+                # 満腹は時間でも少し減る。代償の −25 が1回だけ（2回なら −50）であることを確かめる。
+                assert max(15, b['f'] - 26.5) <= after['f'] <= max(15, b['f'] - 25), (b, after)
+                assert abs(after['w'] - (b['w'] - await page.evaluate("()=>window.__ev(\"WEAPONS[P.weapon].maxDur*0.25\")"))) < 0.01, (b, after)
+                await page.reload()
+                await wait("S.mode==='title'&&$('fatal').hidden")
+                await press(page.locator('#btnContinue'))
+                await wait(f"({ready})&&p3fState()?.encounter==='prep'&&dist(P.x,P.z,P3F_MAIN.entry.x,P3F_MAIN.entry.z)<8&&!enemies.some(e=>e.mode==='p3f'&&!e.removed&&e.state!=='dead')")
+            if stage in ('duel1', 'duel2'):
+                if touch:
+                    await press(page.locator('#tbPause'))
+                else:
+                    await page.keyboard.press('Escape')
+                toggle = page.locator('#combatProto')
+                assert '現行' in await toggle.inner_text()
+                await press(toggle)
+                assert '比較試作' in await toggle.inner_text()
+                await wait("COMBAT_PROTO.on===true")
+                await press(page.locator('#combatRespawn'))
+                await press(page.locator('#btnResume'))
+                await wait("S.mode==='playing'&&enemies.filter(e=>e.mode==='duel'&&!e.removed&&e.state!=='dead').length===" + ('2' if stage == 'duel2' else '1'))
+                # 比較試作：空振りすると、その場で止まる隙（recover）が生まれる
+                await page.evaluate("()=>window.__ev(\"const e=enemies.find(e=>e.mode==='duel'&&!e.removed);P.x=e.x+6;P.z=e.z;setState(e,'wind');\")")
+                await wait("enemies.some(e=>e.mode==='duel'&&e.state==='recover')||COMBAT_PROTO.whiffs>0")
+                await page.evaluate("()=>window.__ev(\"COMBAT_PROTO.on=false\")")
+            if stage in ('complete', 'complete-steel') and SHOTS:
+                await page.wait_for_timeout(1500)
+                await page.screenshot(path=f'{SHOTS}/{stage}-{width}x{height}.png')
             assert not errors, (stage, errors)
         await open_title('defense')
         await press(page.locator('#btnContinue'))
         await wait(ready + "&&p3fState()?.encounter==='prep'&&p3cLevel()===2&&SZ.order==='wait'")
         assert not errors, errors
-        print(f'合格 {width}×{height}　通常版・11状態・通常版の続き・ページエラー0')
+        print(f'合格 {width}×{height}　通常版・15状態（戦闘の比較・施設完成を含む）・拠点の中で起きる・敗北は1回だけ・通常版の続き・ページエラー0')
     finally:
         await context.close()
 

@@ -3733,7 +3733,10 @@ function applyPoise(e,info){ const p=poiseDamage(e,info); if(p<=0) return false;
   if(e.m.body&&e.type==='boss') e.m.body.position.y=0; e.hitPlayer=true; setState(e,'broken');
   floatText(e.x,2.2+e.r,e.z,'体勢崩し！','#f0c34a',true); sfx('stun'); S.shake=Math.max(S.shake,0.3); return true; }
 function canFlinch(e,kind,info){ const p=POISE[e.type]; if(!p||!p.fl) return false; if(S.time-e.flinchT<p.fl) return false;
-  if(e.type==='monkey') return !['dead','stun','broken'].includes(e.state);
+  if(e.type==='monkey'){ if(['dead','stun','broken'].includes(e.state)) return false;
+    // 比較試作：構え（wind）と逃げ・間合い取りの間は、軽い攻撃ではひるまない（強攻撃と隙・突進中はひるむ）。連打で何でも止められないようにする。
+    if(COMBAT_PROTO.on&&kind!=='heavy'&&!(info&&info.mv&&info.mv.counter)&&['wind','kite','retreat'].includes(e.state)) return false;
+    return true; }
   if(e.type==='mutant') return !['dead','stun','broken','flee','pounce','scratch','scratch2','scratch2Wind'].includes(e.state)&&(kind==='heavy'||!!(info&&info.mv&&info.mv.counter)||['idle','alert','kite','retreat','recover'].includes(e.state)); // v0.61：強い一撃か、攻撃していない間だけひるむ
   const strong=kind==='heavy'||(info&&info.mv&&(info.mv.counter||famOf(info.weapon)==='club'));
   return strong&&(['idle','chase','recover','return','alert'].includes(e.state)||(kind==='heavy'&&e.state==='wind')); }
@@ -8570,7 +8573,7 @@ function updateBoar(e,dt){
 }
 // 2026-12-02 戦闘の比較試作（総監督の指示 §5）。既定は無効で、本編と通常の試遊版の動きは変わらない。
 // 独立検証版の「戦闘の比較」でだけ有効にする。対象はサル（光明寺・上志比の両方の通常猿）。
-const COMBAT_PROTO={on:false,wind:0.62,lock:0.34,whiffRec:0.8,whiffs:0};
+const COMBAT_PROTO={on:false,wind:0.62,lock:0.34,whiffRec:0.8,whiffs:0,corner:0,counter:0};
 function updateMonkey(e,dt){
   const pd=dist(e.x,e.z,P.x,P.z);
   const t=targetOf(e);
@@ -8583,10 +8586,15 @@ function updateMonkey(e,dt){
       else if(!e.carry&&e.st>2&&Math.random()<dt*0.12){ const n=nearFood(); if(n){ e.stealNode=n; setState(e,'steal'); } }
       break;
     case 'alert': e.spd=0; faceTo(e,Math.atan2(P.x-e.x,P.z-e.z),10,dt); if(e.st>0.35){ setState(e,'kite'); e.atkT=1.5+Math.random()*1.5; } break;
-    case 'hurt': e.spd=0; if(e.st>0.25){ setState(e,'retreat'); } break;
+    case 'hurt': e.spd=0; if(e.st>0.25){
+      // 比較試作：叩かれて間合いが近いままなら、半分ほどはその場で反撃の構えに入る（試作では構えの間は軽い攻撃でひるまない）。
+      if(COMBAT_PROTO.on&&pd<2.6&&attackSlotFree(e)&&Math.random()<0.5){ COMBAT_PROTO.counter++; setState(e,'wind'); }
+      else setState(e,'retreat'); } break;
     case 'kite': {
       if(e.mode==='field'&&(leashBroken(e)||pd>18)){ setState(e,'return'); break; }
       if(e.mode==='raid'&&!e.aggro){ setState(e,'raid'); break; }
+      // 比較試作：追い詰められたら（主人公が2.4m 以内）その場で構える。逃げながら叩かれ続けるだけにしない。
+      if(COMBAT_PROTO.on&&pd<2.4&&e.st>0.3&&attackSlotFree(e)){ COMBAT_PROTO.corner++; setState(e,'wind'); break; }
       e.atkT-=dt;
       // 距離を保ちつつ回り込む
       const away=Math.atan2(e.x-P.x,e.z-P.z); const want=5.5;

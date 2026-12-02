@@ -211,6 +211,7 @@ function table(rows) {
 async function main() {
   const {values} = parseArgs({options:{
     runs:{type:'string',default:'30'}, seed:{type:'string',default:'1'}, md:{type:'boolean'},
+    proto:{type:'boolean'}, only:{type:'string'}, conditions:{type:'string'},
   }});
   const runs = Number(values.runs), seed = Number(values.seed);
   if (!Number.isSafeInteger(runs) || runs < 1 || !Number.isSafeInteger(seed) || seed < 0 ||
@@ -222,7 +223,13 @@ async function main() {
   if (values.md && process.env.SIM_HTML && phase !== 'before' &&
       source !== fs.readFileSync(path.join(root,'index.html'),'utf8'))
     throw new Error('変更前の本編が d9ab95f と一致しない');
-  const html = instrument(source);
+  if (values.md && (values.proto || values.only || values.conditions)) throw new Error('--md は全条件・現行の動きだけ');
+  // --proto：戦闘の比較試作（COMBAT_PROTO）を有効にした写しで測る。本編のファイルは変えない。
+  let html = instrument(source);
+  if (values.proto) {
+    if (html.split('const COMBAT_PROTO={on:false,').length !== 2) throw new Error('COMBAT_PROTO が見つからない');
+    html = html.replace('const COMBAT_PROTO={on:false,', 'const COMBAT_PROTO={on:true,');
+  }
   const {chromium} = require('playwright');
   const three = fs.readFileSync(process.env.THREE_JS || require.resolve('three/build/three.min.js'));
   const defaultExe = '/opt/pw-browsers/chromium';
@@ -230,7 +237,9 @@ async function main() {
   const browser = await chromium.launch({executablePath, args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   const rows = [];
   try {
+    const onlyIds = values.only ? values.only.split(',') : null, onlyConds = values.conditions ? values.conditions.split(',') : null;
     for (const [id,preset] of Object.entries(presets)) for (const condition of conditions) {
+      if ((onlyIds && !onlyIds.includes(id)) || (onlyConds && !onlyConds.includes(condition))) continue;
       const trials = [];
       for (let i=0; i<runs; i++) {
         const page = await browser.newPage({viewport:{width:320,height:240}, serviceWorkers:'block'});
