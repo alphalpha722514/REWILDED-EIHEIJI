@@ -346,3 +346,8 @@ Claude Code で `THREE_JS` に手元の r128、`OLD_HTML` に v0.90 本編を指
 - 実ブラウザーでの検収は未完。`truck-sound.cjs` はChromium起動時のソケット操作拒否、`p3f-defense-browser.py` はPython版Playwrightがなく起動前に停止した。画面撮影・ページエラー数・実音・全画面FPS／draw callは未確認。iPhone Safari実機も未検証。
 - Claude Codeでローカルのr128を `THREE_JS` に指定し、`P3F_SHOTS=shots81 python3 tests/p3f-defense-browser.py` と `node tests/truck-sound.cjs` を実行する。前者はPC・タッチの警報、最終波、撤退を撮影し、ページエラー0を検査する。後者には従来実績の約700秒以上を確保する。第80回の難易度360戦はClaude Codeが別途検収中。
 - 第82回は読むだけの独立レビュー。指定3場面の画像・実音と正式指示§6を照合し、音の重なり、縦画面での方角、住民の動き、再開後の後始末を点検する。第83回は指摘修正・性能測定・試遊版更新、第84回は予備。
+
+### 2026-12-02 P3-F 改善の第82・83回と試遊版の更新（Claude Code）
+- 第82回：`gpt-6.2-sol`・`high` の独立レビュー（変更なし）。第83回：`gpt-6.2-astra`・`high`。クレジット切れで返答と文書の前に停止し、差分は `wip/p3f-improve5-run83-partial` の `bf7907b`。直した内容と検収は [改善の記録](p3f-improve.md#第82回の独立レビューと第83回の修正2026-12-02)、装備別の比較は [装備別比較](p3f-balance.md)。
+- 試遊版：`tools/build-p3e3-shop-preview.py` の元を `bf7907b` の index.html に替え、`previews/p3f-defense`・`previews/p3f-defense-check` を作り直した（`node tests/p3f-preview.cjs` 合格）。
+- 回数：累計83回、残り1回（上限84）。止まった79回目・83回目も数えた。84回目は予備として残す。

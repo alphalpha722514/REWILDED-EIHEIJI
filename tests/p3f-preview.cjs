@@ -56,6 +56,8 @@ function testStorage(guard, prefix, stores){
 async function testStart(html,stage){
   const ctx=vm.createContext({assert,stage});
   const run=code=>vm.runInContext(code,ctx);
+  // 83回目から防衛の節に three.js の Ray などの定数がある。本編と同じ r128 を読み込む。
+  run(fs.readFileSync(process.env.THREE_JS||require.resolve('three/build/three.min.js'),'utf8'));
   // UI と地域の境界。防衛状態と試遊開始関数は生成されたページから読み込む。
   run(`
     const noop=()=>{}, cv={focus:noop}, ui={}, $=id=>ui[id]??=({});
@@ -86,6 +88,12 @@ async function testStart(html,stage){
     const ev={}, bossActive=false, STF={}, p3fWarn=noop, raidAlive=()=>0, playerDie=()=>S.mode='dead';
     const p3fCommit=s=>{prog.chapter2.progress.p3f=s;return saveGame();};
     const p3fSpawn=(b,i)=>{spawned=b.offset+i;}, say=noop, banner=noop;
+    // 81〜83回目の襲撃の演出（音・粒子・帯）は描画側の境界として空にする。
+    const p3fAnimateFx=noop;
+    const p3fPrepCue=noop;
+    const p3fFx={}, p3fEffects=()=>p3fFx;
+    const p3fMoveResidents=noop;
+    const p3fCleanup=noop;
   `);
   run(section(html,'function p3Fresh()', '\n')+'\n'+section(html,'function p3cReqFresh(', '\n'));
   run(section(html,'const P3F_SITE=', 'function p3fStatus()'));

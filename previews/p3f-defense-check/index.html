@@ -418,6 +418,13 @@ html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;backgrou
 .toast{background:var(--panel);border-left:3px solid var(--gold);padding:5px 10px;font-size:13px;border-radius:3px;animation:tin .2s ease-out;}
 .toast.bad{border-left-color:var(--danger);}
 @keyframes tin{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
+.p3fEdge{position:absolute;top:44%;padding:.32em .65em;background:#301b12ed;color:#ffe1a2;border-block:1px solid #ce8144;font:bold clamp(13px,2vw,19px)/1.3 var(--display);pointer-events:none;text-shadow:0 1px 3px #000}
+.p3fEdge[data-edge="left"]{left:0;border-left:4px solid #ffae49}
+.p3fEdge[data-edge="right"]{right:0;border-right:4px solid #ffae49}
+#p3fNE{top:49%}
+#banner.p3fNotice{left:max(3%,env(safe-area-inset-left,0px));right:max(3%,env(safe-area-inset-right,0px));top:24%;margin-inline:auto;width:fit-content;max-width:calc(100% - max(3%,env(safe-area-inset-left,0px)) - max(3%,env(safe-area-inset-right,0px)));white-space:normal;overflow-wrap:anywhere;box-sizing:border-box;padding:.18em .65em .25em;background:linear-gradient(90deg,transparent,#281c15ed 12%,#281c15ed 88%,transparent);font-size:clamp(20px,3vw,36px);color:#fff2ce;line-height:1.25}
+#banner.p3fNotice small{font-size:clamp(12px,1.6vw,16px);margin-top:.15em}
+#banner.p3fFinal{border-block:2px solid #ce7848;color:#ffe5af;text-shadow:0 2px 6px #250b02,0 0 16px #b04423}
 #banner{left:0;right:0;top:32%;text-align:center;font-family:var(--display);font-size:clamp(28px,5vw,54px);letter-spacing:.12em;text-shadow:0 2px 12px rgba(0,0,0,.8);opacity:0;transition:opacity .4s;}
 #banner small{display:block;font-family:var(--body);font-size:16px;letter-spacing:.05em;margin-top:6px;color:var(--washi);}
 @media (max-width:480px){
@@ -593,6 +600,11 @@ body.hallDamage #hud,body.hallDamage #touch{visibility:hidden}
   #toasts{bottom:calc(120px + env(safe-area-inset-bottom,0px));}
 }
 /* タッチ操作 */
+@media (max-width:480px) and (orientation:portrait){
+  /* 目標は上端122px。素材の末尾までこの枠の中で指送りできる。 */
+  body.touchmode #res{box-sizing:border-box;max-height:104px;overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;touch-action:pan-y;}
+  body.touchmode #res.fits{pointer-events:none;}
+}
 #touch{position:fixed;inset:0;pointer-events:none;z-index:3;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
 #joyZone{position:absolute;left:0;bottom:0;width:50%;height:58%;pointer-events:auto;touch-action:none;}
 /* 視界を回す範囲：画面右半分の全体（ボタンはこの上に重なるので、ボタン以外の所をなぞると回る） */
@@ -908,6 +920,7 @@ img.ld{background:rgba(255,255,255,.05);border-radius:10px;}
   <div id="prompt" class="panel" hidden></div>
   <div id="toasts"></div>
   <div id="banner"></div>
+  <div id="p3fWest" class="p3fEdge" hidden></div><div id="p3fNE" class="p3fEdge" hidden></div>
 </div>
 
 <div id="touch" hidden>
@@ -2182,6 +2195,7 @@ function signBoard(lines,w,h,opt={}){ const W=512, H=Math.max(64,Math.round(512*
     const maxW=W-(opt.sakura?H*0.9:30)-30; let s=size; while(c.measureText(L.text).width>maxW&&s>8){ s*=0.92; c.font=`bold ${s}px "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif`; }
     c.fillText(L.text,x0,H*(i+0.5+0.3)/(n+0.6)); });
   const tex=new THREE.CanvasTexture(cv); tex.anisotropy=4; const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshToonMaterial({map:tex,gradientMap:toneW}));
+  if(opt.back===false) return m; // 壁付けの札は裏板を建物側で描く
   const back=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat(0x6a5038)); back.rotation.y=Math.PI; back.position.z=-0.01; m.add(back); return m; }
 // 置く：ローカル座標で組んだ形を拠点の向き（180°回転）で置き、焼いて輪郭線をつける
 function placeBase(g,ox,oz,signs,rot=Math.PI){ const [x,z]=M(ox,oz); g.position.set(x,0,z); g.rotation.y=rot; const m=bake(g); world.add(m);
@@ -4991,7 +5005,13 @@ function f31Sched(){ if(!AC||!AU.ok) return; const now=AC.currentTime;
   if(SND.amb&&ph==='day'&&S.mode==='playing'&&!(typeof P3A!=='undefined'&&P3A.inside)&&now>(AU.birdT||0)){ AU.birdT=now+3+Math.random()*7; rivBird(now+0.05); } // v0.85：昼の鳥
   if(SND.amb&&AU.fireNear&&now>AU.crackT){ AU.crackT=now+0.25+Math.random()*0.6; const s=AC.createBufferSource(); s.buffer=noiseBuf; const f=AC.createBiquadFilter(); f.type='highpass'; f.frequency.value=1800; const g=AC.createGain();
     g.gain.setValueAtTime(0.03,now+0.02); g.gain.exponentialRampToValueAtTime(0.0001,now+0.08); s.connect(f); f.connect(g); g.connect(AU.amb); s.start(now+0.02,Math.random()*0.8,0.08); s.onended=()=>{ s.disconnect(); f.disconnect(); g.disconnect(); }; } }
-function f31Scene(){ if(S.mode==='title') return 'title'; if(prog.stage==='cleared') return 'clear'; if(bossActive) return 'boss';
+function f31Scene(){ if(S.mode==='title') return 'title';
+  if(p3fBattle&&REG.cur==='kamishihi'){
+    if(p3fBattle.restT) return 'night';
+    if(p3fState().fight?.wave===2) return 'boss';
+    return p3fBattle.main?'invasion':'battle';
+  }
+  if(prog.stage==='cleared') return 'clear'; if(bossActive) return 'boss';
   if(ev.kind==='invasion') return 'invasion'; if(ev.kind) return 'battle';
   for(const e of enemies){ if(e.state==='dead'||e.removed||e.type==='boss') continue; if(['chase','wind','charge','tusk','strike','recover','dash','alert'].includes(e.state)&&dist(e.x,e.z,P.x,P.z)<18) return 'battle'; }
   return f31Night()?'night':'day'; }
@@ -5015,10 +5035,12 @@ function p3eShopSound(on,now){
   }
 }
 function f31AudioUpdate(){ if(!AU.ok) return; f31SetScene(p3e5Cut?(p3e5Cut.calm?'day':'night'):f31Scene()); const now=AC.currentTime;
+  if(p3fBattle&&p3fFx&&!p3e5Cut) p3fFx.scores.add(AU.cur);
   const shop=P3A.inside&&P3A.inId==='shop'&&S.mode!=='title';
   p3eShopSound(shop&&SND.amb,now);
   const ph=f10Has('F')?f10Phase():'day'; const night=ph==='night'&&S.mode!=='title';
-  AU.windG.gain.setTargetAtTime(f31WindLevel(),now,0.5);
+  const raidWind=p3fBattle?(p3fBattle.restT?0.65:1.55):1+0.2*(p3fFx?.stage||0);
+  AU.windG.gain.setTargetAtTime(f31WindLevel()*raidWind,now,0.5);
   AU.rainG.gain.setTargetAtTime(shop||S.mode==='title'?0:0.035*weather.rain*weather.strength,now,0.25);
   const danger=!shop&&night&&zoneNow==='danger'; AU.droneG.gain.setTargetAtTime(danger?0.05:0,now,0.8);
   AU.fireNear=!!(NW.on&&night&&f31NearFire());
@@ -5027,7 +5049,9 @@ function f31AudioUpdate(){ if(!AU.ok) return; f31SetScene(p3e5Cut?(p3e5Cut.calm?
   AU.amb.gain.setTargetAtTime(SND.amb?SND.ambVol*volume*duck:0,now,0.2);
   truckSoundUpdate(now,paused); }
 function f31SndBtns(){ const set=(id,on,nm)=>{ const b=$(id); if(b) b.textContent=`${nm}：${on?'オン':'オフ'}`; }; set('sndSe',!S.muted,'効果音'); set('sndBgm',SND.bgm,'BGM'); set('sndAmb',SND.amb,'環境音'); set('sndCar',SND.car,'車の音'); }
-function f31SndToggle(k){ if(k==='se'){ S.muted=!S.muted;if(S.muted) stopBeastVoices51(); SND.se=!S.muted; } else SND[k]=!SND[k]; f31SndSave(); f31SndBtns(); f31AudioUpdate(); }
+function f31SndToggle(k){ if(k==='se'){ S.muted=!S.muted;if(S.muted) stopBeastVoices51(); SND.se=!S.muted;
+    if(S.muted) p3fMuteSE();
+  } else SND[k]=!SND[k]; f31SndSave(); f31SndBtns(); f31AudioUpdate(); }
 
 // ---- まとめ：毎コマ（描画のあと） ----
 function f31Update(){ f31LoreVis(); f31AudioUpdate();
@@ -7481,7 +7505,7 @@ function fieldRespawnDelay(tracked,bossCleared){
   return (tracked?75:100)*(bossCleared?FIELD_RESPAWN_AFTER_BOSS:1);
 }
 // Chapter 2: playable opening defense. Travel awaits the surveyed Kamishihi map.
-let p3fBattle=null, p3fStartFailed=false;
+let p3fBattle=null, p3fStartFailed=false, p3fFx=null;
 function chapter2State(saved,bossCleared){
   const s=saved&&typeof saved==='object'&&!Array.isArray(saved)?saved:{};
   return {
@@ -7930,17 +7954,18 @@ const parts=[]; const partGeos=[[[0,0.12],[0.1,-0.07],[-0.04,-0.1],[-0.11,0.02]]
 const shardMats={}; function shardMat(c){ return shardMats[c]||(shardMats[c]=new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide})); }
 for(let i=0;i<80;i++){ const m=new THREE.Mesh(partGeos[i%3],shardMat(0xffffff)); const e=new THREE.Mesh(partGeos[i%3],shardMat(INKC)); e.scale.setScalar(1.3); e.position.z=-0.004; m.add(e); m.visible=false; scene.add(m); parts.push({m,life:0,vx:0,vy:0,vz:0}); }
 let partIdx=0;
-function spawnParticles(x,y,z,n,col,spd=5){
+function spawnParticles(x,y,z,n,col,spd=5,owner=null){
+  const random=owner?.random||Math.random;
   for(let i=0;i<n;i++){ const p=parts[partIdx=(partIdx+1)%parts.length];
-    p.m.material=shardMat(col); p.m.visible=true; p.m.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6); const gy=groundH(x,z); p.gy=gy; p.m.position.set(x,gy+y,z); p.life=0.35+Math.random()*0.3; const s0=0.7+Math.random()*0.9; p.m.scale.setScalar(s0);
-    const a=Math.random()*TAU; const s=spd*(0.4+Math.random()*0.6); p.vx=Math.cos(a)*s; p.vz=Math.sin(a)*s; p.vy=2+Math.random()*4; }
+    p.owner=owner; p.m.material=shardMat(col); p.m.visible=true; p.m.rotation.set(random()*6,random()*6,random()*6); const gy=groundH(x,z); p.gy=gy; p.m.position.set(x,gy+y,z); p.life=0.35+random()*0.3; const s0=0.7+random()*0.9; p.m.scale.setScalar(s0);
+    const a=random()*TAU; const s=spd*(0.4+random()*0.6); p.vx=Math.cos(a)*s; p.vz=Math.sin(a)*s; p.vy=2+random()*4; }
 }
 // 鼻息・砂ぼこり（ふわっと膨らんで消える）
 const puffs=[]; const puffMats=[];
 const puffGeo=(()=>{ const sh=new THREE.Shape(); const N=40; for(let i=0;i<=N;i++){ const a=i/N*Math.PI*2; const r=0.8+0.2*Math.max(0,Math.sin(a*7)); const x=Math.cos(a)*r, y=Math.sin(a)*r; i?sh.lineTo(x,y):sh.moveTo(x,y); } return new THREE.ShapeGeometry(sh); })();
 for(let i=0;i<24;i++){ const mt=new THREE.MeshBasicMaterial({color:0xf4efe2,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}); puffMats.push(mt); const m=new THREE.Mesh(puffGeo,mt); m.visible=false; scene.add(m); puffs.push({m,life:0,max:1,vx:0,vy:0,vz:0,s:1}); }
 let puffIdx=0;
-function puff(x,y,z,vx,vy,vz,s=0.25,col=0xf4efe2,life=0.6){ const p=puffs[puffIdx=(puffIdx+1)%puffs.length]; p.m.visible=true; p.m.material.color.setHex(col); p.m.position.set(x,y,z); p.vx=vx; p.vy=vy; p.vz=vz; p.life=life; p.max=life; p.s=s; }
+function puff(x,y,z,vx,vy,vz,s=0.25,col=0xf4efe2,life=0.6,owner=null){ const p=puffs[puffIdx=(puffIdx+1)%puffs.length]; p.owner=owner; p.m.visible=true; p.m.material.color.setHex(col); p.m.position.set(x,y,z); p.vx=vx; p.vy=vy; p.vz=vz; p.life=life; p.max=life; p.s=s; }
 function updatePuffs(dt){ for(const p of puffs){ if(p.life<=0) continue; p.life-=dt; const k=1-p.life/p.max; p.m.position.x+=p.vx*dt; p.m.position.y+=p.vy*dt; p.m.position.z+=p.vz*dt; p.vx*=0.92; p.vz*=0.92; p.m.scale.setScalar(p.s*(0.6+k*1.6)); p.m.quaternion.copy(camera.quaternion); p.m.material.opacity=0.75*(1-k); if(p.life<=0) p.m.visible=false; } }
 
 // ================= DOM：浮遊テキスト・HPバー・吹き出し =================
@@ -7964,23 +7989,23 @@ function setTxt(id,v){ if(txtCache.get(id)===v) return; txtCache.set(id,v); $(id
 function setW(id,r){ const v=(clamp(r,0,1)*100).toFixed(1)+'%'; if(txtCache.get(id+'w')===v) return; txtCache.set(id+'w',v); $(id).style.width=v; }
 function toast(msg,bad=false){ const d=document.createElement('div'); d.className='toast'+(bad?' bad':''); d.textContent=msg; $('toasts').appendChild(d); setTimeout(()=>d.remove(),3800); while($('toasts').children.length>5) $('toasts').firstChild.remove(); }
 let bannerT=0;
-function banner(main,sub='',dur=2.6){ const b=$('banner'); b.innerHTML=''; b.appendChild(document.createTextNode(main)); if(sub){ const s=document.createElement('small'); s.textContent=sub; b.appendChild(s);} b.classList.add('show'); bannerT=dur; }
+function banner(main,sub='',dur=2.6){ const b=$('banner'); b.classList.remove('p3fFinal','p3fNotice'); b.innerHTML=''; b.appendChild(document.createTextNode(main)); if(sub){ const s=document.createElement('small'); s.textContent=sub; b.appendChild(s);} b.classList.add('show'); bannerT=dur; }
 
 // ================= 効果音 =================
 let AC=null, master=null;
 function audioInit(){ if(AC){ if(AC.state==='suspended') AC.resume(); return; } try{ AC=new (window.AudioContext||window.webkitAudioContext)(); master=AC.createGain(); master.gain.value=0.6; master.connect(AC.destination); f31AudioStart(); }catch(e){AC=null;} }
-function tone(f,d,type='square',v=0.06,slide=0,delay=0){
+function tone(f,d,type='square',v=0.06,slide=0,delay=0,dest=master){
   if(!AC||S.muted) return; const t=AC.currentTime+delay; const o=AC.createOscillator(), g=AC.createGain();
   o.type=type; o.frequency.setValueAtTime(f,t); if(slide) o.frequency.linearRampToValueAtTime(Math.max(30,f+slide),t+d);
-  g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.connect(g); g.connect(master); o.start(t); o.stop(t+d+0.02);
+  g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.connect(g); g.connect(dest); o.start(t); o.stop(t+d+0.02);
 }
 let noiseBuf=null;
-function noise(d,v=0.08,freq=1200,delay=0){
+function noise(d,v=0.08,freq=1200,delay=0,dest=master){
   if(!AC||S.muted) return; if(!noiseBuf){ noiseBuf=AC.createBuffer(1,AC.sampleRate*1,AC.sampleRate); const ch=noiseBuf.getChannelData(0); for(let i=0;i<ch.length;i++) ch[i]=Math.random()*2-1; }
   const t=AC.currentTime+delay; const s=AC.createBufferSource(); s.buffer=noiseBuf; const f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=freq; const g=AC.createGain();
-  g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t+d+0.02);
+  g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); s.connect(f); f.connect(g); g.connect(dest); s.start(t); s.stop(t+d+0.02);
 }
-function sfx(k){
+function sfx(k,dest=master){
   switch(k){
     case 'swing': noise(0.09,0.05,2500); break;
     case 'heavySwing': noise(0.16,0.08,1600); break;
@@ -7991,15 +8016,16 @@ function sfx(k){
     case 'perfect': tone(880,0.08,'triangle',0.07); tone(1320,0.15,'triangle',0.06,0,0.07); break;
     case 'pickup': tone(660,0.06,'triangle',0.06); tone(990,0.09,'triangle',0.05,0,0.06); break;
     case 'craft': tone(520,0.06,'square',0.05); tone(780,0.06,'square',0.05,0,0.08); tone(1040,0.14,'triangle',0.06,0,0.16); break;
-    case 'alert': tone(700,0.1,'sawtooth',0.04,200); break;
-    case 'bell': tone(392,1.6,'sine',0.12); tone(784,1.2,'sine',0.04); tone(392,1.6,'sine',0.1,0,0.9); break;
+    case 'alert': tone(700,0.1,'sawtooth',0.04,200,0,dest); break;
+    case 'bell': tone(392,1.6,'sine',0.12,0,0,dest); tone(784,1.2,'sine',0.04,0,0,dest);
+      if(dest===master) tone(392,1.6,'sine',0.1,0,0.9); break; // 前庭では一打ごとに撞木を動かす
     case 'roar': if(typeof bossE!=='undefined'&&bossE&&!bossE.removed) beastVoice51(bossE,'roar'); break;
     case 'stun': tone(1200,0.08,'triangle',0.05,-300); tone(900,0.1,'triangle',0.05,-300,0.1); break;
-    case 'wood': noise(0.1,0.08,700); tone(160,0.08,'square',0.04); break;
-    case 'break': noise(0.35,0.14,500); break;
+    case 'wood': noise(0.1,0.08,700,0,dest); tone(160,0.08,'square',0.04,0,0,dest); break;
+    case 'break': noise(0.35,0.14,500,0,dest); break;
     case 'trap': tone(300,0.05,'square',0.08); noise(0.12,0.12,2000); break;
     case 'eat': tone(500,0.05,'triangle',0.05); tone(600,0.05,'triangle',0.05,0,0.08); break;
-    case 'win': [523,659,784,1047].forEach((f,i)=>tone(f,0.3,'triangle',0.07,0,i*0.12)); break;
+    case 'win': [523,659,784,1047].forEach((f,i)=>tone(f,0.3,'triangle',0.07,0,i*0.12,dest)); break;
     case 'lose': [392,330,262].forEach((f,i)=>tone(f,0.4,'sine',0.07,0,i*0.2)); break;
     case 'deny': tone(180,0.12,'square',0.05); break;
   }
@@ -8040,7 +8066,7 @@ window.addEventListener('keydown',e=>{
   if(k==='r'){ if(S.mode==='playing') cycleArm(); return; }
   if(k==='g'){ if(S.mode==='playing') openMap(); else if(S.mode==='menu'&&!$('mapOv').hidden) closeOverlay(); return; }
   if(k==='tab'){ if(S.mode==='playing') openInv(); else if(S.mode==='menu'&&(!$('inv').hidden||!$('shopRecords').hidden)) closeOverlay(); return; }
-  if(k==='m'){ S.muted=!S.muted;if(S.muted) stopBeastVoices51(); toast(S.muted?'効果音：オフ':'効果音：オン'); return; }
+  if(k==='m'){ S.muted=!S.muted;if(S.muted){stopBeastVoices51();p3fMuteSE();} toast(S.muted?'効果音：オフ':'効果音：オン'); return; }
   if(S.mode!=='playing') return;
   if((k==='x'||k==='z')&&!camPitchInput()) return;
   keys.add(k);
@@ -8100,7 +8126,14 @@ function saveAimMode(){ try{ localStorage.setItem('eiheiji_p3fdefensecheck_aimMo
 function updateAimBtns(){ for(const id of ['btnAim','btnAimTitle']){ const b=$(id); if(b) b.textContent='攻撃方向：'+(AIM.mode==='facing'?'プレイヤーの向き':'カーソル'); } }
 function applyAimMode(m){ if(AIM.mode===m) return; AIM.mode=m; saveAimMode(); updateAimBtns(); toast(m==='facing'?'攻撃方向：プレイヤーの向き（体の向いた方向に攻撃）':'攻撃方向：カーソル（カーソルの地点に攻撃）'); }
 let touchMode=false; const joy={id:null,ox:0,oy:0,x:0,y:0}; const held={atk:false,act:false};
-function enableTouch(){ if(touchMode) return; touchMode=true; document.body.classList.add('touchmode'); mouse.active=false; try{ if(!localStorage.getItem('eiheiji_p3fdefensecheck_aimMode')) AIM.mode='facing'; }catch(e){} } // v0.45：スマホはカーソルがないため、保存がなければプレイヤーの向きを既定にする
+function enableTouch(){ if(touchMode) return; touchMode=true; document.body.classList.add('touchmode'); mouse.active=false; try{ if(!localStorage.getItem('eiheiji_p3fdefensecheck_aimMode')) AIM.mode='facing'; }catch(e){}
+  // 短い素材欄の下では従来どおり視点を回す。行の表示切替・画面回転時だけ測る。
+  if(typeof ResizeObserver==='function'){
+    const res=$('res'), observer=new ResizeObserver(()=>res.classList.toggle('fits',res.scrollHeight<=res.clientHeight));
+    observer.observe(res);
+    for(const row of res.children) observer.observe(row);
+  }
+}
 window.addEventListener('touchstart',enableTouch,{passive:true,capture:true});
 
 // v0.45.3: On iOS Safari, touch-action:manipulation alone can still allow a
@@ -8347,6 +8380,27 @@ function c2ClimbFall(e){
   if(e.type!=='monkey'||(e.mode!=='p3f'&&(e.mode!=='raid'||ev.kind!=='chapter2'))||!(e.climbT>0)) return false;
   e.climbT=0; e.climbDone=false; floatText(e.x,2.3,e.z,'柵から落ちた！','#9be38a',true); return true;
 }
+// ローカル座標の線分が箱に入る割合。平行な辺・端点も扱う。
+function p3fBoxEntry(x,z,dx,dz,hx,hz){
+  let enter=0, leave=1;
+  for(const [p,v,h] of [[x,dx,hx],[z,dz,hz]]){
+    if(Math.abs(v)<1e-9){if(Math.abs(p)>h) return Infinity;continue;}
+    const a=(-h-p)/v,b=(h-p)/v;
+    enter=Math.max(enter,Math.min(a,b));leave=Math.min(leave,Math.max(a,b));
+    if(enter>leave) return Infinity;
+  }
+  return enter;
+}
+function p3fPushFraction(e,dx,dz){
+  let first=1;
+  for(const b of gridQuery(Math.min(e.x,e.x+dx),Math.max(e.x,e.x+dx),Math.min(e.z,e.z+dz),Math.max(e.z,e.z+dz))){
+    if(!b.active||b.tag!=='p3fFence') continue;
+    const x=e.x-b.x,z=e.z-b.z;
+    const t=p3fBoxEntry(x*b.c+z*b.s,-x*b.s+z*b.c,dx*b.c+dz*b.s,-dx*b.s+dz*b.c,b.hx,b.hz);
+    first=Math.min(first,Math.max(0,t-0.0001));
+  }
+  return first;
+}
 function damageEnemy(e,dmg,kind,fromAng,info=null){
   if(e.state==='dead') return;
   if(e.kfY>1) return; // v0.69：見張り台の上のサルには届かない（見つかると飛び降りてくる）
@@ -8356,11 +8410,16 @@ function damageEnemy(e,dmg,kind,fromAng,info=null){
     if(e.hp<=0) killEnemy(e,trk36BonusFor(e)); return true; }
   if(e.type==='mutant'&&e.state==='evade'&&e.st<MUT.evadeT*0.8){ floatText(e.x,2.2,e.z,'かわした','#c8c4b8'); return; } // v0.62：跳んでかわしている間は当たらない
   f31Hit(info); if(kind==='heavy') f10Noise(e.x,e.z,12,'impact'); // 強い衝撃の音
+  // 本隊でスズキの蹴りに合わせた主人公の初撃。次に蹴るまで同じ隙は使えない。
+  const followUp=e.p3fUnit&&kind!=='trap'&&info?.mv&&!info.sz&&S.time<=e.p3fFollowUntil;
+  if(e.p3fUnit&&info?.sz&&info.source==='sz') e.p3fFollowUntil=S.time+2;
+  if(followUp) delete e.p3fFollowUntil;
   if(info&&info.sz) e.hitS=S.time; else if(kind!=='trap') e.hitP=S.time; // v0.70：誰が最後にたたいたか（敵が相手を選ぶ・スズキが戦う相手を選ぶ）
   let mult=1; if(e.state==='broken') mult=1.3; // 体勢が崩れている間は受けるダメージ×1.3
   if(e.type==='boss'&&e.state==='stun') mult=1.6;
   if(e.state==='stun'&&e.type!=='boss') mult=1.25;
   if(e.state==='recover'&&e.type!=='boss') mult=1.2; // v0.45：隙への反撃は1.2倍
+  if(followUp) mult*=1.4;
   const d=Math.round(dmg*mult);
   e.hp-=d; e.flash=0.12; e.lastHit=S.time;
   { // v0.45：被弾のよろけ（表示のみ）。強攻撃ほど大きく、大型ほど据わる。上限と自然減衰があり怯みっぱなしにならない
@@ -8372,7 +8431,7 @@ function damageEnemy(e,dmg,kind,fromAng,info=null){
     e.stagK=Math.min(2.5,(e.stagK||0)+(kind==='heavy'?0.9:0.5)); // 連撃で少しずつ崩れる（上限あり）
   }
   const crit=mult>1||!!(info&&info.mv&&info.mv.counter);
-  floatText(e.x,1.4+e.r*1.2,e.z,String(d),crit?'#f0c34a':'#ffffff',kind==='heavy'||crit);
+  floatText(e.x,1.4+e.r*1.2,e.z,followUp?'連携 '+d:String(d),crit?'#f0c34a':'#ffffff',kind==='heavy'||crit);
   spawnParticles(e.x,1,e.z,kind==='heavy'?10:6,(e.type==='monkey'||e.type==='mutant')?0xd0b090:0xc9503c,kind==='heavy'?6:4);
   if(info&&WEAPONS[info.weapon]?.scale) spawnParticles(e.x,1.1,e.z,kind==='heavy'?10:6,WEAPONS[info.weapon].scale==='raw'?0x6a3a8a:0x7fdcff,kind==='heavy'?6:4); // v0.63：鱗の武器の火花（蒼鱗は青、変異鱗は暗い紫）
   // 反応
@@ -8381,7 +8440,11 @@ function damageEnemy(e,dmg,kind,fromAng,info=null){
   if(e.mode==='raid'&&!fell) e.aggro=true;
   if(e.type==='mutant'){ e.aggro=true; if(e.fleeOnly&&(e.state==='flee'||e.maxHp-e.hp>=MUT.fleeDmg)){ e.hp=Math.max(1,e.hp); mutantFlee(e); return true; } if(e.state==='idle'||e.state==='alert') setState(e,'kite'); } // v0.61：初遭遇は体力が減ると逃げ去る（倒れない）
   const kb=info&&info.kb!=null?info.kb:e.type==='boss'?0:e.type==='bear'?(kind==='heavy'?0.6:0):e.type==='mutant'?(kind==='heavy'?0.9:0.25):kind==='heavy'?1.6:0.6; // v0.70：スズキの蹴りは技ごとの押し返し
-  if(kb){ e.x+=Math.sin(fromAng)*kb; e.z+=Math.cos(fromAng)*kb; resolve(e,true,e.type==='monkey'); }
+  if(kb){
+    const dx=Math.sin(fromAng)*kb,dz=Math.cos(fromAng)*kb;
+    const fraction=REG.cur==='kamishihi'&&P3C.defG?.done.visible?p3fPushFraction(e,dx,dz):1;
+    e.x+=dx*fraction; e.z+=dz*fraction; resolve(e,true,e.type==='monkey');
+  }
   // 体勢とひるみ（ひるみはサル0.8秒・イノシシ1.2秒に1回まで。クマとヌシはひるまない）
   const broke=e.hp-0>0&&applyPoise(e,info);
   if(fell&&e.hp>0){ setState(e,'stun'); e.stunT=C2_DEFENSE.climbFallStun; e.ind.visible=false; if(e.sector) e.sector.visible=false; }
@@ -8580,7 +8643,7 @@ function updateMonkey(e,dt){
       showSector(e,1.9,1.8,e.st/0.4);
       if(e.st>0.4){ hideSector(e);
         const d=pd-e.r-P.r; const a=Math.abs(angDiff(e.rot,Math.atan2(P.x-e.x,P.z-e.z)));
-        if(d<1.3&&a<1.0) hurtPlayer(11,e.x,e.z,4,e); else floatText(e.x,1.9,e.z,'空振り','#c8c4b8'); // v0.45：避けたことを明示
+        if(d<1.3&&a<1.0) hurtPlayer(Math.round(11*(e.p3fUnit?.hit??1)),e.x,e.z,4,e); else floatText(e.x,1.9,e.z,'空振り','#c8c4b8'); // v0.45：避けたことを明示
         setState(e,'retreat'); }
       break; }
     case 'retreat': {
@@ -8588,7 +8651,7 @@ function updateMonkey(e,dt){
       if(e.detourT>0){ e.detourT-=dt; e.rot+=e.detourDir*dt*5; } else faceTo(e,away,12,dt); // v0.45.1：塞がれたら逃走方向を変えて迂回
       const bx0=e.x,bz0=e.z; moveDir(e,e.rot,8.5,dt); e.spd=8.5;
       if(!(e.detourT>0)&&dist(bx0,bz0,e.x,e.z)<8.5*dt*0.35){ e.detourDir=(Math.random()<0.5?-1:1); e.detourT=0.55; }
-      if(e.st>0.8){ setState(e,e.mode==='raid'&&!e.aggro?'raid':'kite'); e.atkT=2+Math.random()*2; }
+      if(e.st>0.8){ setState(e,e.mode==='raid'&&!e.aggro?'raid':'kite'); e.atkT=(2+Math.random()*2)*(e.p3fUnit?.cooldown??1); }
       break; }
     case 'steal': {
       const n=e.stealNode; if(!n||!n.avail){ setState(e,'idle'); break; }
@@ -8834,7 +8897,7 @@ function mutantRage(e){ if(e.rage||e.fleeOnly) return; e.rage=true; floatText(e.
 function updateMutant(e,dt){
   if(e.kfw&&kfMutPre(e,dt)) return; // v0.69：普段の出現の分（見張り・巡回・見失ったら探して戻る）。初遭遇の変異したサルは通らない
   const T=mutTarget(e), pd=dist(e.x,e.z,T.x,T.z), face=Math.atan2(T.x-e.x,T.z-e.z), rg=e.rage?MUT.rageSpd:1, sp=ET.mutant.speed*rg;
-  const near=()=>pd-e.r-(T.r||0.4), cd=()=>(MUT.cd0+Math.random()*MUT.cd1)*(e.rage?MUT.rageCD:1);
+  const near=()=>pd-e.r-(T.r||0.4), cd=()=>(MUT.cd0+Math.random()*MUT.cd1)*(e.rage?MUT.rageCD:1)*(e.p3fUnit?.cooldown??1);
   if(!e.rage&&!e.fleeOnly&&e.hp<=e.maxHp*MUT.rageAt&&e.state!=='dead') mutantRage(e);
   // v0.62：身軽さ。主人公が振りかぶったのを見ると、攻撃していない間なら後ろへ跳んでかわすことがある（強攻撃ほどよく見る）。攻撃の後の隙・ひるみ・崩れの間はかわせない
   if(T===P&&P.atk&&P.atk!==e.seenAtk){ e.seenAtk=P.atk; const mv=MOVES[P.atk.id], hv=mv&&mv.kind==='heavy';
@@ -8885,7 +8948,9 @@ function updateMutant(e,dt){
       if(e.st>0.5){ e.ind.visible=false; e.jump={x0:e.x,z0:e.z,x1:e.x+Math.sin(e.rot)*L,z1:e.z+Math.cos(e.rot)*L,t:0,dur:0.32+L*0.035}; setState(e,'pounce'); sfx('alert'); }
       break; }
     case 'pounce': { const J=e.jump, k=Math.min(1,e.st/J.dur);
-      e.x=lerp(J.x0,J.x1,k); e.z=lerp(J.z0,J.z1,k); resolve(e,true,false); e.airY=Math.sin(Math.PI*k)*(0.6+dist(J.x0,J.z0,J.x1,J.z1)*0.06); e.spd=0;
+      e.x=lerp(J.x0,J.x1,k); e.z=lerp(J.z0,J.z1,k); const hit=resolve(e,true,false);
+      if(hit?.tag==='p3fFence'){ e.airY=0; setState(e,'recover'); e.recT=MUT.pounceRecT; break; }
+      e.airY=Math.sin(Math.PI*k)*(0.6+dist(J.x0,J.z0,J.x1,J.z1)*0.06); e.spd=0;
       if(k>=1){ e.airY=0; const d2=dist(e.x,e.z,T.x,T.z)-e.r-(T.r||0.4);
         if(d2<1.1) mutHit(e,T,MUT.pounce,6); else floatText(e.x,2.2,e.z,'空振り','#c8c4b8');
         S.shake=Math.max(S.shake,0.18); puff(e.x,groundH(e.x,e.z)+0.2,e.z,0,0.6,0,0.6,0xd9c8a0,0.6);
@@ -8903,7 +8968,7 @@ function updateMutant(e,dt){
   }
 }
 // 当てる：主人公なら hurtPlayer。ほかの相手（スズキなど）は相手の hurt を呼ぶ
-function mutHit(e,T,dmg,knock){ if(T===P) hurtPlayer(dmg,e.x,e.z,knock,e); else if(T.hurt) T.hurt(dmg,e); }
+function mutHit(e,T,dmg,knock){ if(e.p3fUnit) dmg=Math.round(dmg*e.p3fUnit.hit); if(T===P) hurtPlayer(dmg,e.x,e.z,knock,e); else if(T.hurt) T.hurt(dmg,e); }
 // 見た目：状態ごとに mutantPose の動きを選ぶ
 function mutantAnimate(e,dt){ const m=e.m, gy=groundH(e.x,e.z), st=e.state;
   m.g.visible=dist(e.x,e.z,camera.position.x,camera.position.z)<160;
@@ -8984,7 +9049,7 @@ function updateEnemies(dt){
     const d=dist(e.x,e.z,P.x,P.z), rs=e.r+P.r;
     if(d<rs&&d>0.001&&!P.dodge&&!(e.kfY>1)){ const push=(rs-d); if(e.type==='boss'){ P.x+=(P.x-e.x)/d*push; P.z+=(P.z-e.z)/d*push; resolve(P,false); } else { e.x+=(e.x-P.x)/d*push; e.z+=(e.z-P.z)/d*push; resolve(e,true,e.type==='monkey'); } }
     if(e.pushV){ const V=e.pushV; e.x+=V.vx*dt; e.z+=V.vz*dt; const f=Math.exp(-6*dt); V.vx*=f; V.vz*=f; resolve(e,true,e.type==='monkey'); if(V.vx*V.vx+V.vz*V.vz<0.09) e.pushV=null; } // v0.63：変異鱗の衝撃波で押し出される
-    updateEnemyAnim(e,dt); if(e.kfY>0&&e.m&&e.m.g) e.m.g.position.y+=e.kfY; poiseLean(e); tryTrack(e,dt); // v0.45：移動中の獣が蹄跡を残す
+    updateEnemyAnim(e,dt); if(e.p3fVault&&e.m) e.m.g.position.y+=e.p3fVault.height; if(e.kfY>0&&e.m&&e.m.g) e.m.g.position.y+=e.kfY; poiseLean(e); tryTrack(e,dt); // v0.45：移動中の獣が蹄跡を残す
     if(e.h36){ // v0.45：よろけバネ（頭→胴の順に遅れて戻る）。次フレームで anim が絶対値を再設定するため蓄積しない
       const H=e.h36; H.vx+=(-H.x*52-H.vx*7)*dt; H.vz+=(-H.z*52-H.vz*7)*dt; H.x+=H.vx*dt; H.z+=H.vz*dt;
       e.stagK=Math.max(0,(e.stagK||0)-dt*0.8);
@@ -9660,6 +9725,7 @@ function fmtTime(s){ s=Math.floor(s); return `${Math.floor(s/60)}:${String(s%60)
 // ================= 敗北・リトライ =================
 function playerDie(reason){
   if(S.mode==='dead') return;
+  if(!p3fBattle&&p3fFx) p3fStopFx();
   P.dead=true;
   if(reason!=='p3fResume') stats.deaths++;
   const saveDefeat=!!p3fBattle||(reason==='p3fResume'&&p3fHasDefeatBackup);
@@ -10728,7 +10794,7 @@ function updateCamera(dt){
  if(S.mode==='nushiFarewell52'){farewellCamera52(dt);return;}
  if(bossCinema52()){ cinemaCamera52(dt); return; }
   if(S.mode==='title'&&!cam.override){ titleCam(); return; }
-  if(cam.override){ camera.position.copy(cam.override.p); camera.lookAt(cam.override.l); if(camera.fov!==cam.override.fov){ camera.fov=cam.override.fov||CAM.fov; camera.updateProjectionMatrix(); } return; }
+  if(cam.override){ camera.position.copy(cam.override.p); camera.lookAt(cam.override.l); if(camera.fov!==cam.override.fov){ camera.fov=cam.override.fov||CAM.fov; camera.updateProjectionMatrix(); } p3fSight(); return; }
   if(S.mode==='title'){ cam.yaw+=dt*0.05; }
   const playing=S.mode==='playing';
   const foe=playing&&!P.dead?camFoe():(S.mode==='title'?null:cam.foe); cam.foe=foe;
@@ -10811,11 +10877,7 @@ function updateCamera(dt){
   // カメラと主人公の間、またはカメラのすぐ近くにある木や建物を透かす
   const cx=camera.position.x, cz=camera.position.z;
   if(S.mode!=='title') fadeForest(cx,cz,P.x,P.z);
-  if(REG.cur==='kamishihi'&&!P3A.inside&&P3C.defG){
-    const {cover}=P3C.defG, site=P3F_SITE.tower;
-    // 屋根の半対角線は約1.7m。足元に入った間だけ床板と屋根を外す。
-    cover.visible=dist(P.x,P.z,site.x,site.z)>1.7+P.r;
-  }
+  p3fSight();
   for(const o of fadeables){
     if(Math.abs(o.x-P.x)>20||Math.abs(o.z-P.z)>20){ if(o.faded) setFaded(o,false); continue; }
     const sd=segDist(o.x,o.z,cx,cz,P.x,P.z); const dP=dist(o.x,o.z,P.x,P.z), dC=dist(o.x,o.z,cx,cz);
@@ -11288,6 +11350,9 @@ function p3aBuildHQ(ctx){ const H=P3A.HQ, L=H.L, W=H.W, c=Math.cos(H.rot), s=Mat
     if(open>0){ gb.box(NX+0.02,fh+open/2,z,0.06,open,w,cc(0x0c0d0e)); } // 開いた所（中は暗い）
     for(let y=fh+open;y<fh+hgt;y+=0.22) gb.box(NX+0.12,y+0.11,z,0.05,0.2,w,cc(y>fh+hgt-0.5?0x7b8387:(hash2(y,z)<0.2?0x8a6a4c:0x939a9d)));
     gb.box(NX+0.35,fh+hgt+0.35,z,0.6,0.6,w+0.6,cc(0x7b8387)); }; // 巻き取り箱
+  const slats=new GB().frame(H.x,y0,H.z,H.rot);
+  for(let i=0;i<8;i++) slats.box(NX+0.18,fh+(i+0.5)*1.7/8,-8.5,0.07,1.7/8-0.012,5.6,cc(i%3?0x909798:0x797e7e));
+  ctx.p3fDoor=e4Mesh(ctx,slats,vcMat);
   sh(-8.5,5.6,1.7); sh(1.5,5.6,0); // 左：半開き（入口）、右：閉じてさびている
   gb.box(NX+0.06,fh+1.05,11.6,0.08,2.1,0.95,cc(0x58606a)); gb.box(NX+0.9,fh+2.4,11.6,1.8,0.1,1.6,cc(0x6d7376)); for(const dz of [-0.7,0.7]) gb.box(NX+1.7,fh+1.2,11.6+dz,0.08,2.4,0.08,cc(0x6d7376)); // 勝手口と庇
   gb.box(NX+0.1,fh+F1+F2*0.55,-2,0.08,1.7,12,cc(0xe8e4d8)); gb.box(NX+0.11,fh+F1+F2*0.55,-2,0.06,1.5,11.6,cc(0xd8d2c2)); gb.box(NX+0.13,fh+F1+F2*0.2,1.5,0.02,0.6,0.15,cc(RUST)); // 無地の看板（名前は書かない）
@@ -11317,8 +11382,17 @@ function p3aBuildHQ(ctx){ const H=P3A.HQ, L=H.L, W=H.W, c=Math.cos(H.rot), s=Mat
   const yd=new GB(); yd.frame(H.x,0,H.z,H.rot); yd.seed=9; yd.jit=0.05; const WX=(lx,lz)=>[H.x+lx*c-lz*s,H.z+lx*s+lz*c];
   for(let i=0;i<8;i++) for(let k=0;k<6;k++){ const lx=L/2+1+i*1.5, lz=-W/2+3+k*5.2, [wx,wz]=WX(lx+0.75,lz); const hh=kamiH(wx,wz); yd.box(lx+0.75,hh+0.04,lz,1.5,0.08,5.2,cc(hash2(i,k)<0.15?0x86827a:0x9d998f)); if(hash2(k,i)<0.25) yd.box(lx+0.75,hh+0.085,lz+(hash2(i*3,k)-0.5)*3,1.4,0.01,0.06,cc(0x55524c)); }
   const prop=(lx,lz,fn)=>{ const [wx,wz]=WX(lx,lz); fn(kamiH(wx,wz)); };
-  prop(L/2+3.5,-15,h=>{ for(let k=0;k<4;k++) yd.box(L/2+3.5,h+0.08+k*0.15,-15,1.2,0.12,1.0,cc(0x9b7a52)); });
-  prop(L/2+3.0,15,h=>{ for(let k=0;k<3;k++){ yd.box(L/2+3+k*0.7,h+0.45,15+(k%2)*0.6,0.58,0.9,0.58,cc([0x2f5f8a,0x8a3a2a,0x5a6a3a][k])); } });
+  prop(L/2+3.5,-15,h=>{ for(const z of [-15.42,-14.58]) yd.box(L/2+3.5,h+0.10,z,1.72,0.20,0.16,cc(0x67523c));
+    for(let k=0;k<5;k++) yd.box(L/2+2.83+k*0.34,h+0.24,-15,0.29,0.10,1.1,cc(0x967853));
+    p3cCrate(yd,L/2+3.5,h+0.29,-15,1.26,0.88,0.70); });
+  prop(L/2+3.0,15,h=>{ for(let k=0;k<3;k++){
+    const x=L/2+3+k*0.7,z=15+(k%2)*0.6,top=h+0.90;
+    kfRod(yd,[x,h,z],[x,top,z],0.31,cc([0x5a7378,0x925f48,0x6a735e][k]),8);
+    for(let j=0;j<8;j++){
+      const t=-j*Math.PI/4,u=t-Math.PI/4;
+      yd.tri([x,top,z],[x+0.31*Math.cos(t),top,z+0.31*Math.sin(t)],[x+0.31*Math.cos(u),top,z+0.31*Math.sin(u)],cc(0x838579));
+    }
+  } });
   { const [wx,wz]=WX(L/2+9,9), h=kamiH(wx,wz), tk=new GB(), pl=new GB(); tk.frame(H.x,0,H.z,H.rot); tk.seed=11; tk.jit=0.05; // 放置された軽トラ（コードの形）。v0.81：解体できる（解体すると鉄くずの山になる）
     tk.box(L/2+9,h+0.6,9,3.3,0.9,1.45,cc(0xd8d6cc)); tk.box(L/2+9.9,h+1.35,9,1.2,0.7,1.4,cc(0xd8d6cc)); tk.box(L/2+10.35,h+1.38,9,0.05,0.5,1.25,cc(0x3c4a52));
     for(const dx of [-1,1]) for(const dz of [-0.62,0.62]) tk.box(L/2+9+dx*1.05,h+0.25,9+dz,0.5,0.5,0.2,cc(0x1c1c1c)); tk.box(L/2+8.2,h+1.06,9,1.6,0.04,1.4,cc(0x8a6a4c));
@@ -12019,6 +12093,7 @@ function p3cModel(k){
 function p3cResHideAll(){ for(const k in P3CM) P3CM[k].m.g.visible=false; }
 // 今どこに見せるか：{x,z,y} か null
 function p3cWhere(k){ const c=p3cState(); if(REG.cur!=='kamishihi'||!P3A.on) return null;
+  const retreat=p3fResidentWalk(k); if(retreat) return retreat;
   if(p3fBattle?.main&&!P3A.inside&&p3cBuilders().includes(k)) return null; // 入居前の手伝いも本部内に避難。担当は保持
   const js=p3cJobSpot(k); if(js){ if(js.inside?(P3A.inside&&P3A.inId==='hq'):!P3A.inside) return js; return null; }
   if(!P3A.inside){ const walk=e4Walk(k); if(walk) return walk; }
@@ -12046,7 +12121,7 @@ function p3cUpdate(dt){ const c=prog&&prog.p3c; if(!c||REG.cur!=='kamishihi') re
   P3C.vt=(P3C.vt||0)+dt; if(P3C.vt>0.5){ P3C.vt=0; p3cResVis(); p3cHints(); }
   for(const k in P3CM){ const R=P3CM[k], m=R.m; if(!m.g.visible) continue; R.ph+=dt;
     if(R.walk){
-      const at=e4Walk(k);
+      const at=p3fResidentWalk(k)||e4Walk(k);
       if(!at){ R.walk=false; m.g.visible=false; for(const leg of m.legs) leg.rotation.x=0; continue; }
       R.x=at.x; R.z=at.z; m.g.position.set(at.x,groundH(at.x,at.z),at.z);
       R.face+=clamp(angDiff(R.face,at.heading),-5*dt,5*dt); m.g.rotation.y=R.face;
@@ -12059,7 +12134,7 @@ function p3cUpdate(dt){ const c=prog&&prog.p3c; if(!c||REG.cur!=='kamishihi') re
     m.armR.rotation.set(-0.15+Math.sin(R.ph*1.3)*0.04,0,-0.1); m.armL.rotation.set(-0.15-Math.sin(R.ph*1.3)*0.04,0,0.1); m.body.rotation.x=Math.sin(R.ph*1.1)*0.015; }
   if(P3A.inside&&P3A.inId==='factory') p3cFactoryTick(); }
 // 住民と話す（本部の中）
-function p3cResInteractables(L){ for(const k of p3cPeopleAtBase()){ const R=P3CM[k]; if(!R||!R.m.g.visible) continue; const c=p3cState(); if(k==='rio'&&!c.rio.done) continue; const d=dist(P.x,P.z,R.x,R.z); if(d>2.0) continue; L.push({d:d+0.2,label:k==='evac'?'避難住民に声をかける':`${p3cPersonName(k)}と話す`,act:()=>p3cTalk(k)}); } }
+function p3cResInteractables(L){ for(const k of p3cPeopleAtBase()){ const R=P3CM[k]; if(!R||!R.m.g.visible) continue; const c=p3cState(); if(k==='rio'&&!c.rio.done) continue; const d=dist(P.x,P.z,R.x,R.z); if(d>2.0||p3fResidentWalk(k)) continue; L.push({d:d+0.2,label:k==='evac'?'避難住民に声をかける':`${p3cPersonName(k)}と話す`,act:()=>p3cTalk(k)}); } }
 function p3cTalk(k){ if(p3cRescueResident(k)){ queueDialog([[{name:p3cPersonName(k)},'ここで休めるようになって助かりました。']]); return; } if(k==='soichi'){ p3dSoichiTalk(); return; } const night=!p3cDay(); const list=k==='evac'?(night?P3C_LINES.evacNight:P3C_LINES.evacTalk):night?P3C_LINES.night.filter(l=>l[0]===k):P3C_LINES[k+'Talk']; const i=(R3CT[k]||0)%list.length; R3CT[k]=i+1; p3cSay([list[i]]); }
 const R3CT={};
 // 台詞を出す（スズキがそばにいないときはスズキの台詞を出さない。代わりの地の文があればそれを出す）
@@ -12369,19 +12444,26 @@ function p3cMatsHtml(){ const ks=["wood","stone","iron","rope","straw","bamboo",
 // ---- 基本防衛設備・共同住居の見た目 ----
 // 上志比の前庭。道305・385からの経路は第67回の地形調査による。
 const P3F_SITE={
-  left:{x:6363.83,z:764.76,name:'左柵（西）'}, right:{x:6380.12,z:766.64,name:'右柵（北東）'},
+  left:{x:6363.83,z:764.76,name:'左柵（西）'}, right:{x:6373.90,z:766.64,name:'右柵（北東）'},
   tower:{x:6383.32,z:772.04,name:'見張り台'}, trap:{x:6381.4,z:764.8,name:'前庭のくくり罠'}
 };
 const P3F_ROUTE={
-  left:[[6338,763],[6350,767.6],[6354,760]], right:[[6392,741.5],[6386.3,756],[6381.4,764.8]]
+  left:[[6338,763],[6350,767.6],[6354,760],[6363.83,762.4]], right:[[6392,741.5],[6386.3,756],[6381.4,764.8],[6373.9,763.9]]
 };
 const P3F_MAIN={
   gate:120, rest:15, limit:4, entry:{x:6370.49,z:777},
   waves:[
-    [['watch','left'],['monkey','left'],['monkey','right']],
-    [['monkey','right'],['monkey','left'],['monkey','right'],['mutant','right']],
-    [['watch','right'],['monkey','left'],['monkey','right'],['mutant','left']]
-  ]
+    [['watch','left'],['monkey','left','flank'],['monkey','right']],
+    [['watch','right'],['monkey','left'],['monkey','left','flank'],['mutant','right']],
+    [['watch','right'],['monkey','left','flank'],['mutant','right'],['mutant','left','breach']]
+  ],
+  // 上志比の本隊にだけ渡す暫定値。速さは侵入路の m/s、間隔は次の攻撃待ちの倍率。
+  unit:{
+    watch: {hp:34, speed:7.1, hit:1,    cooldown:1,    climb:6,   fence:20, gate:7,  interval:1.8},
+    monkey:{hp:42, speed:7.4, hit:1.09, cooldown:0.90, climb:6,   fence:32, gate:10, interval:1.6},
+    mutant:{hp:600,speed:7.6, hit:0.78, cooldown:1.10, climb:2.2, fence:42, gate:17, interval:1.7}
+  },
+  gap:0.85, watchWait:9, callRest:7, towerHit:32
 };
 const P3F_AFTER={
   postwar:{next:'report',hint:'上志比の見張り台で住民の無事と設備の傷みを確認しよう'},
@@ -12401,7 +12483,9 @@ function p3fLoadFight(raw){
   for(const [i,plan] of P3F_MAIN.waves.entries()){
     for(const [role] of plan){
       const k=Array.isArray(raw?.kills)?raw.kills[kills.length]:null;
-      const type=role==='mutant'?'mutant':'monkey', hide=type==='mutant'?3:1;
+      // 第77回以前の第3波3枠目は通常猿。すでに倒した分は元の獲物・報酬のまま復元。
+      const oldMonkey=i===2&&kills.length===9&&(k?.hide===1||k?.hide===2);
+      const type=role==='mutant'&&!oldMonkey?'mutant':'monkey', hide=type==='mutant'?3:1;
       const valid=k&&(k.hide===hide||k.hide===hide+1)&&typeof k.meat==='boolean';
       kills.push(i<=wave&&valid?{type,hide:k.hide,meat:k.meat,scales:type==='mutant'?MUT.killDrop:0}:null);
     }
@@ -12428,7 +12512,9 @@ function p3fLoad(raw){
   const trap=['armed','sprung'].includes(raw?.trap)?raw.trap:'empty';
   const repeats=step==='counter'?wins:0;
   const fight=encounter==='ready'?{fight:p3fLoadFight(raw.fight)}:{};
-  return {step,encounter,left,damage,reinforced,trap,...fight,...(repeats?{repeats}:{})};
+  const patched={};
+  for(const side of ['left','right']) if(raw?.patched?.[side]===true) patched[side]=true;
+  return {step,encounter,left,damage,reinforced,trap,...(Object.keys(patched).length?{patched}:{}),...fight,...(repeats?{repeats}:{})};
 }
 function p3fEligible(){ return p3cLevel()>=2&&p3cReqDone('trace'); }
 function p3fYard(){ return !TRUCK.drive&&p3fInYard(); }
@@ -12441,6 +12527,7 @@ function p3fCanReport(s){
   return p3fEligible()&&(!s||s.encounter==='none')&&!Object.hasOwn(P3F_AFTER,s?.step)&&
     (!s||s.step==='small1'||kamiMutantOK());
 }
+function p3fRestSeconds(b){return b.called?P3F_MAIN.callRest:P3F_MAIN.rest;}
 function p3fStatus(){
   if(!p3fEligible()) return '';
   const s=p3fState(), step=s?.step||'small1';
@@ -12450,7 +12537,7 @@ function p3fStatus(){
   if(p3fBattle&&s.fight){
     const wave=s.fight.wave+1, rest=p3fBattle.restT;
     return '本隊 第'+wave+'/3波・入口の守り '+s.fight.gate+'/'+P3F_MAIN.gate+
-      (rest>0?'・次の波まで '+Math.max(0,Math.ceil(P3F_MAIN.rest-rest))+'秒':'・西と北東を迎撃');
+      (rest>0?'・次の波まで '+Math.max(0,Math.ceil(p3fRestSeconds(p3fBattle)-rest))+'秒':'・西と北東を迎撃');
   }
   if(p3fBattle) return name+'を迎撃・'+p3fDirection(step)+'側の前庭を守ろう';
   if(s?.encounter==='prep'&&s.left>0) return name+'への準備　残り'+Math.ceil(s.left*60/P3B.hour)+'分';
@@ -12506,17 +12593,219 @@ function p3fAdvance(sec){
   const s=p3fState();
   if(s?.encounter==='prep'&&s.left>0&&sec>0) s.left=Math.max(0,s.left-sec);
 }
-function p3fWarn(s){
-  const bell=p3cReqDone('bell')&&p3cDone('defense')&&s.damage.tower<100;
-  const direction=s.step==='main'?'前庭の西と北東':p3fDirection(s.step);
-  const line=direction+'から猿が来るぞ！'+(s.fight?'　住民は本部の中へ！':'');
-  sfx(bell?'bell':'alert'); say(P3F_SITE.tower,line);
-  if(!bell&&!S.muted&&window.speechSynthesis&&window.SpeechSynthesisUtterance){
-    const voice=window.speechSynthesis.getVoices().find(v=>v.localService&&/^ja\b/i.test(v.lang));
-    if(voice){const call=new SpeechSynthesisUtterance(line);call.voice=voice;window.speechSynthesis.speak(call);}
+// 前庭にいる間だけ持つ演出の時計。保存・敵の枠・攻撃判定から独立。
+function p3fEffects(){
+  return p3fFx||= {time:0,random:p3aRng(8103),stage:0,callIn:0,side:'left',bellIn:0,strikes:0,swing:0,
+    edges:{left:0,right:0},shake:{left:0,right:0,tower:0},buses:new Map(),scores:new Set(),
+    residents:new Map(),walkT:0,door:0,retreat:0,runner:null};
+}
+function p3fPan(side){
+  const [x,z]=P3F_ROUTE[side][0], dx=x-P.x,dz=z-P.z, right=camera.matrixWorld.elements;
+  return clamp((dx*right[0]+dz*right[2])/(Math.hypot(dx,dz)||1),-1,1);
+}
+function p3fBus(kind,side){
+  if(!AC||!AU.ok) return master;
+  const buses=p3fEffects().buses, key=kind+(side||'');
+  let bus=buses.get(key);
+  if(!bus){
+    if(side&&AC.createStereoPanner) bus=AC.createStereoPanner();
+    else if(side&&AC.createPanner){bus=AC.createPanner();bus.panningModel='equalpower';}
+    else bus=AC.createGain();
+    bus.connect(kind==='amb'?AU.amb:master); buses.set(key,bus);
   }
-  banner(bell?'見張りが半鐘を鳴らした':'見張りの声',line,4);
+  if(side){
+    const pan=p3fPan(side);
+    if(bus.pan) bus.pan.value=pan;
+    else if(bus.setPosition) bus.setPosition(pan,0,-Math.sqrt(1-pan*pan));
+  }
+  return bus;
+}
+function p3fMuteSE(){
+  if(!p3fFx) return;
+  for(const [key,bus] of p3fFx.buses) if(key.startsWith('se')){bus.disconnect();p3fFx.buses.delete(key);}
+  if(p3fFx.voice) window.speechSynthesis.cancel();
+}
+function p3fCry(side,ambient=false,flee=false){
+  if(!AU.ok||(ambient?!SND.amb:S.muted)) return;
+  const bus=p3fBus(ambient?'amb':'se',side), t=AC.currentTime;
+  const pitch=ambient?810:flee?970:1160, gain=ambient?0.035:0.052;
+  f31Note(bus,pitch,t,0.09,'sawtooth',gain);
+  f31Note(bus,pitch*(flee?0.63:1.28),t+0.11,0.15,'triangle',gain);
+  if(ambient) e2Creak(t+0.25,bus,p3fFx.random);
+}
+function p3fBanner(title,line,duration,final=false){
+  banner(title,line,duration);
+  const el=$('banner'); el.classList.add('p3fNotice'); el.classList.toggle('p3fFinal',final);
+  p3fEffects().banner=el.firstChild;
+}
+function p3fSay(site,line,voice=false){
+  say(site,line);
+  if(!voice||S.muted||!window.speechSynthesis||!window.SpeechSynthesisUtterance) return;
+  const synth=window.speechSynthesis;
+  const local=synth.getVoices().find(v=>v.localService&&/^ja\b/i.test(v.lang));
+  if(!local||synth.speaking||synth.pending) return;
+  const fx=p3fEffects(), call=new window.SpeechSynthesisUtterance(line);
+  call.voice=local; fx.voice=call;
+  call.onend=call.onerror=()=>{if(fx.voice===call) fx.voice=null;};
+  synth.speak(call);
+}
+function p3fEdge(side,life){
+  const fx=p3fEffects(), el=$(side==='left'?'p3fWest':'p3fNE');
+  fx.edges[side]=life; el.hidden=life<=0;
+  if(el.hidden) return;
+  const edge=p3fPan(side)<0?'left':'right';
+  if(el.dataset.edge!==edge){
+    el.dataset.edge=edge;
+    const name=side==='left'?'西':'北東';
+    el.textContent=edge==='left'?'◀ '+name:name+' ▶';
+  }
+}
+function p3fBellStrike(s){
+  const fx=p3fEffects(), bell=p3cReqDone('bell')&&p3cDone('defense')&&s.damage.tower<100;
+  if(!bell){fx.strikes=0;return false;}
+  fx.swing=0.8; sfx('bell',p3fBus('se')); return true;
+}
+function p3fWarn(s){
+  const fx=p3fEffects(), wave=s.fight?.wave??0, final=wave===2;
+  fx.bellGap=[0.95,0.68,0.43][wave]; fx.bellIn=fx.bellGap; fx.strikes=wave+1;
+  const bell=p3fBellStrike(s), alarm=bell?'見張りが半鐘を鳴らした':'見張りの声';
+  const direction=s.step==='main'?'前庭の西と北東':p3fDirection(s.step);
+  const first=s.fight&&wave===0&&!s.fight.kills.some(Boolean);
+  const line=direction+'から猿が来るぞ！'+(first?'　住民は本部の中へ！':'');
+  if(!bell) sfx('alert',p3fBus('se'));
+  p3fSay(P3F_SITE.tower,line,!bell);
+  let title=s.fight?'第'+(wave+1)+'波　襲撃開始':'小襲撃';
+  if(final){
+    const b=p3fBattle, remaining=b.plan.filter(([role],i)=>role==='mutant'&&!s.fight.kills[b.offset+i]).length;
+    title='最終・第3波　変異猿'+remaining+'体';
+  }
+  p3fBanner(title,alarm,final?4:3,final);
+  if(s.fight||s.step==='small1') p3fEdge('left',3);
+  if(s.step!=='small1') p3fEdge('right',3);
   return bell;
+}
+function p3fPrepCue(s,dt){
+  if(s.step!=='main'||s.encounter!=='prep'||s.left<=0||s.left>45) return;
+  const fx=p3fEffects(), stage=s.left<=12?2:1;
+  if(fx.stage!==stage){
+    fx.stage=stage; fx.callIn=0;
+    const line=stage===1?'西の林で枝が鳴ったぞ。':'北東にも影だ。もう近いぞ！';
+    fx.side=stage===1?'left':'right';
+    p3fSay(P3F_SITE.tower,line,true);
+    p3fBanner('見張りの警戒',line,2.4);
+  }
+  fx.callIn-=dt;
+  if(fx.callIn<=0){
+    p3fCry(fx.side,true); p3fEdge(fx.side,1.8);
+    fx.side=fx.side==='left'?'right':'left'; fx.callIn=stage===1?8:2.8;
+  }
+}
+function p3fMoveResidents(out){
+  const fx=p3fEffects(), door=P3A.doors.find(d=>d.id==='hq');
+  fx.residents.clear(); fx.walkT=0;
+  if(!door) return;
+  const frontX=Math.sin(door.facing), frontZ=Math.cos(door.facing);
+  p3cBuilders().forEach((id,i)=>{
+    const r=P3CM[id], offset=(i%4-1.5)*0.73;
+    const x=door.x+offset*frontZ, z=door.z-offset*frontX;
+    if(out) fx.residents.set(id,{x,z,ex:x+frontX*(2+i%2),ez:z+frontZ*(2+i%2)});
+    else if(r?.m.g.visible){
+      // 作業場が離れていればその場の後方に下がる。前庭からは入口へ。
+      const near=dist(r.x,r.z,x,z)<10;
+      fx.residents.set(id,{x:r.x,z:r.z,ex:near?x:r.x-frontX*3,ez:near?z:r.z-frontZ*3});
+    }
+  });
+  p3cResVis();
+}
+function p3fResidentWalk(id){
+  const fx=p3fFx, path=fx?.residents.get(id);
+  if(!path||P3A.inside||fx.walkT>=2.4) return null;
+  const t=Math.min(1,fx.walkT/1.8);
+  return {x:lerp(path.x,path.ex,t),z:lerp(path.z,path.ez,t),heading:Math.atan2(path.ex-path.x,path.ez-path.z)};
+}
+function p3fApproach(side,x,z){
+  const fx=p3fEffects();
+  p3fEdge(side,1.8);
+  puff(x,groundH(x,z)+0.18,z,0.4,0.45,0.2,0.45,0xbfaa82,0.65,fx);
+}
+function p3fRetreat(closed){
+  const fx=p3fEffects(), runner=makeMonkey();
+  // 撤退する群れの最後尾。描画模型だけを侵入路へ戻す。
+  fx.runner=runner; scene.add(runner.g); fx.retreat=3; fx.door=closed;
+  p3fCry('left',false,true); p3fMoveResidents(true);
+  p3fAnimateFx(p3fState(),0);
+  sfx('win',p3fBus('se'));
+  const cleared=p3cReqDone('bell')&&p3cDone('defense')&&p3fState().damage.tower<100?'半鐘解除':'警戒解除';
+  p3fBanner('猿の本隊が撤退した',cleared+'・防衛成功　前庭の見張り台で、住民の無事と設備の傷みを確かめよう',3);
+}
+function p3fAnimateFx(s,dt){
+  const fx=p3fFx, D=P3C.defG; if(!fx) return;
+  fx.time+=dt; fx.walkT+=dt;
+  if(fx.report&&fx.time>=fx.reportEnd){fx.report.remove();fx.report=null;}
+  if(fx.retreat>0){
+    fx.retreat=Math.max(0,fx.retreat-dt);
+    if(!fx.retreat){p3fStopFx();p3cResVis();return;}
+    const t=1-fx.retreat/3, path=P3F_ROUTE.left, segment=t<0.6?3:2;
+    const [x,z]=path[segment], [ex,ez]=path[segment-1];
+    const u=segment===3?t/0.6:(t-0.6)/0.4, px=lerp(x,ex,u), pz=lerp(z,ez,u), stride=Math.sin(t*52);
+    const m=fx.runner; m.g.position.set(px,groundH(px,pz)+0.14*Math.abs(stride),pz);
+    m.g.rotation.y=Math.atan2(ex-x,ez-z); m.body.rotation.x=0.32;
+    m.legs.forEach((leg,i)=>{leg.rotation.x=(i===0||i===3?1:-1)*stride*0.8;});
+  }
+  fx.swing=Math.max(0,fx.swing-dt);
+  if(fx.strikes>0){
+    fx.bellIn-=dt;
+    if(fx.bellIn<=0){fx.strikes--;p3fBellStrike(s);fx.bellIn=fx.bellGap;}
+  }
+  if(D){
+    D.bell.userData.swing.rotation.x=0.52*fx.swing*Math.cos((0.8-fx.swing)*16);
+    for(const side of ['left','right']){
+      if(fx.edges[side]>0) p3fEdge(side,Math.max(0,fx.edges[side]-dt));
+      const grass=D.grass[side];
+      grass.visible=fx.edges[side]>0&&!!p3fBattle;
+      if(grass.visible) grass.rotation.z=0.22*Math.sin(fx.time*19);
+    }
+    for(const id of ['left','right','tower']){
+      if(!fx.shake[id]) continue;
+      fx.shake[id]=Math.max(0,fx.shake[id]-dt);
+      D.sections[id].position.x=0.22*fx.shake[id]*Math.cos(fx.time*48);
+    }
+    const door=D.ctx.p3fDoor;
+    if(door&&(p3fBattle?.main||fx.retreat)){
+      const target=fx.retreat?0:clamp((fx.walkT-(fx.residents.size?1.6:0))*2,0,1);
+      const previous=fx.door;
+      fx.door+=clamp(target-fx.door,-dt*2,dt*2);
+      door.visible=fx.door>0;door.position.y=1.7*(1-fx.door);
+      if(fx.door===1&&previous<1) sfx('wood',p3fBus('se'));
+    }
+  }
+}
+function p3fStopFx(){
+  const fx=p3fFx; if(!fx) return;
+  p3fFx=null;
+  for(const bus of fx.buses.values()) bus.disconnect();
+  for(const key of fx.scores){
+    const sc=AU.scenes[key]; sc.g.gain.cancelScheduledValues(AC.currentTime);
+    sc.g.gain.setValueAtTime(0,AC.currentTime); sc.on=false; sc.off=0;
+    if(AU.cur===key) AU.cur=null;
+  }
+  fx.report?.remove();
+  if(fx.voice) window.speechSynthesis.cancel();
+  if(fx.runner){scene.remove(fx.runner.g);f11Dispose([fx.runner.g]);}
+  for(const pool of [parts,puffs]) for(const p of pool) if(p.owner===fx){p.owner=null;p.life=0;p.m.visible=false;}
+  for(const id of ['p3fWest','p3fNE']) $(id).hidden=true;
+  for(const site of [P3F_SITE.tower,P3F_MAIN.entry]){
+    const bark=barkEls.get(site); if(bark){bark.t=0;bark.d.style.display='none';}
+  }
+  const el=$('banner');
+  if(fx.banner&&el.firstChild===fx.banner){bannerT=0;el.classList.remove('show');}
+  const D=P3C.defG;
+  if(D){
+    D.bell.userData.swing.rotation.x=0;
+    for(const id of ['left','right','tower']) D.sections[id].position.x=0;
+    for(const grass of Object.values(D.grass)){grass.visible=false;grass.rotation.z=0;}
+    if(D.ctx.p3fDoor) D.ctx.p3fDoor.visible=false;
+  }
 }
 function p3fRepairCost(id,s){
   if(id==='trap') return s.trap==='empty'?{trapKit:1}:s.trap==='sprung'?{wood:1}:null;
@@ -12537,7 +12826,10 @@ function p3fRepair(id,managed=false,reinforce=false){
   const next={...s};
   if(reinforce) next.reinforced={...s.reinforced,[id]:true};
   else if(id==='trap') next.trap='armed';
-  else next.damage={...s.damage,[id]:s.damage[id]===100?0:Math.max(0,s.damage[id]-60)};
+  else {
+    next.damage={...s.damage,[id]:s.damage[id]===100?0:Math.max(0,s.damage[id]-60)};
+    if(id!=='tower') next.patched={...s.patched,[id]:true};
+  }
   if(!p3fCommit(next,sources,()=>{for(const [k,n] of Object.entries(cost)) p3cTake(k,n,sources);})) return false;
   p3cDefenseVis(); sfx(id==='trap'?'trap':'wood'); toast(site.name+(reinforce?'を鋼材で強化した':'を整備した')); return true;
 }
@@ -12572,13 +12864,16 @@ function p3fActions(L){
     L.push({d,preferOverFollow:true,label:opts[0]?.label||label,act:()=>opts.length?chooseDefense(site.name,opts):toast(label)});
   }
 }
-function p3fCleanup(){
+function p3fCleanup(endFx=true){
+  if(endFx) p3fStopFx();
   const b=p3fBattle;
   p3fBattle=null; p3fStartFailed=false;
   if(b) clearRaidEnemies(b.ids,'p3f');
 }
 function p3fSpawn(b,i){
-  const [role,side]=b.plan[i];
+  const [role,planned,tactic]=b.plan[i];
+  const side=tactic==='flank'&&b.weakSide?b.weakSide:planned;
+  const unit=b.main?P3F_MAIN.unit[role]:null;
   const type=role==='mutant'?'mutant':'monkey', r=ET[type].r;
   const [[ax,az],[bx,bz]]=P3F_ROUTE[side], len=dist(ax,az,bx,bz);
   const truck=trk(), parked=truck.repaired&&truck.region==='kamishihi';
@@ -12588,10 +12883,12 @@ function p3fSpawn(b,i){
     !enemies.some(e=>!e.removed&&e.state!=='dead'&&dist(x,z,e.x,e.z)<r+e.r));
   if(!entry){ b.next=b.elapsed+KFA.reinfGap; return; }
   const e=spawnEnemy(type,entry[0],entry[1],'p3f',{
-    p3fRole:role,p3fSide:side,p3fSlot:b.offset+i,p3fPoint:1,atkT:1,airY:0
+    p3fRole:role,p3fSide:side,p3fSlot:b.offset+i,p3fPoint:1,atkT:1,airY:0,
+    ...(unit?{p3fUnit:unit,p3fTactic:tactic,hp:unit.hp,maxHp:unit.hp}:{})
   });
   b.members.push(e); b.ids.add(e.id); b.cursor++;
-  b.next=b.elapsed+(role==='watch'?12:KFA.reinfGap);
+  p3fApproach(side,e.x,e.z); p3fCry(side);
+  b.next=b.elapsed+(role==='watch'?(b.main?P3F_MAIN.watchWait:12):(b.main?P3F_MAIN.gap:KFA.reinfGap));
 }
 function p3fWave(s){
   const main=!!s.fight, side=s.step==='small1'?'left':'right';
@@ -12601,6 +12898,9 @@ function p3fWave(s){
   const b={main,plan,offset,total:plan.length,cursor:0,ids:new Set(),members:[],kills:[],
     restT:0,elapsed:0,next:0,blocked:false,loading:false,ended:false};
   p3fBattle=b;
+  if(main&&!p3fEffects().sheltered){
+    p3fFx.sheltered=true; p3fMoveResidents(false);
+  }
   p3fWarn(s); p3fDeploy(b);
 }
 function p3fStart(s){
@@ -12608,13 +12908,23 @@ function p3fStart(s){
   if(!p3fCommit(s)){p3fStartFailed=true;return;}
   p3fWave(s);
 }
-function p3fHurtSite(id){
-  const s=p3fState(), hit=s.reinforced[id]?25*0.75:25;
+function p3fImpact(id,count,crack){
+  const fx=p3fEffects(), site=P3F_SITE[id];
+  fx.shake[id]=0.55; if(id!=='tower') p3fEdge(id,1.2);
+  sfx('wood',p3fBus('se'));
+  if(crack) sfx('break',p3fBus('se'));
+  spawnParticles(site.x,1.3,site.z,count,p3fState().reinforced[id]?0xffce70:0xb88952,count>5?4:2.7,fx);
+}
+function p3fHurtSite(id,base=25){
+  const s=p3fState(), hit=base*(s.reinforced[id]?0.75:1);
   const damage={...s.damage,[id]:Math.min(100,s.damage[id]+hit)};
   if(!p3fCommit({...s,damage})) return false;
   p3cDefenseVis();
   const site=P3F_SITE[id];
-  sfx(damage[id]===100?'break':'wood'); floatText(site.x,2,site.z,site.name+(damage[id]===100?'が壊れた':'が傷んだ'),'#f0c34a');
+  const broken=damage[id]===100, change=broken||s.damage[id]===0;
+  p3fImpact(id,broken?9:5,change);
+  floatText(site.x,2,site.z,site.name+(broken?'が壊れた':'が傷んだ'),'#f0c34a',change);
+  if(change&&p3fBattle) p3fBanner(site.name+(broken?'　破損':'　損傷'),broken?'守りが破られた':'修理可能',1.8);
   return true;
 }
 // 合図と道順だけを前庭で扱う。接敵後の攻撃・ひるみ・変異猿の跳躍は既存AI。
@@ -12628,11 +12938,20 @@ function p3fEnemy(e,dt){
       if(e.state!=='call') f10Notice2(e);
       if(e.st<KFA.callT) return true;
       b.next=b.elapsed; e.p3fCalled=true; setState(e,'idle');
+      if(b.main){
+        const {left,right}=p3fState().damage;
+        b.called=true;
+        if(left!==right){
+          b.weakSide=left>right?'left':'right';
+          floatText(e.x,2,e.z,b.weakSide==='left'?'西の傷んだ柵へ合図！':'北東の傷んだ柵へ合図！','#f0c34a');
+        }
+      }
     }
   }
   const route=P3F_ROUTE[e.p3fSide], target=P3F_SITE[e.p3fSide];
-  const [x,z]=route[e.p3fPoint]||[target.x,target.z];
   const s=p3fState(), trap=P3F_SITE.trap;
+  // 破損した中央の開口は徒歩で抜ける。判定半径を含めて内側に着いてから侵入扱い。
+  const [x,z]=route[e.p3fPoint]||[target.x,target.z+(s.damage[e.p3fSide]===100?2.6:0)];
   const snare=P3C.defG?.trap;
   if(snare&&e.type==='mutant'&&!(e.airY>0)&&s.trap==='armed'&&dist(e.x,e.z,trap.x,trap.z)<1.1+e.r*0.5){
     const next={...s,trap:'sprung'};
@@ -12650,40 +12969,69 @@ function p3fEnemy(e,dt){
     })) b.blocked=true;
     return true;
   }
-  if(e.p3fEngaged) return false;
-  if(e.type==='mutant'&&dist(e.x,e.z,P.x,P.z)<5.5){
+  // 登り切った個体だけが担当区画の上を渡る。着地点は同じ柵の内側。
+  if(e.p3fVault){
+    const v=e.p3fVault;
+    v.t=Math.min(1,v.t+dt/0.36);
+    const cross=clamp((v.t-0.25)*2,0,1);
+    e.x=lerp(v.x,target.x,cross); e.z=lerp(v.z,target.z+1.35,cross);
+    v.height=1.9*Math.min(1,v.t*4,(1-v.t)*4);
+    if(v.t===1){e.p3fVault=null;e.p3fPastFence=true;}
+    return true;
+  }
+  const unit=e.p3fUnit, speed=unit?.speed??ET[e.type].speed;
+  if(e.p3fEngaged){
+    // 迎撃者が柵の内へ引いたら、外で走り続けず、隙を見て元の侵入路へ戻る。
+    const separated=dist(e.x,e.z,P.x,P.z)>13||(!e.p3fPastFence&&s.damage[e.p3fSide]<100&&P.z>target.z+1.5);
+    if(!unit||!separated||!['kite','retreat'].includes(e.state)) return false;
+    e.p3fEngaged=false; e.aggro=false; setState(e,'idle');
+  }
+  // 遊撃の通常猿が迎撃者を引き受ける間、他の猿は入口へ。突破役の変異猿は叩いて引き付けられる。
+  const intercept=e.p3fTactic==='flank'||(e.type==='mutant'&&(e.p3fTactic!=='breach'||S.time-Math.max(e.hitP??-99,e.hitS??-99)<4));
+  if(intercept&&(e.p3fPastFence||P.z<target.z||s.damage[e.p3fSide]===100)&&dist(e.x,e.z,P.x,P.z)<5.5){
     e.p3fEngaged=true; e.aggro=true; setState(e,'kite'); return false;
   }
-  if(!e.p3fPastFence&&dist(e.x,e.z,x,z)>1.2){ steer(e,x,z,ET[e.type].speed,dt); e.spd=ET[e.type].speed; return true; }
-  if(e.p3fPoint<route.length){ e.p3fPoint++; return true; }
+  if(!e.p3fPastFence&&dist(e.x,e.z,x,z)>1.2){ steer(e,x,z,speed,dt); e.spd=speed; return true; }
+  if(e.p3fPoint<route.length){ p3fApproach(e.p3fSide,e.x,e.z); e.p3fPoint++; return true; }
   const built=p3cDone('defense');
   if(built&&!e.p3fPastFence&&s.damage[e.p3fSide]<100){
     if(!e.climbT){
       faceTo(e,Math.atan2(target.x-e.x,target.z-e.z),8,dt);
       if(e.type==='monkey') c2StartClimb(e,{name:target.name,fence:{type:'wood'}});
       else { e.climbT=KFA.callT; floatText(e.x,2,e.z,'柵に飛びかかる！','#f0dca0'); }
+      if(unit) e.climbT=unit.climb*(1-s.damage[e.p3fSide]/200);
     }
+    const previous=e.climbT;
     e.spd=0; e.climbT-=dt;
-    if(e.climbT>0) return true;
+    if(e.climbT>0){
+      if(Math.floor(previous/1.6)>Math.floor(e.climbT/1.6)) p3fImpact(e.p3fSide,2,false);
+      return true;
+    }
     e.climbT=0;
-    if(!p3fHurtSite(e.p3fSide)){b.blocked=true;return true;}
+    if(!p3fHurtSite(e.p3fSide,unit?.fence)){b.blocked=true;return true;}
+    e.p3fVault={x:e.x,z:e.z,t:0,height:0};
+    return true;
   }
   if(built&&!e.p3fHitTower&&e.p3fSide==='right'&&e.type==='mutant'&&s.damage.tower<100){
     const t=P3F_SITE.tower;
-    if(dist(e.x,e.z,t.x,t.z)>2){e.p3fPastFence=true;steer(e,t.x,t.z,ET.mutant.speed,dt);return true;}
-    if(!p3fHurtSite('tower')){b.blocked=true;return true;}
+    if(dist(e.x,e.z,t.x,t.z)>2){e.p3fPastFence=true;steer(e,t.x,t.z,speed,dt);return true;}
+    if(!p3fHurtSite('tower',b.main?P3F_MAIN.towerHit:25)){b.blocked=true;return true;}
     e.p3fHitTower=true;
   }
   e.p3fPastFence=true;
   if(b.main){
     const gate=P3F_MAIN.entry;
-    if(dist(e.x,e.z,gate.x,gate.z)>2){ steer(e,gate.x,gate.z,ET[e.type].speed,dt); return true; }
+    if(dist(e.x,e.z,gate.x,gate.z)>2){ steer(e,gate.x,gate.z,speed,dt); return true; }
     if(!e.p3fGateT) floatText(e.x,2,e.z,'入口を狙っている！','#f0c34a');
     e.spd=0; e.p3fGateT=(e.p3fGateT||0)+dt;
-    if(e.p3fGateT>=C2_DEFENSE.coreInterval){
+    if(e.p3fGateT>=unit.interval){
       e.p3fGateT=0;
-      s.fight.gate=Math.max(0,s.fight.gate-(e.type==='mutant'?12:6));
-      sfx('wood'); floatText(gate.x,2,gate.z,'入口の守り '+s.fight.gate,'#f0c34a');
+      const before=s.fight.gate;
+      s.fight.gate=Math.max(0,before-unit.gate);
+      if(s.fight.gate>0&&(before===P3F_MAIN.gate||[60,30].some(n=>before>n&&s.fight.gate<=n))){
+        sfx('alert',p3fBus('se')); p3fBanner('本部入口が攻撃されている','入口の守り '+s.fight.gate+' / '+P3F_MAIN.gate,2);
+      }
+      sfx('wood',p3fBus('se')); floatText(gate.x,2,gate.z,'入口の守り '+s.fight.gate,'#f0c34a');
     }
     return true;
   }
@@ -12712,8 +13060,8 @@ function p3fVictory(b){
     }
   },()=>{prog.f7.hand.meat=food; F7N.pend.intro=intro;});
   if(ok){
-    p3fCleanup();
-    if(b.main){sfx('win');banner('猿の本隊が撤退した','前庭の見張り台で、住民の無事と設備の傷みを確かめよう',5);}
+    const closed=p3fFx?.door||0; p3fCleanup();
+    if(b.main) p3fRetreat(closed);
     else banner('小襲撃を退けた','設備を整え、見張りから次の報告を聞こう',4);
   } else {b.ended=false;b.blocked=true;}
   return ok;
@@ -12741,10 +13089,11 @@ function p3fTick(dt){
     playerDie(P.hp<=0?'hp':'p3fGate'); return;
   }
   if(!p3fInYard()||ev.kind||bossActive){
-    if(p3fBattle) p3fCleanup();
+    if(p3fBattle||p3fFx) p3fCleanup();
     return;
   }
   if(P.dead||S.mode!=='playing'||STF.busy||STF.cut) return;
+  p3fAnimateFx(s,dt); p3fPrepCue(s,dt);
   if(!p3fEligible()||!['ready','prep'].includes(s.encounter)||s.left>0||(s.step!=='small1'&&!kamiMutantOK())) return;
   if(!p3fBattle){if(!TRUCK.drive&&!p3fStartFailed) p3fStart(s);return;}
   const b=p3fBattle;
@@ -12756,49 +13105,340 @@ function p3fTick(dt){
     if(b.restT===0){
       const side=s.damage.left>=s.damage.right?'left':'right';
       const report=s.damage[side]?P3F_SITE[side].name+'が傷んでいる。今なら直せる！':'左右の柵は無事だ。今のうちに一息ついて！';
-      say(P3F_MAIN.entry,report); toast('本部の住民から　'+report);
+      p3fEffects().strikes=0;
+      p3fSay(P3F_MAIN.entry,report,true);
+      const fx=p3fFx; fx.report?.remove(); fx.report=document.createElement('div');
+      fx.report.className='toast'; fx.report.textContent='本部の住民から　'+report;
+      $('toasts').appendChild(fx.report); fx.reportEnd=fx.time+3.8;
     }
-    if(!f11Rest(dt,b,P3F_MAIN.rest)) return;
+    if(!f11Rest(dt,b,p3fRestSeconds(b))) return;
     const next={...s,fight:{...s.fight,wave:s.fight.wave+1}};
     if(!p3fCommit(next)){b.blocked=true;return;}
-    p3fCleanup(); p3fWave(next);
+    p3fCleanup(false); p3fWave(next);
   } else p3fVictory(b);
 }
 
-function p3cDefenseVis(){ const D=P3C.defG; if(!D) return; const s=p3cFac().defense; D.done.visible=!!s.done; D.wip.visible=!s.done&&Object.keys(s.dl).length>0; const state=p3fState();
-  for(const [id,mesh] of Object.entries(D.sections)){
-    const n=state?.damage[id]||0;
-    mesh.scale.y=n===100?0.12:n?0.72:1;
-    mesh.position.y=D.h*(1-mesh.scale.y);
+// 世界座標。3番目はその点から次の点までの用途。北辺の戦闘区画は東向き、内側は +z。
+const P3F_RING=[
+  [6356,764.76],[6359.83,764.76,'left'],[6367.83,764.76],[6370,766.64,'right'],
+  [6377.8,766.64,'gate'],[6386.6,766.64],[6407,774],[6407,784,'gate'],[6407,794.6],
+  [6411,813],[6400,843],[6384,856],[6376,863],[6367,864],[6358,870],[6341,870],[6330,847],
+  [6328,817],[6324,803],[6323,794],[6335,769],[6356,775.3,'gate']
+];
+function p3fMesh(ctx,g,parent){
+  const m=new THREE.Mesh(ctx.own(g.geo()),vcMat);
+  m.castShadow=m.receiveShadow=true; parent.add(m); return m;
+}
+// 前庭の戦闘区画。端の標高を補間し、支柱は根入れする。
+const P3F_TIMBER={
+  wall:{z:-0.02,depth:0.40,height:2.34}, post:{width:0.43,z:0.10,depth:0.72,height:2.68},
+  panel:{end:0.64,height:1.72,stump:0.82,back:-0.23,front:0.45}
+};
+function p3fPanel(g,len,rise,wear='sound',steel=false,patch=false,lastPost=true){
+  const rail=cc(0x65503c), joint=cc(0xb79860), iron=cc(0x45545c);
+  const y=x=>rise*x/len;
+  const count=Math.max(3,Math.round(len/0.48)), step=len/count;
+  const broken=wear==='broken';
+  for(let i=0;i<count;i++){
+    const x=(i+0.5)*step;
+    if(broken&&x>P3F_TIMBER.panel.end&&x<len-P3F_TIMBER.panel.end) continue;
+    if(wear==='worn'&&i%6===2) continue;
+    const tilt=wear==='worn'&&i%5===1?0.24:broken?0.26:0;
+    const h=(broken?0.63:1.48)+0.09*Math.sin(i*4.3+g.ox);
+    const color=patch&&i%4===1?0xc7a377:[0x826648,0x967650,0x795c42,0xa18159][i%4];
+    kfBox(g,x,y(x)+h/2-0.06,-0.09,step-0.045,h,0.095,0,cc(color),0,tilt);
   }
-  D.bell.visible=!!s.done&&p3cReqDone('bell')&&state?.damage.tower!==100;
-  D.bell.scale.y=D.sections.tower.scale.y; D.bell.position.y=D.sections.tower.position.y;
-  const trap=state?.trap||'empty';
-  if(D.trap.state!==trap){
-    D.trap.g.traverse(o=>{if(o.userData.isOutline) o.geometry.dispose();});
-    setTrap(D.trap,trap,'snare');
-    D.trap.g.traverse(o=>{if(o.geometry) o.geometry.userData.own=true;});
-  } }
-function p3cBuildDefense(ctx){ P3C.defG=null; const dr=P3A.doors.find(d=>d.id==='hq'), H=P3A.HQ; if(!dr) return; const ox=dr.x-H.x, oz=dr.z-H.z, L=Math.hypot(ox,oz)||1, ux=ox/L, uz=oz/L, rot=Math.atan2(uz,ux)-Math.PI/2;
-  const cx=dr.x+ux*9, cz=dr.z+uz*9, h=kamiH(cx,cz); const done=new GB(), wip=new GB(); done.jit=0.04; wip.jit=0.04; done.frame(cx,h,cz,rot); wip.frame(cx,h,cz,rot);
-  const sections={}, md=new THREE.Group();
-  for(const sx of [-1,1]){ const done=new GB(); done.jit=0.04; done.frame(cx,h,cz,rot);
-    for(let k=0;k<7;k++){ const x=sx*(4+k*1.4); done.box(x,0.75,4,0.14,1.5,0.14,cc(0x6a5440)); } done.box(sx*8.2,1.05,4,8.6,0.1,0.08,cc(0x8a6a44)); done.box(sx*8.2,0.55,4,8.6,0.1,0.08,cc(0x8a6a44)); const part=new THREE.Mesh(ctx.own(done.geo()),vcMat); part.castShadow=true;
-    sections[sx===1?'left':'right']=part; md.add(part); } // 柵（門の左右）
-  for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]) done.box(-12+a*0.95,0.8,-1+b*0.95,0.14,1.6,0.14,cc(0x6a5440));
-  const boards=new GB(); boards.frame(cx,h,cz,rot); boards.jit=done.jit;
-  boards.box(-12,1.6,-1,2.2,0.12,2.2,cc(0x7a5a3a));
-  boards.box(-12,2.4,-1,2.4,0.08,2.4,cc(0x5a4a3a));
-  for(const [x,z] of [[-6,1],[5,1.5]]){ wip.box(x,0.2,z,2.2,0.4,0.9,cc(0x9b7a52)); wip.box(x+0.2,0.55,z,1.6,0.3,0.6,cc(0x8a6a44)); } // 工事の資材の山
-  const bl=new GB(); bl.frame(cx,h,cz,rot); bl.box(-12,2.05,-1,0.34,0.4,0.34,cc(0x6a5a3a)); bl.box(-12,1.84,-1,0.42,0.06,0.42,cc(0x5a4a2e)); bl.box(-12,2.3,-1,0.08,0.12,0.08,cc(0x3a3020)); // v0.83 半鐘（依頼「火の見やぐらの半鐘」のあと）
-  sections.tower=new THREE.Mesh(ctx.own(done.geo()),vcMat); sections.tower.castShadow=true; md.add(sections.tower);
-  const cover=new THREE.Mesh(ctx.own(boards.geo()),vcMat); cover.castShadow=true; sections.tower.add(cover);
-  const trap={...P3F_SITE.trap,state:'empty',type:'snare',g:new THREE.Group()};
-  const peg=mesh(G.cyl8,mat(0x7a5a38),trap.x+0.7,kamiH(trap.x,trap.z)+0.35,trap.z,0.05,0.7,0.05);
-  md.add(peg);
-  trap.g.position.set(trap.x,kamiH(trap.x,trap.z),trap.z); md.add(trap.g);
-  const g=new THREE.Group(), mw=new THREE.Mesh(ctx.own(wip.geo()),vcMat), mb=new THREE.Mesh(ctx.own(bl.geo()),vcMat); md.castShadow=mw.castShadow=true; g.add(md); g.add(mw); g.add(mb); ctx.add(g);
-  P3C.defG={done:md,wip:mw,bell:mb,sections,cover,trap,h}; p3cDefenseVis(); }
+  const end=P3F_TIMBER.panel.end, spans=broken?[[0,end],[len-end,len]]:[[0,len]];
+  for(const [a,b] of spans){
+    for(const h of [0.47,1.08]) kfRod(g,[a,y(a)+h*(broken?0.46:1),0.035],[b,y(b)+h*(broken?0.46:1),0.035],0.105,rail,4);
+    if(steel){
+      const width=b-a, plates=Math.ceil(width/1.45);
+      const band=broken?0.46:0.86;
+      kfBox(g,(a+b)/2,y((a+b)/2)+band,0.21,width,0.17,0.07,0,iron,0,Math.atan2(rise,len));
+      for(let i=0;i<plates;i++){
+        const w=width/plates, x=a+w*(i+0.5), h=broken?0.38:wear==='worn'&&i%3===1?0.57:0.91;
+        kfBox(g,x,y(x)+h/2+0.15,-0.166,w-0.025,h,0.055,0,cc(i%2?0x7a8990:0x94a1a2),0,Math.atan2(rise,len));
+        for(const dx of [-0.31,0.31]){
+          g.box(x+dx*w,y(x)+h+0.04,-0.207,0.075,0.075,0.04,iron);
+          g.box(x+dx*w,y(x)+0.27,-0.207,0.075,0.075,0.04,iron);
+        }
+      }
+    }
+  }
+  const bays=Math.ceil(len/3.4);
+  for(let i=0;i<=bays;i++){
+    if((i===bays&&!lastPost)||(broken&&i!==0&&i!==bays)) continue;
+    const x=i*len/bays,h=broken?P3F_TIMBER.panel.stump:P3F_TIMBER.panel.height;
+    g.box(x,y(x)+h/2-0.13,0.06,0.23,h+0.26,0.24,cc(0x604a35));
+    g.box(x,y(x)+(broken?0.48:1.08),0.06,0.25,0.095,0.26,joint);
+    if(!broken&&i<bays) kfRod(g,[x+0.35,y(x)+0.02,0.41],[x,y(x)+1.04,0.09],0.078,rail,4);
+    if(steel){
+      for(const z of [-0.21,0.22]) g.box(x,y(x)+h/2,z,0.14,h,0.10,iron);
+      g.box(x,y(x)+(broken?0.46:0.86),0.285,0.085,0.085,0.055,cc(0xb2b6b3));
+    }
+    if(!broken&&i<bays) kfRod(g,[x,y(x)+0.23,0.15],[x+len/bays,y(x+len/bays)+1.25,0.15],0.075,rail,4);
+  }
+}
+function p3fSectionGeometry(line,wear,steel,patch){
+  const g=new GB();
+  g.frame(line.x,line.y,line.z,line.rot); g.jit=0.07;
+  p3fPanel(g,line.len,line.rise,wear,steel,patch);
+  return g;
+}
+// 遠景でも柱間の板壁・太い笠木・根入れ柱を残す。板張りと控えは近景の一括メッシュ。
+function p3fFixedBay(g,detail,len,rise,postX){
+  const timber=cc(0x654831), boards=[0x987048,0xaa8456,0x8d6848,0xa07950];
+  const slope=Math.atan2(rise,len), beamLength=Math.hypot(len,rise);
+  const {wall,post}=P3F_TIMBER;
+  kfBox(g,len/2,1.04+rise/2,wall.z,beamLength+0.035,wall.height,wall.depth,0,cc(0x79583c),0,slope);
+  kfBox(g,len/2,2.21+rise/2,0.09,beamLength+0.06,0.22,0.70,0,cc(0xb5966b),0,slope);
+  g.box(postX,1.02,post.z,post.width,post.height,post.depth,timber);
+  const n=Math.ceil(len/0.53), w=len/n;
+  for(let i=0;i<n;i++){
+    const l=i*w+0.014,r=(i+1)*w-0.014,yl=rise*l/len,yr=rise*r/len;
+    const col=cc(boards[i%4]);
+    detail.quad([r,yr-0.14,-0.23],[l,yl-0.14,-0.23],[l,yl+2.17,-0.23],[r,yr+2.17,-0.23],col);
+    detail.quad([l,yl-0.14,0.19],[r,yr-0.14,0.19],[r,yr+2.17,0.19],[l,yl+2.17,0.19],col);
+  }
+  for(const h of [0.53,1.62]) kfBox(detail,len/2,h+rise/2,0.24,beamLength,0.19,0.12,0,timber,0,slope);
+  kfRod(detail,[0.42,0,0.41],[0,1.48,0.26],0.10,timber,4);
+  kfRod(detail,[0,0.38,0.33],[len,1.63+rise,0.33],0.095,timber,4);
+}
+function p3fRoadGate(ctx,g,line,bx,bz){
+  const {x,z,y,rise,rot,len,cols}=line, midX=(x+bx)/2, midZ=(z+bz)/2;
+  // 3本の進入路は同じ三差路に集まる。左右の板戸を車線と平行に内開きにする。
+  const swing=Math.atan2(778.04-midZ,6377.5-midX), leaf=len/2-0.28;
+  const lintel=Math.max(y,y+rise)+3.75, iron=cc(0x485156), wood=cc(0x604630);
+  for(const [px,pz] of [[x,z],[bx,bz]]){
+    const base=kamiH(px,pz), height=lintel-base;
+    g.frame(px,base,pz,swing);
+    g.box(0,height/2-0.06,0,0.48,height+0.4,0.48,wood);
+    g.box(0,height-0.38,0,0.51,0.17,0.51,iron);
+    cols.push(ctx.obox(px,pz,0.48,0.48,swing,'p3fFence',{active:false,h:lintel+0.22}));
+    const count=Math.ceil(leaf/0.46);
+    for(let j=0;j<count;j++) g.box((j+0.5)*leaf/count,1.32,0,leaf/count-0.016,2.16,0.16,cc(j%2?0xa28054:0xb08e61));
+    for(const h of [0.56,2.08]) g.box(leaf/2,h,0,leaf,0.15,0.24,iron);
+    for(const s of [-1,1]) kfRod(g,[0,0.61,s*0.12],[leaf,2.03,s*0.12],0.085,wood,4);
+    cols.push(ctx.obox(px+leaf/2*Math.cos(swing),pz+leaf/2*Math.sin(swing),leaf,0.26,swing,'p3fFence',{active:false,h:base+2.40}));
+  }
+  g.frame(midX,lintel,midZ,rot);
+  g.box(0,0,0,len+1.12,0.34,0.46,wood,true,true);
+  g.box(0,0.22,0,len+1.24,0.12,0.55,cc(0x788184));
+}
+// 区画の表示が切り替わった時だけ、共有メッシュの描画用インデックスを詰め直す。
+function p3fWallBatch(ctx,g,parent,name,ranges){
+  const mesh=p3fMesh(ctx,g,parent), geo=mesh.geometry, index=geo.index;
+  mesh.name=name;
+  const source=index.array.slice();
+  index.setUsage(THREE.DynamicDrawUsage);
+  let previous=-1;
+  return mask=>{
+    if(previous===mask) return;
+    previous=mask;
+    let count=0;
+    for(const [i,start,end] of ranges){
+      if(!(mask&(1<<i))) continue;
+      index.array.set(source.subarray(start,end),count);
+      count+=end-start;
+    }
+    geo.setDrawRange(0,count); index.needsUpdate=true;
+    mesh.visible=count>0;
+  };
+}
+const p3fRay=new THREE.Ray(), p3fTarget=new THREE.Vector3(), p3fBox=new THREE.Box3(), p3fPoint=new THREE.Vector3();
+function p3fSight(){
+  const D=P3C.defG;
+  if(REG.cur!=='kamishihi'||P3A.inside||!D?.done.visible) return;
+  const eye=camera.position, site=P3F_SITE.tower;
+  p3fTarget.set(P.x,groundH(P.x,P.z)+1.3,P.z);
+  const length=eye.distanceTo(p3fTarget);
+  p3fRay.origin.copy(eye); p3fRay.direction.subVectors(p3fTarget,eye).normalize();
+  const blocks=box=>box.containsPoint(eye)||(p3fRay.intersectBox(box,p3fPoint)&&eye.distanceTo(p3fPoint)<=length);
+  for(const mesh of [D.cover,D.bell.userData.roof]){
+    if(!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    mesh.updateWorldMatrix(true,false);
+    p3fBox.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld);
+    mesh.visible=!blocks(p3fBox);
+  }
+  if(dist(P.x,P.z,site.x,site.z)<=1.7+P.r) D.cover.visible=false;
+  let solid=0, detail=0;
+  for(const [i,line] of D.lines.entries()){
+    if(line.kind==='gate'){solid|=1<<i;continue;}
+    if(line.kind) continue;
+    const distance=segDist(eye.x,eye.z,line.x,line.z,line.bx,line.bz);
+    if(distance<=length+1&&line.cols.some(b=>{
+      // 各柱間のローカル座標で、視線と壁・笠木の高さを照合する。
+      const x=eye.x-b.x,z=eye.z-b.z;
+      const dx=P.x-eye.x,dz=P.z-eye.z;
+      const t=p3fBoxEntry(x*b.c+z*b.s,-x*b.s+z*b.c,dx*b.c+dz*b.s,-dx*b.s+dz*b.c,b.hx,b.hz+0.23);
+      return t<=1&&lerp(eye.y,p3fTarget.y,t)<=b.h+0.12;
+    })) continue;
+    solid|=1<<i;
+    if(distance<85) detail|=1<<i;
+  }
+  D.batches.solid(solid);D.batches.detail(detail);
+}
+function p3fPerimeter(ctx,parent,sections){
+  const fixed=new GB(), detail=new GB(), lines=[];
+  const solidRanges=[],detailRanges=[];
+  for(let i=0;i<P3F_RING.length;i++){
+    const [x,z,kind]=P3F_RING[i], [bx,bz]=P3F_RING[(i+1)%P3F_RING.length];
+    const dx=bx-x,dz=bz-z,len=Math.hypot(dx,dz),rot=Math.atan2(dz,dx);
+    const y=kamiH(x,z), rise=kamiH(bx,bz)-y;
+    const line={x,z,bx,bz,y,rise,len,rot,kind,cols:[]}; lines.push(line);
+    const col=(a,b,depth,offset,height,opening=false)=>{
+      const t=(a+b)/(2*len);
+      const base=kind?y+rise*t:kamiH(x+dx*t,z+dz*t);
+      line.cols.push(ctx.obox(x+dx*t-dz/len*offset,z+dz*t+dx/len*offset,b-a,depth,rot,'p3fFence',{active:false,opening,base,h:base+height}));
+    };
+    if(kind==='gate'){
+      const start=fixed.i.length;
+      p3fRoadGate(ctx,fixed,line,bx,bz);
+      solidRanges.push([i,start,fixed.i.length]);
+      continue;
+    }
+    if(kind){
+      const {end,front,back,height}=P3F_TIMBER.panel;
+      for(const [a,b,opening] of [[0,end,false],[end,len-end,true],[len-end,len,false]])
+        col(a,b,front-back,(front+back)/2,height,opening);
+      sections[kind]=p3fMesh(ctx,p3fSectionGeometry(line,'sound',false,false),parent);
+      sections[kind].userData.look='sound/false/false';
+    } else {
+      const start=fixed.i.length, near=detail.i.length;
+      const {wall,post}=P3F_TIMBER;
+      const n=Math.ceil(len/3.6);
+      for(let j=0;j<n;j++){
+        const t=j/n,px=x+dx*t,pz=z+dz*t,py=kamiH(px,pz);
+        const start=len*t;
+        col(start,len*(j+1)/n,wall.depth,wall.z,2.32);
+        const postX=j===0?post.width/2:0; // 角の柱脚は区画内に収める。
+        col(start+postX-post.width/2,start+postX+post.width/2,post.depth,post.z,1.02+post.height/2);
+        fixed.frame(px,py,pz,rot);
+        detail.frame(px,py,pz,rot);
+        p3fFixedBay(fixed,detail,len/n,kamiH(x+dx*(j+1)/n,z+dz*(j+1)/n)-py,postX);
+      }
+      solidRanges.push([i,start,fixed.i.length]);detailRanges.push([i,near,detail.i.length]);
+    }
+  }
+  const batches={solid:p3fWallBatch(ctx,fixed,parent,'p3fPerimeter',solidRanges),
+    detail:p3fWallBatch(ctx,detail,parent,'p3fPerimeterBoards',detailRanges)};
+  return {lines,batches};
+}
+function p3fTower(ctx,parent){
+  const {x,z}=P3F_SITE.tower, h=kamiH(x,z);
+  const frame=()=>new GB().frame(x,h,z,0);
+  const g=frame(), deck=frame(), wood=cc(0x694f36), rail=cc(0x9b7d57);
+  for(const a of [-0.91,0.91]) for(const b of [-0.91,0.91]){
+    g.box(a,0.86,b,0.22,2.02,0.22,wood);
+    deck.box(a,2.49,b,0.14,1.72,0.14,wood);
+  }
+  for(const a of [-0.91,0.91]){
+    kfRod(g,[a,0.2,-0.91],[a,1.63,0.91],0.088,rail,4);
+    kfRod(g,[a,1.63,-0.91],[a,0.2,0.91],0.088,rail,4);
+    kfRod(deck,[a,2.45,-0.97],[a,2.45,0.97],0.084,rail,4);
+    deck.box(0,1.64,a,2.19,0.16,0.14,wood);
+  }
+  for(let i=0;i<7;i++) deck.box((i-3)*0.31,1.76,0,0.3,0.10,2.16,cc(i%2?0x94754e:0xad8960));
+  deck.box(0,2.45,-0.91,1.92,0.12,0.13,rail);
+  for(const a of [-0.29,0.29]) kfRod(g,[a,0,1.50],[a,1.91,0.96],0.065,wood);
+  for(let i=1;i<=6;i++) kfRod(g,[-0.29,i*0.28,1.50-i*0.079],[0.29,i*0.28,1.50-i*0.079],0.056,rail);
+  for(const sign of [-1,1]) kfBox(deck,sign*0.59,3.32,0,1.28,0.12,2.44,0,cc(0x536367),0,-sign*0.31);
+  const tower=p3fMesh(ctx,g,parent), cover=p3fMesh(ctx,deck,tower);
+  return {tower,cover,h};
+}
+function p3fBell(ctx,parent){
+  const {x,z}=P3F_SITE.tower;
+  const g=new GB().frame(x+2.05,kamiH(x+2.05,z),z,0), wood=cc(0x796042);
+  for(const a of [-0.58,0.58]) g.box(a,0.94,0,0.16,2.06,0.20,wood);
+  g.box(0,1.91,0,1.48,0.19,0.21,wood);
+  const roof=new GB().frame(g.ox,g.oy,g.oz,0);
+  for(const sign of [-1,1]) kfBox(roof,0,2.13,sign*0.25,1.62,0.09,0.57,0,cc(0x545b57),sign*0.33);
+  const stand=p3fMesh(ctx,g,parent);
+  stand.userData.roof=p3fMesh(ctx,roof,stand);
+  const body=new GB().frame(0,-1.91,0,0);
+  kfRod(body,[0,1.89,0],[0,1.62,0],0.047,cc(0x51493a));
+  // 青銅の鐘身から裾にかけて広がる輪郭と、撞木の吊り縄。
+  const rings=[[0.095,1.65],[0.20,1.55],[0.24,1.22],[0.30,1.14],[0.30,1.08]];
+  for(let j=1;j<rings.length;j++) for(let i=0;i<12;i++){
+    const p=(k,n)=>[rings[k][0]*Math.cos(n*TAU/12),rings[k][1],rings[k][0]*Math.sin(n*TAU/12)];
+    body.quad(p(j-1,i),p(j-1,i+1),p(j,i+1),p(j,i),cc(j===4?0xa08c59:0x706c50));
+  }
+  for(const a of [-0.27,0.27]) kfRod(body,[a,1.91,0.07],[a,1.22,0.36],0.022,cc(0xb19969));
+  kfRod(body,[-0.39,1.22,0.36],[0.39,1.22,0.36],0.075,wood);
+  const moving=p3fMesh(ctx,body,stand);
+  moving.position.set(x+2.05,kamiH(x+2.05,z)+1.91,z);
+  stand.userData.swing=moving;
+  return stand;
+}
+function p3fTrapMesh(ctx,parent,state){
+  const {x,z}=P3F_SITE.trap, g=new GB().frame(x,kamiH(x,z),z,0);
+  const rope=cc(0xd8bd7b), wood=cc(0x735834);
+  for(const a of [-0.44,0,0.44]){
+    kfRod(g,[a,-0.12,-0.64],[a+0.06,0.53,-0.71],0.065,wood,5);
+  }
+  g.box(0,0.26,-0.65,1.07,0.12,0.10,cc(0xa58460));
+  if(state!=='empty'){
+    const armed=state==='armed', tip=armed?[0.1,0.83,0]:[0.81,1.92,-0.27];
+    const knee=armed?[0.69,1.12,-0.37]:[0.64,1.06,-0.43];
+    kfRod(g,[0.54,0,-0.52],knee,0.05,cc(0x778348));
+    kfRod(g,knee,tip,0.043,cc(0x909958));
+    const ring=i=>{const a=i*TAU/14;return armed?[0.49*Math.cos(a),0.07,0.42*Math.sin(a)]:[0.81+0.15*Math.cos(a),1.34+0.17*Math.sin(a),-0.27];};
+    for(let i=0;i<14;i++) kfRod(g,ring(i),ring(i+1),0.026,rope,4);
+    kfRod(g,tip,ring(armed?11:3),0.025,rope,4);
+    kfBox(g,-0.13,0.10,0.03,0.49,0.07,0.16,0.38,cc(0x9e815a),0,armed?0:0.33);
+  }
+  return p3fMesh(ctx,g,parent);
+}
+function p3cDefenseVis(){
+  const D=P3C.defG; if(!D) return;
+  const s=p3cFac().defense, state=p3fState();
+  D.done.visible=!!s.done; D.wip.visible=!s.done&&Object.keys(s.dl).length>0;
+  for(const line of D.lines){
+    const id=line.kind, n=state?.damage[id]||0;
+    for(const col of line.cols){
+      col.active=!!s.done&&!(col.opening&&n===100);
+      if(id==='left'||id==='right') col.h=col.base+(n===100?P3F_TIMBER.panel.stump:P3F_TIMBER.panel.height);
+    }
+    const mesh=D.sections[id]; if(!mesh) continue;
+    const wear=n===100?'broken':n?'worn':'sound', steel=!!state?.reinforced[id], patch=!!state?.patched?.[id];
+    const key=[wear,steel,patch].join('/');
+    if(mesh.userData.look!==key){
+      const geometry=D.ctx.own(p3fSectionGeometry(line,wear,steel,patch).geo());
+      mesh.geometry.dispose(); mesh.geometry=geometry; mesh.userData.look=key;
+    }
+  }
+  const n=state?.damage.tower||0, tower=D.sections.tower;
+  tower.scale.y=n===100?0.12:n?0.72:1;
+  tower.position.y=D.h*(1-tower.scale.y);
+  D.bell.visible=!!s.done&&p3cReqDone('bell')&&n!==100;
+  D.trap.state=state?.trap||'empty';
+  for(const [key,m] of Object.entries(D.trap.models)) m.visible=key===D.trap.state;
+}
+function p3cBuildDefense(ctx){
+  P3C.defG=null;
+  const dr=P3A.doors.find(d=>d.id==='hq'); if(!dr) return;
+  const done=new THREE.Group(),sections={}; ctx.add(done);
+  const {lines,batches}=p3fPerimeter(ctx,done,sections);
+  const {tower,cover,h}=p3fTower(ctx,done); sections.tower=tower;
+  const bell=p3fBell(ctx,done);
+  const trap={...P3F_SITE.trap,type:'snare',state:'empty',models:{}};
+  for(const state of ['empty','armed','sprung']) trap.models[state]=p3fTrapMesh(ctx,done,state);
+  const g=new GB().frame(dr.x,kamiH(dr.x,dr.z),dr.z-8,0);
+  for(const x of [-5,5]){g.box(x,0.2,0,2.2,0.4,0.9,cc(0x9b7a52));g.box(x+0.2,0.55,0,1.6,0.3,0.6,cc(0x8a6a44));}
+  const wip=p3fMesh(ctx,g,ctx.group);
+  const blades=new GB(), grass={};
+  for(let i=0;i<15;i++){
+    const x=Math.sin(i*3.7)*0.78,z=Math.cos(i*2.4)*0.42;
+    const a=[x-0.10,0,z],b=[x+0.10,0,z],tip=[x*1.4,0.45+0.38*Math.abs(Math.sin(i)),z+0.28];
+    const color=cc(i%2?0x788452:0x929558); blades.tri(a,b,tip,color);blades.tri(b,a,tip,color);
+  }
+  const leafGeo=ctx.own(blades.geo());
+  for(const side of ['left','right']){
+    const m=new THREE.Mesh(leafGeo,vcMat); ctx.add(m); m.visible=false; grass[side]=m;
+    const [x,z]=P3F_ROUTE[side][3]; m.position.set(x+0.85,kamiH(x+0.85,z),z);
+  }
+  P3C.defG={done,wip,sections,cover,trap,bell,h,lines,batches,ctx,grass}; p3cDefenseVis();
+}
 // ================= v0.83 P3-C（C-3）：復興依頼・復興 Lv1→Lv2（Lv2→Lv3 の条件）・Lv2 の施設（農園・車両整備場・収集運搬施設）・避難住民 =================
 // 依頼の中身・場所・数・報酬は Claude が決めた（2026-11-19 14:57 ユーザー「あなたに一任します」）。数はすべて暫定。台詞は Claude が書いた（11:48「新しいセリフの作成はまかせます」）。docs/p3c-c3.md
 // 場所：h:[a,d] 拠点本部の向きに沿った位置（a：建物の長い向き・北が＋、d：東が＋）／w:[x,z] 地図の座標／f:[x,z] 整備工場跡の屋内（P3IN.factory.o から）
@@ -12980,27 +13620,233 @@ function p3cFac2Outside(L){ if(REG.cur!=='kamishihi'||P3A.inside) return; p3cWor
   if(p3cDone('garage')){ const g=p3cHQLocal(P3C_SITE.garage.a,P3C_SITE.garage.d), d=dist(P.x,P.z,g.x,g.z)-3.2; if(d<2.2) L.push({d:d+0.6,label:p3cGarageParked()?'車両整備場（直す・改修・荷台の施設・燃料）':'車両整備場（KEI truck を屋根の下に止めて使う）',act:()=>{ if(!p3cGarageParked()){ toast('車両整備場：KEI truck を屋根の下に止めると、直す・改修・荷台の施設・燃料ができる（素材は本部の倉庫の分も使える）'); return; } openDepot(); }}); } }
 function p3cGarageParked(){ if(REG.cur!=='kamishihi'||P3A.inside||!p3cDone('garage')||typeof trk!=='function') return false; const t=trk(); if(!t||t.region!=='kamishihi'||TRUCK.drive) return false; const g=p3cHQLocal(P3C_SITE.garage.a,P3C_SITE.garage.d); return dist(TRUCK.x,TRUCK.z,g.x,g.z)<3.4; }
 function p3cNearGarage(){ if(REG.cur!=='kamishihi'||P3A.inside||!p3cDone('garage')) return false; const g=p3cHQLocal(P3C_SITE.garage.a,P3C_SITE.garage.d); return dist(P.x,P.z,g.x,g.z)<9; }
+// 波板の山と谷を面でつなぐ。折板の裏は一枚の面、梁・棚・小物は施設の GB に結合する。
+function p3cSheet(g,x,y,z,w,depth,rise,color){
+  const n=Math.ceil(w/0.46), low=z-depth/2, high=z+depth/2;
+  for(let i=0;i<2*n;i++){
+    const l=x-w/2+w*i/(2*n), r=l+w/(2*n);
+    const yl=y+(i%2)*0.075, yr=y+((i+1)%2)*0.075;
+    g.quad([l,yl+rise,high],[r,yr+rise,high],[r,yr,low],[l,yl,low],cc(color));
+  }
+  g.quad([x-w/2,y-0.035,low],[x+w/2,y-0.035,low],[x+w/2,y+rise-0.035,high],[x-w/2,y+rise-0.035,high],cc(0x565951));
+}
+function p3cShedFrame(g,a,d,w,depth,h,rise,frame,roof){
+  const beam=cc(frame);
+  for(const side of [-1,1]){
+    const z=d+side*depth/2, top=h+(side+1)*rise/2;
+    for(const end of [-1,1]){
+      const x=a+end*w/2;
+      g.box(x,top/2,z,0.21,top,0.23,beam);
+      g.box(x,0.12,z,0.39,0.24,0.40,cc(0x908b7c));
+      kfRod(g,[x,top-0.68,z],[x-end*0.78,top-0.12,z],0.095,beam,4);
+    }
+    g.box(a,top-0.12,z,w+0.33,0.24,0.25,beam);
+  }
+  for(const x of [-w/2,0,w/2]) kfRod(g,[a+x,h-0.18,d-depth/2],[a+x,h+rise-0.18,d+depth/2],0.13,beam,4);
+  const over=0.45;
+  p3cSheet(g,a,h-over*rise/depth,d,w+2*over,depth+2*over,rise*(1+2*over/depth),roof);
+}
+function p3cCrate(g,x,y,z,w,d,h){
+  g.box(x,y+h/2,z,w,h,d,cc(0xa4865f));
+  for(const sx of [-1,1]) g.box(x+sx*w*0.34,y+h/2,z,w*0.09,h+0.045,d+0.045,cc(0x765939));
+}
+function p3cToolRail(g,x,y,z){
+  g.box(x,y,z,1.8,0.12,0.08,cc(0x564337));
+  for(let i=0;i<4;i++){
+    const xx=x-0.66+i*0.44, length=0.46+i%2*0.18;
+    g.box(xx,y-length/2,z-0.08,0.06,length,0.08,cc(0xc1aa83));
+    g.box(xx,y-length,z-0.09,i%2?0.19:0.27,i%2?0.22:0.10,0.11,cc(0x65757b));
+  }
+}
+// 地面に敷く畑土・点検ピットは実際の標高に沿わせる（施設中央の水平面から最大22cmの高低差）。
+function p3cGroundPoint(g,x,z,lift){
+  return [x,kamiH(g.wx(x,z),g.wz(x,z))-g.oy+lift,z];
+}
+function p3cGroundPatch(g,l,r,front,back,lift,col){
+  g.quad(p3cGroundPoint(g,l,back,lift),p3cGroundPoint(g,r,back,lift),
+    p3cGroundPoint(g,r,front,lift),p3cGroundPoint(g,l,front,lift),cc(col));
+}
+// 一株の葉4枚を99株で共有。r128のカリング用の球は畝全体を覆う。
+function p3cFarmCrops(ctx,parent){
+  const g=new GB();
+  for(let k=0;k<4;k++){
+    const dx=Math.cos(k*Math.PI/2),dz=Math.sin(k*Math.PI/2);
+    g.quad([0,0,0],[dx*0.20-dz*0.14,0.32,dz*0.20+dx*0.14],
+      [dx*0.42,0.23,dz*0.42],[dx*0.20+dz*0.14,0.32,dz*0.20-dx*0.14],cc(k%2?0x527e43:0x75984e));
+  }
+  const geo=ctx.own(g.geo()), crops=new THREE.InstancedMesh(geo,vcMat,99), pose=new THREE.Object3D();
+  const S=P3C_SITE.farm, center=p3cHQLocal(S.a,S.d);
+  crops.position.set(center.x,kamiH(center.x,center.z)+0.29,center.z);
+  crops.rotation.y=-P3A.HQ.rot;
+  let i=0;
+  for(let row=-5;row<=5;row++) for(let j=-4;j<=4;j++){
+    const x=row*2.1,z=0.48+j*1.15, at=p3cHQLocal(S.a+x,S.d+z);
+    pose.position.set(x,kamiH(at.x,at.z)+0.30-crops.position.y,z);pose.scale.y=row%3===0?1.65:1;
+    pose.rotation.y=row*1.4+j*0.72;pose.updateMatrix();crops.setMatrixAt(i++,pose.matrix);
+  }
+  geo.boundingSphere.center.set(0,0,0);geo.boundingSphere.radius=13;
+  crops.frustumCulled=true;crops.castShadow=crops.receiveShadow=true;parent.add(crops);
+  (ctx.instanced||(ctx.instanced=[])).push(crops);
+}
 function p3cBuildFac2(ctx){ P3C.f2={}; const H=P3A.HQ;
-  const mk=(id,fn)=>{ const g=new GB(); g.jit=0.04; const S=P3C_SITE[id], cen=p3cHQLocal(S.a,S.d), h=kamiH(cen.x,cen.z); g.frame(H.x,h,H.z,H.rot); fn(g,S.a,S.d); const m=new THREE.Mesh(ctx.own(g.geo()),vcMat); m.castShadow=true; m.receiveShadow=true; ctx.add(m); return m; };
-  const col=(a,d,w,dd,hh)=>{ const p=p3cHQLocal(a,d); return ctx.obox(p.x,p.z,w,dd,H.rot,'house',{h:kamiH(p.x,p.z)+hh,p3a:1}); };
+  const mk=(id,fn,S=P3C_SITE[id])=>{ const g=new GB(); g.jit=0.04; const cen=p3cHQLocal(S.a,S.d), h=kamiH(cen.x,cen.z); g.frame(H.x,h,H.z,H.rot); fn(g,S.a,S.d); const m=new THREE.Mesh(ctx.own(g.geo()),vcMat); m.castShadow=true; m.receiveShadow=true; ctx.add(m); return m; };
+  const col=(a,d,w,dd,hh)=>{ const p=p3cHQLocal(a,d); return ctx.obox(p.x,p.z,w,dd,H.rot,'house',{h:kamiH(p.x,p.z)+hh,p3a:1,p3cFacility:1}); };
   const pile=(g,a,d)=>{ g.box(a,0.2,d,2.2,0.4,0.9,cc(0x9b7a52)); g.box(a+0.2,0.55,d,1.6,0.3,0.6,cc(0x8a6a44)); g.box(a-1.4,0.25,d+0.4,0.9,0.5,0.9,cc(0x8a857a)); };
-  // 農園：畝・野菜・水路と水門・収穫箱
-  const F=P3C_SITE.farm;
-  const fDone=mk('farm',(g,a,d)=>{ g.box(a,0.04,d,24,0.08,13,cc(0x5e4a36)); for(let k=-5;k<=5;k++){ g.box(a+k*2.1,0.16,d+0.5,0.9,0.18,10.5,cc(0x6e563e)); for(let j=-4;j<=4;j++) g.box(a+k*2.1,0.4,d+0.5+j*1.15,0.42,0.34,0.42,cc(j%2?0x4f8a3a:0x5f9a44)); }
-    g.box(a,0.06,d-6.3,24,0.06,0.6,cc(0x5a7a8a)); g.box(a-12.3,0.4,d-6.3,0.3,0.8,0.9,cc(0x8a8a82)); g.box(a-12.3,0.85,d-6.3,0.1,0.5,0.7,cc(0x6a5a48)); // 水路と小さな水門
-    g.box(a+11,0.35,d-6.5,1.1,0.7,0.8,cc(0x8a6a44)); g.box(a+11,0.72,d-6.5,1.0,0.06,0.7,cc(0x6a5440)); for(const x of [-12.2,12.2]) for(const z of [-6.6,6.6]) g.box(a+x,0.5,d+z,0.12,1.0,0.12,cc(0x6a5440)); });
+  // 農園の収穫箱は水路の端。畝に明暗の違う葉を交互につける。
+  const fDone=mk('farm',(g,a,d)=>{
+    for(let i=0;i<6;i++) for(let j=0;j<2;j++){
+      p3cGroundPatch(g,a-12+4*i,a-8+4*i,d-6.5+6.5*j,d+6.5*j,0.065,0x604b38);
+    }
+    for(let row=-5;row<=5;row++){
+      const x=a+row*2.1;
+      const front=d-4.77, back=d+5.73, soil=cc(row%2?0x856449:0x76553c);
+      for(const [l,yl,r,yr] of [[-0.76,0.07,-0.39,0.31],[-0.39,0.31,0.39,0.31],[0.39,0.31,0.76,0.07]]){
+        g.quad(p3cGroundPoint(g,x+l,back,yl),p3cGroundPoint(g,x+r,back,yr),
+          p3cGroundPoint(g,x+r,front,yr),p3cGroundPoint(g,x+l,front,yl),soil);
+      }
+      for(const [z,side] of [[front,-1],[back,1]]) g.quad(p3cGroundPoint(g,x-side*0.76,z,0.07),p3cGroundPoint(g,x+side*0.76,z,0.07),
+        p3cGroundPoint(g,x+side*0.39,z,0.31),p3cGroundPoint(g,x-side*0.39,z,0.31),soil);
+    }
+    g.box(a,0.12,d-6.15,24,0.05,0.54,cc(0x628287));
+    for(const z of [-6.52,-5.79]) g.box(a,0.17,d+z,24,0.21,0.15,cc(0x969182));
+    g.box(a-11.8,0.50,d-6.15,0.14,0.9,0.8,cc(0x6e736c));
+    p3cCrate(g,a+11,0.22,d-6.5,1.2,0.8,0.56);
+    for(const x of [-12,12]){
+      for(const z of [-4.7,0.5,5.7]) g.box(a+x,0.42,d+z,0.13,0.98,0.14,cc(0x6f583f));
+      for(const y of [0.45,0.73]) g.box(a+x,y,d+0.5,0.06,0.08,10.4,cc(0x9c8762));
+    }
+    // 角の水桶と鍬掛け。反対側の端には古い上着を着せた案山子。
+    const tx=a-10.7,tz=d+5.9;
+    kfRod(g,[tx,0.12,tz],[tx,0.80,tz],0.42,cc(0x7a837a),10);
+    for(let i=0;i<10;i++){
+      const t=-i*Math.PI/5,u=t-Math.PI/5;
+      g.tri([tx,0.72,tz],[tx+0.417*Math.cos(t),0.72,tz+0.417*Math.sin(t)],[tx+0.417*Math.cos(u),0.72,tz+0.417*Math.sin(u)],cc(0x557979));
+    }
+    for(const x of [-9.7,-7.5]) g.box(a+x,0.75,tz,0.11,1.5,0.13,cc(0x69523e));
+    g.box(a-8.6,1.38,tz,2.4,0.13,0.16,cc(0x92744e));
+    p3cToolRail(g,a-8.6,1.25,tz-0.10);
+    const sx=a+9.2,sz=d+5.85;
+    g.box(sx,0.86,sz,0.12,1.78,0.13,cc(0x81664a));
+    kfBox(g,sx,1.44,sz,1.42,0.26,0.2,0,cc(0x526573),0,0.07);
+    g.box(sx,1.24,sz,0.47,0.72,0.28,cc(0x485d6c));
+    g.box(sx,1.80,sz,0.28,0.31,0.27,cc(0xb89b72));
+    // 竹笠は畝越しにも丸いひさしが見える。
+    for(let j=0;j<8;j++){
+      const t=-j*Math.PI/4,u=t-Math.PI/4;
+      g.tri([sx,2.19,sz],[sx+0.37*Math.cos(t),1.93,sz+0.37*Math.sin(t)],[sx+0.37*Math.cos(u),1.93,sz+0.37*Math.sin(u)],cc(0xb39861));
+    }
+  });
+  p3cFarmCrops(ctx,fDone);
   const fWip=mk('farm',(g,a,d)=>{ for(const x of [-12,12]) for(const z of [-6.5,6.5]) g.box(a+x,0.5,d+z,0.12,1.0,0.12,cc(0x8a6a44)); for(const z of [-6.5,6.5]) g.box(a,0.9,d+z,24,0.03,0.03,cc(0xe8e2d0)); pile(g,a-6,d-3); pile(g,a+5,d+2); });
   // 車両整備場：鉄骨の屋根（北が開いている）・奥の壁・工具の棚・ジャッキ
-  const gDone=mk('garage',(g,a,d)=>{ for(const x of [-3.6,3.6]) for(const z of [-3.1,3.1]) g.box(a+x,1.7,d+z,0.22,3.4,0.22,cc(0x8a3a2a)); g.box(a,3.5,d,8.0,0.18,7.0,cc(0x6f7a80)); g.box(a,3.75,d,8.2,0.1,3.0,cc(0x5f6a70));
-    g.box(a-3.6,1.6,d,0.15,3.2,6.2,cc(0x9aa0a6)); g.box(a+0.4,1.3,d+3.2,6,2.4,0.4,cc(0x5d6066)); for(let k=0;k<6;k++) g.box(a-2+k*0.8,1.6,d+2.95,0.1,0.6,0.1,cc(0x9aa0a6)); g.box(a-2.6,0.3,d-2.4,0.8,0.6,0.5,cc(0xc8463a)); g.box(a+0.0,0.02,d,4.6,0.04,2.6,cc(0x4a4a46)); });
+  const gDone=mk('garage',(g,a,d)=>{
+    p3cShedFrame(g,a,d,7.2,6.2,3.45,0.65,0x864b38,0x76888b);
+    g.box(a-3.6,1.58,d,0.16,3.16,6.2,cc(0x909991));
+    for(let k=0;k<10;k++) g.box(a-3.48,1.58,d-2.79+k*0.62,0.10,3.16,0.065,cc(0x74817f));
+    g.box(a+0.4,1.21,d+3.2,6,2.42,0.22,cc(0x6e7976));
+    g.box(a,1.01,d+2.89,5.5,0.16,0.53,cc(0x997853));
+    for(const x of [-2,0,2]) g.box(a+x,0.51,d+2.92,0.18,1.02,0.40,cc(0x475559));
+    p3cToolRail(g,a+0.7,2.05,d+3.04);
+    g.box(a-1.5,1.26,d+2.9,0.78,0.33,0.40,cc(0xa94e3d));
+    // 低床ジャッキと立てた操作棒。駐車位置には鉄縁と取り外し式のピット蓋。
+    g.box(a-2.7,0.16,d-2.0,0.49,0.27,1.0,cc(0xa34936));
+    kfRod(g,[a-2.7,0.27,d-2.25],[a-2.7,1.10,d-2.56],0.052,cc(0x454b49),6);
+    g.box(a-2.7,0.39,d-1.77,0.36,0.20,0.37,cc(0x697272));
+    for(const side of [-1,1]){
+      const x=a+side*1.49, rail=a+side*0.58;
+      p3cGroundPatch(g,x-0.86,x+0.86,d-2.94,d+2.94,0.04,0x74756e);
+      p3cGroundPatch(g,rail-0.05,rail+0.05,d-2.40,d+2.40,0.06,0xb7a16d);
+      const end=d+side*2.67;
+      p3cGroundPatch(g,a-0.63,a+0.63,end-0.27,end+0.27,0.04,0x74756e);
+    }
+    for(let j=0;j<8;j++){
+      const z=d-2.4+j*0.60;
+      p3cGroundPatch(g,a-0.53,a+0.53,z,z+0.53,0.05,j%2?0x657170:0x586261);
+      p3cGroundPatch(g,a-0.53,a+0.53,z+0.53,z+0.60,0.035,0x373d3c);
+    }
+    // 横積みタイヤの外周と上面の穴。奥の壁際にオイル缶を並べる。
+    for(let tire=0;tire<2;tire++){
+      const x=a+2.68,z=d+1.62,y=0.24+tire*0.25;
+      kfRod(g,[x,y-0.24,z],[x,y,z],0.48,cc(0x373c3b),12);
+      for(let j=0;j<12;j++){
+        const t=j*Math.PI/6,u=t+Math.PI/6;
+        const edge=(angle,r)=>[x+r*Math.cos(angle),y,z+r*Math.sin(angle)];
+        g.quad(edge(t,0.48),edge(t,0.26),edge(u,0.26),edge(u,0.48),cc(0x484d49));
+      }
+    }
+    for(const x of [1.64,2.16]){
+      g.box(a+x,1.32,d+2.87,0.40,0.46,0.32,cc(0x997142));
+      g.box(a+x-0.11,1.59,d+2.87,0.12,0.08,0.14,cc(0x51493c));
+    }
+  });
   const gWip=mk('garage',(g,a,d)=>{ for(const x of [-3.6,3.6]) for(const z of [-3.1,3.1]) g.box(a+x,0.9,d+z,0.22,1.8,0.22,cc(0x8a3a2a)); pile(g,a-1,d+1); });
   // 収集運搬施設：小屋・荷車・素材の置き場
-  const hDone=mk('haul',(g,a,d)=>{ g.box(a,1.3,d-2.2,8,2.6,0.25,cc(0x8a6a44)); for(const x of [-4,4]) g.box(a+x,1.3,d,0.25,2.6,4.6,cc(0x8a6a44)); g.box(a,2.7,d-0.2,8.6,0.15,5.2,cc(0x5a4a3a));
-    for(const [x,c1] of [[-2.6,0x7a5a3a],[0,0x8a8a82],[2.6,0x5a5c5e]]) g.box(a+x,0.45,d-1.4,2.2,0.9,1.2,cc(c1)); for(const x of [-1.5,1.5]){ g.box(a+x,0.6,d+3.6,1.4,0.35,0.8,cc(0x7a5a3a)); for(const z of [-0.45,0.45]) g.box(a+x,0.3,d+3.6+z,0.5,0.5,0.1,cc(0x2a2a2a)); } g.box(a+4.4,1.6,d+2.2,0.1,1.0,1.2,cc(0xe8e2d0)); });
+  const hDone=mk('haul',(g,a,d)=>{
+    p3cShedFrame(g,a,d,8,4.4,2.9,0.64,0x70553d,0x8a7562);
+    g.box(a,1.28,d-2.2,8,2.56,0.19,cc(0x80684e));
+    for(const x of [-4,4]){
+      g.box(a+x,0.74,d,0.17,1.48,4.6,cc(0x8c7459));
+      g.box(a+x,1.49,d,0.24,0.14,4.6,cc(0x5c4939));
+    }
+    for(const x of [-2.75,-0.85,1.05]) g.box(a+x,0.84,d-1.25,0.13,1.68,1.0,cc(0x635443));
+    for(const y of [0.24,1.0,1.74]) g.box(a-0.85,y,d-1.25,4.18,0.12,1.04,cc(0xa18760));
+    for(const [x,y] of [[-2.35,0.3],[-1.0,0.3],[0.38,1.06]]) p3cCrate(g,a+x,y,d-1.25,1.07,0.82,0.57);
+    // 台秤の皿・目盛板と、手前の二輪荷車。
+    g.box(a+2.65,0.14,d-0.6,1.35,0.28,1.18,cc(0x50625a));
+    g.box(a+2.65,0.34,d-0.6,1.45,0.12,1.27,cc(0x929992));
+    g.box(a+2.65,0.92,d-1.23,0.13,1.26,0.16,cc(0x535c54));
+    g.box(a+2.65,1.58,d-1.20,0.64,0.42,0.14,cc(0xd8cfb6));
+    kfBox(g,a+2.64,1.59,d-1.115,0.04,0.26,0.03,0,cc(0x784c3a),0,-0.4);
+    for(const x of [-1.45,1.45]){
+      for(const side of [-1,1]){
+        const wx=a+x+side*0.73;
+        kfRod(g,[wx-0.09,0.38,d+3.45],[wx+0.09,0.38,d+3.45],0.37,cc(0x444946),10);
+        g.box(wx,0.38,d+3.45,0.10,0.68,0.07,cc(0xa79d86));
+        g.box(wx,0.38,d+3.45,0.10,0.07,0.68,cc(0xa79d86));
+        g.box(a+x+side*0.56,0.86,d+3.46,0.09,0.34,1.52,cc(0x8c704d));
+        kfRod(g,[a+x+side*0.52,0.56,d+3.7],[a+x+side*0.52,0.89,d+4.95],0.06,cc(0x735940),4);
+      }
+      g.box(a+x,0.62,d+3.45,1.33,0.17,1.55,cc(0xa68a63));
+      if(x<0){ // 積み込み済みの通い箱。もう一台は荷台を空けておく。
+        g.box(a+x,0.98,d+3.36,0.99,0.56,0.94,cc(0x526e67));
+        g.box(a+x,1.28,d+3.36,1.08,0.09,1.02,cc(0x849187));
+        g.box(a+x,1.17,d+3.84,0.37,0.10,0.035,cc(0x344b44));
+      }
+    }
+  });
   const hWip=mk('haul',(g,a,d)=>{ for(const x of [-4,4]) g.box(a+x,1.0,d-2.2,0.22,2.0,0.22,cc(0x8a6a44)); pile(g,a,d); });
+  // 半開きシャッターの脇だけを使う。入口の行灯・下駄箱と、階上に干した布団が共同住居の目印。
+  const entry={a:H.L/2+0.28,d:-4.62};
+  const sign=mk('housing',(g,a,d)=>{
+    g.box(a,1.88,d,0.21,0.77,1.95,cc(0x685039));
+    for(const z of [-0.73,0,0.73]) g.box(a+0.20,0.52,d+z,0.52,0.96,0.07,cc(0x705941));
+    for(const y of [0.17,0.56,1.0]) g.box(a+0.20,y,d,0.56,0.08,1.56,cc(0xa2835c));
+    for(const z of [-0.54,-0.27]) g.box(a+0.23,0.65,d+z,0.39,0.09,0.16,cc(0x515651));
+    g.box(a+0.12,2.08,d+1.29,0.36,0.48,0.36,cc(0xffda91));
+    for(const y of [1.81,2.35]) g.box(a+0.12,y,d+1.29,0.43,0.08,0.43,cc(0x584e40));
+    g.box(a+0.20,2.78,d,0.68,0.13,1.96,cc(0x6c7c78));
+    for(const z of [-0.47,0,0.47]) g.box(a+0.44,2.50,d+z,0.055,0.42,0.43,cc(0x4e6773));
+    const rail=d-4.14;
+    g.box(a+0.37,4.62,rail,1.15,0.19,4.42,cc(0x66716d));
+    for(const z of [-2.07,-0.02,2.07]) g.box(a+0.87,5.18,rail+z,0.13,1.12,0.13,cc(0x6c5945));
+    g.box(a+0.87,5.73,rail,0.18,0.14,4.42,cc(0x997c56));
+    for(const [z,col] of [[-0.96,0xb3c6bf],[0.95,0x798ca8]]){
+      g.box(a+0.95,5.22,rail+z,0.19,1.02,1.48,cc(col));
+      g.box(a+0.90,5.69,rail+z,0.40,0.31,1.48,cc(0xe5ddc9));
+    }
+  },entry);
+  const plaque=signBoard([{text:'共同住居',size:1.72}],1.86,0.68,{back:false,bg:'#eee0bb',fg:'#304147'});
+  const wall=p3cHQLocal(entry.a+0.114,entry.d), foot=p3cHQLocal(entry.a,entry.d);
+  plaque.position.set(wall.x,kamiH(foot.x,foot.z)+1.88,wall.z);
+  plaque.rotation.y=Math.PI/2-H.rot;
+  ctx.own(plaque.geometry); ctx.own(plaque.material); ctx.own(plaque.material.map); sign.add(plaque);
+  const signWip=mk('housing',(g,a,d)=>{
+    for(const z of [-0.5,0.5]) kfBox(g,a+0.3,0.94,d+z,0.10,1.9,0.32,0,cc(0xb79a72),0,-0.15);
+  },entry);
   const G2=P3C_SITE.garage, H2=P3C_SITE.haul;
   const gcol=[col(G2.a-3.6,G2.d,0.3,6.2,3.2),col(G2.a+0.4,G2.d+3.2,6,0.5,2.4)], hcol=[col(H2.a,H2.d-2.2,8,0.4,2.6),col(H2.a-4,H2.d,0.4,4.6,2.6),col(H2.a+4,H2.d,0.4,4.6,2.6)];
-  P3C.f2={farm:{done:fDone,wip:fWip,cols:[]},garage:{done:gDone,wip:gWip,cols:gcol},haul:{done:hDone,wip:hWip,cols:hcol}}; p3cFac2Vis(); }
+  for(const x of [-1.45,1.45]) hcol.push(col(H2.a+x,H2.d+3.45,1.64,1.55,x<0?1.33:1.03));
+  P3C.f2={housing:{done:sign,wip:signWip,cols:[]},farm:{done:fDone,wip:fWip,cols:[]},garage:{done:gDone,wip:gWip,cols:gcol},haul:{done:hDone,wip:hWip,cols:hcol}}; p3cFac2Vis(); }
 function p3cFac2Vis(){ const F=P3C.f2; if(!F) return; for(const id in F){ const o=F[id]; if(!o.done) continue; const s=p3cFac()[id], dn=!!(s&&s.done), lv=p3cLevel()>=P3C_FAC[id].lv; o.done.visible=dn; o.wip.visible=!dn&&lv&&!!s&&Object.keys(s.dl).length>0; for(const c of o.cols) c.active=dn; } }
 // ---- 依頼の場所の形（上志比を作るとき。進み具合で見え方を変える）----
 function p3cReqBuild(ctx){ P3C.rq={}; P3C.mks=[];
@@ -13017,12 +13863,14 @@ function p3cReqBuild(ctx){ P3C.rq={}; P3C.mks=[];
   { const p=S('trace',2); mk(p.x,p.z,0,g=>{ for(const [x,z,s] of [[0,0,0.16],[0.25,0.1,0.13],[-0.2,0.18,0.12],[0.1,-0.22,0.14],[0.35,-0.15,0.1],[-0.3,-0.1,0.11]]) g.box(x,s/2,z,s,s,s*1.2,cc(0x4a3a24)); for(let k=0;k<5;k++) g.box(-0.6+k*0.3,0.02,0.5,0.06,0.03,0.04,cc(0x8a6a3a)); }); }
   // つぶれた物置
   { const p=S('salvage',0), a=0.6; mk(p.x,p.z,a,g=>{ g.box(0,0.06,0,4.4,0.12,3.4,cc(0x6a6458)); for(const [x,z] of [[-2,-1.5],[2,-1.5],[-2,1.5]]) g.box(x,0.6,z,0.16,1.2,0.16,cc(0x6a5440)); });
-    const rf=mk(p.x,p.z,a,g=>{ g.box(0,0.9,0,4.8,0.08,3.8,cc(0x5a5c5e)); g.box(0.4,0.5,0.4,3.0,0.1,2.0,cc(0x6a6c6e)); g.box(1.6,0.35,-1.2,1.4,0.7,0.2,cc(0x6a5440)); g.box(-1.2,0.4,1.0,0.25,0.25,2.6,cc(0x6a5440)); }); // 落ちた屋根（傾けずに重ねる）
+    const rf=mk(p.x,p.z,a,g=>{ p3cSheet(g,-0.75,0.58,0,3.2,3.8,0.50,0x817565); kfBox(g,1.05,0.53,0.3,2.3,0.12,3.3,0.12,cc(0x657372),0,-0.26); g.box(1.6,0.35,-1.2,1.4,0.7,0.2,cc(0x6a5440)); g.box(-1.2,0.4,1.0,0.25,0.25,2.6,cc(0x6a5440)); }); // 片側が落ち、棟で折れたトタン
     const st=mk(p.x,p.z,a,g=>{ g.box(-0.8,0.25,-0.4,1.6,0.5,0.6,cc(0x9b7a52)); g.box(0.9,0.3,0.5,0.8,0.6,0.8,cc(0x6a6c6e)); g.box(-0.6,0.15,0.7,1.2,0.3,0.5,cc(0x8a6a44)); });
-    const rf2=mk(p.x,p.z,a,g=>{ g.box(2.8,0.25,0.2,1.2,0.5,3.2,cc(0x5a5c5e)); }); // どかした屋根
+    const rf2=mk(p.x,p.z,a,g=>{ p3cSheet(g,2.8,0.10,0.2,1.4,3.2,0.26,0x817565); }); // 脇に下ろした同じトタン
     reg('salvage',0,{pre:[rf],post:[rf2],cols:[ctx.obox(p.x,p.z,4.4,3.4,a,'house',{h:kamiH(p.x,p.z)+1.0,p3a:1})]}); reg('salvage',1,{pre:[st]}); }
   // 農業倉庫（P3-A の周辺住宅の bld[310]：錆びた赤い波板）のシャッターの前の土砂。シャッターは建物の形の側にある（立つ所の 1.6m 奥）。トラクターも建物の形の側
-  { const p=S('tools',0), a=0.16, y0=kamiH(p.x,p.z); const shut2=mk(p.x,p.z,a,g=>{ g.box(0,0.85,-1.47,3.0,1.5,0.04,cc(0x1e1e1e)); },y0); // 持ち上がったシャッターの下の暗がり
+  { const p=S('tools',0), a=0.16, y0=kamiH(p.x,p.z); const shut2=mk(p.x,p.z,a,g=>{ g.box(0,0.85,-1.47,3.0,1.5,0.04,cc(0x31332e));
+      for(const x of [-1.53,1.53]) g.box(x,1.03,-1.42,0.11,2.04,0.13,cc(0x67685e));
+      g.box(0,1.66,-1.40,3.12,0.15,0.16,cc(0x947654)); },y0); // 持ち上がったシャッターの下の暗がり
     const mud=mk(p.x,p.z,a,g=>{ g.box(0,0.35,-0.95,3.6,0.7,1.1,cc(0x6a5a46)); g.box(-0.8,0.6,-0.8,1.4,0.5,0.9,cc(0x7a6a52)); g.box(1.1,0.25,-0.3,1.0,0.5,0.8,cc(0x5e5040)); g.box(0.2,0.9,-1.1,0.9,0.3,0.4,cc(0x6a5440)); },y0);
     const sa=Math.sin(a), ca=Math.cos(a); reg('tools',0,{pre:[mud],post:[shut2],cols:[ctx.obox(p.x+0.9*sa,p.z-0.9*ca,3.6,1.1,a,'house',{h:y0+0.9,p3a:1})]}); }
   // 火の見やぐら（はしご・半鐘）
@@ -13434,15 +14282,41 @@ function p3cVehIcon(k){ const g=new THREE.Group(), B=(c,w,h,d,x,y,z)=>{ const m=
 // 総合加工設備の形（本部の南。住民が建てる）
 function p3cBuildWorks(ctx){ if(!P3C.f2) P3C.f2={}; const H=P3A.HQ, S=P3C_SITE.works, cen=p3cHQLocal(S.a,S.d), h=kamiH(cen.x,cen.z);
   const mk=fn=>{ const g=new GB(); g.jit=0.04; g.frame(H.x,h,H.z,H.rot); fn(g,S.a,S.d); const m=new THREE.Mesh(ctx.own(g.geo()),vcMat); m.castShadow=true; m.receiveShadow=true; ctx.add(m); return m; };
-  const col=(a,d,w,dd,hh)=>{ const p=p3cHQLocal(a,d); return ctx.obox(p.x,p.z,w,dd,H.rot,'house',{h:kamiH(p.x,p.z)+hh,p3a:1}); };
-  const done=mk((g,a,d)=>{ for(const x of [-5,5]) for(const z of [-4,4]) g.box(a+x,1.9,d+z,0.24,3.8,0.24,cc(0x6a6e72)); g.box(a,3.9,d,10.6,0.16,8.6,cc(0x7a8288)); g.box(a,4.12,d,10.8,0.1,3.0,cc(0x6a7278)); // 鉄骨の柱と屋根
-    g.box(a,0.04,d,10,0.08,8,cc(0x6a6a66)); g.box(a+4.9,1.6,d,0.15,3.2,8,cc(0x8a8f94)); // 床・奥の壁
-    g.box(a+3.6,0.9,d-2.6,1.6,1.8,1.6,cc(0x8a4a32)); g.box(a+3.6,1.9,d-2.6,0.6,0.6,0.6,cc(0x6a3a28)); g.box(a+2.85,0.6,d-2.6,0.12,0.5,0.7,cc(0xf09a3a)); // 炉（れんが・火の口）
-    g.box(a+0.5,0.75,d+2.6,3.0,0.5,0.9,cc(0x5f6a70)); g.box(a-0.6,1.2,d+2.6,0.7,0.5,0.7,cc(0x4f5a60)); g.box(a+0.8,1.15,d+2.6,1.8,0.12,0.12,cc(0xa8b0b6)); for(const x of [-0.8,1.6]) g.box(a+x,0.25,d+2.6,0.3,0.5,0.6,cc(0x3a3e42)); // 旋盤（主軸）
-    g.box(a-2.8,0.9,d-0.5,2.4,0.12,1.2,cc(0x8a6a44)); for(const x of [-3.8,-1.8]) for(const z of [-1.0,0]) g.box(a+x,0.45,d+z,0.1,0.9,0.1,cc(0x6a5440)); g.box(a-3.2,1.05,d-0.6,0.5,0.2,0.3,cc(0x9aa0a6)); // 作業台
-    g.box(a-3.6,0.35,d+3.0,1.0,0.7,0.8,cc(0x5a5c5e)); g.box(a-3.6,0.75,d+3.0,0.9,0.08,0.7,cc(0x8e969c)); }); // 鋼材の棚
+  const col=(a,d,w,dd,hh)=>{ const p=p3cHQLocal(a,d); return ctx.obox(p.x,p.z,w,dd,H.rot,'house',{h:kamiH(p.x,p.z)+hh,p3a:1,p3cFacility:1}); };
+  const done=mk((g,a,d)=>{
+    p3cShedFrame(g,a,d,10,8,3.85,0.85,0x505f60,0x85918e);
+    g.box(a,0.04,d,10,0.08,8,cc(0x79786f));
+    g.box(a+4.9,1.6,d,0.15,3.2,8,cc(0x888b7e));
+    for(const z of [-3.5,-1.75,0,1.75,3.5]) g.box(a+4.78,1.61,d+z,0.12,3.2,0.09,cc(0x697674));
+    // 耐火れんがの炉と屋根を抜ける煙道。炉口は中央の通路側。
+    g.box(a+3.60,0.31,d-2.6,1.64,0.54,1.64,cc(0x906245));
+    for(const z of [-3.27,-1.93]) g.box(a+3.60,0.98,d+z,1.64,0.84,0.30,cc(0xa06d4b));
+    g.box(a+4.00,1.02,d-2.6,0.55,0.90,1.15,cc(0x443c36));
+    g.box(a+3.30,0.60,d-2.6,0.74,0.09,0.88,cc(0xce8040));
+    g.box(a+3.60,1.55,d-2.6,1.70,0.31,1.68,cc(0x8a5d44));
+    g.box(a+3.6,1.94,d-2.6,1.30,0.52,1.34,cc(0x74604d));
+    kfRod(g,[a+3.6,2.16,d-2.6],[a+3.6,5.20,d-2.6],0.24,cc(0x635e53),8);
+    g.box(a+3.6,5.28,d-2.6,0.68,0.12,0.68,cc(0x4e5552));
+    // 鋳鉄の旋盤。台脚と主軸、尾台と送りハンドル。
+    for(const x of [-0.68,1.68]) g.box(a+x,0.44,d+2.6,0.57,0.72,0.84,cc(0x485f59));
+    g.box(a+0.5,0.92,d+2.6,3.02,0.26,0.9,cc(0x587067));
+    g.box(a-0.62,1.28,d+2.6,0.73,0.64,0.75,cc(0x486057));
+    kfRod(g,[a-0.24,1.37,d+2.6],[a+1.35,1.37,d+2.6],0.105,cc(0xb4b9af),8);
+    g.box(a+1.5,1.22,d+2.6,0.4,0.42,0.62,cc(0x627b73));
+    g.box(a+0.42,1.03,d+2.09,0.46,0.40,0.16,cc(0x80918a));
+    // 鍛冶台の万力、奥壁の工具、角材と平鋼の棚。
+    g.box(a-2.8,0.93,d-0.5,2.4,0.17,1.2,cc(0x927751));
+    for(const x of [-3.8,-1.8]) for(const z of [-0.95,-0.05]) g.box(a+x,0.47,d+z,0.14,0.92,0.14,cc(0x68543c));
+    g.box(a-3.2,1.13,d-0.44,0.58,0.23,0.33,cc(0x526569));
+    for(const x of [-3.39,-3.04]) g.box(a+x,1.29,d-0.44,0.14,0.19,0.41,cc(0x89938e));
+    kfRod(g,[a-3.6,1.07,d-0.44],[a-2.91,1.07,d-0.44],0.045,cc(0xb4b4a8),6);
+    kfRod(g,[a-3.57,1.02,d-0.60],[a-3.57,1.16,d-0.30],0.037,cc(0xb4b4a8),6);
+    for(const z of [0.38,1.55,2.73]){ g.box(a+4.73,2.0,d+z,0.10,1.06,0.08,cc(0xa08c69)); g.box(a+4.68,1.53,d+z,0.14,0.22,0.36,cc(0x586569)); }
+    for(const x of [-4.35,-2.65]) g.box(a+x,0.46,d+3.0,0.16,0.86,1.08,cc(0x605644));
+    for(let j=0;j<4;j++) g.box(a-3.5,0.94,d+2.59+j*0.24,2.18-j*0.06,0.12,0.18,cc(j%2?0x80796a:0x626c6a));
+  });
   const wip=mk((g,a,d)=>{ for(const x of [-5,5]) for(const z of [-4,4]) g.box(a+x,1.0,d+z,0.24,2.0,0.24,cc(0x6a6e72)); g.box(a-2,0.2,d+1,2.4,0.4,1.0,cc(0x8a8f94)); g.box(a+2,0.25,d-1,2.2,0.5,0.9,cc(0x9b7a52)); g.box(a+2.2,0.6,d-1,1.6,0.3,0.6,cc(0x8a6a44)); });
-  const cols=[col(S.a+4.9,S.d,0.3,8,3.2),col(S.a+3.6,S.d-2.6,1.6,1.6,1.8),col(S.a+0.5,S.d+2.6,3.0,0.9,1.0)];
+  const cols=[col(S.a+4.9,S.d,0.3,8,3.2),col(S.a+3.6,S.d-2.6,1.6,1.6,1.8),col(S.a+0.5,S.d+2.6,3.0,0.9,1.0),col(S.a-2.8,S.d-0.5,2.4,1.2,1.39)];
   P3C.f2.works={done,wip,cols}; p3cFac2Vis(); }
 function p3cNearWorks(){ if(REG.cur!=='kamishihi'||P3A.inside||!p3cDone('works')) return false; const S=P3C_SITE.works, p=p3cHQLocal(S.a,S.d); return dist(P.x,P.z,p.x,p.z)<8; }
 function p3cWorksOutside(L){ if(!p3cDone('works')) return; const S=P3C_SITE.works, p=p3cHQLocal(S.a-1,S.d), d=dist(P.x,P.z,p.x,p.z)-4.5; if(d<2.2) L.push({d,label:'総合加工設備を使う（鋼材・武器の鍛え直し・防具の補強・車両）',act:()=>openCraft('works')}); }
@@ -15081,10 +15955,29 @@ function p3bHqProps({gb,X,Z,prop,flat,cols,PL}){
   const st=p3bState(), R=st.rep;
   // ---- 倉庫：鉄の棚（直す前は倒れている）・崩れた壁と床・雨漏り ----
   const S1=R.storage[0], S2=R.storage[1], S3=R.storage[2];
-  for(let k=0;k<3;k++){ const x=10.5+k*3.6; if(S1||k===0){ prop(x,2.4,2.8,2.2,0.7,0x6f7a80); for(let s=0;s<3;s++) prop(x,2.4,2.6,0.08,0.8,0x8a9093,false,0.6+s*0.7); if(S1) for(let b=0;b<3;b++) prop(x-0.9+b*0.9,2.4,0.6,0.45,0.5,[0xa0784a,0x8a6a44,0xb08a5a][b],false,0.66+(b%2)*0.7); }
-    else { prop(x,3.4,2.8,0.7,2.2,0x6a747a); for(let b=0;b<2;b++) prop(x-0.6+b*1.3,5.0+b*0.4,0.6,0.45,0.5,[0xa0784a,0x8a6a44][b],false); } } // 倒れた棚
+  for(let k=0;k<3;k++){
+    const x=10.5+k*3.6;
+    if(S1||k===0){
+      if(S1){
+        cols.push(addBox(X+x,Z+2.4,2.8,0.7,'wall',{h:2.2,p3a:1}));
+        for(const end of [-1,1]) for(const side of [-1,1]) prop(x+end*1.32,2.4+side*0.30,0.12,2.2,0.10,0x49585a,false);
+      }else prop(x,2.4,2.8,2.2,0.7,0x6f7a80);
+      for(let j=0;j<3;j++){
+        prop(x,2.4,2.6,0.08,0.8,0x8a9093,false,0.6+j*0.7);
+        if(S1) prop(x-0.9+j*0.9,2.4,0.6,0.45,0.5,[0xa0784a,0x8a6a44,0xb08a5a][j],false,0.68+(j%2)*0.7);
+      }
+    }else{
+      prop(x,3.4,2.8,0.7,2.2,0x6a747a);
+      for(let j=0;j<2;j++) prop(x-0.6+j*1.3,5.0+j*0.4,0.6,0.45,0.5,[0xa0784a,0x8a6a44][j],false);
+    }
+  }
   if(!S2){ prop(17.5,6.5,2.8,0.6,0.8,0x6f7a80); for(const [x,z,s] of [[16.3,7.4,0.7],[18.6,7.9,0.5],[19.4,6.8,0.6],[17.0,8.4,0.45]]) prop(x,z,s,s*0.6,s*0.8,0x8a857a,false); gb.frame(X,0,Z,0); gb.box(21.85,1.0,6.2,0.3,0.9,1.6,cc(0x5a554c)); } // 崩れた床と壁の穴
-  else { prop(19.6,7.6,1.2,1.0,1.2,0x9b7a52); prop(18.2,7.8,1.0,0.6,0.8,0xa0784a); }
+  else {
+    prop(19.6,7.6,1.2,1.0,1.2,0x9b7a52);
+    for(const x of [19.19,20.01]) prop(x,7.6,0.095,1.02,1.23,0x5d6866,false);
+    prop(18.2,7.8,1.0,0.6,0.8,0x927552);
+    for(const z of [7.58,8.02]) prop(18.2,z,1.07,0.16,0.31,0xb09269,false,0.60);
+  }
   if(!S3){ flat(19.8,2.2,2.4,1.6,0x3e4c56); prop(20.6,1.6,0.45,0.45,0.45,0x6d7880,false); } // 雨漏りの水たまりとバケツ
   if(!S1&&!p3bHas('shelfKit')) prop(9.4,8.6,0.8,0.55,0.6,0x7a5a3a,false); // 棚の金具の入った箱
   // ---- 総合作業場：作業台・旋盤と溶接機・床と明かり ----
@@ -15093,6 +15986,11 @@ function p3bHqProps({gb,X,Z,prop,flat,cols,PL}){
   else { prop(12,15.5,3.2,0.55,1.2,0x5e5040); gb.frame(X,0,Z,0); gb.box(13.5,0.7,15.5,0.2,0.3,1.1,cc(0x4a3f33)); }
   prop(16.5,15.5,2.4,1.2,1.0,W2?0x55707c:0x5a5048); prop(20.5,12.5,1.0,1.3,0.8,W2?0x3e7a6a:0x5a5246); if(W2) for(const [x,z,y] of [[16.5,15.0,1.25],[20.5,12.1,1.35]]) prop(x,z,0.18,0.12,0.12,0x6fe08a,false,y);
   prop(23.6,14,0.2,2.0,3.5,0x5d6066,false); for(let k=0;k<6;k++) prop(23.45,14,0.05,0.06,0.9,0x9aa0a6,false,1.2+k*0.2);
+  if(W2){
+    prop(15.91,15.5,0.42,0.34,0.63,0x58746e,false,1.2);
+    prop(16.61,15.5,1.09,0.13,0.13,0xaab2aa,false,1.33);
+    for(const y of [0.59,0.75,0.91]) prop(20.5,12.04,0.64,0.06,0.06,0x384d4e,false,y);
+  }
   if(!W3){ for(const [x,z,s] of [[10.5,12,1.6],[15,11.4,1.2],[19,16.8,1.4]]) flat(x,z,s,s*0.8,0x5d574e); prop(16,13,0.4,0.25,0.4,0x3a3a36,false,2.2); }
   else for(const x of [11,16,21]) prop(x,13.5,0.5,0.15,0.5,0xf6e7a0,false,2.35);
   // ---- 機械室（発電機・配電盤・工具箱）・事務所跡 ----
@@ -15104,7 +16002,23 @@ function p3bHqProps({gb,X,Z,prop,flat,cols,PL}){
   cols.push(addBox(X+30,Z+13.05,6.4,2.6,'wall',{h:0.6,p3a:1}));
   // ---- 2階：共同住居（布団）・拠点管理・閉じた部屋 ----
   const O=44; for(const x of [O+2,O+5,O+12,O+15]) prop(x,9,1.0,0.12,2.0,0xe8e2d0,false);
-  { const hs=p3cFac().housing; if(hs.done){ for(const x of [O+2,O+5,O+12,O+15]){ prop(x,9.2,1.05,0.14,2.0,0x6a8ab0,false,0.05); prop(x,8.3,0.7,0.12,0.4,0xf2efe6,false,0.19); } for(const x of [O+3.5,O+13.5]) prop(x,10.8,0.12,1.6,2.2,0xd8cbb0,false); for(const x of [O+8.5,O+18.5]) prop(x,5.2,0.6,0.9,0.4,0x8a6a44); for(const x of [O+1.2,O+11.2]) prop(x,5.0,0.3,0.6,0.3,0xf6e7a0,false,0.9); } // 直した共同住居：掛け布団・枕・ついたて・たんす・明かり
+  { const hs=p3cFac().housing; if(hs.done){
+      for(const x of [O+2,O+5,O+12,O+15]){
+        prop(x,9.34,1.05,0.16,1.68,0x607f90,false,0.07);
+        prop(x,8.60,1.05,0.07,0.27,0xc1cfbf,false,0.21);
+        prop(x,8.28,0.7,0.12,0.4,0xe5decb,false,0.14);
+      }
+      for(const x of [O+3.5,O+13.5]){
+        prop(x,10.8,0.09,1.4,2.12,0xc3b69a,false,0.10);
+        for(const z of [9.73,10.8,11.87]) prop(x,z,0.14,1.58,0.09,0x795e42,false);
+        for(const y of [0.18,0.94,1.46]) prop(x,10.8,0.13,0.075,2.2,0x876a4d,false,y);
+      }
+      for(const x of [O+8.5,O+18.5]) prop(x,5.2,0.6,0.9,0.4,0x856649);
+      for(const x of [O+1.2,O+11.2]){
+        prop(x,5.0,0.33,0.38,0.32,0xe8d4a0,false,1.01);
+        for(const y of [0.93,1.39]) prop(x,5.0,0.37,0.08,0.36,0x615340,false,y);
+      }
+    }
     else if(Object.keys(hs.dl).length) for(const [x,z] of [[O+7,10.5],[O+16,10.5]]){ prop(x,z,2.0,0.35,0.8,0x9b7a52,false); prop(x,z,1.4,0.25,0.5,0xc8b48a,false,0.35); } } // 工事の資材
   prop(6.2,17.6,1.6,1.4,0.12,0x6a5440,false,0.6); prop(6.2,17.55,1.3,1.0,0.04,0xe8e4d8,false,0.8); // 拠点の管理の掲示板（v0.82）
   prop(O+8,6,1.2,0.5,0.6,0x7a6a5a); prop(O+18,6,1.2,0.5,0.6,0x7a6a5a); // 共同住居の低い机（v0.83：v0.82 で消えていたのを戻した）
@@ -15266,6 +16180,7 @@ async function p3aEnter(door){
       sfx('deny'); toast(hall?p3eHallLockedText():'ここから入る手がかりがない',true); return;
     }
   }
+  if(want==='hq') p3fCleanup();
   await p3inTransition(careful,()=>{
     const follow=careful&&szHere()&&SZ.order==='follow'&&!SZ.down;
     if(P3A.interior&&P3A.interior.id!==want) p3inDispose();
@@ -16387,7 +17302,7 @@ function e2SoundStop(){
 }
 function e2Knock(t,k){ const s=AC.createBufferSource(); s.buffer=noiseBuf; const f=AC.createBiquadFilter(); f.type='bandpass'; f.frequency.value=520+Math.random()*420; f.Q.value=9; const g=AC.createGain();
   g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(0.05*k,t+0.006); g.gain.exponentialRampToValueAtTime(0.0001,t+0.11); s.connect(f); f.connect(g); g.connect(AU.amb); s.start(t,Math.random()*0.8,0.14); s.onended=()=>{ s.disconnect(); f.disconnect(); g.disconnect(); }; }
-function e2Creak(t,dest=AU.amb){ const o=AC.createOscillator(), f=AC.createBiquadFilter(), g=AC.createGain(); o.type='sawtooth'; const f0=170+Math.random()*90; o.frequency.setValueAtTime(f0,t); o.frequency.linearRampToValueAtTime(f0*(0.8+Math.random()*0.5),t+0.35); f.type='bandpass'; f.frequency.value=700; f.Q.value=3;
+function e2Creak(t,dest=AU.amb,random=Math.random){ const o=AC.createOscillator(), f=AC.createBiquadFilter(), g=AC.createGain(); o.type='sawtooth'; const f0=170+random()*90; o.frequency.setValueAtTime(f0,t); o.frequency.linearRampToValueAtTime(f0*(0.8+random()*0.5),t+0.35); f.type='bandpass'; f.frequency.value=700; f.Q.value=3;
   g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(0.008,t+0.06); g.gain.exponentialRampToValueAtTime(0.0001,t+0.4); o.connect(f); f.connect(g); g.connect(dest); o.start(t); o.stop(t+0.42); o.onended=()=>{ o.disconnect(); f.disconnect(); g.disconnect(); }; }
 function e2Bird(t,dest=AU.amb){ const kind=Math.floor(Math.random()*3), base=1500+Math.random()*1300; // 森の鳥（昼）：川辺の鳥より低めの2〜4音（特定の鳥のまねはしない）
   const n=kind===0?2:kind===1?3:4; for(let j=0;j<n;j++){ const t0=t+j*(kind===2?0.13:0.24), o=AC.createOscillator(), g=AC.createGain(); o.type='sine'; const f0=base*(kind===0&&j===1?0.78:1)*(1+(Math.random()-0.5)*0.05);

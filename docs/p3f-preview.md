@@ -4,7 +4,7 @@
 
 ## 生成と保存先
 
-工程6の修正を取り込んだ作業元は `wip/p3f-step6-run73` の `cd494a2`。リポジトリの先頭で次を実行する。既存ビルダーは防衛用の2版について作業フォルダの本編を読み、元HTMLのblobを照合して生成する。別の場所に置いた同じ版の本編は `--src` で指定できる。
+P3-F の改善（75〜83回目）を取り込んだ作業元は `wip/p3f-improve5-run83-partial` の `bf7907b` の index.html（2026-12-02 に Claude Code が作り直した。それより前は `cd494a2`）。リポジトリの先頭で次を実行する。既存ビルダーは防衛用の2版について作業フォルダの本編を読み、元HTMLのblobを照合して生成する。別の場所に置いた同じ版の本編は `--src` で指定できる。
 
 ```sh
 python3 tools/build-p3e3-shop-preview.py --variant defense --out previews/p3f-defense/index.html
