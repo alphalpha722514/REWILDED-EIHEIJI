@@ -426,6 +426,18 @@ async function run(){
   assert.equal(g("SZ.down&&SZ.order==='wait'"),true);
   fill();
   assert.deepEqual(json("p3fBattle.members.map(e=>e.p3fSide)"),['left','left','right']);
+  // 同じ見張りへの追撃は蹴り1回につき1発。罠は消費せず、臭いは隙を作らない。
+  assert.deepEqual(json(`(()=>{
+    const e=p3fBattle.members[0], now=S.time, move={mv:{poise:0},kb:0};
+    const hit=(d,kind,info)=>{const hp=e.hp; damageEnemy(e,d,kind,0,info); return hp-e.hp;};
+    const kick=()=>hit(1,'light',{...move,sz:1,source:'sz'});
+    const swing=()=>hit(5,'light',move);
+    const hits=[kick(),hit(5,'trap',{...move,source:'spike'}),swing(),swing()];
+    S.time+=0.1; kick(); S.time+=2.01;
+    hits.push(hit(1,'smell',{sz:1,dot:1}),swing());
+    S.time=now;
+    return hits;
+  })()`),[1,5,7,5,1,5]);
   g("killEnemy(p3fBattle.members[0]);p3fState().fight.gate-=6");
   const partial=json('p3fState().fight');
   boardAtTower();g("P.x=TRUCK.x+=100;p3fTick(0);truckExit(true)");

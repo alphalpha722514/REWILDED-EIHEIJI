@@ -8332,11 +8332,14 @@ function damageEnemy(e,dmg,kind,fromAng,info=null){
     if(e.hp<=0) killEnemy(e,trk36BonusFor(e)); return true; }
   if(e.type==='mutant'&&e.state==='evade'&&e.st<MUT.evadeT*0.8){ floatText(e.x,2.2,e.z,'かわした','#c8c4b8'); return; } // v0.62：跳んでかわしている間は当たらない
   f31Hit(info); if(kind==='heavy') f10Noise(e.x,e.z,12,'impact'); // 強い衝撃の音
+  // 本隊でスズキの蹴りに合わせた主人公の初撃。次に蹴るまで同じ隙は使えない。
+  const followUp=e.p3fUnit&&kind!=='trap'&&info?.mv&&!info.sz&&e.hitS>(e.hitP??-Infinity)&&S.time-e.hitS<=2;
   if(info&&info.sz) e.hitS=S.time; else if(kind!=='trap') e.hitP=S.time; // v0.70：誰が最後にたたいたか（敵が相手を選ぶ・スズキが戦う相手を選ぶ）
   let mult=1; if(e.state==='broken') mult=1.3; // 体勢が崩れている間は受けるダメージ×1.3
   if(e.type==='boss'&&e.state==='stun') mult=1.6;
   if(e.state==='stun'&&e.type!=='boss') mult=1.25;
   if(e.state==='recover'&&e.type!=='boss') mult=1.2; // v0.45：隙への反撃は1.2倍
+  if(followUp) mult*=1.4;
   const d=Math.round(dmg*mult);
   e.hp-=d; e.flash=0.12; e.lastHit=S.time;
   { // v0.45：被弾のよろけ（表示のみ）。強攻撃ほど大きく、大型ほど据わる。上限と自然減衰があり怯みっぱなしにならない
@@ -8348,7 +8351,7 @@ function damageEnemy(e,dmg,kind,fromAng,info=null){
     e.stagK=Math.min(2.5,(e.stagK||0)+(kind==='heavy'?0.9:0.5)); // 連撃で少しずつ崩れる（上限あり）
   }
   const crit=mult>1||!!(info&&info.mv&&info.mv.counter);
-  floatText(e.x,1.4+e.r*1.2,e.z,String(d),crit?'#f0c34a':'#ffffff',kind==='heavy'||crit);
+  floatText(e.x,1.4+e.r*1.2,e.z,followUp?'連携 '+d:String(d),crit?'#f0c34a':'#ffffff',kind==='heavy'||crit);
   spawnParticles(e.x,1,e.z,kind==='heavy'?10:6,(e.type==='monkey'||e.type==='mutant')?0xd0b090:0xc9503c,kind==='heavy'?6:4);
   if(info&&WEAPONS[info.weapon]?.scale) spawnParticles(e.x,1.1,e.z,kind==='heavy'?10:6,WEAPONS[info.weapon].scale==='raw'?0x6a3a8a:0x7fdcff,kind==='heavy'?6:4); // v0.63：鱗の武器の火花（蒼鱗は青、変異鱗は暗い紫）
   // 反応

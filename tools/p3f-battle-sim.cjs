@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// この関数だけを本編のクロージャへ差し込む。試行ごとに新しいページと保存領域を使う。
+// ボットと計測処理を本編のメモリ上のコピーへ差し込む。試行ごとに新しいページと保存領域を使う。
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -12,6 +12,7 @@ const presets = {
   C: ['nata2', ['blue_chest', 'blue_legs', 'blue_feet']],
   D: ['scSpear', ['blue_head', 'blue_chest', 'blue_legs', 'blue_feet']],
 };
+const conditions = ['無策','入口守備','準備あり'];
 function seedRandom(seed) {
   let a = seed >>> 0;
   Math.random = () => {
@@ -21,7 +22,18 @@ function seedRandom(seed) {
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
 }
-async function battle({preset, prepared, seed}) {
+function targetScore(condition,e,d,gateDistance) {
+  if (condition === '無策') return -d;
+  if (e.p3fPastFence && gateDistance < 2.6) {
+    const canStrike = gateDistance <= 2 && !e.p3fEngaged &&
+      !['hurt','stun','trapped','broken'].includes(e.state);
+    return (condition === '入口守備' && canStrike ? 200 : 100) - d;
+  }
+  if (e.p3fPastFence) return 50 - d;
+  return (e.climbT > 0 ? 30 : 0) - d;
+}
+async function battle({preset, condition, seed}) {
+  const prepared = condition === '準備あり', guard = condition === '入口守備';
   const check = (condition, message) => { if (!condition) throw new Error(message); };
   freshState(); resetWorld(null); hideAllOv();
   S.mode = 'playing'; S.muted = true;
@@ -61,7 +73,7 @@ async function battle({preset, prepared, seed}) {
     }
     foodAdd('onigiri', 3); foodAdd('bento', 1);
   }
-  const gate = P3F_MAIN.entry;
+  const gate = P3F_MAIN.entry, guardRadius = 6;
   P.x = gate.x; P.z = gate.z - 3;
   if (prepared) szJoin();
   p3bAdvance(3); p3cDefenseVis();
@@ -79,7 +91,10 @@ async function battle({preset, prepared, seed}) {
   const judged = new WeakMap();
   function moveTo(x,z) {
     // 柵の外で回る相手は追い過ぎず、迎撃範囲を保つ。
-    if (Math.hypot(x-gate.x,z-gate.z)>22) { x=gate.x; z=gate.z-2; }
+    if (Math.hypot(x-gate.x,z-gate.z) > (guard ? guardRadius : 22)) {
+      if (condition === '無策') return;
+      x=gate.x; z=gate.z-2;
+    }
     const a = Math.atan2(x - P.x, z - P.z);
     // 柵の支柱や前庭の小物に当たる時は、空いている側に小さく回り込む。
     for (const turn of [0,0.6,-0.6,1.15,-1.15,1.55,-1.55]) {
@@ -100,8 +115,11 @@ async function battle({preset, prepared, seed}) {
     const foes = enemies.filter(e => e.mode === 'p3f' && !e.removed && e.hp > 0 && e.state !== 'dead');
     m.peak = Math.max(m.peak, foes.length + Number(p3fBattle.loading));
     check(m.peak <= 4, '出現上限を超えた');
+    if (guard && distance(gate) > guardRadius) { moveTo(gate.x,gate.z-2); return; }
     let best = null, score = -Infinity;
     for (const e of foes) {
+      const gateDistance = Math.hypot(e.x-gate.x,e.z-gate.z);
+      if (guard && gateDistance > guardRadius) continue;
       const d = distance(e);
       if (winds.has(e.state) && judged.get(e) !== e.sn && !P.atk && !P.dodge &&
           d <= (e.state === 'pounceWind' ? 10 : 3.7)) {
@@ -111,9 +129,7 @@ async function battle({preset, prepared, seed}) {
           moveTo(P.x + (e.z-P.z)*side, P.z - (e.x-P.x)*side); tryDodge(); return;
         }
       }
-      // 入口へ着いた個体、突破済み、登攀中の順。門外の湧き地点まで追わない。
-      const atGate = e.p3fPastFence && Math.hypot(e.x-gate.x,e.z-gate.z) < 2.6;
-      const rank = (atGate ? 100 : e.p3fPastFence ? 50 : e.climbT > 0 ? 30 : 0) - d;
+      const rank = targetScore(condition,e,d,gateDistance);
       if (rank > score) { best = e; score = rank; }
     }
     if (!best) {
@@ -130,13 +146,13 @@ async function battle({preset, prepared, seed}) {
           return;
         }
       }
-      if (distance(gate) > 3) moveTo(gate.x,gate.z-2);
+      if (condition !== '無策' && distance(gate) > 3) moveTo(gate.x,gate.z-2);
       return;
     }
     const site = P3F_SITE[best.p3fSide];
     const reach = (WEAPONS[P.weapon]?.range ?? 1.45) + best.r;
     if (distance(best) > reach) {
-      if (best.p3fPastFence || best.p3fEngaged) moveTo(best.x,best.z);
+      if (guard || best.p3fPastFence || best.p3fEngaged) moveTo(best.x,best.z);
       else if (Math.hypot(P.x-site.x, P.z-site.z-1.4) > 0.5) moveTo(site.x,site.z+1.4);
       return;
     }
@@ -153,7 +169,9 @@ async function battle({preset, prepared, seed}) {
     if (s.fight) m.gate = s.fight.gate;
     m.minHp = Math.min(m.minHp,P.hp);
     if (P.dead || s.step === 'postwar' || step === 12000) {
-      return {...m, result:P.dead ? 'loss' : s.step === 'postwar' ? 'win' : 'timeout',
+      if (P.dead) check((m.cause === 'hp' && P.hp === 0) || (m.cause === 'p3fGate' && m.gate === 0),
+        '敗北原因と終了時の値が一致しない '+m.cause);
+      return {...m, result:P.dead ? m.cause : s.step === 'postwar' ? 'win' : 'timeout',
         time:step*0.05, left:s.damage.left, right:s.damage.right};
     }
     if (step % 300 === 0) await new Promise(resolve => setTimeout(resolve,0));
@@ -170,18 +188,19 @@ function instrument(html) {
   insert('P.hp=Math.max(0,P.hp-dmg); P.lastHurt=S.time;', 'if(window.__measure)__measure.minHp=Math.min(__measure.minHp,P.hp);');
   insert('b.members.push(e); b.ids.add(e.id); b.cursor++;', 'if(window.__measure)__measure.peak=Math.max(__measure.peak,raidAlive(b.ids));');
   insert('function szDown(){', 'if(window.__measure&&!SZ.down)__measure.downs++;');
-  insert('function playerDie(reason){', 'if(window.__measure&&p3fState()?.fight)__measure.gate=p3fState().fight.gate;');
-  insert('// ================= NPC =================\n', 'window.__battle=' + battle.toString() + ';\n');
+  insert('const s=p3fState(), kills=b.main?s.fight.kills:b.kills;', 'if(window.__measure&&b.main)__measure.gate=s.fight.gate;');
+  insert('function playerDie(reason){', 'if(window.__measure&&p3fState()?.fight){__measure.gate=p3fState().fight.gate;__measure.cause=reason;}');
+  insert('// ================= NPC =================\n', targetScore.toString() + '\nwindow.__battle=' + battle.toString() + ';\n');
   return html;
 }
-const header = '|装備|準備|勝／試行|勝率|時間切れ|戦闘秒|被ダメージ|最低HP|食事個|入口残|左柵損傷|右柵損傷|スズキ転倒計|最大同時|';
+const header = '|装備|戦い方|勝／試行|勝率|体力0|入口0|時間切れ|戦闘秒|被ダメージ|最低HP|食事個|入口残|左柵損傷|右柵損傷|スズキ転倒計|最大同時|';
 function table(rows) {
-  const lines = [header,'|' + '---|'.repeat(14)];
-  for (const {id, prepared, trials} of rows) {
+  const lines = [header,'|' + '---|'.repeat(16)];
+  for (const {id, condition, trials} of rows) {
     const n = trials.length, win = trials.filter(t => t.result === 'win').length;
     const mean = key => (trials.reduce((a,t)=>a+t[key],0)/n).toFixed(1);
-    const cells = [id, prepared?'あり':'無策', win+'/'+n, (100*win/n).toFixed(1)+'%',
-      trials.filter(t=>t.result==='timeout').length,
+    const cells = [id, condition, win+'/'+n, (100*win/n).toFixed(1)+'%',
+      ...['hp','p3fGate','timeout'].map(cause => trials.filter(t=>t.result===cause).length),
       ...['time','damage','minHp','food','gate','left','right'].map(mean),
       trials.reduce((s,t)=>s+t.downs,0), Math.max(...trials.map(t=>t.peak))];
     lines.push('|' + cells.join('|') + '|');
@@ -210,7 +229,7 @@ async function main() {
   const browser = await chromium.launch({executablePath, args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   const rows = [];
   try {
-    for (const [id,preset] of Object.entries(presets)) for (const prepared of [false,true]) {
+    for (const [id,preset] of Object.entries(presets)) for (const condition of conditions) {
       const trials = [];
       for (let i=0; i<runs; i++) {
         const page = await browser.newPage({viewport:{width:320,height:240}, serviceWorkers:'block'});
@@ -232,15 +251,15 @@ async function main() {
           const trial = await page.evaluate(async args => {
             if (THREE.REVISION !== '128') throw new Error('three r128 が必要');
             return window.__battle(args);
-          }, {preset,prepared,seed:seed+i});
+          }, {preset,condition,seed:seed+i});
           if (errors.length) throw new Error(errors.join('\n'));
           trials.push(trial);
         } catch (error) {
-          throw new Error(id+' '+(prepared?'準備あり':'無策')+' 種 '+(seed+i)+' '+error.message);
+          throw new Error(id+' '+condition+' 種 '+(seed+i)+' '+error.message);
         } finally { await page.close(); }
       }
-      rows.push({id,prepared,trials});
-      console.error(id+' '+(prepared?'準備あり':'無策')+' '+runs+'戦終了');
+      rows.push({id,condition,trials});
+      console.error(id+' '+condition+' '+runs+'戦終了');
     }
   } finally { await browser.close(); }
   const result = table(rows);
@@ -254,4 +273,4 @@ async function main() {
   }
 }
 if (require.main === module) main().catch(e => { console.error(e.message); process.exitCode=1; });
-module.exports = {instrument, table};
+module.exports = {instrument, table, targetScore};
