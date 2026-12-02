@@ -328,8 +328,19 @@ def build(src, variant='interior'):
               <option value="counter">記録帳「反撃の準備」のあと</option>
               <option value="steel">Lv3・鋼材で柵を強化</option>
               <option value="absent">スズキ不在の戦後会話</option>
+              <option value="duel1">戦闘の比較・通常猿1体</option>
+              <option value="duel2">戦闘の比較・通常猿2体</option>
+              <option value="complete">施設完成・基本防衛設備（襲撃なしで見て回る）</option>
+              <option value="complete-steel">施設完成・鋼材強化済み（襲撃なしで見て回る）</option>
             </select>'''
             src = replace(src, '<div class="tact">', '<div class="tact">' + selector)
+            anchor = '    <p id="pauseInfo"'
+            src = replace(src, anchor, '''    <div class="lbl">戦闘の比較（独立検証版だけ）</div>
+    <div class="btns" style="margin-bottom:10px;flex-wrap:wrap">
+      <button id="combatProto" type="button">サルの動き：現行</button>
+      <button id="combatRespawn" type="button">通常猿を出し直す</button>
+    </div>
+''' + anchor)
         # 共通の開始処理で通過する旧試遊地点の案内だけを外す。
         for line in (
             "  else if(p3eSearchReady()) toast('「調べる」で集会所に入れます');",

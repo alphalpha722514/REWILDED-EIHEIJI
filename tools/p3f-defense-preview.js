@@ -1,4 +1,8 @@
 // 試遊で用意するのは開始時の所持品・進行・現在地。戦闘と会話は本編の処理で進む。
+// 施設の確認の状態では、見張りの報告（襲撃の開始）を出さない。試遊版だけの変更で、本編は変えない。
+let defensePreviewFacility=false;
+const defensePreviewCanReport=p3fCanReport;
+p3fCanReport=function(...a){ return defensePreviewFacility?false:defensePreviewCanReport(...a); };
 function defensePreviewState(stage){
   switch(stage){
     case 'legacy': return null;
@@ -18,15 +22,22 @@ function defensePreviewState(stage){
     case 'council': return p3fLoad({step:'council',damage:{left:25,right:50},trap:'sprung'});
     case 'steel':
     case 'counter': return p3fLoad({step:'counter',damage:{left:25,right:50},trap:'sprung'});
+    // 施設の確認（2026-12-02 総監督の指示）：本隊の報告前・設備は無傷・罠は設置済み。鋼材強化の有無だけを変える。
+    case 'duel1':
+    case 'duel2': return p3fLoad({step:'main'});
+    case 'complete': return p3fLoad({step:'main',trap:'armed'});
+    case 'complete-steel': return p3fLoad({step:'main',trap:'armed',reinforced:{left:true,right:true}});
     default: return p3fLoad({step:'main'});
   }
 }
 
 async function defensePreviewStart(){
   const stage=$('shopCheckCase')?.value||'main';
-  if(!(await worldPreviewStart(stage==='steel'?3:2,(p,c)=>{
+  const facility=stage==='complete'||stage==='complete-steel', duel=stage==='duel1'||stage==='duel2';
+  defensePreviewFacility=facility||duel;
+  if(!(await worldPreviewStart(stage==='steel'||facility?3:2,(p,c)=>{
     c.hint=c.hint2=1; // 救助済みの住民を探す案内は既読。
-    if(stage==='steel'){
+    if(stage==='steel'||facility){
       c.fac.works=worldPreviewCompleted('works');
       c.req.spindle=worldPreviewReport('spindle');
     }
@@ -52,6 +63,16 @@ async function defensePreviewStart(){
     // 退出先を本部の玄関にしてから、通常の遷移でホールへ入る。
     await p3aEnter(P3A.doors.find(door=>door.id==='hq'));
     survivorsPreviewPlace({x:P3F_HALL.x,z:P3F_HALL.z-1},P3F_HALL);
+  }else if(duel){
+    // 戦闘の比較：前庭で通常猿1体か2体と戦う（襲撃は起きない）。装備は試遊版の鍛えた鉈と初期の服。
+    const t=P3F_SITE.tower;
+    survivorsPreviewPlace({x:t.x-3,z:t.z-1.5},P3F_SITE.left);
+    defensePreviewDuel(stage==='duel2'?2:1);
+  }else if(facility){
+    // 明るい時間に、本部入口の前（拠点の中）から前庭と見張り台の方を向いて始める。
+    const e=P3F_MAIN.entry;
+    survivorsPreviewPlace({x:e.x,z:e.z-3},P3F_SITE.tower);
+    toast('施設の確認：襲撃は起きません。外周の柵・3つの門・各施設を見て回れます');
   }else{
     const site=stage==='steel'?P3F_SITE.left:P3F_SITE.tower;
     survivorsPreviewPlace({x:site.x-1,z:site.z},site);
@@ -60,4 +81,26 @@ async function defensePreviewStart(){
   p3cDefenseVis();
   if(!saveGame()) toast('試遊の開始状態を保存できませんでした',true);
   p3fTick(0);
+}
+
+// 戦闘の比較（2026-12-02）：同じ場所・同じ装備で、通常猿を出し直せる。敵の体力と攻撃力は本編のまま。
+function defensePreviewDuel(n){
+  for(const e of enemies) if(e.mode==='duel'&&!e.removed) removeEnemy(e);
+  const t=P3F_SITE.tower;
+  for(let i=0;i<n;i++){
+    const spot=stfSpot(t.x-9+i*2.5,t.z-4-i*1.5);
+    const e=spawnEnemy('monkey',spot.x,spot.z,'duel',{aggro:true});
+    setState(e,'kite'); e.atkT=1.2+i*0.8;
+  }
+  defensePreviewDuelN=n;
+}
+let defensePreviewDuelN=0;
+function defensePreviewProtoLabel(){
+  const b=$('combatProto'); if(b) b.textContent=COMBAT_PROTO.on?'サルの動き：比較試作（予兆が長い・空振りで隙）':'サルの動き：現行';
+  const r=$('combatRespawn'); if(r) r.disabled=!defensePreviewDuelN;
+}
+if($('combatProto')){
+  $('combatProto').onclick=()=>{ COMBAT_PROTO.on=!COMBAT_PROTO.on; COMBAT_PROTO.whiffs=0; defensePreviewProtoLabel(); };
+  $('combatRespawn').onclick=()=>{ if(!defensePreviewDuelN) return; defensePreviewDuel(defensePreviewDuelN); P.hp=P.maxHp; toast('通常猿を出し直した（体力は満タン）'); };
+  defensePreviewProtoLabel();
 }

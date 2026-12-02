@@ -8568,6 +8568,9 @@ function updateBoar(e,dt){
     case 'stun': e.spd=0; e.stunT-=dt; if(e.stunT<=0){ e.cd=0.4; setState(e,'chase'); } break;
   }
 }
+// 2026-12-02 戦闘の比較試作（総監督の指示 §5）。既定は無効で、本編と通常の試遊版の動きは変わらない。
+// 独立検証版の「戦闘の比較」でだけ有効にする。対象はサル（光明寺・上志比の両方の通常猿）。
+const COMBAT_PROTO={on:false,wind:0.62,lock:0.34,whiffRec:0.8,whiffs:0};
 function updateMonkey(e,dt){
   const pd=dist(e.x,e.z,P.x,P.z);
   const t=targetOf(e);
@@ -8602,12 +8605,20 @@ function updateMonkey(e,dt){
       else if(e.st>1.2){ setState(e,'retreat'); }
       break; }
     case 'wind': {
-      e.spd=0; faceTo(e,Math.atan2(P.x-e.x,P.z-e.z),6,dt);
-      showSector(e,1.9,1.8,e.st/0.4);
-      if(e.st>0.4){ hideSector(e);
+      // 比較試作（COMBAT_PROTO.on）：構えを長くし、後半は向きを固める。空振りしたら短い隙（recover）が生まれる。既定は今までどおり。
+      const W=COMBAT_PROTO.on?COMBAT_PROTO.wind:0.4;
+      e.spd=0; if(!COMBAT_PROTO.on||e.st<COMBAT_PROTO.lock) faceTo(e,Math.atan2(P.x-e.x,P.z-e.z),6,dt);
+      showSector(e,1.9,1.8,e.st/W);
+      if(e.st>W){ hideSector(e);
         const d=pd-e.r-P.r; const a=Math.abs(angDiff(e.rot,Math.atan2(P.x-e.x,P.z-e.z)));
-        if(d<1.3&&a<1.0) hurtPlayer(Math.round(11*(e.p3fUnit?.hit??1)),e.x,e.z,4,e); else floatText(e.x,1.9,e.z,'空振り','#c8c4b8'); // v0.45：避けたことを明示
-        setState(e,'retreat'); }
+        if(COMBAT_PROTO.on) sfx('swing');
+        const reach=d<1.3&&a<1.0, hit=reach&&hurtPlayer(Math.round(11*(e.p3fUnit?.hit??1)),e.x,e.z,4,e);
+        if(!reach) floatText(e.x,1.9,e.z,COMBAT_PROTO.on?'空振り・すき！':'空振り',COMBAT_PROTO.on?'#f0c34a':'#c8c4b8',COMBAT_PROTO.on); // v0.45：避けたことを明示
+        else if(COMBAT_PROTO.on&&!hit) floatText(e.x,1.9,e.z,'かわされた・すき！','#f0c34a',true); // 比較試作：回避で外させても隙になる
+        if(COMBAT_PROTO.on&&!hit){ COMBAT_PROTO.whiffs++; setState(e,'recover'); } else setState(e,'retreat'); }
+      break; }
+    case 'recover': { // 比較試作だけで入る：空振りのあと、その場でよろけて動けない（受けるダメージ×1.2 は既存の決まり）
+      e.spd=0; if(e.st>COMBAT_PROTO.whiffRec) setState(e,'retreat');
       break; }
     case 'retreat': {
       const away=Math.atan2(e.x-P.x,e.z-P.z);
@@ -8794,7 +8805,8 @@ function updateEnemyAnim(e,dt){
     const carrying=!!e.carry; m.carry.visible=carrying;
     m.tail.rotation.x=Math.sin(t*3)*0.3;
     if(carrying){ m.legs[0].rotation.x=-2.9; m.legs[1].rotation.x=-2.9; by+=Math.abs(Math.sin(t*9))*0.1; }
-    if(st==='wind'){ bx=-0.4; m.legs[0].rotation.x=-2.6*k1; m.legs[1].rotation.x=-2.6*k1; }
+    if(st==='wind'){ const kw=COMBAT_PROTO.on?Math.min(1,e.st/0.45):k1; bx=-0.4*kw-(COMBAT_PROTO.on&&e.st>COMBAT_PROTO.lock?0.18:0); by-=COMBAT_PROTO.on?0.12*kw:0; m.legs[0].rotation.x=-2.6*kw; m.legs[1].rotation.x=-2.6*kw; }
+    else if(st==='recover'){ bx=0.55; by-=0.16; bz=Math.sin(t*9)*0.16; m.legs[0].rotation.x=0.5; m.legs[1].rotation.x=0.3; } // 比較試作：空振りで前へつんのめる
     else if(st==='dash'){ bx=0.5; m.legs[0].rotation.x=0.9; m.legs[1].rotation.x=0.9; }
     else if(st==='retreat'){ by+=0.15; }
     else if(st==='stun'){ bz=Math.sin(t*8)*0.2; }
@@ -9717,6 +9729,20 @@ function playerDie(reason){
   $('deadReason').textContent=msg;
   $('dead').hidden=false;
 }
+// 2026-12-02 総監督の指示：上志比で拠点設立の会話（p3.hq.plan）が済んでいたら、倒れたあとは拠点の中（本部入口の前、前庭の側）で起きる。
+// 建物・柵・設備の当たりと KEI truck を避けた、歩き出せる所を探す。拠点の前や他の地域はこれまでどおり（その地域の着いた場所）。
+function p3fRespawnSpot(){
+  if(typeof REG==='undefined'||REG.cur!=='kamishihi'||!prog.p3?.hq?.plan) return null;
+  const e=P3F_MAIN.entry, look=P3F_SITE.tower, truck=typeof trk==='function'?trk():null;
+  const parked=truck&&truck.region==='kamishihi';
+  for(const R of [0,1,2,3,4,5,6]) for(let k=0;k<(R?16:1);k++){
+    const a=k/16*TAU, x=e.x+Math.sin(a)*R, z=e.z-2.2+Math.cos(a)*R;
+    if(!szWalkable(x,z)||!szFree(x,z,0.7)) continue;
+    if(parked&&dist(x,z,TRUCK.x,TRUCK.z)<3.6) continue;
+    return {x,z,facing:Math.atan2(look.x-x,look.z-z)};
+  }
+  return null;
+}
 function retryFromBase(){
   const defense=prog.chapter2?.progress?.p3f;
   if(defense&&!P.dead) return;
@@ -9744,7 +9770,7 @@ function retryFromBase(){
   if(bossActive||prog.stage==='boss'){ prog.stage='toBoss'; }
   // v0.56：倒れた代償（2026-11-12 承認）。柵の無料修理はやめた（壊れた柵・傷んだ柵はそのまま）
   setupBoss(); $('bossBar').hidden=true; setBarrier(!(prog.stage==='toBoss'||prog.stage==='cleared'));
-  P.x=PSPAWN.x; P.z=PSPAWN.z; P.facing=0; if(typeof REG!=='undefined'&&REG.cur!=='komyoji'&&REG.live){ const a=REG.live.respawn||REG.live.arrival; P.x=a.x; P.z=a.z; P.facing=a.facing||0; } /* v0.60 ほかの地域で倒れたら、その地域の着いた場所で起きる（2026-11-12 ユーザー決定：上志比は西の端） */ setCam(P.facing); resetCombat(); P.hp=Math.ceil(P.maxHp*0.5); if(!defenseRetry) payPenalty(); P.dead=false; P.atk=null; P.dodge=null; P.stagger=0; P.buffer=null; heavyRing.visible=false;
+  P.x=PSPAWN.x; P.z=PSPAWN.z; P.facing=0; if(typeof REG!=='undefined'&&REG.cur!=='komyoji'&&REG.live){ const a=p3fRespawnSpot()||REG.live.respawn||REG.live.arrival; P.x=a.x; P.z=a.z; P.facing=a.facing||0; } /* v0.60 ほかの地域で倒れたら、その地域の着いた場所で起きる（2026-11-12 ユーザー決定：上志比は西の端） */ setCam(P.facing); resetCombat(); P.hp=Math.ceil(P.maxHp*0.5); if(!defenseRetry) payPenalty(); P.dead=false; P.atk=null; P.dodge=null; P.stagger=0; P.buffer=null; heavyRing.visible=false;
   // 拠点付近の野生の敵を初期位置へ
   if(typeof REG!=='undefined'&&REG.cur==='kamishihi') p3e5RetryGuards();
   stfAfterRetry(); // v0.77：作業F の初遭遇の途中で倒れたら、始まる前に戻す（記録はそのまま）

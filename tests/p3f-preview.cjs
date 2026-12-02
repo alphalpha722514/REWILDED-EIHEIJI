@@ -20,6 +20,10 @@ const cases = {
   counter: "s.step==='counter'&&p3fCanReport(s)&&at(P3F_SITE.tower)",
   steel: "s.step==='counter'&&prog.p3c.fac.works.done&&prog.p3c.req.spindle.r&&at(P3F_SITE.left)",
   absent: "s.step==='council'&&P3A.inId==='hq'&&at(P3F_HALL)&&SZ.region==='komyoji'&&!szHere()",
+  duel1: "s.step==='main'&&s.encounter==='none'&&!p3fCanReport(s)&&enemies.filter(e=>e.mode==='duel'&&!e.removed&&e.type==='monkey'&&e.aggro).length===1&&!COMBAT_PROTO.on",
+  duel2: "s.step==='main'&&s.encounter==='none'&&!p3fCanReport(s)&&enemies.filter(e=>e.mode==='duel'&&!e.removed&&e.type==='monkey'&&e.aggro).length===2&&!COMBAT_PROTO.on",
+  complete: "s.step==='main'&&s.encounter==='none'&&s.trap==='armed'&&!s.reinforced.left&&!s.reinforced.right&&p3cLevel()===3&&['housing','defense','farm','garage','haul','works'].every(id=>prog.p3c.fac[id].done)&&!p3fCanReport(s)&&at(P3F_MAIN.entry,4)",
+  'complete-steel': "s.step==='main'&&s.encounter==='none'&&s.trap==='armed'&&s.reinforced.left&&s.reinforced.right&&p3cLevel()===3&&['housing','defense','farm','garage','haul','works'].every(id=>prog.p3c.fac[id].done)&&!p3fCanReport(s)&&at(P3F_MAIN.entry,4)",
 };
 
 function section(src, begin, end){
@@ -80,7 +84,7 @@ async function testStart(html,stage){
     const szJoin=()=>Object.assign(SZ,{joined:true,region:'kamishihi'}), szHere=()=>SZ.region===REG.cur;
     const szApplyLoad=o=>Object.assign(SZ,o), regionTravel=async id=>{REG.cur=id;return true;};
     const p3aEnter=async d=>{P3A.inside=true;P3A.inId=d.id;}, dist=(x,z,a,b)=>Math.hypot(x-a,z-b);
-    const at=site=>dist(P.x,P.z,site.x,site.z)<2.5, p3cLevel=()=>prog.p3c.lv;
+    const at=(site,r=2.5)=>dist(P.x,P.z,site.x,site.z)<r, p3cLevel=()=>prog.p3c.lv;
     const p3cReqDone=id=>!!prog.p3c.req[id]?.r, kamiMutantOK=()=>prog.chapter2.progress.mutantMet;
     let stored,reloads=0,p3fBattle=null,p3fStartFailed=false,spawned=null;
     function saveGame(){stored=JSON.stringify({v:1,chapter2:prog.chapter2,inv});return true;}
@@ -90,6 +94,10 @@ async function testStart(html,stage){
     const p3fSpawn=(b,i)=>{spawned=b.offset+i;}, say=noop, banner=noop;
     // 81〜83回目の襲撃の演出（音・粒子・帯）は描画側の境界として空にする。
     const p3fAnimateFx=noop;
+    // 戦闘の比較（試遊版だけ）：サルを出す処理は数だけ確かめる。
+    const COMBAT_PROTO={on:false,whiffs:0}, enemies=[];
+    const stfSpot=(x,z)=>({x,z}), setState=(e,st)=>{e.state=st;}, removeEnemy=e=>{e.removed=true;};
+    const spawnEnemy=(type,x,z,mode,extra)=>{const e={type,x,z,mode,...extra};enemies.push(e);return e;};
     const p3fPrepCue=noop;
     const p3fFx={}, p3fEffects=()=>p3fFx;
     const p3fMoveResidents=noop;
@@ -105,7 +113,7 @@ async function testStart(html,stage){
   assert(handler); run(handler[0]); await run("$('btnNew').onclick()");
   run(`const s=p3fState();assert(REG.cur==='kamishihi'&&p3fEligible()&&kamiMutantOK());
     assert(P.weapon==='nata2'&&inv.onigiri===3&&inv.preservedFood===4&&inv.wood===4&&inv.rope===2);
-    assert(p3cLevel()===(stage==='steel'?3:2)&&inv.steel===(stage==='steel'?2:0));
+    assert(p3cLevel()===(['steel','complete','complete-steel'].includes(stage)?3:2)&&inv.steel===(stage==='steel'?2:0));
     assert.deepEqual(JSON.parse(stored).chapter2.progress,JSON.parse(JSON.stringify(prog.chapter2.progress)));
     assert(${cases[stage]},stage);`);
   if(stage==='main') run("assert(p3fReport()&&p3fState().left===150&&p3fState().encounter==='prep')");
@@ -140,7 +148,7 @@ async function main(){
       }
       for(const stage of stages) await testStart(html,stage);
     }
-    console.log('合格　2版の再生成バイト一致・script構文・保存と設定の分離・通常開始と11状態の開始処理');
+    console.log('合格　2版の再生成バイト一致・script構文・保存と設定の分離・通常開始と15状態の開始処理（戦闘の比較2・施設の確認2を含む）');
   }finally{fs.rmSync(temp,{recursive:true,force:true});}
 }
 main().catch(err=>{console.error(err);process.exitCode=1;});
