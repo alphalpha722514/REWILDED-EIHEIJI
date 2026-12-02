@@ -351,3 +351,8 @@ Claude Code で `THREE_JS` に手元の r128、`OLD_HTML` に v0.90 本編を指
 - 第82回：`gpt-6.2-sol`・`high` の独立レビュー（変更なし）。第83回：`gpt-6.2-astra`・`high`。クレジット切れで返答と文書の前に停止し、差分は `wip/p3f-improve5-run83-partial` の `bf7907b`。直した内容と検収は [改善の記録](p3f-improve.md#第82回の独立レビューと第83回の修正2026-12-02)、装備別の比較は [装備別比較](p3f-balance.md)。
 - 試遊版：`tools/build-p3e3-shop-preview.py` の元を `bf7907b` の index.html に替え、`previews/p3f-defense`・`previews/p3f-defense-check` を作り直した（`node tests/p3f-preview.cjs` 合格）。
 - 回数：累計83回、残り1回（上限84）。止まった79回目・83回目も数えた。84回目は予備として残す。
+### 2026-12-02 開発連携体制 V3.0 への移行（PHASE 0、Claude Code）
+- 総監督が V3.0 を正式承認（10項目）。承認の内容・役割・標準の進め方・移行の段階・PHASE 0 の記録・GitHub の main の保護の手順は [開発連携体制 V3.0](development-v3.md) にまとめた。固定の配分（Claude 10%・Codex 90%）は廃止したが、Codex の自主実行回数の管理は続ける。
+- PHASE 0：chrome-devtools-mcp 1.6.0 が利用統計を送る設定のまま動いていたので、このセッションの処理を止めた。cloud の環境に `CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS=1` と `DO_NOT_TRACK=1` を足した（次のセッションから効く）。CrUX は起動時の引数でしか止まらないので、PHASE 2 のリポジトリの MCP の設定で止める。それまでは性能の記録の機能を使わない。プラグインの無効化（cellcog・CAD 変換・github・product-management・story）は総監督が claude.ai の設定で行う。
+- P3-F の改善（PHASE 1）：75回目は `wip/p3f-improve` の `b75df50`（柵の状態ごとの見た目・鋼材強化・外周の柵と3つの門・見張り台・半鐘・罠）。76回目は Codex のワークスペースのクレジットが尽きて途中で停止し、途中の差分は `wip/p3f-improve-run76-partial` の `f191609`（`tests/p3f-defense.cjs` は合格・Chromium は未検収・文書なし）。どちらも統合ブランチには未統合。
+- 回数：累計76回、残り8回（上限84）。止まった76回目も数えた。

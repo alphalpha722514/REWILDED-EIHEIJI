@@ -1,0 +1,125 @@
+# 開発連携体制 V3.0
+
+2026-12-02、総監督が V2.0 から V3.0 への刷新を正式承認した。調査と設計案は Claude Code の調査ページ（総監督が保管）にある。この文書は、承認内容・移行計画・PHASE 0 の記録をまとめる。
+
+## 承認された10項目（2026-12-02）
+
+1. 開発連携体制を V2.0 から V3.0 へ刷新する。
+2. Claude Code 10%・Codex 90% の固定配分を廃止する。Codex を主力としつつ柔軟に配分する。Codex の自主実行回数の管理は続ける（累計の記録と上限84回は変えない）。
+3. Hooks・権限設定・共通 Skills をリポジトリ内に整備する。
+4. GitHub Rulesets などで main を保護する。
+5. 用途を確認したうえで、不要なプラグインを無効化する。
+6. Paprika3D は安全性と互換性を確かめてから試験導入する。
+7. Matt Pocock Skills などを選んで導入し、Superpowers の優れた手法を取り入れる。
+8. 安全対策を先に行い、V3.0 の本格導入は P3-F の改善が終わってから行う。
+9. 広報・SNS・PV・探究活動の資料作りを V3.0 の対象にする。専門の機能は広報を始めるときに入れる。
+10. 装備別・難易度別の戦闘バランスの検証を専用 Skills に入れる。
+
+## 役割
+
+| 担当 | 役割 |
+|---|---|
+| 総監督 | 作品の方向性、重要な仕様、最終承認 |
+| ChatGPT | 総監督の補佐官。企画・戦略・調査・仕様策定・広報支援・開発報告の評価 |
+| Claude Code | 開発の統括。計画・技術判断・AI への委任・必要に応じた実装・品質管理・安全管理・進捗管理 |
+| Codex | 主力の開発エンジニア。調査・設計・実装・テスト・不具合修正・独立レビュー・文書更新 |
+| 専門の Skills・MCP・サブエージェント | 必要な作業でだけ使う。たくさん起動すること自体を目的にしない |
+
+## 標準の進め方
+
+1. 目的・確定仕様・品質基準を整理する。
+2. Skills・MCP・AI・モデルを選ぶ。
+3. 既存のコードを調べ、実装計画を立てる。
+4. 実装し、自動テストを流す。
+5. AI が実際の画面を見て、試遊し、品質を評価する。
+6. 確定仕様の範囲で自律的に改善する。
+7. 独立レビュー・総合回帰・安全検査を行う。
+8. 試遊版を公開し、総監督が最終検収する。
+
+作業の規模に合わせて工程をまとめてよい。小さな修正に重い手順を強いない。
+
+### 品質の基準
+
+- **見た目**：変更の前後のスクリーンショットを撮り、AI 自身が見て評価する。形・材質・配置・世界観との合い方を見る。複数の視点で、PC とスマホの大きさで確かめる。
+- **戦闘バランス**：素手・初期装備・鱗装備の一部・鱗装備一式などで比べる。見るのは勝敗・戦闘時間・受けたダメージ・設備の損傷・回復と消耗。総監督が承認した範囲を守る。
+- **性能と操作**：FPS・draw call・三角形の数・メモリを、同じ条件で前後比較する。実機と模擬環境を分けて書く（この環境の画面はソフトウェア描画なので、FPS は目安にしかならない）。面白さと体感の性能は総監督の試遊で確かめる。
+
+## 移行の段階
+
+| 段階 | 時期 | 内容 |
+|---|---|---|
+| PHASE 0 | 今 | 安全対策を先に行う。今の設定を記録し、外部送信を止め、使わないプラグインを確かめる。承認内容をこの文書に残す |
+| PHASE 1 | 今〜 | P3-F の改善を優先して続ける（施設の見た目・外周の柵と門・難易度・襲撃の演出・性能・回帰・試遊版） |
+| PHASE 2 | P3-F の改善のあと | 専用ブランチで基盤を整える。CLAUDE.md と AGENTS.md の整理、Claude と Codex の共通 Skills、安全管理の4層、Chromium の検証環境の再構築の仕組み |
+| PHASE 3 | PHASE 2 のあと | 専門ツールの試験（Parallax の本格活用・Paprika3D と比較・Pocock の Skills・Hookify は警告用・Claude Code Setup） |
+| PHASE 5 | 広報を始めるとき | 広報・制作。ゲーム開発の環境とは分ける |
+
+**共通 Skills の置き方（2026-12-02 総監督の決定）**：手順の原本は `docs/` の中の手順書に1つだけ置く。Claude Code 用の `.claude/skills/<名前>/SKILL.md` と Codex 用の `.agents/skills/<名前>/SKILL.md` は、どちらも**通常のファイル**にし、同じ `docs/` の手順書を参照させる（シンボリックリンクは使わない）。すでにシンボリックリンクで作ってあるものがあれば、作業ブランチで通常のファイルに置き換える（2026-12-02 の時点で、どのブランチにも `.claude/skills`・`.agents/skills`・シンボリックリンクは無い）。GitHub Pages の公開設定は変えない。
+
+PHASE 2 で整える共通 Skills の優先順：rewilded-regression → rewilded-save-safety → rewilded-visual-qa（スマホを含める）→ rewilded-combat-balance（装備別・難易度別）。今ある3つ（3d-model-request・change-workflow・phase-status）は共有できる形に直し、同じ役目の Skill を新しく作らない。
+
+### 安全管理の4層（PHASE 2 で作る）
+
+1. **リポジトリ側の保護**：GitHub Rulesets（下の手順で総監督が設定する）。
+2. **共通の検査スクリプト**：Claude と Codex と委任の道具が同じものを呼ぶ。SAVE_KEY・`v:1`・three.js r128 の読み込み・最後の改行・秘密情報・生成物への伏せ字の混入を、文字列の一致だけでなく変更の中身で調べる。正当なテストや文書の変更は止めない。
+3. **Claude Code の Hooks と権限**：リポジトリの `.claude/settings.json` に置く。cloud のセッションが読むのは clone した枝の `.claude/settings.json` なので、すべてのセッションで効くのは main に入ってから（main への統合には総監督の承認が要る）。
+4. **Codex**：今の砂場（git とネットワークを使わない）を続け、委任のあとで検査スクリプトを自動で流す。
+
+### 変えないこと
+
+main への統合と正式公開には総監督の明示承認が要る。強制 push はしない。`SAVE_KEY='eiheiji_vs_beasts_v010'`・`v:1`・旧セーブとの互換を守る。three.js r128 と単一の HTML を当面続ける。ゲーム本体を全面的に書き直さない。既存の機能と PC・スマホの操作を守る。重要な物語・キャラクター・バランスを無断で変えない。追加課金・クレジット購入・API の従量課金をしない。認証情報・秘密情報・個人情報を報告や文書に書かない。未検証を検証済みと書かない。同じ原因で2回失敗したら、原因と対応案を報告する。自主実行の累計と上限を守る。
+
+本編では `window.scene` を無条件に公開しない。外部のサービスへゲームのデータを送らない。自動で公開しない。制限のない自動ループを回さない。ツールのために three.js を勝手に更新しない。
+
+## PHASE 0 の記録（2026-12-02、Claude Code）
+
+### 変更前の状態
+
+認証情報と秘密情報は含めていない。
+
+- **cloud の環境**：個人の環境。ネットワークは制限あり（パッケージの取得元と MCP のホストは許可。追加の許可先は OpenAI の2つ）。環境変数は無し。setup script は無し。
+- **Claude Code の環境の Hooks**：開始時（環境の準備の失敗の通知）と終了時（コミットしていない変更の確認）。どちらも環境側の設定で、編集できない。
+- **権限**：Skill を許可。環境の設定ファイルなどの読み書きを拒否。リポジトリに `.claude/settings.json` は無い。
+- **組織から同期されたプラグイン（14）**：parallax-threejs 0.4.12、frontend-design、engineering、product-management、design、code-review、github、game-trend-skills、social-media-skills、animation-studio、image-generation、cellcog、contentasoft-cad-converter、story（ClaudeStory）。
+- **MCP（parallax-threejs が起動）**：chrome-devtools-mcp 1.6.0、threejs-devtools-mcp 0.2.1、@playwright/mcp 0.0.78、spector（接続できない）。
+- **アカウントの Skills**：rewilded-3d-model-request・rewilded-change-workflow・rewilded-phase-status ほか、Anthropic の文書系の Skills。リポジトリには無いので Codex からは見えない。
+- **Codex CLI**：0.172.0。plugin・mcp・hooks・skills（`.agents/skills`）に対応。リポジトリ側の Codex 用 Skills と Hooks は無い。
+
+### 外部への送信の確認
+
+| 送信 | 状態 | 対応 |
+|---|---|---|
+| chrome-devtools-mcp の利用統計（`play.googleapis.com`） | 既定で有効。このセッションでも監視の処理が動いていた。送り先にこの環境から届く | このセッションでは処理を止めた。環境の環境変数に `CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS=1` を足した（1.6.0 のコードで、この変数で止まることを確認）。効くのは次のセッションから |
+| chrome-devtools-mcp の CrUX（性能の記録の URL を送る） | 既定で有効。止めるには起動時の `--no-performance-crux` が要る（1.6.0 に環境変数は無い）。送り先にこの環境から届く | PHASE 2 で、リポジトリの MCP の設定でこの引数を付けて起動し直す。それまでは、chrome-devtools-mcp の性能の記録（performance trace）は使わない |
+| Paprika3D などの利用の通知 | まだ入れていない | 共通の停止の変数 `DO_NOT_TRACK=1` を環境に足した |
+| threejs-devtools-mcp 0.2.1・@playwright/mcp 0.0.78 | 外部の送り先と利用の記録の処理は見つからなかった（パッケージの中を検索） | そのまま |
+| 接続できないプラグインの MCP（github・engineering と product-management の接続先・cellcog など） | この環境のネットワークで拒否されていて、データは出ていない | プラグインの無効化（下）で起動しないようにする |
+
+### プラグインの扱い（案）
+
+cloud のセッションのプラグインは claude.ai から同期され、セッションの中からは無効にできない。**総監督が claude.ai の設定で無効にする**。
+
+| プラグイン | 扱い | 理由 |
+|---|---|---|
+| cellcog | 無効化 | 有料の外部生成サービス。接続もできない |
+| contentasoft-cad-converter | 無効化 | Windows の PC 専用。この開発では使わない |
+| github | 無効化 | この組織では GitHub の MCP が廃止されていて、接続できない。GitHub の操作は `gh api` で行う |
+| product-management | 無効化 | 課題管理などの外部接続先が多く、どれもつながらない。開発では使っていない |
+| story（ClaudeStory） | 無効化（必要になったら戻す） | 起動できない。引き継ぎは STATUS.md と rewilded-handoff で行う |
+| parallax-threejs | 維持 | PHASE 3 で本格的に使う（Chrome DevTools MCP を含む） |
+| engineering・design・frontend-design・code-review | 維持 | 開発の Skills（レビュー・設計）。engineering の外部接続先はつながらないだけで害はない |
+| social-media-skills・game-trend-skills・animation-studio・image-generation | 維持 | 広報（PHASE 5）で使う |
+
+## GitHub の main の保護（総監督が設定する）
+
+調べた状態：リポジトリは公開（個人の持ち物）、既定の枝は main、Rulesets は0件。公開リポジトリなので、無料のプランでも Rulesets を使える。Claude の GitHub App には保護の設定を変える権限が無いことも確かめた（保護の API が拒否される）。
+
+1. GitHub でリポジトリを開き、**Settings → Rules → Rulesets → New ruleset → New branch ruleset**。
+2. 名前を `protect-main` にし、**Enforcement status** を **Active** にする。
+3. **Bypass list** には **Repository admin**（総監督）だけを入れる。Claude や GitHub Apps は入れない。
+4. **Target branches** で **Add target → Include default branch**。
+5. **Restrict deletions**・**Block force pushes**・**Require a pull request before merging** にチェックを入れる（1人で開発するので、必要な承認の数は 0 にする）。
+6. **Create** を押す。
+7. （任意）作業の枝のために、もう1つのルールセットを作る。対象は `develop/p3-integrated`。**Restrict deletions** と **Block force pushes** だけを付ける（Claude は push できるまま）。
+
+こうすると、AI が main へ直接 push しても GitHub が拒否する。main への統合は、総監督が GitHub の画面でプルリクエストをマージする操作になり、AI が承認を装うことはできない。GitHub Pages は今までどおり main から配信される。
