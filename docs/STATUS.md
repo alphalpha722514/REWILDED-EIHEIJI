@@ -291,3 +291,8 @@ Claude Code で `THREE_JS` に手元の r128、`OLD_HTML` に v0.90 本編を指
 - Chromium：`tests/p3f-preview-browser.py`（`SHOP_CHROMIUM_SANDBOX=0`）が PC 1280×720 と 390×844 で合格（通常版・11状態・通常版の続き・ページエラー0）。`p3f-defense.cjs` も依存のある環境で合格。
 - 未確認：iPhone Safari 実機、FPS・draw call、Lv2・鋼材なしの難しさ、新しい台詞6行と記録帳の本文（未承認）、§5 の住民の声（同梱の音声は足さず、仕様の解釈として保留）。390×844 で素材の一覧が目標の文字に重なる（前から）。
 - 回数：累計74回、残り10回（上限84）。
+### 2026-12-02 開発連携体制 V3.0 への移行（PHASE 0、Claude Code）
+- 総監督が V3.0 を正式承認（10項目）。承認の内容・役割・標準の進め方・移行の段階・PHASE 0 の記録・GitHub の main の保護の手順は [開発連携体制 V3.0](development-v3.md) にまとめた。固定の配分（Claude 10%・Codex 90%）は廃止したが、Codex の自主実行回数の管理は続ける。
+- PHASE 0：chrome-devtools-mcp 1.6.0 が利用統計を送る設定のまま動いていたので、このセッションの処理を止めた。cloud の環境に `CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS=1` と `DO_NOT_TRACK=1` を足した（次のセッションから効く）。CrUX は起動時の引数でしか止まらないので、PHASE 2 のリポジトリの MCP の設定で止める。それまでは性能の記録の機能を使わない。プラグインの無効化（cellcog・CAD 変換・github・product-management・story）は総監督が claude.ai の設定で行う。
+- P3-F の改善（PHASE 1）：75回目は `wip/p3f-improve` の `b75df50`（柵の状態ごとの見た目・鋼材強化・外周の柵と3つの門・見張り台・半鐘・罠）。76回目は Codex のワークスペースのクレジットが尽きて途中で停止し、途中の差分は `wip/p3f-improve-run76-partial` の `f191609`（`tests/p3f-defense.cjs` は合格・Chromium は未検収・文書なし）。どちらも統合ブランチには未統合。
+- 回数：累計76回、残り8回（上限84）。止まった76回目も数えた。
