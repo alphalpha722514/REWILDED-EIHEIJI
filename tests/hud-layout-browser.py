@@ -15,7 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 THREE = open(os.environ.get('THREE_JS', '/home/claude/v010/node_modules/three/build/three.min.js')).read()
 SRC = open(os.environ.get('HUD_HTML', os.path.join(ROOT, 'index.html')), encoding='utf8').read()
 SHOTS = os.environ.get('HUD_SHOTS')
-HOOK = "window.__h={enableTouch:()=>enableTouch(),get S(){return S},get touchMode(){return touchMode},toast:m=>toast(m)};\n"
+HOOK = "window.__h={enableTouch:()=>enableTouch(),get S(){return S},get inv(){return inv},get touchMode(){return touchMode},toast:m=>toast(m)};\n"
 HTML = SRC.replace('function updateNPCs(dt){', HOOK + 'function updateNPCs(dt){', 1)
 PC = [(1024, 768), (1280, 720), (1366, 768), (1440, 900), (1536, 864), (1920, 1080), (900, 600), (780, 560), (1180, 700)]
 TOUCH = [('iPhone 13 横', 844, 390), ('iPhone SE 横', 667, 375), ('iPhone Pro Max 横', 932, 430), ('iPhone 13 縦', 390, 844), ('iPhone SE 縦', 375, 667), ('iPad 横', 1180, 820), ('iPad 縦', 820, 1180)]
@@ -101,6 +101,11 @@ async def main():
         # ---- スマホ（タッチ）----
         await pg.evaluate("window.__h.enableTouch()")
         await pg.wait_for_function("!document.getElementById('touch').hidden", timeout=30000)
+        cdp = await ctx.new_cdp_session(pg)
+
+        async def touch(kind, x, y):
+            await cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [] if kind == 'touchEnd' else [{'x': x, 'y': y, 'id': 1}]})
+
         for (name, w, h) in TOUCH:
             R = await measure('touch_' + name, w, h)
             it = R['items']
@@ -115,6 +120,19 @@ async def main():
             sw = (it['r'] - it['l']) / max(1, R['slots']) if it else 0
             check(sw >= 28, f'{name} {w}×{h}：手持ちの枠は指で押せる大きさ（1つ 約{sw:.0f}px）')
             if w <= 480 and h > w:
+                # 実際の素材数から長い一覧を出す。画面更新をまたいでも最後の行が残る状態で指を送る。
+                stock = await pg.evaluate("""() => {
+                  const inv=window.__h.inv, saved={};
+                  for(const k of ['wood','food','hide','trapKit','pitKit','fenceKit','spikeKit','mutScale','procScale','charcoal']){
+                    saved[k]=inv[k]??null;inv[k]=1;
+                  }
+                  return saved;
+                }""")
+                await pg.wait_for_function("""() => {
+                  const r=document.querySelector('#res');
+                  return !r.hidden && !document.querySelector('#rCharcoalRow').hidden &&
+                    r.scrollHeight>r.clientHeight && getComputedStyle(r).pointerEvents==='auto';
+                }""")
                 gaps, last_visible = await pg.evaluate("""() => {
                   const res=document.querySelector('#res'), obj=document.querySelector('#objective');
                   const hidden=[...res.querySelectorAll('[hidden]')], open=obj.classList.contains('open');
@@ -135,14 +153,36 @@ async def main():
                   }
                 }""")
                 check(min(gaps) >= 4 and last_visible, f'{name}：素材全行、目標の開閉時の間隔 {gaps}px・末尾まで指送り可能')
+                x, y = await pg.locator('#res').evaluate("""r => {
+                  r.scrollTop=0;const b=r.getBoundingClientRect();return [b.left+b.width/2,b.bottom-9];
+                }""")
+                for _ in range(6):
+                    await touch('touchStart', x, y)
+                    for step in range(1, 6):
+                        await touch('touchMove', x, y-step*14)
+                        await pg.wait_for_timeout(40)
+                    await touch('touchEnd', 0, 0)
+                    if await pg.locator('#res').evaluate("r=>r.scrollTop+r.clientHeight>=r.scrollHeight-1"):
+                        break
+                reached = await pg.locator('#res').evaluate("""r => {
+                  const last=r.lastElementChild.getBoundingClientRect(), b=r.getBoundingClientRect();
+                  return r.scrollTop>0 && last.top>=b.top && last.bottom<=b.bottom+1 &&
+                    r.contains(document.elementFromPoint(last.left+2,last.top+2));
+                }""")
+                check(reached, f'{name}：実際のタッチスワイプで素材の末尾（木炭）に届く')
+                if SHOTS:
+                    await pg.screenshot(path=os.path.join(SHOTS, f'素材末尾_{w}x{h}.png'), timeout=180000)
+                await pg.evaluate("""stock=>{
+                  for(const [k,v] of Object.entries(stock)){
+                    if(v===null) delete window.__h.inv[k];else window.__h.inv[k]=v;
+                  }
+                  document.querySelector('#res').scrollTop=0;
+                }""", stock)
         # ---- 指で手持ちの枠：触れて動かした（スティックのつもり）では選ばない・動かさずに離すと選ぶ ----
         await pg.set_viewport_size({'width': 844, 'height': 390})
         await pg.wait_for_timeout(800)
         await pg.evaluate("() => { document.getElementById('prompt').hidden = true; for (const t of [...document.getElementById('toasts').children]) t.remove(); }")
         c = await pg.evaluate("() => { const b = document.getElementById('items').children[9].getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }")
-        cdp = await ctx.new_cdp_session(pg)
-        async def touch(kind, x, y):
-            await cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [] if kind == 'touchEnd' else [{'x': x, 'y': y, 'id': 1}]})
         await touch('touchStart', c[0], c[1])
         for k in range(1, 6):
             await touch('touchMove', c[0] - 12 * k, c[1] - 6 * k)

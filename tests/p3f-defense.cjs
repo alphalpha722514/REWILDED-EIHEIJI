@@ -119,6 +119,28 @@ function checkPerimeter(){
     });
   })()`);
   assert(heights.every(h=>h>3&&h<5),'3門の中央にある冠木の下面高 '+heights);
+  const detail=json(`(()=>{
+    const root=P3C.defG.done, wall=root.getObjectByName('p3fPerimeter'), boards=root.getObjectByName('p3fPerimeterBoards');
+    const probe=new THREE.PerspectiveCamera(), cap=[];
+    root.updateMatrixWorld(true);
+    const visible=distance=>{
+      probe.position.copy(boards.position);probe.position.y+=distance;
+      probe.updateMatrixWorld(true);boards.update(probe);return boards.levels[0].object.visible;
+    };
+    const levels=[visible(5),visible(140)];visible(5);
+    for(const l of P3C.defG.lines.filter(l=>!l.kind)){
+      const width=l.len/Math.ceil(l.len/3.6), dx=Math.cos(l.rot),dz=Math.sin(l.rot);
+      const x=l.x+dx*width/2,z=l.z+dz*width/2,y=(l.y+kamiH(l.x+dx*width,l.z+dz*width))/2;
+      for(const offset of [-0.19,0.38]){
+        const start=new THREE.Vector3(x-offset*dz,y+5,z+offset*dx);
+        const hit=new THREE.Raycaster(start,new THREE.Vector3(0,-1,0)).intersectObject(wall)[0];
+        cap.push(hit && hit.point.y-y>2 && hit.point.y-y<2.5);
+      }
+    }
+    return {levels,cap};
+  })()`);
+  assert.deepEqual(detail.levels,[true,false],'近景だけ縦板の継ぎ目と控えを描く');
+  assert(detail.cap.length>0&&detail.cap.every(Boolean),'各固定辺の遠景にも高さと奥行きのある笠木が残る');
 }
 function checkFacilitySites(){
   const result=json(`(()=>{
@@ -147,6 +169,9 @@ function checkFacilitySites(){
       places.haul=dist(haul.x,haul.z,expected.x,expected.z)<0.001;
       const rest=p3bMarks().find(m=>m.id==='rest');
       marks.rest=[rest.x-P3A_IN.x,rest.z-P3A_IN.z].map(round);
+      const door=P3A.doors.find(m=>m.id==='hq'), entrance=p3cHQLocal(H.L/2+1.4,-8.5);
+      places.housing=dist(door.x,door.z,entrance.x,entrance.z)<0.001 &&
+        !resolve({x:door.x,z:door.z,r:P.r},false);
       return {cols,places,marks,phases};
     }finally{
       [P.x,P.z,state.lv,prog.p3.hq.talk]=old;
@@ -158,7 +183,7 @@ function checkFacilitySites(){
   assert.deepEqual(result.cols,{housing:[],garage:[wall(24.4,25,0.3,6.2,3.2),wall(28.4,28.2,6,0.5,2.4)],
     farm:[],haul:[wall(4,-30.2,8,0.4,2.6),wall(0,-28,0.4,4.6,2.6),wall(8,-28,0.4,4.6,2.6)],
     works:[wall(-43.1,0,0.3,8,3.2),wall(-44.4,-2.6,1.6,1.6,1.8),wall(-47.5,2.6,3,0.9,1)]});
-  assert.deepEqual(result.places,{garage:true,farm:true,works:true,haul:true});
+  assert.deepEqual(result.places,{garage:true,farm:true,works:true,haul:true,housing:true});
   assert.deepEqual(result.marks.rest,[49,7.4]);
 }
 async function run(){
