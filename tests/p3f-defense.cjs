@@ -31,8 +31,18 @@ async function travel(id='kamishihi'){
 }
 // 建物と地形を含む本編の衝突グリッド。門柱間の車線は両側4mまで通す。
 function checkPerimeter(){
+  // 遠景では庭木と塀の当たりがまだ無い。外周の隣接区画も近景まで生成する。
+  g(`if(E1.busy)e1Cancel();
+    for(const cell of E1.cells.values()){
+      const near=P3C.defG.lines.some(l=>segDist(cell.cx,cell.cz,l.x,l.z,
+        l.x+l.len*Math.cos(l.rot),l.z+l.len*Math.sin(l.rot))<E1.DC*0.71+12);
+      if(!near||cell.o) continue;
+      e1Start(cell);while(!cell.o)e1Step(100);
+    }`);
   const failures=json(`(()=>{
     const failures=[],walls=P3F_RING;
+    const report=(hit,i,t,px,pz)=>['外周',i,t,px,pz,hit?.tag??'当たりなし',
+      hit?.x??(hit?.minX+hit?.maxX)/2,hit?.z??(hit?.minZ+hit?.maxZ)/2];
     for(let i=0;i<walls.length;i++){
       const [x,z,kind]=walls[i],[bx,bz]=walls[(i+1)%walls.length];
       const len=dist(x,z,bx,bz), dx=(bx-x)/len,dz=(bz-z)/len;
@@ -43,15 +53,37 @@ function checkPerimeter(){
             failures.push(['門',i,r,j]);break;
           }
         }
+        // 道路の方向にも門柱の手前から開いた扉の先まで車幅を通す。
+        const mx=(x+bx)/2,mz=(z+bz)/2,road=Math.atan2(778.04-mz,6377.5-mx);
+        for(let t=-6;t<=7;t+=0.25){
+          const px=mx+t*Math.cos(road),pz=mz+t*Math.sin(road);
+          const hit=resolve({x:px,z:pz,r:TRUCK_CFG.r},false);
+          if(hit||!truckWalk(px,pz)){failures.push(report(hit,i,t,px,pz));break;}
+        }
       }else{
-        for(let t=0;t<=len;t+=0.2){
+        for(let j=0;j<=Math.ceil(len/0.2);j++){
+          const t=Math.min(len,j*0.2);
           const px=x+t*dx,pz=z+t*dz;
-          if(resolve({x:px,z:pz,r:0.05},true,true)?.tag!=='p3fFence'){
-            failures.push(['外周',i,t]);break;
-          }
+          const hit=resolve({x:px,z:pz,r:0.05},true,true);
+          if(hit?.tag!=='p3fFence'){failures.push(report(hit,i,t,px,pz));break;}
         }
       }
     }
+    // resolve は最後の当たりを返す。柵が木・家・塀に重なっても登録順に依存せず検出する。
+    const enabled=P3C.defG.lines.flatMap(l=>l.cols).filter(c=>c.active);
+    try{
+      for(const c of enabled) c.active=false;
+      for(const [i,l] of P3C.defG.lines.entries()){
+        for(const c of l.cols){
+          const count=Math.ceil(c.hx*2/0.2);
+          for(let j=0;j<=count;j++){
+            const t=c.hx*(2*j/count-1), px=c.x+t*c.c,pz=c.z+t*c.s;
+            const hit=resolve({x:px,z:pz,r:c.hz},true,true);
+            if(hit){failures.push(report(hit,i,t,px,pz));break;}
+          }
+        }
+      }
+    }finally{for(const c of enabled) c.active=true;}
     const inside=(x,z)=>walls.reduce((odd,[ax,az],i)=>{
       const [bx,bz]=walls[(i+1)%walls.length];
       return (az>z)!==(bz>z)&&x<ax+(bx-ax)*(z-az)/(bz-az)?!odd:odd;
@@ -78,6 +110,56 @@ function checkPerimeter(){
   assert.deepEqual(failures,[]);
   assert.equal(g("P3F_RING.filter(p=>p[2]==='gate').length"),3);
   assert.equal(g("P3C.defG.lines.filter(l=>l.cols.some(c=>c.opening)).length"),2);
+  const heights=json(`(()=>{
+    const mesh=P3C.defG.done.getObjectByName('p3fPerimeter'),up=new THREE.Vector3(0,1,0);
+    return P3C.defG.lines.filter(l=>l.kind==='gate').map(l=>{
+      const x=l.x+Math.cos(l.rot)*l.len/2,z=l.z+Math.sin(l.rot)*l.len/2;
+      const ray=new THREE.Raycaster(new THREE.Vector3(x,kamiH(x,z),z),up);
+      return ray.intersectObject(mesh)[0]?.distance;
+    });
+  })()`);
+  assert(heights.every(h=>h>3&&h<5),'3門の中央にある冠木の下面高 '+heights);
+}
+function checkFacilitySites(){
+  const result=json(`(()=>{
+    const state=p3cState(), fac=p3cFac(), old=[P.x,P.z,state.lv,prog.p3.hq.talk];
+    const keys=['housing','garage','farm','haul','works'];
+    const saved=keys.map(id=>[fac[id].dl,fac[id].done]);
+    const cols={},places={},marks={},phases=[];
+    try{
+      state.lv=3;prog.p3.hq.talk=1;
+      for(const phase of ['wip','done']){
+        for(const id of keys){fac[id].dl={wood:1};fac[id].done=Number(phase==='done');}
+        p3cFac2Vis();
+        phases.push(keys.every(id=>{const m=P3C.f2[id];return m[phase].visible&&
+          !m[phase==='done'?'wip':'done'].visible&&m.cols.every(c=>c.active===(phase==='done'));}));
+      }
+      const H=P3A.HQ,round=n=>Math.round(n*100)/100;
+      for(const id of keys) cols[id]=P3C.f2[id].cols.map(c=>{
+        const x=c.x-H.x,z=c.z-H.z;
+        return [x*c.c+z*c.s,-x*c.s+z*c.c,c.hx*2,c.hz*2,c.h-kamiH(c.x,c.z),Math.atan2(c.s,c.c)].map(round);
+      });
+      for(const [id,a,d,label] of [['garage',28,25,'車両整備場'],['farm',11,23.5,'農園の収穫'],['works',-49,0,'総合加工設備']]){
+        Object.assign(P,p3cHQLocal(a,d));const L=[];p3cFac2Outside(L);
+        places[id]=L.some(item=>item.label.startsWith(label))&&!resolve({x:P.x,z:P.z,r:P.r},false);
+      }
+      const haul=p3cDeliverySite('haul'), expected=p3cHQLocal(4,-28);
+      places.haul=dist(haul.x,haul.z,expected.x,expected.z)<0.001;
+      const rest=p3bMarks().find(m=>m.id==='rest');
+      marks.rest=[rest.x-P3A_IN.x,rest.z-P3A_IN.z].map(round);
+      return {cols,places,marks,phases};
+    }finally{
+      [P.x,P.z,state.lv,prog.p3.hq.talk]=old;
+      keys.forEach((id,i)=>{[fac[id].dl,fac[id].done]=saved[i]});p3cFac2Vis();
+    }
+  })()`);
+  assert.deepEqual(result.phases,[true,true]);
+  const wall=(...v)=>[...v,-1.23];
+  assert.deepEqual(result.cols,{housing:[],garage:[wall(24.4,25,0.3,6.2,3.2),wall(28.4,28.2,6,0.5,2.4)],
+    farm:[],haul:[wall(4,-30.2,8,0.4,2.6),wall(0,-28,0.4,4.6,2.6),wall(8,-28,0.4,4.6,2.6)],
+    works:[wall(-43.1,0,0.3,8,3.2),wall(-44.4,-2.6,1.6,1.6,1.8),wall(-47.5,2.6,3,0.9,1)]});
+  assert.deepEqual(result.places,{garage:true,farm:true,works:true,haul:true});
+  assert.deepEqual(result.marks.rest,[49,7.4]);
 }
 async function run(){
   g("startNew(); dlgQueue.length=0; hideAllOv(); S.mode='playing'; prog.bossDefeated=true; prog.stage='cleared'");
@@ -92,6 +174,7 @@ async function run(){
   assert.equal(g('kamishihiOpen()'),true);
   await travel();
   checkPerimeter();
+  checkFacilitySites();
   at('tower');
   g('updateCamera(0.05)');
   assert.equal(g('P3C.defG.done.visible&&!P3C.defG.cover.visible&&P3C.defG.sections.tower.visible'),true);

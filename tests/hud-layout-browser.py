@@ -114,6 +114,27 @@ async def main():
             check(not [k for k in tbs if hit(R['prompt'], R[k], 0)], f'{name} {w}×{h}：調べる帯がボタンに重ならない {[k for k in tbs if hit(R["prompt"], R[k], 0)]}')
             sw = (it['r'] - it['l']) / max(1, R['slots']) if it else 0
             check(sw >= 28, f'{name} {w}×{h}：手持ちの枠は指で押せる大きさ（1つ 約{sw:.0f}px）')
+            if w <= 480 and h > w:
+                gaps, last_visible = await pg.evaluate("""() => {
+                  const res=document.querySelector('#res'), obj=document.querySelector('#objective');
+                  const hidden=[...res.querySelectorAll('[hidden]')], open=obj.classList.contains('open');
+                  const top=res.scrollTop, wasHidden=res.hidden;
+                  try {
+                    res.hidden=false;
+                    for(const row of hidden) row.hidden=false;
+                    const gaps=[false,true].map(value=>{
+                      obj.classList.toggle('open',value);
+                      return obj.getBoundingClientRect().top-res.getBoundingClientRect().bottom;
+                    });
+                    res.scrollTop=res.scrollHeight;
+                    const last=res.lastElementChild.getBoundingClientRect(), r=res.getBoundingClientRect();
+                    return [gaps,res.scrollTop>0 && last.top>=r.top && last.bottom<=r.bottom+1
+                      && res.contains(document.elementFromPoint(last.left+2,last.top+2))];
+                  } finally {
+                    hidden.forEach(row=>row.hidden=true);obj.classList.toggle('open',open);res.scrollTop=top;res.hidden=wasHidden;
+                  }
+                }""")
+                check(min(gaps) >= 4 and last_visible, f'{name}：素材全行、目標の開閉時の間隔 {gaps}px・末尾まで指送り可能')
         # ---- 指で手持ちの枠：触れて動かした（スティックのつもり）では選ばない・動かさずに離すと選ぶ ----
         await pg.set_viewport_size({'width': 844, 'height': 390})
         await pg.wait_for_timeout(800)

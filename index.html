@@ -574,6 +574,10 @@ body.hallDamage #hud,body.hallDamage #touch{visibility:hidden}
   #toasts{bottom:calc(120px + env(safe-area-inset-bottom,0px));}
 }
 /* タッチ操作 */
+@media (max-width:480px) and (orientation:portrait){
+  /* 目標は上端122px。素材の末尾までこの枠の中で指送りできる。 */
+  body.touchmode #res{box-sizing:border-box;max-height:104px;overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;touch-action:pan-y;}
+}
 #touch{position:fixed;inset:0;pointer-events:none;z-index:3;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
 #joyZone{position:absolute;left:0;bottom:0;width:50%;height:58%;pointer-events:auto;touch-action:none;}
 /* 視界を回す範囲：画面右半分の全体（ボタンはこの上に重なるので、ボタン以外の所をなぞると回る） */
@@ -11282,7 +11286,9 @@ function p3aBuildHQ(ctx){ const H=P3A.HQ, L=H.L, W=H.W, c=Math.cos(H.rot), s=Mat
   const yd=new GB(); yd.frame(H.x,0,H.z,H.rot); yd.seed=9; yd.jit=0.05; const WX=(lx,lz)=>[H.x+lx*c-lz*s,H.z+lx*s+lz*c];
   for(let i=0;i<8;i++) for(let k=0;k<6;k++){ const lx=L/2+1+i*1.5, lz=-W/2+3+k*5.2, [wx,wz]=WX(lx+0.75,lz); const hh=kamiH(wx,wz); yd.box(lx+0.75,hh+0.04,lz,1.5,0.08,5.2,cc(hash2(i,k)<0.15?0x86827a:0x9d998f)); if(hash2(k,i)<0.25) yd.box(lx+0.75,hh+0.085,lz+(hash2(i*3,k)-0.5)*3,1.4,0.01,0.06,cc(0x55524c)); }
   const prop=(lx,lz,fn)=>{ const [wx,wz]=WX(lx,lz); fn(kamiH(wx,wz)); };
-  prop(L/2+3.5,-15,h=>{ for(let k=0;k<4;k++) yd.box(L/2+3.5,h+0.08+k*0.15,-15,1.2,0.12,1.0,cc(0x9b7a52)); });
+  prop(L/2+3.5,-15,h=>{ for(const z of [-15.42,-14.58]) yd.box(L/2+3.5,h+0.10,z,1.72,0.20,0.16,cc(0x67523c));
+    for(let k=0;k<5;k++) yd.box(L/2+2.83+k*0.34,h+0.24,-15,0.29,0.10,1.1,cc(0x967853));
+    p3cCrate(yd,L/2+3.5,h+0.29,-15,1.26,0.88,0.70); });
   prop(L/2+3.0,15,h=>{ for(let k=0;k<3;k++){ yd.box(L/2+3+k*0.7,h+0.45,15+(k%2)*0.6,0.58,0.9,0.58,cc([0x2f5f8a,0x8a3a2a,0x5a6a3a][k])); } });
   { const [wx,wz]=WX(L/2+9,9), h=kamiH(wx,wz), tk=new GB(), pl=new GB(); tk.frame(H.x,0,H.z,H.rot); tk.seed=11; tk.jit=0.05; // 放置された軽トラ（コードの形）。v0.81：解体できる（解体すると鉄くずの山になる）
     tk.box(L/2+9,h+0.6,9,3.3,0.9,1.45,cc(0xd8d6cc)); tk.box(L/2+9.9,h+1.35,9,1.2,0.7,1.4,cc(0xd8d6cc)); tk.box(L/2+10.35,h+1.38,9,0.05,0.5,1.25,cc(0x3c4a52));
@@ -12753,13 +12759,13 @@ const P3F_RING=[
   [6356,764.76],[6359.83,764.76,'left'],[6367.83,764.76],[6370,766.64,'right'],
   [6377.8,766.64,'gate'],[6386.6,766.64],[6407,774],[6407,784,'gate'],[6407,794.6],
   [6411,813],[6400,843],[6384,856],[6376,863],[6367,864],[6358,870],[6341,870],[6330,847],
-  [6328,817],[6334,800],[6326,794],[6335,769],[6356,775.3,'gate']
+  [6328,817],[6324,803],[6323,794],[6335,769],[6356,775.3,'gate']
 ];
 function p3fMesh(ctx,g,parent){
   const m=new THREE.Mesh(ctx.own(g.geo()),vcMat);
   m.castShadow=m.receiveShadow=true; parent.add(m); return m;
 }
-// 同じ板割りを外周・左右区画・門扉で使う。端の標高を補間し、支柱は根入れする。
+// 前庭の戦闘区画。端の標高を補間し、支柱は根入れする。
 function p3fPanel(g,len,rise,wear='sound',steel=false,patch=false,lastPost=true){
   const rail=cc(0x65503c), joint=cc(0xb79860), iron=cc(0x45545c);
   const y=x=>rise*x/len;
@@ -12811,6 +12817,44 @@ function p3fSectionGeometry(line,wear,steel,patch){
   p3fPanel(g,line.len,line.rise,wear,steel,patch);
   return g;
 }
+// 固定部は太い笠木で板の小口を覆う。一区間ずつ地面に合わせ、内側に控えを組む。
+function p3fFixedBay(g,len,rise){
+  const timber=cc(0x614833), boards=[0x92714d,0xa08159,0x825f43,0x99764e];
+  const n=Math.ceil(len/0.53), w=len/n, slope=Math.atan2(rise,len);
+  for(let i=0;i<n;i++){
+    const x=(i+0.5)*w;
+    g.box(x,rise*x/len+0.99,-0.08,w-0.018,2.26,0.22,cc(boards[i%4]));
+  }
+  for(const h of [0.54,1.63,2.17]){
+    const cap=h===2.17;
+    kfBox(g,len/2,h+rise/2,cap?-0.03:0.11,Math.hypot(len,rise)+0.035,cap?0.16:0.20,cap?0.37:0.14,0,cap?cc(0xa78b64):timber,0,slope);
+  }
+  g.box(0,1.02,0.01,0.34,2.65,0.38,timber);
+  g.box(0,1.67,0.01,0.36,0.11,0.40,cc(0xb29a70));
+  kfRod(g,[0.26,0,0.43],[0,1.42,0.13],0.11,timber,4);
+  kfRod(g,[0,0.36,0.18],[len,1.65+rise,0.18],0.10,timber,4);
+}
+function p3fRoadGate(ctx,g,line,bx,bz){
+  const {x,z,y,rise,rot,len,cols}=line, midX=(x+bx)/2, midZ=(z+bz)/2;
+  // 3本の進入路は同じ三差路に集まる。左右の板戸を車線と平行に内開きにする。
+  const swing=Math.atan2(778.04-midZ,6377.5-midX), leaf=len/2-0.28;
+  const lintel=Math.max(y,y+rise)+3.75, iron=cc(0x485156), wood=cc(0x604630);
+  for(const [px,pz] of [[x,z],[bx,bz]]){
+    const base=kamiH(px,pz), height=lintel-base;
+    g.frame(px,base,pz,swing);
+    g.box(0,height/2-0.06,0,0.48,height+0.4,0.48,wood);
+    g.box(0,height-0.38,0,0.51,0.17,0.51,iron);
+    cols.push(ctx.obox(px,pz,0.48,0.48,swing,'p3fFence',{active:false,h:lintel+0.22}));
+    const count=Math.ceil(leaf/0.46);
+    for(let j=0;j<count;j++) g.box((j+0.5)*leaf/count,1.32,0,leaf/count-0.016,2.16,0.16,cc(j%2?0xa28054:0xb08e61));
+    for(const h of [0.56,2.08]) g.box(leaf/2,h,0,leaf,0.15,0.24,iron);
+    for(const s of [-1,1]) kfRod(g,[0,0.61,s*0.12],[leaf,2.03,s*0.12],0.085,wood,4);
+    cols.push(ctx.obox(px+leaf/2*Math.cos(swing),pz+leaf/2*Math.sin(swing),leaf,0.26,swing,'p3fFence',{active:false,h:base+2.40}));
+  }
+  g.frame(midX,lintel,midZ,rot);
+  g.box(0,0,0,len+1.12,0.34,0.46,wood,true,true);
+  g.box(0,0.22,0,len+1.24,0.12,0.55,cc(0x788184));
+}
 function p3fPerimeter(ctx,parent,sections){
   const fixed=new GB(), lines=[];
   for(let i=0;i<P3F_RING.length;i++){
@@ -12820,21 +12864,10 @@ function p3fPerimeter(ctx,parent,sections){
     const line={x,z,y,rise,len,rot,kind,cols:[]}; lines.push(line);
     const col=(a,b,opening=false)=>{
       const t=(a+b)/(2*len);
-      line.cols.push(ctx.obox(x+dx*t-dz/len*0.10,z+dz*t+dx/len*0.10,b-a,0.76,rot,'p3fFence',{active:false,opening,h:kamiH(x+dx*t,z+dz*t)+1.72}));
+      line.cols.push(ctx.obox(x+dx*t-dz/len*0.10,z+dz*t+dx/len*0.10,b-a,0.76,rot,'p3fFence',{active:false,opening,h:kamiH(x+dx*t,z+dz*t)+(kind?1.72:2.35)}));
     };
     if(kind==='gate'){
-      for(const [px,pz,neighbor] of [[x,z,P3F_RING[(i+P3F_RING.length-1)%P3F_RING.length]],[bx,bz,P3F_RING[(i+2)%P3F_RING.length]]]){
-        const fold=Math.atan2(neighbor[1]-pz,neighbor[0]-px);
-        line.cols.push(ctx.obox(px,pz,0.4,0.4,rot,'p3fFence',{active:false,h:kamiH(px,pz)+2.28}));
-        fixed.frame(px,kamiH(px,pz),pz,rot);
-        fixed.box(0,1.04,0,0.38,2.40,0.38,cc(0x514334));
-        fixed.box(0,2.22,0,0.44,0.12,0.44,cc(0x566267));
-        // 開いた扉は門柱の脇。門の車道には当たりを張らない。
-        fixed.box(0,1.48,0,0.40,0.15,0.40,cc(0x515a60));
-        fixed.frame(px,kamiH(px,pz),pz,fold);
-        for(const h of [0.49,1.21]) fixed.box(1.05,h,0.18,2.1,0.14,0.085,cc(0xa18356));
-        kfRod(fixed,[0,0.44,0.18],[2.1,1.27,0.18],0.09,cc(0x826848),4);
-      }
+      p3fRoadGate(ctx,fixed,line,bx,bz);
       continue;
     }
     if(kind){
@@ -12843,15 +12876,15 @@ function p3fPerimeter(ctx,parent,sections){
       sections[kind].userData.look='sound/false/false';
     } else {
       col(0,len);
-      const n=Math.ceil(len/4.8);
+      const n=Math.ceil(len/3.6);
       for(let j=0;j<n;j++){
         const t=j/n,px=x+dx*t,pz=z+dz*t,py=kamiH(px,pz);
         fixed.frame(px,py,pz,rot);
-        p3fPanel(fixed,len/n,kamiH(x+dx*(j+1)/n,z+dz*(j+1)/n)-py,'sound',false,false,j===n-1);
+        p3fFixedBay(fixed,len/n,kamiH(x+dx*(j+1)/n,z+dz*(j+1)/n)-py);
       }
     }
   }
-  p3fMesh(ctx,fixed,parent);
+  p3fMesh(ctx,fixed,parent).name='p3fPerimeter';
   return lines;
 }
 function p3fTower(ctx,parent){
@@ -13129,27 +13162,170 @@ function p3cFac2Outside(L){ if(REG.cur!=='kamishihi'||P3A.inside) return; p3cWor
   if(p3cDone('garage')){ const g=p3cHQLocal(P3C_SITE.garage.a,P3C_SITE.garage.d), d=dist(P.x,P.z,g.x,g.z)-3.2; if(d<2.2) L.push({d:d+0.6,label:p3cGarageParked()?'車両整備場（直す・改修・荷台の施設・燃料）':'車両整備場（KEI truck を屋根の下に止めて使う）',act:()=>{ if(!p3cGarageParked()){ toast('車両整備場：KEI truck を屋根の下に止めると、直す・改修・荷台の施設・燃料ができる（素材は本部の倉庫の分も使える）'); return; } openDepot(); }}); } }
 function p3cGarageParked(){ if(REG.cur!=='kamishihi'||P3A.inside||!p3cDone('garage')||typeof trk!=='function') return false; const t=trk(); if(!t||t.region!=='kamishihi'||TRUCK.drive) return false; const g=p3cHQLocal(P3C_SITE.garage.a,P3C_SITE.garage.d); return dist(TRUCK.x,TRUCK.z,g.x,g.z)<3.4; }
 function p3cNearGarage(){ if(REG.cur!=='kamishihi'||P3A.inside||!p3cDone('garage')) return false; const g=p3cHQLocal(P3C_SITE.garage.a,P3C_SITE.garage.d); return dist(P.x,P.z,g.x,g.z)<9; }
+// 波板の山と谷を面でつなぐ。折板の裏は一枚の面、梁・棚・小物は施設の GB に結合する。
+function p3cSheet(g,x,y,z,w,depth,rise,color){
+  const n=Math.ceil(w/0.46), low=z-depth/2, high=z+depth/2;
+  for(let i=0;i<2*n;i++){
+    const l=x-w/2+w*i/(2*n), r=l+w/(2*n);
+    const yl=y+(i%2)*0.075, yr=y+((i+1)%2)*0.075;
+    g.quad([l,yl+rise,high],[r,yr+rise,high],[r,yr,low],[l,yl,low],cc(color));
+  }
+  g.quad([x-w/2,y-0.035,low],[x+w/2,y-0.035,low],[x+w/2,y+rise-0.035,high],[x-w/2,y+rise-0.035,high],cc(0x565951));
+}
+function p3cShedFrame(g,a,d,w,depth,h,rise,frame,roof){
+  const beam=cc(frame);
+  for(const side of [-1,1]){
+    const z=d+side*depth/2, top=h+(side+1)*rise/2;
+    for(const end of [-1,1]){
+      const x=a+end*w/2;
+      g.box(x,top/2,z,0.21,top,0.23,beam);
+      g.box(x,0.12,z,0.39,0.24,0.40,cc(0x908b7c));
+      kfRod(g,[x,top-0.68,z],[x-end*0.78,top-0.12,z],0.095,beam,4);
+    }
+    g.box(a,top-0.12,z,w+0.33,0.24,0.25,beam);
+  }
+  for(const x of [-w/2,0,w/2]) kfRod(g,[a+x,h-0.04,d-depth/2],[a+x,h+rise-0.04,d+depth/2],0.13,beam,4);
+  const over=0.45;
+  p3cSheet(g,a,h-over*rise/depth,d,w+2*over,depth+2*over,rise*(1+2*over/depth),roof);
+}
+function p3cCrate(g,x,y,z,w,d,h){
+  g.box(x,y+h/2,z,w,h,d,cc(0xa4865f));
+  for(const sx of [-1,1]) g.box(x+sx*w*0.34,y+h/2,z,w*0.09,h+0.045,d+0.045,cc(0x765939));
+}
+function p3cToolRail(g,x,y,z){
+  g.box(x,y,z,1.8,0.12,0.08,cc(0x564337));
+  for(let i=0;i<4;i++){
+    const xx=x-0.66+i*0.44, length=0.46+i%2*0.18;
+    g.box(xx,y-length/2,z-0.08,0.06,length,0.08,cc(0xc1aa83));
+    g.box(xx,y-length,z-0.09,i%2?0.19:0.27,i%2?0.22:0.10,0.11,cc(0x65757b));
+  }
+}
+// 一株の葉4枚を99株で共有。r128のカリング用の球は畝全体を覆う。
+function p3cFarmCrops(ctx,parent){
+  const g=new GB();
+  for(let k=0;k<4;k++){
+    const dx=Math.cos(k*Math.PI/2),dz=Math.sin(k*Math.PI/2);
+    g.quad([0,0,0],[dx*0.20-dz*0.14,0.32,dz*0.20+dx*0.14],
+      [dx*0.42,0.23,dz*0.42],[dx*0.20+dz*0.14,0.32,dz*0.20-dx*0.14],cc(k%2?0x527e43:0x75984e));
+  }
+  const geo=ctx.own(g.geo()), crops=new THREE.InstancedMesh(geo,vcMat,99), pose=new THREE.Object3D();
+  const S=P3C_SITE.farm, center=p3cHQLocal(S.a,S.d);
+  crops.position.set(center.x,kamiH(center.x,center.z)+0.29,center.z);
+  crops.rotation.y=-P3A.HQ.rot;
+  let i=0;
+  for(let row=-5;row<=5;row++) for(let j=-4;j<=4;j++){
+    pose.position.set(row*2.1,0,0.48+j*1.15);pose.scale.y=row%3===0?1.65:1;
+    pose.rotation.y=row*1.4+j*0.72;pose.updateMatrix();crops.setMatrixAt(i++,pose.matrix);
+  }
+  geo.boundingSphere.center.set(0,0,0);geo.boundingSphere.radius=13;
+  crops.frustumCulled=true;crops.castShadow=crops.receiveShadow=true;parent.add(crops);
+  (ctx.instanced||(ctx.instanced=[])).push(crops);
+}
 function p3cBuildFac2(ctx){ P3C.f2={}; const H=P3A.HQ;
-  const mk=(id,fn)=>{ const g=new GB(); g.jit=0.04; const S=P3C_SITE[id], cen=p3cHQLocal(S.a,S.d), h=kamiH(cen.x,cen.z); g.frame(H.x,h,H.z,H.rot); fn(g,S.a,S.d); const m=new THREE.Mesh(ctx.own(g.geo()),vcMat); m.castShadow=true; m.receiveShadow=true; ctx.add(m); return m; };
+  const mk=(id,fn,S=P3C_SITE[id])=>{ const g=new GB(); g.jit=0.04; const cen=p3cHQLocal(S.a,S.d), h=kamiH(cen.x,cen.z); g.frame(H.x,h,H.z,H.rot); fn(g,S.a,S.d); const m=new THREE.Mesh(ctx.own(g.geo()),vcMat); m.castShadow=true; m.receiveShadow=true; ctx.add(m); return m; };
   const col=(a,d,w,dd,hh)=>{ const p=p3cHQLocal(a,d); return ctx.obox(p.x,p.z,w,dd,H.rot,'house',{h:kamiH(p.x,p.z)+hh,p3a:1}); };
   const pile=(g,a,d)=>{ g.box(a,0.2,d,2.2,0.4,0.9,cc(0x9b7a52)); g.box(a+0.2,0.55,d,1.6,0.3,0.6,cc(0x8a6a44)); g.box(a-1.4,0.25,d+0.4,0.9,0.5,0.9,cc(0x8a857a)); };
-  // 農園：畝・野菜・水路と水門・収穫箱
-  const F=P3C_SITE.farm;
-  const fDone=mk('farm',(g,a,d)=>{ g.box(a,0.04,d,24,0.08,13,cc(0x5e4a36)); for(let k=-5;k<=5;k++){ g.box(a+k*2.1,0.16,d+0.5,0.9,0.18,10.5,cc(0x6e563e)); for(let j=-4;j<=4;j++) g.box(a+k*2.1,0.4,d+0.5+j*1.15,0.42,0.34,0.42,cc(j%2?0x4f8a3a:0x5f9a44)); }
-    g.box(a,0.06,d-6.3,24,0.06,0.6,cc(0x5a7a8a)); g.box(a-12.3,0.4,d-6.3,0.3,0.8,0.9,cc(0x8a8a82)); g.box(a-12.3,0.85,d-6.3,0.1,0.5,0.7,cc(0x6a5a48)); // 水路と小さな水門
-    g.box(a+11,0.35,d-6.5,1.1,0.7,0.8,cc(0x8a6a44)); g.box(a+11,0.72,d-6.5,1.0,0.06,0.7,cc(0x6a5440)); for(const x of [-12.2,12.2]) for(const z of [-6.6,6.6]) g.box(a+x,0.5,d+z,0.12,1.0,0.12,cc(0x6a5440)); });
+  // 農園の収穫箱は水路の端。畝に明暗の違う葉を交互につける。
+  const fDone=mk('farm',(g,a,d)=>{
+    g.box(a,0.035,d,24,0.07,13,cc(0x604b38));
+    for(let row=-5;row<=5;row++){
+      const x=a+row*2.1;
+      g.box(x,0.16,d+0.48,1.04,0.27,10.5,cc(row%2?0x816146:0x73543e));
+    }
+    g.box(a,0.12,d-6.15,24,0.05,0.54,cc(0x628287));
+    for(const z of [-6.52,-5.79]) g.box(a,0.17,d+z,24,0.21,0.15,cc(0x969182));
+    g.box(a-11.8,0.50,d-6.15,0.14,0.9,0.8,cc(0x6e736c));
+    p3cCrate(g,a+11,0.22,d-6.5,1.2,0.8,0.56);
+    for(const x of [-12,12]){
+      for(const z of [-4.7,0.5,5.7]) g.box(a+x,0.42,d+z,0.13,0.98,0.14,cc(0x6f583f));
+      for(const y of [0.45,0.73]) g.box(a+x,y,d+0.5,0.06,0.08,10.4,cc(0x9c8762));
+    }
+    // 角の水桶と鍬掛け。反対側の端には古い上着を着せた案山子。
+    const tx=a-10.7,tz=d+5.9;
+    kfRod(g,[tx,0.12,tz],[tx,0.80,tz],0.42,cc(0x7a837a),10);
+    for(let i=0;i<10;i++){
+      const t=-i*Math.PI/5,u=t-Math.PI/5;
+      g.tri([tx,0.72,tz],[tx+0.417*Math.cos(t),0.72,tz+0.417*Math.sin(t)],[tx+0.417*Math.cos(u),0.72,tz+0.417*Math.sin(u)],cc(0x557979));
+    }
+    for(const x of [-9.7,-7.5]) g.box(a+x,0.75,tz,0.11,1.5,0.13,cc(0x69523e));
+    g.box(a-8.6,1.38,tz,2.4,0.13,0.16,cc(0x92744e));
+    p3cToolRail(g,a-8.6,1.25,tz-0.10);
+    const sx=a+9.2,sz=d+5.85;
+    g.box(sx,0.86,sz,0.12,1.78,0.13,cc(0x81664a));
+    kfBox(g,sx,1.44,sz,1.42,0.26,0.2,0,cc(0x526573),0,0.07);
+    g.box(sx,1.24,sz,0.47,0.72,0.28,cc(0x485d6c));
+    g.box(sx,1.80,sz,0.28,0.31,0.27,cc(0xb89b72));
+    g.box(sx,1.98,sz,0.58,0.09,0.54,cc(0xb4975e));
+    g.box(sx,2.08,sz,0.31,0.14,0.29,cc(0x9e8254));
+  });
+  p3cFarmCrops(ctx,fDone);
   const fWip=mk('farm',(g,a,d)=>{ for(const x of [-12,12]) for(const z of [-6.5,6.5]) g.box(a+x,0.5,d+z,0.12,1.0,0.12,cc(0x8a6a44)); for(const z of [-6.5,6.5]) g.box(a,0.9,d+z,24,0.03,0.03,cc(0xe8e2d0)); pile(g,a-6,d-3); pile(g,a+5,d+2); });
   // 車両整備場：鉄骨の屋根（北が開いている）・奥の壁・工具の棚・ジャッキ
-  const gDone=mk('garage',(g,a,d)=>{ for(const x of [-3.6,3.6]) for(const z of [-3.1,3.1]) g.box(a+x,1.7,d+z,0.22,3.4,0.22,cc(0x8a3a2a)); g.box(a,3.5,d,8.0,0.18,7.0,cc(0x6f7a80)); g.box(a,3.75,d,8.2,0.1,3.0,cc(0x5f6a70));
-    g.box(a-3.6,1.6,d,0.15,3.2,6.2,cc(0x9aa0a6)); g.box(a+0.4,1.3,d+3.2,6,2.4,0.4,cc(0x5d6066)); for(let k=0;k<6;k++) g.box(a-2+k*0.8,1.6,d+2.95,0.1,0.6,0.1,cc(0x9aa0a6)); g.box(a-2.6,0.3,d-2.4,0.8,0.6,0.5,cc(0xc8463a)); g.box(a+0.0,0.02,d,4.6,0.04,2.6,cc(0x4a4a46)); });
+  const gDone=mk('garage',(g,a,d)=>{
+    p3cShedFrame(g,a,d,7.2,6.2,3.45,0.65,0x864b38,0x76888b);
+    g.box(a-3.6,1.58,d,0.16,3.16,6.2,cc(0x909991));
+    for(let k=0;k<10;k++) g.box(a-3.48,1.58,d-2.79+k*0.62,0.10,3.16,0.065,cc(0x74817f));
+    g.box(a+0.4,1.21,d+3.2,6,2.42,0.22,cc(0x6e7976));
+    g.box(a,1.01,d+2.89,5.5,0.16,0.53,cc(0x997853));
+    for(const x of [-2,0,2]) g.box(a+x,0.51,d+2.92,0.18,1.02,0.40,cc(0x475559));
+    p3cToolRail(g,a+0.7,2.05,d+3.04);
+    g.box(a-1.5,1.26,d+2.9,0.78,0.33,0.40,cc(0xa94e3d));
+    // 低床ジャッキと立てた操作棒。車止めの線だけを床に塗る。
+    g.box(a-2.7,0.16,d-2.0,0.49,0.27,1.0,cc(0xa34936));
+    kfRod(g,[a-2.7,0.27,d-2.25],[a-2.7,1.10,d-2.56],0.052,cc(0x454b49),6);
+    g.box(a-2.7,0.39,d-1.77,0.36,0.20,0.37,cc(0x697272));
+    g.box(a,0.01,d,4.7,0.06,5.9,cc(0x74756e));
+    for(const x of [-1.55,1.55]) g.box(a+x,0.05,d,0.085,0.015,5.45,cc(0xc2b690));
+  });
   const gWip=mk('garage',(g,a,d)=>{ for(const x of [-3.6,3.6]) for(const z of [-3.1,3.1]) g.box(a+x,0.9,d+z,0.22,1.8,0.22,cc(0x8a3a2a)); pile(g,a-1,d+1); });
   // 収集運搬施設：小屋・荷車・素材の置き場
-  const hDone=mk('haul',(g,a,d)=>{ g.box(a,1.3,d-2.2,8,2.6,0.25,cc(0x8a6a44)); for(const x of [-4,4]) g.box(a+x,1.3,d,0.25,2.6,4.6,cc(0x8a6a44)); g.box(a,2.7,d-0.2,8.6,0.15,5.2,cc(0x5a4a3a));
-    for(const [x,c1] of [[-2.6,0x7a5a3a],[0,0x8a8a82],[2.6,0x5a5c5e]]) g.box(a+x,0.45,d-1.4,2.2,0.9,1.2,cc(c1)); for(const x of [-1.5,1.5]){ g.box(a+x,0.6,d+3.6,1.4,0.35,0.8,cc(0x7a5a3a)); for(const z of [-0.45,0.45]) g.box(a+x,0.3,d+3.6+z,0.5,0.5,0.1,cc(0x2a2a2a)); } g.box(a+4.4,1.6,d+2.2,0.1,1.0,1.2,cc(0xe8e2d0)); });
+  const hDone=mk('haul',(g,a,d)=>{
+    p3cShedFrame(g,a,d,8,4.4,2.9,0.64,0x70553d,0x8a7562);
+    g.box(a,1.28,d-2.2,8,2.56,0.19,cc(0x80684e));
+    for(const x of [-4,4]){
+      g.box(a+x,0.74,d,0.17,1.48,4.6,cc(0x8c7459));
+      g.box(a+x,1.49,d,0.24,0.14,4.6,cc(0x5c4939));
+    }
+    for(const x of [-2.75,-0.85,1.05]) g.box(a+x,0.84,d-1.25,0.13,1.68,1.0,cc(0x635443));
+    for(const y of [0.24,1.0,1.74]) g.box(a-0.85,y,d-1.25,4.18,0.12,1.04,cc(0xa18760));
+    for(const [x,y] of [[-2.35,0.3],[-1.0,0.3],[0.38,1.06]]) p3cCrate(g,a+x,y,d-1.25,1.07,0.82,0.57);
+    // 台秤の皿・目盛板と、手前の二輪荷車。
+    g.box(a+2.65,0.14,d-0.6,1.35,0.28,1.18,cc(0x50625a));
+    g.box(a+2.65,0.34,d-0.6,1.45,0.12,1.27,cc(0x929992));
+    g.box(a+2.65,0.92,d-1.23,0.13,1.26,0.16,cc(0x535c54));
+    g.box(a+2.65,1.58,d-1.20,0.64,0.42,0.14,cc(0xd8cfb6));
+    kfBox(g,a+2.64,1.59,d-1.115,0.04,0.26,0.03,0,cc(0x784c3a),0,-0.4);
+    for(const x of [-1.45,1.45]){
+      for(const side of [-1,1]){
+        const wx=a+x+side*0.73;
+        kfRod(g,[wx-0.09,0.38,d+3.45],[wx+0.09,0.38,d+3.45],0.37,cc(0x444946),10);
+        g.box(wx,0.38,d+3.45,0.10,0.68,0.07,cc(0xa79d86));
+        g.box(wx,0.38,d+3.45,0.10,0.07,0.68,cc(0xa79d86));
+        g.box(a+x+side*0.56,0.86,d+3.46,0.09,0.34,1.52,cc(0x8c704d));
+        kfRod(g,[a+x+side*0.52,0.56,d+3.7],[a+x+side*0.52,0.89,d+4.95],0.06,cc(0x735940),4);
+      }
+      g.box(a+x,0.62,d+3.45,1.33,0.17,1.55,cc(0xa68a63));
+    }
+  });
   const hWip=mk('haul',(g,a,d)=>{ for(const x of [-4,4]) g.box(a+x,1.0,d-2.2,0.22,2.0,0.22,cc(0x8a6a44)); pile(g,a,d); });
+  // 共同住居は本部の2階。実際に入る半開きシャッター脇で、階段の絵札と藍の布を掲げる。
+  const entry={a:H.L/2+0.28,d:-4.62};
+  const sign=mk('housing',(g,a,d)=>{
+    g.box(a,1.87,d,0.18,1.0,1.32,cc(0x685039));
+    g.box(a+0.11,1.87,d,0.08,0.82,1.12,cc(0xe0d2b0));
+    for(let j=0;j<3;j++) g.box(a+0.16,1.60+j*0.13,d-0.30+j*0.28,0.03,0.10,0.33,cc(0x536359));
+    for(const y of [2.05,2.16]) g.box(a+0.16,y,d+0.26,0.03,0.045,0.34,cc(0x536359));
+    g.box(a+0.20,2.78,d,0.68,0.13,1.96,cc(0x6c7c78));
+    for(const z of [-0.47,0,0.47]) g.box(a+0.44,2.50,d+z,0.055,0.42,0.43,cc(0x4e6773));
+    g.box(a+0.12,5.45,d-3.88,0.42,0.12,2.6,cc(0x77624c));
+    for(const z of [-4.6,-3.8]) g.box(a+0.26,5.06,d+z,0.07,0.71,0.62,cc(0xadae95));
+  },entry);
+  const signWip=mk('housing',(g,a,d)=>{
+    for(const z of [-0.5,0.5]) kfBox(g,a+0.3,0.94,d+z,0.10,1.9,0.32,0,cc(0xb79a72),0,-0.15);
+  },entry);
   const G2=P3C_SITE.garage, H2=P3C_SITE.haul;
   const gcol=[col(G2.a-3.6,G2.d,0.3,6.2,3.2),col(G2.a+0.4,G2.d+3.2,6,0.5,2.4)], hcol=[col(H2.a,H2.d-2.2,8,0.4,2.6),col(H2.a-4,H2.d,0.4,4.6,2.6),col(H2.a+4,H2.d,0.4,4.6,2.6)];
-  P3C.f2={farm:{done:fDone,wip:fWip,cols:[]},garage:{done:gDone,wip:gWip,cols:gcol},haul:{done:hDone,wip:hWip,cols:hcol}}; p3cFac2Vis(); }
+  P3C.f2={housing:{done:sign,wip:signWip,cols:[]},farm:{done:fDone,wip:fWip,cols:[]},garage:{done:gDone,wip:gWip,cols:gcol},haul:{done:hDone,wip:hWip,cols:hcol}}; p3cFac2Vis(); }
 function p3cFac2Vis(){ const F=P3C.f2; if(!F) return; for(const id in F){ const o=F[id]; if(!o.done) continue; const s=p3cFac()[id], dn=!!(s&&s.done), lv=p3cLevel()>=P3C_FAC[id].lv; o.done.visible=dn; o.wip.visible=!dn&&lv&&!!s&&Object.keys(s.dl).length>0; for(const c of o.cols) c.active=dn; } }
 // ---- 依頼の場所の形（上志比を作るとき。進み具合で見え方を変える）----
 function p3cReqBuild(ctx){ P3C.rq={}; P3C.mks=[];
@@ -13166,12 +13342,14 @@ function p3cReqBuild(ctx){ P3C.rq={}; P3C.mks=[];
   { const p=S('trace',2); mk(p.x,p.z,0,g=>{ for(const [x,z,s] of [[0,0,0.16],[0.25,0.1,0.13],[-0.2,0.18,0.12],[0.1,-0.22,0.14],[0.35,-0.15,0.1],[-0.3,-0.1,0.11]]) g.box(x,s/2,z,s,s,s*1.2,cc(0x4a3a24)); for(let k=0;k<5;k++) g.box(-0.6+k*0.3,0.02,0.5,0.06,0.03,0.04,cc(0x8a6a3a)); }); }
   // つぶれた物置
   { const p=S('salvage',0), a=0.6; mk(p.x,p.z,a,g=>{ g.box(0,0.06,0,4.4,0.12,3.4,cc(0x6a6458)); for(const [x,z] of [[-2,-1.5],[2,-1.5],[-2,1.5]]) g.box(x,0.6,z,0.16,1.2,0.16,cc(0x6a5440)); });
-    const rf=mk(p.x,p.z,a,g=>{ g.box(0,0.9,0,4.8,0.08,3.8,cc(0x5a5c5e)); g.box(0.4,0.5,0.4,3.0,0.1,2.0,cc(0x6a6c6e)); g.box(1.6,0.35,-1.2,1.4,0.7,0.2,cc(0x6a5440)); g.box(-1.2,0.4,1.0,0.25,0.25,2.6,cc(0x6a5440)); }); // 落ちた屋根（傾けずに重ねる）
+    const rf=mk(p.x,p.z,a,g=>{ p3cSheet(g,-0.75,0.58,0,3.2,3.8,0.50,0x817565); kfBox(g,1.05,0.53,0.3,2.3,0.12,3.3,0.12,cc(0x657372),0,-0.26); g.box(1.6,0.35,-1.2,1.4,0.7,0.2,cc(0x6a5440)); g.box(-1.2,0.4,1.0,0.25,0.25,2.6,cc(0x6a5440)); }); // 片側が落ち、棟で折れたトタン
     const st=mk(p.x,p.z,a,g=>{ g.box(-0.8,0.25,-0.4,1.6,0.5,0.6,cc(0x9b7a52)); g.box(0.9,0.3,0.5,0.8,0.6,0.8,cc(0x6a6c6e)); g.box(-0.6,0.15,0.7,1.2,0.3,0.5,cc(0x8a6a44)); });
     const rf2=mk(p.x,p.z,a,g=>{ g.box(2.8,0.25,0.2,1.2,0.5,3.2,cc(0x5a5c5e)); }); // どかした屋根
     reg('salvage',0,{pre:[rf],post:[rf2],cols:[ctx.obox(p.x,p.z,4.4,3.4,a,'house',{h:kamiH(p.x,p.z)+1.0,p3a:1})]}); reg('salvage',1,{pre:[st]}); }
   // 農業倉庫（P3-A の周辺住宅の bld[310]：錆びた赤い波板）のシャッターの前の土砂。シャッターは建物の形の側にある（立つ所の 1.6m 奥）。トラクターも建物の形の側
-  { const p=S('tools',0), a=0.16, y0=kamiH(p.x,p.z); const shut2=mk(p.x,p.z,a,g=>{ g.box(0,0.85,-1.47,3.0,1.5,0.04,cc(0x1e1e1e)); },y0); // 持ち上がったシャッターの下の暗がり
+  { const p=S('tools',0), a=0.16, y0=kamiH(p.x,p.z); const shut2=mk(p.x,p.z,a,g=>{ g.box(0,0.85,-1.47,3.0,1.5,0.04,cc(0x31332e));
+      for(const x of [-1.53,1.53]) g.box(x,1.03,-1.42,0.11,2.04,0.13,cc(0x67685e));
+      g.box(0,1.66,-1.40,3.12,0.15,0.16,cc(0x947654)); },y0); // 持ち上がったシャッターの下の暗がり
     const mud=mk(p.x,p.z,a,g=>{ g.box(0,0.35,-0.95,3.6,0.7,1.1,cc(0x6a5a46)); g.box(-0.8,0.6,-0.8,1.4,0.5,0.9,cc(0x7a6a52)); g.box(1.1,0.25,-0.3,1.0,0.5,0.8,cc(0x5e5040)); g.box(0.2,0.9,-1.1,0.9,0.3,0.4,cc(0x6a5440)); },y0);
     const sa=Math.sin(a), ca=Math.cos(a); reg('tools',0,{pre:[mud],post:[shut2],cols:[ctx.obox(p.x+0.9*sa,p.z-0.9*ca,3.6,1.1,a,'house',{h:y0+0.9,p3a:1})]}); }
   // 火の見やぐら（はしご・半鐘）
@@ -13584,12 +13762,35 @@ function p3cVehIcon(k){ const g=new THREE.Group(), B=(c,w,h,d,x,y,z)=>{ const m=
 function p3cBuildWorks(ctx){ if(!P3C.f2) P3C.f2={}; const H=P3A.HQ, S=P3C_SITE.works, cen=p3cHQLocal(S.a,S.d), h=kamiH(cen.x,cen.z);
   const mk=fn=>{ const g=new GB(); g.jit=0.04; g.frame(H.x,h,H.z,H.rot); fn(g,S.a,S.d); const m=new THREE.Mesh(ctx.own(g.geo()),vcMat); m.castShadow=true; m.receiveShadow=true; ctx.add(m); return m; };
   const col=(a,d,w,dd,hh)=>{ const p=p3cHQLocal(a,d); return ctx.obox(p.x,p.z,w,dd,H.rot,'house',{h:kamiH(p.x,p.z)+hh,p3a:1}); };
-  const done=mk((g,a,d)=>{ for(const x of [-5,5]) for(const z of [-4,4]) g.box(a+x,1.9,d+z,0.24,3.8,0.24,cc(0x6a6e72)); g.box(a,3.9,d,10.6,0.16,8.6,cc(0x7a8288)); g.box(a,4.12,d,10.8,0.1,3.0,cc(0x6a7278)); // 鉄骨の柱と屋根
-    g.box(a,0.04,d,10,0.08,8,cc(0x6a6a66)); g.box(a+4.9,1.6,d,0.15,3.2,8,cc(0x8a8f94)); // 床・奥の壁
-    g.box(a+3.6,0.9,d-2.6,1.6,1.8,1.6,cc(0x8a4a32)); g.box(a+3.6,1.9,d-2.6,0.6,0.6,0.6,cc(0x6a3a28)); g.box(a+2.85,0.6,d-2.6,0.12,0.5,0.7,cc(0xf09a3a)); // 炉（れんが・火の口）
-    g.box(a+0.5,0.75,d+2.6,3.0,0.5,0.9,cc(0x5f6a70)); g.box(a-0.6,1.2,d+2.6,0.7,0.5,0.7,cc(0x4f5a60)); g.box(a+0.8,1.15,d+2.6,1.8,0.12,0.12,cc(0xa8b0b6)); for(const x of [-0.8,1.6]) g.box(a+x,0.25,d+2.6,0.3,0.5,0.6,cc(0x3a3e42)); // 旋盤（主軸）
-    g.box(a-2.8,0.9,d-0.5,2.4,0.12,1.2,cc(0x8a6a44)); for(const x of [-3.8,-1.8]) for(const z of [-1.0,0]) g.box(a+x,0.45,d+z,0.1,0.9,0.1,cc(0x6a5440)); g.box(a-3.2,1.05,d-0.6,0.5,0.2,0.3,cc(0x9aa0a6)); // 作業台
-    g.box(a-3.6,0.35,d+3.0,1.0,0.7,0.8,cc(0x5a5c5e)); g.box(a-3.6,0.75,d+3.0,0.9,0.08,0.7,cc(0x8e969c)); }); // 鋼材の棚
+  const done=mk((g,a,d)=>{
+    p3cShedFrame(g,a,d,10,8,3.85,0.85,0x505f60,0x85918e);
+    g.box(a,0.04,d,10,0.08,8,cc(0x79786f));
+    g.box(a+4.9,1.6,d,0.15,3.2,8,cc(0x888b7e));
+    for(const z of [-3.5,-1.75,0,1.75,3.5]) g.box(a+4.78,1.61,d+z,0.12,3.2,0.09,cc(0x697674));
+    // 耐火れんがの炉と屋根を抜ける煙道。炉口は中央の通路側。
+    for(let j=0;j<4;j++) g.box(a+3.6,0.30+j*0.40,d-2.6,1.63,0.39,1.62,cc(j%2?0x966548:0x88583f));
+    g.box(a+2.77,0.88,d-2.6,0.09,0.85,1.12,cc(0x423c34));
+    g.box(a+2.71,0.70,d-2.6,0.04,0.22,0.80,cc(0xd48945));
+    g.box(a+3.6,1.94,d-2.6,1.30,0.52,1.34,cc(0x74604d));
+    kfRod(g,[a+3.6,2.16,d-2.6],[a+3.6,5.20,d-2.6],0.24,cc(0x635e53),8);
+    g.box(a+3.6,5.28,d-2.6,0.68,0.12,0.68,cc(0x4e5552));
+    // 鋳鉄の旋盤。台脚と主軸、尾台と送りハンドル。
+    for(const x of [-0.68,1.68]) g.box(a+x,0.44,d+2.6,0.57,0.72,0.84,cc(0x485f59));
+    g.box(a+0.5,0.92,d+2.6,3.02,0.26,0.9,cc(0x587067));
+    g.box(a-0.62,1.28,d+2.6,0.73,0.64,0.75,cc(0x486057));
+    kfRod(g,[a-0.24,1.37,d+2.6],[a+1.35,1.37,d+2.6],0.105,cc(0xb4b9af),8);
+    g.box(a+1.5,1.22,d+2.6,0.4,0.42,0.62,cc(0x627b73));
+    g.box(a+0.42,1.03,d+2.09,0.46,0.40,0.16,cc(0x80918a));
+    // 鍛冶台の万力、奥壁の工具、角材と平鋼の棚。
+    g.box(a-2.8,0.93,d-0.5,2.4,0.17,1.2,cc(0x927751));
+    for(const x of [-3.8,-1.8]) for(const z of [-0.95,-0.05]) g.box(a+x,0.47,d+z,0.14,0.92,0.14,cc(0x68543c));
+    g.box(a-3.2,1.13,d-0.44,0.58,0.23,0.33,cc(0x526569));
+    for(const x of [-3.39,-3.04]) g.box(a+x,1.29,d-0.44,0.14,0.19,0.41,cc(0x89938e));
+    kfRod(g,[a-3.6,1.07,d-0.44],[a-2.91,1.07,d-0.44],0.045,cc(0xb4b4a8),6);
+    for(const z of [0.38,1.55,2.73]){ g.box(a+4.73,2.0,d+z,0.10,1.06,0.08,cc(0xa08c69)); g.box(a+4.68,1.53,d+z,0.14,0.22,0.36,cc(0x586569)); }
+    for(const x of [-4.35,-2.65]) g.box(a+x,0.46,d+3.0,0.16,0.86,1.08,cc(0x605644));
+    for(let j=0;j<4;j++) g.box(a-3.5,0.94,d+2.59+j*0.24,2.18-j*0.06,0.12,0.18,cc(j%2?0x80796a:0x626c6a));
+  });
   const wip=mk((g,a,d)=>{ for(const x of [-5,5]) for(const z of [-4,4]) g.box(a+x,1.0,d+z,0.24,2.0,0.24,cc(0x6a6e72)); g.box(a-2,0.2,d+1,2.4,0.4,1.0,cc(0x8a8f94)); g.box(a+2,0.25,d-1,2.2,0.5,0.9,cc(0x9b7a52)); g.box(a+2.2,0.6,d-1,1.6,0.3,0.6,cc(0x8a6a44)); });
   const cols=[col(S.a+4.9,S.d,0.3,8,3.2),col(S.a+3.6,S.d-2.6,1.6,1.6,1.8),col(S.a+0.5,S.d+2.6,3.0,0.9,1.0)];
   P3C.f2.works={done,wip,cols}; p3cFac2Vis(); }
@@ -15230,8 +15431,22 @@ function p3bHqProps({gb,X,Z,prop,flat,cols,PL}){
   const st=p3bState(), R=st.rep;
   // ---- 倉庫：鉄の棚（直す前は倒れている）・崩れた壁と床・雨漏り ----
   const S1=R.storage[0], S2=R.storage[1], S3=R.storage[2];
-  for(let k=0;k<3;k++){ const x=10.5+k*3.6; if(S1||k===0){ prop(x,2.4,2.8,2.2,0.7,0x6f7a80); for(let s=0;s<3;s++) prop(x,2.4,2.6,0.08,0.8,0x8a9093,false,0.6+s*0.7); if(S1) for(let b=0;b<3;b++) prop(x-0.9+b*0.9,2.4,0.6,0.45,0.5,[0xa0784a,0x8a6a44,0xb08a5a][b],false,0.66+(b%2)*0.7); }
-    else { prop(x,3.4,2.8,0.7,2.2,0x6a747a); for(let b=0;b<2;b++) prop(x-0.6+b*1.3,5.0+b*0.4,0.6,0.45,0.5,[0xa0784a,0x8a6a44][b],false); } } // 倒れた棚
+  for(let k=0;k<3;k++){
+    const x=10.5+k*3.6;
+    if(S1||k===0){
+      if(S1){
+        cols.push(addBox(X+x,Z+2.4,2.8,0.7,'wall',{h:2.2,p3a:1}));
+        for(const end of [-1,1]) for(const side of [-1,1]) prop(x+end*1.32,2.4+side*0.30,0.12,2.2,0.10,0x49585a,false);
+      }else prop(x,2.4,2.8,2.2,0.7,0x6f7a80);
+      for(let j=0;j<3;j++){
+        prop(x,2.4,2.6,0.08,0.8,0x8a9093,false,0.6+j*0.7);
+        if(S1) prop(x-0.9+j*0.9,2.4,0.6,0.45,0.5,[0xa0784a,0x8a6a44,0xb08a5a][j],false,0.68+(j%2)*0.7);
+      }
+    }else{
+      prop(x,3.4,2.8,0.7,2.2,0x6a747a);
+      for(let j=0;j<2;j++) prop(x-0.6+j*1.3,5.0+j*0.4,0.6,0.45,0.5,[0xa0784a,0x8a6a44][j],false);
+    }
+  }
   if(!S2){ prop(17.5,6.5,2.8,0.6,0.8,0x6f7a80); for(const [x,z,s] of [[16.3,7.4,0.7],[18.6,7.9,0.5],[19.4,6.8,0.6],[17.0,8.4,0.45]]) prop(x,z,s,s*0.6,s*0.8,0x8a857a,false); gb.frame(X,0,Z,0); gb.box(21.85,1.0,6.2,0.3,0.9,1.6,cc(0x5a554c)); } // 崩れた床と壁の穴
   else { prop(19.6,7.6,1.2,1.0,1.2,0x9b7a52); prop(18.2,7.8,1.0,0.6,0.8,0xa0784a); }
   if(!S3){ flat(19.8,2.2,2.4,1.6,0x3e4c56); prop(20.6,1.6,0.45,0.45,0.45,0x6d7880,false); } // 雨漏りの水たまりとバケツ
@@ -15242,6 +15457,11 @@ function p3bHqProps({gb,X,Z,prop,flat,cols,PL}){
   else { prop(12,15.5,3.2,0.55,1.2,0x5e5040); gb.frame(X,0,Z,0); gb.box(13.5,0.7,15.5,0.2,0.3,1.1,cc(0x4a3f33)); }
   prop(16.5,15.5,2.4,1.2,1.0,W2?0x55707c:0x5a5048); prop(20.5,12.5,1.0,1.3,0.8,W2?0x3e7a6a:0x5a5246); if(W2) for(const [x,z,y] of [[16.5,15.0,1.25],[20.5,12.1,1.35]]) prop(x,z,0.18,0.12,0.12,0x6fe08a,false,y);
   prop(23.6,14,0.2,2.0,3.5,0x5d6066,false); for(let k=0;k<6;k++) prop(23.45,14,0.05,0.06,0.9,0x9aa0a6,false,1.2+k*0.2);
+  if(W2){
+    prop(15.91,15.5,0.42,0.34,0.63,0x58746e,false,1.2);
+    prop(16.61,15.5,1.09,0.13,0.13,0xaab2aa,false,1.33);
+    for(const y of [0.59,0.75,0.91]) prop(20.5,12.04,0.64,0.06,0.06,0x384d4e,false,y);
+  }
   if(!W3){ for(const [x,z,s] of [[10.5,12,1.6],[15,11.4,1.2],[19,16.8,1.4]]) flat(x,z,s,s*0.8,0x5d574e); prop(16,13,0.4,0.25,0.4,0x3a3a36,false,2.2); }
   else for(const x of [11,16,21]) prop(x,13.5,0.5,0.15,0.5,0xf6e7a0,false,2.35);
   // ---- 機械室（発電機・配電盤・工具箱）・事務所跡 ----
@@ -15253,7 +15473,23 @@ function p3bHqProps({gb,X,Z,prop,flat,cols,PL}){
   cols.push(addBox(X+30,Z+13.05,6.4,2.6,'wall',{h:0.6,p3a:1}));
   // ---- 2階：共同住居（布団）・拠点管理・閉じた部屋 ----
   const O=44; for(const x of [O+2,O+5,O+12,O+15]) prop(x,9,1.0,0.12,2.0,0xe8e2d0,false);
-  { const hs=p3cFac().housing; if(hs.done){ for(const x of [O+2,O+5,O+12,O+15]){ prop(x,9.2,1.05,0.14,2.0,0x6a8ab0,false,0.05); prop(x,8.3,0.7,0.12,0.4,0xf2efe6,false,0.19); } for(const x of [O+3.5,O+13.5]) prop(x,10.8,0.12,1.6,2.2,0xd8cbb0,false); for(const x of [O+8.5,O+18.5]) prop(x,5.2,0.6,0.9,0.4,0x8a6a44); for(const x of [O+1.2,O+11.2]) prop(x,5.0,0.3,0.6,0.3,0xf6e7a0,false,0.9); } // 直した共同住居：掛け布団・枕・ついたて・たんす・明かり
+  { const hs=p3cFac().housing; if(hs.done){
+      for(const x of [O+2,O+5,O+12,O+15]){
+        prop(x,9.34,1.05,0.16,1.68,0x607f90,false,0.07);
+        prop(x,8.60,1.05,0.07,0.27,0xc1cfbf,false,0.21);
+        prop(x,8.28,0.7,0.12,0.4,0xe5decb,false,0.14);
+      }
+      for(const x of [O+3.5,O+13.5]){
+        prop(x,10.8,0.09,1.4,2.12,0xc3b69a,false,0.10);
+        for(const z of [9.73,10.8,11.87]) prop(x,z,0.14,1.58,0.09,0x795e42,false);
+        for(const y of [0.18,0.94,1.46]) prop(x,10.8,0.13,0.075,2.2,0x876a4d,false,y);
+      }
+      for(const x of [O+8.5,O+18.5]) prop(x,5.2,0.6,0.9,0.4,0x856649);
+      for(const x of [O+1.2,O+11.2]){
+        prop(x,5.0,0.33,0.38,0.32,0xe8d4a0,false,1.01);
+        for(const y of [0.93,1.39]) prop(x,5.0,0.37,0.08,0.36,0x615340,false,y);
+      }
+    }
     else if(Object.keys(hs.dl).length) for(const [x,z] of [[O+7,10.5],[O+16,10.5]]){ prop(x,z,2.0,0.35,0.8,0x9b7a52,false); prop(x,z,1.4,0.25,0.5,0xc8b48a,false,0.35); } } // 工事の資材
   prop(6.2,17.6,1.6,1.4,0.12,0x6a5440,false,0.6); prop(6.2,17.55,1.3,1.0,0.04,0xe8e4d8,false,0.8); // 拠点の管理の掲示板（v0.82）
   prop(O+8,6,1.2,0.5,0.6,0x7a6a5a); prop(O+18,6,1.2,0.5,0.6,0x7a6a5a); // 共同住居の低い机（v0.83：v0.82 で消えていたのを戻した）

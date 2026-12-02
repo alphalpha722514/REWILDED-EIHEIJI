@@ -57,7 +57,16 @@ async def scenario(browser, route, width, height, touch):
             seen.add(m);modelTriangles+=(m.geometry.index||m.geometry.attributes.position).count/3;
             modelCalls++;
           });
-          return {triangles,calls,modelTriangles,modelCalls};})()""")
+          const facilities={};
+          for(const [id,parts] of Object.entries(P3C.f2||{})){
+            const m=[parts.done,parts.wip].find(o=>o?.visible);
+            if(m){
+              let triangles=0,calls=0;
+              m.traverseVisible(o=>{if(o.isMesh){triangles+=(o.geometry.index||o.geometry.attributes.position).count/3*(o.isInstancedMesh?o.count:1);calls++;}});
+              facilities[id]={triangles,calls};
+            }
+          }
+          return {triangles,calls,modelTriangles,modelCalls,facilities};})()""")
         assert stats['triangles'] > 0 and stats['calls'] > 0, name
         measurements.append({'種類': name, 'fps': fps, **stats})
         print(width, height, name, stats, flush=True)
@@ -103,11 +112,22 @@ async def scenario(browser, route, width, height, touch):
         for state in ['empty', 'armed', 'sprung']:
             await ev(f"p3fState().trap='{state}';p3cDefenseVis()")
             await capture('trap-' + state, 'P3F_SITE.trap', [-2.3, 2.4, -3.7], 0.55, 2.8)
-        for key, camera in [('garage', [-6, 6, -10]), ('farm', [17, 17, -18]),
-                            ('haul', [10, 6, -6]), ('works', [10, 8, 8])]:
+        # 整備場は開いた妻側から。共同住居は本部2階なので、外では入館口と階上の窓を写す。
+        shots = [('garage', [3, 4.8, -11], 1.7, 12), ('farm', [17, 17, -18], 0.9, 30),
+                 ('haul', [2.8, 5.7, 10], 1.35, 13), ('works', [-4, 4.5, 12], 2.1, 15)]
+        for key, camera, aim, span in shots:
             assert await ev(f'P3C.f2.{key}.done.visible')
             await capture(key, f'p3cHQLocal(P3C_SITE.{key}.a,P3C_SITE.{key}.d)', camera,
-                          span=30 if key == 'farm' else 14)
+                          aim, span)
+        entrance = 'p3cHQLocal(P3A.HQ.L/2+0.3,-6.8)'
+        await capture('housing-entrance', entrance, [4.5, 2.5, -12], 3.0, 10)
+        await ev("for(const id of ['housing','garage','farm','haul','works']){const f=p3cFac()[id];f.done=0;f.dl={wood:1}}p3cFac2Vis()")
+        for key, camera, aim, span in shots:
+            assert await ev(f'P3C.f2.{key}.wip.visible')
+            await capture(key+'-wip', f'p3cHQLocal(P3C_SITE.{key}.a,P3C_SITE.{key}.d)', camera,
+                          aim, span)
+        await capture('housing-entrance-wip', entrance, [4.5, 2.5, -12], 3.0, 10)
+        await ev("for(const id of ['housing','garage','farm','haul','works'])p3cFac()[id].done=1;p3cFac2Vis()")
         await ev("cam.override=null;const dr=P3A.doors.find(d=>d.id==='hq');P.x=dr.x;P.z=dr.z;p3aEnter(dr)")
         await wait("P3A.inside&&!P3A.busy&&P3A.inId==='hq'")
         await capture('housing', '({x:P3A_IN.x+48,z:P3A_IN.z+9})', [0.8, 5.9, 2.1], 0.25, 6.2)
