@@ -82,7 +82,7 @@ async def scenario(browser, width, height, touch, route, shots):
         await wait("S.mode==='playing'")
         await ev(FARM['BASE'])
         await ev("""prog.chapter2.progress.mutantMet=true; prog.p3.hq.plan=1; prog.p3.hq.beasts=1;
-          prog.p3c.lv=2; p3cFac().defense.done=1; prog.p3c.req.trace={r:1,a:1,s:[1,1,1]};
+          prog.p3c.lv=2; prog.p3c.ev.res=1; p3cFac().defense.done=1; prog.p3c.req.trace={r:1,a:1,s:[1,1,1]};
           inv.wood=10; inv.rope=4; inv.trapKit=1;""")
         if not touch:
             await ev("prog.p3c.req.bell={r:1,a:1,s:[1]}")
@@ -124,11 +124,21 @@ async def scenario(browser, width, height, touch, route, shots):
             await ev('P.x=P3F_SITE.tower.x; P.z=P3F_SITE.tower.z')
         await act('見張りの報告')
         await wait("p3fState().step==='main'&&p3fState().left>0")
+        await ev('p3fAdvance(p3fState().left-12)')
+        await wait("p3fFx?.stage===2&&!$('p3fNE').hidden&&S.mode==='playing'")
+        assert '北東' in await page.locator('#banner').inner_text()
         await ev('P.x-=100; p3bAdvance(3);')
         await wait("p3fState().left===0")
         assert await ev("!p3fBattle&&p3fState().encounter==='prep'")
         await ev('P.x=P3F_SITE.tower.x;P.z=P3F_SITE.tower.z')
         await wait("p3fBattle?.main&&p3fState().fight.wave===0")
+        await wait("p3fFx?.edges.left>0&&$('banner').classList.contains('show')")
+        alarm = await page.locator('#banner').inner_text()
+        assert '第1波' in alarm and ('見張りの声' if touch else '半鐘') in alarm
+        assert await ev("S.mode==='playing'&&f31Scene()==='invasion'")
+        await wait("AU.ok&&AU.cur==='invasion'&&p3fFx.buses.has('seleft')")
+        assert await ev("p3fFx.buses.get('seleft').pan.value*p3fPan('left')>=0")
+        await shot('alarm')
         # 無防備の入口を実際の敵が攻撃するまで待ち、以後は同じAIの時計を早送りする。
         await wait("p3fState().fight?.gate<P3F_MAIN.gate&&p3fBattle.members.some(e=>e.p3fPastFence&&dist(e.x,e.z,P3F_MAIN.entry.x,P3F_MAIN.entry.z)<=2)")
         # 通常セーブの書込みだけを拒否し、敗北直後に同じタブを再読込する。
@@ -166,6 +176,12 @@ async def scenario(browser, width, height, touch, route, shots):
         assert await ev('P.hp>=Math.ceil(P.maxHp*0.5)&&P.hp<=Math.ceil(P.maxHp*0.5)+2')
         await ev("waveSpawns.length=0;P.x=P3F_SITE.tower.x;P.z=P3F_SITE.tower.z;p3bAdvance(3)")
         for wave, count in enumerate([3, 4, 4]):
+            if wave == 2:
+                await wait("p3fState().fight?.wave===2&&$('banner').classList.contains('p3fFinal')")
+                assert '変異猿2体' in await page.locator('#banner').inner_text()
+                assert await ev("S.mode==='playing'&&f31Scene()==='boss'")
+                await wait("AU.cur==='boss'")
+                await shot('final-wave')
             await wait(f"p3fState().fight?.wave==={wave}&&p3fBattle?.members.length==={count}")
             assert set(await ev('p3fBattle.members.map(e=>e.p3fSide)')) == {'left', 'right'}
             if wave == 2:
@@ -179,11 +195,16 @@ async def scenario(browser, width, height, touch, route, shots):
                 await shot('main-wave-2')
             await ev("for(const e of p3fBattle.members) damageEnemy(e,10000,'heavy',0,{dot:true})")
         await wait("!p3fBattle&&p3fState().step==='postwar'")
+        assert '本隊が撤退' in await page.locator('#banner').inner_text()
+        await wait("p3fFx?.retreat>0&&p3fFx.runner.g.visible&&p3fResidentWalk('evac')&&P3CM.evac.m.g.visible")
+        await ev("const r=p3fFx.runner.g.position;P.facing=Math.atan2(r.x-P.x,r.z-P.z);setCam(P.facing)")
+        await wait("cam.init&&p3fFx?.retreat>0")
+        await shot('retreat')
+        await wait("!p3fFx&&$('p3fWest').hidden&&$('p3fNE').hidden")
         assert await ev("readSave().chapter2.progress.p3f.step") == 'postwar'
         assert await ev("enemies.filter(e=>e.mode==='p3f').length") == 0
         assert await ev('mainPeaks') == [3, 4, 4]
         assert await ev('waveSpawns.length') == 11
-        assert '本隊が撤退' in await page.locator('#banner').inner_text()
         assert await ev('p3cLevel()===2&&!p3fState().reinforced.left&&!p3fState().reinforced.right')
         await act('住民の無事')
         await dialogue('見張り', 'みんな無事')
@@ -238,7 +259,7 @@ async def scenario(browser, width, height, touch, route, shots):
         assert '反撃の準備' in await page.locator('#journalPages').inner_text()
         await shot('counter-journal')
         assert not errors, errors
-        print(f'合格 {width}×{height}　見張り台の下と外・小襲撃2回・修理・本隊突破・再挑戦・3波勝利・同時最大4・戦闘後の敵0・戦後報告・鋼材強化・反撃の記録帳・ページエラー0')
+        print(f'合格 {width}×{height}　見張り台の下と外・小襲撃2回・修理・準備末期・警報・本隊突破・再挑戦・最終波・撤退・3波勝利・同時最大4・戦闘後の敵0・戦後報告・鋼材強化・反撃の記録帳・ページエラー0')
     finally:
         await context.close()
 

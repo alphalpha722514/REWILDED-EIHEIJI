@@ -399,6 +399,13 @@ html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;backgrou
 .toast{background:var(--panel);border-left:3px solid var(--gold);padding:5px 10px;font-size:13px;border-radius:3px;animation:tin .2s ease-out;}
 .toast.bad{border-left-color:var(--danger);}
 @keyframes tin{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
+.p3fEdge{position:absolute;top:44%;padding:.32em .65em;background:#301b12ed;color:#ffe1a2;border-block:1px solid #ce8144;font:bold clamp(13px,2vw,19px)/1.3 var(--display);pointer-events:none;text-shadow:0 1px 3px #000}
+.p3fEdge[data-edge="left"]{left:0;border-left:4px solid #ffae49}
+.p3fEdge[data-edge="right"]{right:0;border-right:4px solid #ffae49}
+#p3fNE{top:49%}
+#banner.p3fNotice{left:50%;right:auto;top:24%;transform:translateX(-50%);width:max-content;max-width:94%;box-sizing:border-box;padding:.18em .65em .25em;background:linear-gradient(90deg,transparent,#281c15ed 12%,#281c15ed 88%,transparent);font-size:clamp(20px,3vw,36px);color:#fff2ce;line-height:1.25}
+#banner.p3fNotice small{font-size:clamp(12px,1.6vw,16px);margin-top:.15em}
+#banner.p3fFinal{border-block:2px solid #ce7848;color:#ffe5af;text-shadow:0 2px 6px #250b02,0 0 16px #b04423}
 #banner{left:0;right:0;top:32%;text-align:center;font-family:var(--display);font-size:clamp(28px,5vw,54px);letter-spacing:.12em;text-shadow:0 2px 12px rgba(0,0,0,.8);opacity:0;transition:opacity .4s;}
 #banner small{display:block;font-family:var(--body);font-size:16px;letter-spacing:.05em;margin-top:6px;color:var(--washi);}
 @media (max-width:480px){
@@ -894,6 +901,7 @@ img.ld{background:rgba(255,255,255,.05);border-radius:10px;}
   <div id="prompt" class="panel" hidden></div>
   <div id="toasts"></div>
   <div id="banner"></div>
+  <div id="p3fWest" class="p3fEdge" hidden></div><div id="p3fNE" class="p3fEdge" hidden></div>
 </div>
 
 <div id="touch" hidden>
@@ -4960,7 +4968,13 @@ function f31Sched(){ if(!AC||!AU.ok) return; const now=AC.currentTime;
   if(SND.amb&&ph==='day'&&S.mode==='playing'&&!(typeof P3A!=='undefined'&&P3A.inside)&&now>(AU.birdT||0)){ AU.birdT=now+3+Math.random()*7; rivBird(now+0.05); } // v0.85：昼の鳥
   if(SND.amb&&AU.fireNear&&now>AU.crackT){ AU.crackT=now+0.25+Math.random()*0.6; const s=AC.createBufferSource(); s.buffer=noiseBuf; const f=AC.createBiquadFilter(); f.type='highpass'; f.frequency.value=1800; const g=AC.createGain();
     g.gain.setValueAtTime(0.03,now+0.02); g.gain.exponentialRampToValueAtTime(0.0001,now+0.08); s.connect(f); f.connect(g); g.connect(AU.amb); s.start(now+0.02,Math.random()*0.8,0.08); s.onended=()=>{ s.disconnect(); f.disconnect(); g.disconnect(); }; } }
-function f31Scene(){ if(S.mode==='title') return 'title'; if(prog.stage==='cleared') return 'clear'; if(bossActive) return 'boss';
+function f31Scene(){ if(S.mode==='title') return 'title';
+  if(p3fBattle&&REG.cur==='kamishihi'){
+    if(p3fBattle.restT) return 'night';
+    if(p3fState().fight?.wave===2) return 'boss';
+    return p3fBattle.main?'invasion':'battle';
+  }
+  if(prog.stage==='cleared') return 'clear'; if(bossActive) return 'boss';
   if(ev.kind==='invasion') return 'invasion'; if(ev.kind) return 'battle';
   for(const e of enemies){ if(e.state==='dead'||e.removed||e.type==='boss') continue; if(['chase','wind','charge','tusk','strike','recover','dash','alert'].includes(e.state)&&dist(e.x,e.z,P.x,P.z)<18) return 'battle'; }
   return f31Night()?'night':'day'; }
@@ -4984,10 +4998,12 @@ function p3eShopSound(on,now){
   }
 }
 function f31AudioUpdate(){ if(!AU.ok) return; f31SetScene(p3e5Cut?(p3e5Cut.calm?'day':'night'):f31Scene()); const now=AC.currentTime;
+  if(p3fBattle&&p3fFx&&!p3e5Cut) p3fFx.scores.add(AU.cur);
   const shop=P3A.inside&&P3A.inId==='shop'&&S.mode!=='title';
   p3eShopSound(shop&&SND.amb,now);
   const ph=f10Has('F')?f10Phase():'day'; const night=ph==='night'&&S.mode!=='title';
-  AU.windG.gain.setTargetAtTime(f31WindLevel(),now,0.5);
+  const raidWind=p3fBattle?(p3fBattle.restT?0.65:1.55):1+0.2*(p3fFx?.stage||0);
+  AU.windG.gain.setTargetAtTime(f31WindLevel()*raidWind,now,0.5);
   AU.rainG.gain.setTargetAtTime(shop||S.mode==='title'?0:0.035*weather.rain*weather.strength,now,0.25);
   const danger=!shop&&night&&zoneNow==='danger'; AU.droneG.gain.setTargetAtTime(danger?0.05:0,now,0.8);
   AU.fireNear=!!(NW.on&&night&&f31NearFire());
@@ -4996,7 +5012,9 @@ function f31AudioUpdate(){ if(!AU.ok) return; f31SetScene(p3e5Cut?(p3e5Cut.calm?
   AU.amb.gain.setTargetAtTime(SND.amb?SND.ambVol*volume*duck:0,now,0.2);
   truckSoundUpdate(now,paused); }
 function f31SndBtns(){ const set=(id,on,nm)=>{ const b=$(id); if(b) b.textContent=`${nm}：${on?'オン':'オフ'}`; }; set('sndSe',!S.muted,'効果音'); set('sndBgm',SND.bgm,'BGM'); set('sndAmb',SND.amb,'環境音'); set('sndCar',SND.car,'車の音'); }
-function f31SndToggle(k){ if(k==='se'){ S.muted=!S.muted;if(S.muted) stopBeastVoices51(); SND.se=!S.muted; } else SND[k]=!SND[k]; f31SndSave(); f31SndBtns(); f31AudioUpdate(); }
+function f31SndToggle(k){ if(k==='se'){ S.muted=!S.muted;if(S.muted) stopBeastVoices51(); SND.se=!S.muted;
+    if(S.muted) p3fMuteSE();
+  } else SND[k]=!SND[k]; f31SndSave(); f31SndBtns(); f31AudioUpdate(); }
 
 // ---- まとめ：毎コマ（描画のあと） ----
 function f31Update(){ f31LoreVis(); f31AudioUpdate();
@@ -7450,7 +7468,7 @@ function fieldRespawnDelay(tracked,bossCleared){
   return (tracked?75:100)*(bossCleared?FIELD_RESPAWN_AFTER_BOSS:1);
 }
 // Chapter 2: playable opening defense. Travel awaits the surveyed Kamishihi map.
-let p3fBattle=null, p3fStartFailed=false;
+let p3fBattle=null, p3fStartFailed=false, p3fFx=null;
 function chapter2State(saved,bossCleared){
   const s=saved&&typeof saved==='object'&&!Array.isArray(saved)?saved:{};
   return {
@@ -7899,17 +7917,18 @@ const parts=[]; const partGeos=[[[0,0.12],[0.1,-0.07],[-0.04,-0.1],[-0.11,0.02]]
 const shardMats={}; function shardMat(c){ return shardMats[c]||(shardMats[c]=new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide})); }
 for(let i=0;i<80;i++){ const m=new THREE.Mesh(partGeos[i%3],shardMat(0xffffff)); const e=new THREE.Mesh(partGeos[i%3],shardMat(INKC)); e.scale.setScalar(1.3); e.position.z=-0.004; m.add(e); m.visible=false; scene.add(m); parts.push({m,life:0,vx:0,vy:0,vz:0}); }
 let partIdx=0;
-function spawnParticles(x,y,z,n,col,spd=5){
+function spawnParticles(x,y,z,n,col,spd=5,owner=null){
+  const random=owner?.random||Math.random;
   for(let i=0;i<n;i++){ const p=parts[partIdx=(partIdx+1)%parts.length];
-    p.m.material=shardMat(col); p.m.visible=true; p.m.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6); const gy=groundH(x,z); p.gy=gy; p.m.position.set(x,gy+y,z); p.life=0.35+Math.random()*0.3; const s0=0.7+Math.random()*0.9; p.m.scale.setScalar(s0);
-    const a=Math.random()*TAU; const s=spd*(0.4+Math.random()*0.6); p.vx=Math.cos(a)*s; p.vz=Math.sin(a)*s; p.vy=2+Math.random()*4; }
+    p.owner=owner; p.m.material=shardMat(col); p.m.visible=true; p.m.rotation.set(random()*6,random()*6,random()*6); const gy=groundH(x,z); p.gy=gy; p.m.position.set(x,gy+y,z); p.life=0.35+random()*0.3; const s0=0.7+random()*0.9; p.m.scale.setScalar(s0);
+    const a=random()*TAU; const s=spd*(0.4+random()*0.6); p.vx=Math.cos(a)*s; p.vz=Math.sin(a)*s; p.vy=2+random()*4; }
 }
 // 鼻息・砂ぼこり（ふわっと膨らんで消える）
 const puffs=[]; const puffMats=[];
 const puffGeo=(()=>{ const sh=new THREE.Shape(); const N=40; for(let i=0;i<=N;i++){ const a=i/N*Math.PI*2; const r=0.8+0.2*Math.max(0,Math.sin(a*7)); const x=Math.cos(a)*r, y=Math.sin(a)*r; i?sh.lineTo(x,y):sh.moveTo(x,y); } return new THREE.ShapeGeometry(sh); })();
 for(let i=0;i<24;i++){ const mt=new THREE.MeshBasicMaterial({color:0xf4efe2,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}); puffMats.push(mt); const m=new THREE.Mesh(puffGeo,mt); m.visible=false; scene.add(m); puffs.push({m,life:0,max:1,vx:0,vy:0,vz:0,s:1}); }
 let puffIdx=0;
-function puff(x,y,z,vx,vy,vz,s=0.25,col=0xf4efe2,life=0.6){ const p=puffs[puffIdx=(puffIdx+1)%puffs.length]; p.m.visible=true; p.m.material.color.setHex(col); p.m.position.set(x,y,z); p.vx=vx; p.vy=vy; p.vz=vz; p.life=life; p.max=life; p.s=s; }
+function puff(x,y,z,vx,vy,vz,s=0.25,col=0xf4efe2,life=0.6,owner=null){ const p=puffs[puffIdx=(puffIdx+1)%puffs.length]; p.owner=owner; p.m.visible=true; p.m.material.color.setHex(col); p.m.position.set(x,y,z); p.vx=vx; p.vy=vy; p.vz=vz; p.life=life; p.max=life; p.s=s; }
 function updatePuffs(dt){ for(const p of puffs){ if(p.life<=0) continue; p.life-=dt; const k=1-p.life/p.max; p.m.position.x+=p.vx*dt; p.m.position.y+=p.vy*dt; p.m.position.z+=p.vz*dt; p.vx*=0.92; p.vz*=0.92; p.m.scale.setScalar(p.s*(0.6+k*1.6)); p.m.quaternion.copy(camera.quaternion); p.m.material.opacity=0.75*(1-k); if(p.life<=0) p.m.visible=false; } }
 
 // ================= DOM：浮遊テキスト・HPバー・吹き出し =================
@@ -7933,23 +7952,23 @@ function setTxt(id,v){ if(txtCache.get(id)===v) return; txtCache.set(id,v); $(id
 function setW(id,r){ const v=(clamp(r,0,1)*100).toFixed(1)+'%'; if(txtCache.get(id+'w')===v) return; txtCache.set(id+'w',v); $(id).style.width=v; }
 function toast(msg,bad=false){ const d=document.createElement('div'); d.className='toast'+(bad?' bad':''); d.textContent=msg; $('toasts').appendChild(d); setTimeout(()=>d.remove(),3800); while($('toasts').children.length>5) $('toasts').firstChild.remove(); }
 let bannerT=0;
-function banner(main,sub='',dur=2.6){ const b=$('banner'); b.innerHTML=''; b.appendChild(document.createTextNode(main)); if(sub){ const s=document.createElement('small'); s.textContent=sub; b.appendChild(s);} b.classList.add('show'); bannerT=dur; }
+function banner(main,sub='',dur=2.6){ const b=$('banner'); b.classList.remove('p3fFinal','p3fNotice'); b.innerHTML=''; b.appendChild(document.createTextNode(main)); if(sub){ const s=document.createElement('small'); s.textContent=sub; b.appendChild(s);} b.classList.add('show'); bannerT=dur; }
 
 // ================= 効果音 =================
 let AC=null, master=null;
 function audioInit(){ if(AC){ if(AC.state==='suspended') AC.resume(); return; } try{ AC=new (window.AudioContext||window.webkitAudioContext)(); master=AC.createGain(); master.gain.value=0.6; master.connect(AC.destination); f31AudioStart(); }catch(e){AC=null;} }
-function tone(f,d,type='square',v=0.06,slide=0,delay=0){
+function tone(f,d,type='square',v=0.06,slide=0,delay=0,dest=master){
   if(!AC||S.muted) return; const t=AC.currentTime+delay; const o=AC.createOscillator(), g=AC.createGain();
   o.type=type; o.frequency.setValueAtTime(f,t); if(slide) o.frequency.linearRampToValueAtTime(Math.max(30,f+slide),t+d);
-  g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.connect(g); g.connect(master); o.start(t); o.stop(t+d+0.02);
+  g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.connect(g); g.connect(dest); o.start(t); o.stop(t+d+0.02);
 }
 let noiseBuf=null;
-function noise(d,v=0.08,freq=1200,delay=0){
+function noise(d,v=0.08,freq=1200,delay=0,dest=master){
   if(!AC||S.muted) return; if(!noiseBuf){ noiseBuf=AC.createBuffer(1,AC.sampleRate*1,AC.sampleRate); const ch=noiseBuf.getChannelData(0); for(let i=0;i<ch.length;i++) ch[i]=Math.random()*2-1; }
   const t=AC.currentTime+delay; const s=AC.createBufferSource(); s.buffer=noiseBuf; const f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=freq; const g=AC.createGain();
-  g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t+d+0.02);
+  g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); s.connect(f); f.connect(g); g.connect(dest); s.start(t); s.stop(t+d+0.02);
 }
-function sfx(k){
+function sfx(k,dest=master){
   switch(k){
     case 'swing': noise(0.09,0.05,2500); break;
     case 'heavySwing': noise(0.16,0.08,1600); break;
@@ -7960,15 +7979,16 @@ function sfx(k){
     case 'perfect': tone(880,0.08,'triangle',0.07); tone(1320,0.15,'triangle',0.06,0,0.07); break;
     case 'pickup': tone(660,0.06,'triangle',0.06); tone(990,0.09,'triangle',0.05,0,0.06); break;
     case 'craft': tone(520,0.06,'square',0.05); tone(780,0.06,'square',0.05,0,0.08); tone(1040,0.14,'triangle',0.06,0,0.16); break;
-    case 'alert': tone(700,0.1,'sawtooth',0.04,200); break;
-    case 'bell': tone(392,1.6,'sine',0.12); tone(784,1.2,'sine',0.04); tone(392,1.6,'sine',0.1,0,0.9); break;
+    case 'alert': tone(700,0.1,'sawtooth',0.04,200,0,dest); break;
+    case 'bell': tone(392,1.6,'sine',0.12,0,0,dest); tone(784,1.2,'sine',0.04,0,0,dest);
+      if(dest===master) tone(392,1.6,'sine',0.1,0,0.9); break; // 前庭では一打ごとに撞木を動かす
     case 'roar': if(typeof bossE!=='undefined'&&bossE&&!bossE.removed) beastVoice51(bossE,'roar'); break;
     case 'stun': tone(1200,0.08,'triangle',0.05,-300); tone(900,0.1,'triangle',0.05,-300,0.1); break;
-    case 'wood': noise(0.1,0.08,700); tone(160,0.08,'square',0.04); break;
-    case 'break': noise(0.35,0.14,500); break;
+    case 'wood': noise(0.1,0.08,700,0,dest); tone(160,0.08,'square',0.04,0,0,dest); break;
+    case 'break': noise(0.35,0.14,500,0,dest); break;
     case 'trap': tone(300,0.05,'square',0.08); noise(0.12,0.12,2000); break;
     case 'eat': tone(500,0.05,'triangle',0.05); tone(600,0.05,'triangle',0.05,0,0.08); break;
-    case 'win': [523,659,784,1047].forEach((f,i)=>tone(f,0.3,'triangle',0.07,0,i*0.12)); break;
+    case 'win': [523,659,784,1047].forEach((f,i)=>tone(f,0.3,'triangle',0.07,0,i*0.12,dest)); break;
     case 'lose': [392,330,262].forEach((f,i)=>tone(f,0.4,'sine',0.07,0,i*0.2)); break;
     case 'deny': tone(180,0.12,'square',0.05); break;
   }
@@ -8009,7 +8029,7 @@ window.addEventListener('keydown',e=>{
   if(k==='r'){ if(S.mode==='playing') cycleArm(); return; }
   if(k==='g'){ if(S.mode==='playing') openMap(); else if(S.mode==='menu'&&!$('mapOv').hidden) closeOverlay(); return; }
   if(k==='tab'){ if(S.mode==='playing') openInv(); else if(S.mode==='menu'&&(!$('inv').hidden||!$('shopRecords').hidden)) closeOverlay(); return; }
-  if(k==='m'){ S.muted=!S.muted;if(S.muted) stopBeastVoices51(); toast(S.muted?'効果音：オフ':'効果音：オン'); return; }
+  if(k==='m'){ S.muted=!S.muted;if(S.muted){stopBeastVoices51();p3fMuteSE();} toast(S.muted?'効果音：オフ':'効果音：オン'); return; }
   if(S.mode!=='playing') return;
   if((k==='x'||k==='z')&&!camPitchInput()) return;
   keys.add(k);
@@ -9641,6 +9661,7 @@ function fmtTime(s){ s=Math.floor(s); return `${Math.floor(s/60)}:${String(s%60)
 // ================= 敗北・リトライ =================
 function playerDie(reason){
   if(S.mode==='dead') return;
+  if(!p3fBattle&&p3fFx) p3fStopFx();
   P.dead=true;
   if(reason!=='p3fResume') stats.deaths++;
   const saveDefeat=!!p3fBattle||(reason==='p3fResume'&&p3fHasDefeatBackup);
@@ -11269,6 +11290,9 @@ function p3aBuildHQ(ctx){ const H=P3A.HQ, L=H.L, W=H.W, c=Math.cos(H.rot), s=Mat
     if(open>0){ gb.box(NX+0.02,fh+open/2,z,0.06,open,w,cc(0x0c0d0e)); } // 開いた所（中は暗い）
     for(let y=fh+open;y<fh+hgt;y+=0.22) gb.box(NX+0.12,y+0.11,z,0.05,0.2,w,cc(y>fh+hgt-0.5?0x7b8387:(hash2(y,z)<0.2?0x8a6a4c:0x939a9d)));
     gb.box(NX+0.35,fh+hgt+0.35,z,0.6,0.6,w+0.6,cc(0x7b8387)); }; // 巻き取り箱
+  const slats=new GB().frame(H.x,y0,H.z,H.rot);
+  for(let i=0;i<8;i++) slats.box(NX+0.18,fh+(i+0.5)*1.7/8,-8.5,0.07,1.7/8-0.012,5.6,cc(i%3?0x909798:0x797e7e));
+  ctx.p3fDoor=e4Mesh(ctx,slats,vcMat);
   sh(-8.5,5.6,1.7); sh(1.5,5.6,0); // 左：半開き（入口）、右：閉じてさびている
   gb.box(NX+0.06,fh+1.05,11.6,0.08,2.1,0.95,cc(0x58606a)); gb.box(NX+0.9,fh+2.4,11.6,1.8,0.1,1.6,cc(0x6d7376)); for(const dz of [-0.7,0.7]) gb.box(NX+1.7,fh+1.2,11.6+dz,0.08,2.4,0.08,cc(0x6d7376)); // 勝手口と庇
   gb.box(NX+0.1,fh+F1+F2*0.55,-2,0.08,1.7,12,cc(0xe8e4d8)); gb.box(NX+0.11,fh+F1+F2*0.55,-2,0.06,1.5,11.6,cc(0xd8d2c2)); gb.box(NX+0.13,fh+F1+F2*0.2,1.5,0.02,0.6,0.15,cc(RUST)); // 無地の看板（名前は書かない）
@@ -12009,6 +12033,7 @@ function p3cModel(k){
 function p3cResHideAll(){ for(const k in P3CM) P3CM[k].m.g.visible=false; }
 // 今どこに見せるか：{x,z,y} か null
 function p3cWhere(k){ const c=p3cState(); if(REG.cur!=='kamishihi'||!P3A.on) return null;
+  const retreat=p3fResidentWalk(k); if(retreat) return retreat;
   if(p3fBattle?.main&&!P3A.inside&&p3cBuilders().includes(k)) return null; // 入居前の手伝いも本部内に避難。担当は保持
   const js=p3cJobSpot(k); if(js){ if(js.inside?(P3A.inside&&P3A.inId==='hq'):!P3A.inside) return js; return null; }
   if(!P3A.inside){ const walk=e4Walk(k); if(walk) return walk; }
@@ -12036,7 +12061,7 @@ function p3cUpdate(dt){ const c=prog&&prog.p3c; if(!c||REG.cur!=='kamishihi') re
   P3C.vt=(P3C.vt||0)+dt; if(P3C.vt>0.5){ P3C.vt=0; p3cResVis(); p3cHints(); }
   for(const k in P3CM){ const R=P3CM[k], m=R.m; if(!m.g.visible) continue; R.ph+=dt;
     if(R.walk){
-      const at=e4Walk(k);
+      const at=p3fResidentWalk(k)||e4Walk(k);
       if(!at){ R.walk=false; m.g.visible=false; for(const leg of m.legs) leg.rotation.x=0; continue; }
       R.x=at.x; R.z=at.z; m.g.position.set(at.x,groundH(at.x,at.z),at.z);
       R.face+=clamp(angDiff(R.face,at.heading),-5*dt,5*dt); m.g.rotation.y=R.face;
@@ -12049,7 +12074,7 @@ function p3cUpdate(dt){ const c=prog&&prog.p3c; if(!c||REG.cur!=='kamishihi') re
     m.armR.rotation.set(-0.15+Math.sin(R.ph*1.3)*0.04,0,-0.1); m.armL.rotation.set(-0.15-Math.sin(R.ph*1.3)*0.04,0,0.1); m.body.rotation.x=Math.sin(R.ph*1.1)*0.015; }
   if(P3A.inside&&P3A.inId==='factory') p3cFactoryTick(); }
 // 住民と話す（本部の中）
-function p3cResInteractables(L){ for(const k of p3cPeopleAtBase()){ const R=P3CM[k]; if(!R||!R.m.g.visible) continue; const c=p3cState(); if(k==='rio'&&!c.rio.done) continue; const d=dist(P.x,P.z,R.x,R.z); if(d>2.0) continue; L.push({d:d+0.2,label:k==='evac'?'避難住民に声をかける':`${p3cPersonName(k)}と話す`,act:()=>p3cTalk(k)}); } }
+function p3cResInteractables(L){ for(const k of p3cPeopleAtBase()){ const R=P3CM[k]; if(!R||!R.m.g.visible) continue; const c=p3cState(); if(k==='rio'&&!c.rio.done) continue; const d=dist(P.x,P.z,R.x,R.z); if(d>2.0||p3fResidentWalk(k)) continue; L.push({d:d+0.2,label:k==='evac'?'避難住民に声をかける':`${p3cPersonName(k)}と話す`,act:()=>p3cTalk(k)}); } }
 function p3cTalk(k){ if(p3cRescueResident(k)){ queueDialog([[{name:p3cPersonName(k)},'ここで休めるようになって助かりました。']]); return; } if(k==='soichi'){ p3dSoichiTalk(); return; } const night=!p3cDay(); const list=k==='evac'?(night?P3C_LINES.evacNight:P3C_LINES.evacTalk):night?P3C_LINES.night.filter(l=>l[0]===k):P3C_LINES[k+'Talk']; const i=(R3CT[k]||0)%list.length; R3CT[k]=i+1; p3cSay([list[i]]); }
 const R3CT={};
 // 台詞を出す（スズキがそばにいないときはスズキの台詞を出さない。代わりの地の文があればそれを出す）
@@ -12507,17 +12532,214 @@ function p3fAdvance(sec){
   const s=p3fState();
   if(s?.encounter==='prep'&&s.left>0&&sec>0) s.left=Math.max(0,s.left-sec);
 }
+// 前庭にいる間だけ持つ演出の時計。保存・敵の枠・攻撃判定から独立。
+function p3fEffects(){
+  return p3fFx||= {time:0,random:p3aRng(8103),stage:0,callIn:0,side:'left',bellIn:0,strikes:0,swing:0,
+    edges:{left:0,right:0},shake:{left:0,right:0,tower:0},buses:new Map(),scores:new Set(),
+    residents:new Map(),walkT:0,door:0,retreat:0,runner:null};
+}
+function p3fPan(side){
+  const [x,z]=P3F_ROUTE[side][0], dx=x-P.x,dz=z-P.z, right=camera.matrixWorld.elements;
+  return clamp((dx*right[0]+dz*right[2])/(Math.hypot(dx,dz)||1),-1,1);
+}
+function p3fBus(kind,side){
+  if(!AC||!AU.ok) return master;
+  const buses=p3fEffects().buses, key=kind+(side||'');
+  let bus=buses.get(key);
+  if(!bus){
+    if(side&&AC.createStereoPanner) bus=AC.createStereoPanner();
+    else if(side&&AC.createPanner){bus=AC.createPanner();bus.panningModel='equalpower';}
+    else bus=AC.createGain();
+    bus.connect(kind==='amb'?AU.amb:master); buses.set(key,bus);
+  }
+  if(side){
+    const pan=p3fPan(side);
+    if(bus.pan) bus.pan.value=pan;
+    else if(bus.setPosition) bus.setPosition(pan,0,-Math.sqrt(1-pan*pan));
+  }
+  return bus;
+}
+function p3fMuteSE(){
+  if(!p3fFx) return;
+  for(const [key,bus] of p3fFx.buses) if(key.startsWith('se')){bus.disconnect();p3fFx.buses.delete(key);}
+  if(p3fFx.voice) window.speechSynthesis.cancel();
+}
+function p3fCry(side,ambient=false,flee=false){
+  if(!AU.ok||(ambient?!SND.amb:S.muted)) return;
+  const bus=p3fBus(ambient?'amb':'se',side), t=AC.currentTime;
+  const pitch=ambient?810:flee?970:1160, gain=ambient?0.035:0.052;
+  f31Note(bus,pitch,t,0.09,'sawtooth',gain);
+  f31Note(bus,pitch*(flee?0.63:1.28),t+0.11,0.15,'triangle',gain);
+  if(ambient) e2Creak(t+0.25,bus,p3fFx.random);
+}
+function p3fBanner(title,line,duration,final=false){
+  banner(title,line,duration);
+  const el=$('banner'); el.classList.add('p3fNotice'); el.classList.toggle('p3fFinal',final);
+  p3fEffects().banner=el.firstChild;
+}
+function p3fSay(site,line,voice=false){
+  say(site,line);
+  if(!voice||S.muted||!window.speechSynthesis||!window.SpeechSynthesisUtterance) return;
+  const synth=window.speechSynthesis;
+  const local=synth.getVoices().find(v=>v.localService&&/^ja\b/i.test(v.lang));
+  if(!local||synth.speaking||synth.pending) return;
+  const fx=p3fEffects(), call=new window.SpeechSynthesisUtterance(line);
+  call.voice=local; fx.voice=call;
+  call.onend=call.onerror=()=>{if(fx.voice===call) fx.voice=null;};
+  synth.speak(call);
+}
+function p3fEdge(side,life){
+  const fx=p3fEffects(), el=$(side==='left'?'p3fWest':'p3fNE');
+  fx.edges[side]=life; el.hidden=life<=0;
+  if(el.hidden) return;
+  const edge=p3fPan(side)<0?'left':'right';
+  if(el.dataset.edge!==edge){
+    el.dataset.edge=edge;
+    const name=side==='left'?'西':'北東';
+    el.textContent=edge==='left'?'◀ '+name:name+' ▶';
+  }
+}
+function p3fBellStrike(s){
+  const fx=p3fEffects(), bell=p3cReqDone('bell')&&p3cDone('defense')&&s.damage.tower<100;
+  if(!bell){fx.strikes=0;return false;}
+  fx.swing=0.8; sfx('bell',p3fBus('se')); return true;
+}
 function p3fWarn(s){
-  const bell=p3cReqDone('bell')&&p3cDone('defense')&&s.damage.tower<100;
+  const fx=p3fEffects(), wave=s.fight?.wave??0, final=wave===2;
+  fx.bellGap=[0.95,0.68,0.43][wave]; fx.bellIn=fx.bellGap; fx.strikes=wave+1;
+  const bell=p3fBellStrike(s), alarm=bell?'見張りが半鐘を鳴らした':'見張りの声';
   const direction=s.step==='main'?'前庭の西と北東':p3fDirection(s.step);
   const line=direction+'から猿が来るぞ！'+(s.fight?'　住民は本部の中へ！':'');
-  sfx(bell?'bell':'alert'); say(P3F_SITE.tower,line);
-  if(!bell&&!S.muted&&window.speechSynthesis&&window.SpeechSynthesisUtterance){
-    const voice=window.speechSynthesis.getVoices().find(v=>v.localService&&/^ja\b/i.test(v.lang));
-    if(voice){const call=new SpeechSynthesisUtterance(line);call.voice=voice;window.speechSynthesis.speak(call);}
-  }
-  banner(bell?'見張りが半鐘を鳴らした':'見張りの声',line,4);
+  if(!bell) sfx('alert',p3fBus('se'));
+  p3fSay(P3F_SITE.tower,line,!bell);
+  const title=s.fight?(final?'最終・第3波　変異猿2体':'第'+(wave+1)+'波　襲撃開始'):alarm;
+  p3fBanner(title,s.fight?alarm+'　'+line:line,final?4:3,final);
+  if(s.fight||s.step==='small1') p3fEdge('left',3);
+  if(s.step!=='small1') p3fEdge('right',3);
   return bell;
+}
+function p3fPrepCue(s,dt){
+  if(s.step!=='main'||s.encounter!=='prep'||s.left<=0||s.left>45) return;
+  const fx=p3fEffects(), stage=s.left<=12?2:1;
+  if(fx.stage!==stage){
+    fx.stage=stage; fx.callIn=0;
+    const line=stage===1?'西の林で枝が鳴ったぞ。':'北東にも影だ。もう近いぞ！';
+    fx.side=stage===1?'left':'right';
+    p3fSay(P3F_SITE.tower,line,true);
+    p3fBanner('見張りの警戒',line,2.4);
+  }
+  fx.callIn-=dt;
+  if(fx.callIn<=0){
+    p3fCry(fx.side,true); p3fEdge(fx.side,1.8);
+    fx.side=fx.side==='left'?'right':'left'; fx.callIn=stage===1?8:2.8;
+  }
+}
+function p3fMoveResidents(out){
+  const fx=p3fEffects(), door=P3A.doors.find(d=>d.id==='hq');
+  fx.residents.clear(); fx.walkT=0;
+  if(!door) return;
+  const frontX=Math.sin(door.facing), frontZ=Math.cos(door.facing);
+  p3cBuilders().forEach((id,i)=>{
+    const r=P3CM[id], offset=(i%4-1.5)*0.73;
+    const x=door.x+offset*frontZ, z=door.z-offset*frontX;
+    if(out) fx.residents.set(id,{x,z,ex:x+frontX*(2+i%2),ez:z+frontZ*(2+i%2)});
+    else if(r?.m.g.visible){
+      // 作業場が離れていればその場の後方に下がる。前庭からは入口へ。
+      const near=dist(r.x,r.z,x,z)<10;
+      fx.residents.set(id,{x:r.x,z:r.z,ex:near?x:r.x-frontX*3,ez:near?z:r.z-frontZ*3});
+    }
+  });
+  p3cResVis();
+}
+function p3fResidentWalk(id){
+  const fx=p3fFx, path=fx?.residents.get(id);
+  if(!path||P3A.inside||fx.walkT>=2.4) return null;
+  const t=Math.min(1,fx.walkT/1.8);
+  return {x:lerp(path.x,path.ex,t),z:lerp(path.z,path.ez,t),heading:Math.atan2(path.ex-path.x,path.ez-path.z)};
+}
+function p3fApproach(side,x,z){
+  const fx=p3fEffects();
+  p3fEdge(side,1.8);
+  puff(x,groundH(x,z)+0.18,z,0.4,0.45,0.2,0.45,0xbfaa82,0.65,fx);
+}
+function p3fRetreat(closed){
+  const fx=p3fEffects(), runner=makeMonkey();
+  // 撤退する群れの最後尾。描画模型だけを侵入路へ戻す。
+  fx.runner=runner; scene.add(runner.g); fx.retreat=3; fx.door=closed;
+  p3fCry('left',false,true); p3fMoveResidents(true);
+  p3fAnimateFx(p3fState(),0);
+  sfx('win',p3fBus('se'));
+  const cleared=p3cReqDone('bell')&&p3cDone('defense')&&p3fState().damage.tower<100?'半鐘解除':'警戒解除';
+  p3fBanner('猿の本隊が撤退した',cleared+'・防衛成功　前庭の見張り台で、住民の無事と設備の傷みを確かめよう',3);
+}
+function p3fAnimateFx(s,dt){
+  const fx=p3fFx, D=P3C.defG; if(!fx) return;
+  fx.time+=dt; fx.walkT+=dt;
+  if(fx.report&&fx.time>=fx.reportEnd){fx.report.remove();fx.report=null;}
+  if(fx.retreat>0){
+    fx.retreat=Math.max(0,fx.retreat-dt);
+    if(!fx.retreat){p3fStopFx();p3cResVis();return;}
+    const t=1-fx.retreat/3, path=P3F_ROUTE.left, segment=t<0.6?3:2;
+    const [x,z]=path[segment], [ex,ez]=path[segment-1];
+    const u=segment===3?t/0.6:(t-0.6)/0.4, px=lerp(x,ex,u), pz=lerp(z,ez,u), stride=Math.sin(t*52);
+    const m=fx.runner; m.g.position.set(px,groundH(px,pz)+0.14*Math.abs(stride),pz);
+    m.g.rotation.y=Math.atan2(ex-x,ez-z); m.body.rotation.x=0.32;
+    m.legs.forEach((leg,i)=>{leg.rotation.x=(i===0||i===3?1:-1)*stride*0.8;});
+  }
+  fx.swing=Math.max(0,fx.swing-dt);
+  if(fx.strikes>0){
+    fx.bellIn-=dt;
+    if(fx.bellIn<=0){fx.strikes--;p3fBellStrike(s);fx.bellIn=fx.bellGap;}
+  }
+  if(D){
+    D.bell.userData.swing.rotation.x=0.52*fx.swing*Math.cos((0.8-fx.swing)*16);
+    for(const side of ['left','right']){
+      if(fx.edges[side]>0) p3fEdge(side,Math.max(0,fx.edges[side]-dt));
+      const grass=D.grass[side];
+      grass.visible=fx.edges[side]>0&&!!p3fBattle;
+      if(grass.visible) grass.rotation.z=0.22*Math.sin(fx.time*19);
+    }
+    for(const id of ['left','right','tower']){
+      if(!fx.shake[id]) continue;
+      fx.shake[id]=Math.max(0,fx.shake[id]-dt);
+      D.sections[id].position.x=0.22*fx.shake[id]*Math.cos(fx.time*48);
+    }
+    const door=D.ctx.p3fDoor;
+    if(door&&(p3fBattle?.main||fx.retreat)){
+      const target=fx.retreat?0:clamp((fx.walkT-(fx.residents.size?1.6:0))*2,0,1);
+      const previous=fx.door;
+      fx.door+=clamp(target-fx.door,-dt*2,dt*2);
+      door.visible=fx.door>0;door.position.y=1.7*(1-fx.door);
+      if(fx.door===1&&previous<1) sfx('wood',p3fBus('se'));
+    }
+  }
+}
+function p3fStopFx(){
+  const fx=p3fFx; if(!fx) return;
+  p3fFx=null;
+  for(const bus of fx.buses.values()) bus.disconnect();
+  for(const key of fx.scores){
+    const sc=AU.scenes[key]; sc.g.gain.cancelScheduledValues(AC.currentTime);
+    sc.g.gain.setValueAtTime(0,AC.currentTime); sc.on=false; sc.off=0;
+    if(AU.cur===key) AU.cur=null;
+  }
+  fx.report?.remove();
+  if(fx.voice) window.speechSynthesis.cancel();
+  if(fx.runner){scene.remove(fx.runner.g);f11Dispose([fx.runner.g]);}
+  for(const pool of [parts,puffs]) for(const p of pool) if(p.owner===fx){p.owner=null;p.life=0;p.m.visible=false;}
+  for(const id of ['p3fWest','p3fNE']) $(id).hidden=true;
+  for(const site of [P3F_SITE.tower,P3F_MAIN.entry]){
+    const bark=barkEls.get(site); if(bark){bark.t=0;bark.d.style.display='none';}
+  }
+  const el=$('banner');
+  if(fx.banner&&el.firstChild===fx.banner){bannerT=0;el.classList.remove('show','p3fFinal','p3fNotice');}
+  const D=P3C.defG;
+  if(D){
+    D.bell.userData.swing.rotation.x=0;
+    for(const id of ['left','right','tower']) D.sections[id].position.x=0;
+    for(const grass of Object.values(D.grass)){grass.visible=false;grass.rotation.z=0;}
+    if(D.ctx.p3fDoor) D.ctx.p3fDoor.visible=false;
+  }
 }
 function p3fRepairCost(id,s){
   if(id==='trap') return s.trap==='empty'?{trapKit:1}:s.trap==='sprung'?{wood:1}:null;
@@ -12576,7 +12798,8 @@ function p3fActions(L){
     L.push({d,preferOverFollow:true,label:opts[0]?.label||label,act:()=>opts.length?chooseDefense(site.name,opts):toast(label)});
   }
 }
-function p3fCleanup(){
+function p3fCleanup(endFx=true){
+  if(endFx) p3fStopFx();
   const b=p3fBattle;
   p3fBattle=null; p3fStartFailed=false;
   if(b) clearRaidEnemies(b.ids,'p3f');
@@ -12598,6 +12821,7 @@ function p3fSpawn(b,i){
     ...(unit?{p3fUnit:unit,p3fTactic:tactic,hp:unit.hp,maxHp:unit.hp}:{})
   });
   b.members.push(e); b.ids.add(e.id); b.cursor++;
+  p3fApproach(side,e.x,e.z); p3fCry(side);
   b.next=b.elapsed+(role==='watch'?(b.main?P3F_MAIN.watchWait:12):(b.main?P3F_MAIN.gap:KFA.reinfGap));
 }
 function p3fWave(s){
@@ -12608,6 +12832,9 @@ function p3fWave(s){
   const b={main,plan,offset,total:plan.length,cursor:0,ids:new Set(),members:[],kills:[],
     restT:0,elapsed:0,next:0,blocked:false,loading:false,ended:false};
   p3fBattle=b;
+  if(main&&!p3fEffects().sheltered){
+    p3fFx.sheltered=true; p3fMoveResidents(false);
+  }
   p3fWarn(s); p3fDeploy(b);
 }
 function p3fStart(s){
@@ -12615,13 +12842,23 @@ function p3fStart(s){
   if(!p3fCommit(s)){p3fStartFailed=true;return;}
   p3fWave(s);
 }
+function p3fImpact(id,count,crack){
+  const fx=p3fEffects(), site=P3F_SITE[id];
+  fx.shake[id]=0.55; if(id!=='tower') p3fEdge(id,1.2);
+  sfx('wood',p3fBus('se'));
+  if(crack) sfx('break',p3fBus('se'));
+  spawnParticles(site.x,1.3,site.z,count,p3fState().reinforced[id]?0xffce70:0xb88952,count>5?4:2.7,fx);
+}
 function p3fHurtSite(id,base=25){
   const s=p3fState(), hit=base*(s.reinforced[id]?0.75:1);
   const damage={...s.damage,[id]:Math.min(100,s.damage[id]+hit)};
   if(!p3fCommit({...s,damage})) return false;
   p3cDefenseVis();
   const site=P3F_SITE[id];
-  sfx(damage[id]===100?'break':'wood'); floatText(site.x,2,site.z,site.name+(damage[id]===100?'が壊れた':'が傷んだ'),'#f0c34a');
+  const broken=damage[id]===100, change=broken||s.damage[id]===0;
+  p3fImpact(id,broken?9:5,change);
+  floatText(site.x,2,site.z,site.name+(broken?'が壊れた':'が傷んだ'),'#f0c34a',change);
+  if(change&&p3fBattle) p3fBanner(site.name+(broken?'　破損':'　損傷'),broken?'守りが破られた':'修理可能',1.8);
   return true;
 }
 // 合図と道順だけを前庭で扱う。接敵後の攻撃・ひるみ・変異猿の跳躍は既存AI。
@@ -12689,7 +12926,7 @@ function p3fEnemy(e,dt){
     e.p3fEngaged=true; e.aggro=true; setState(e,'kite'); return false;
   }
   if(!e.p3fPastFence&&dist(e.x,e.z,x,z)>1.2){ steer(e,x,z,speed,dt); e.spd=speed; return true; }
-  if(e.p3fPoint<route.length){ e.p3fPoint++; return true; }
+  if(e.p3fPoint<route.length){ p3fApproach(e.p3fSide,e.x,e.z); e.p3fPoint++; return true; }
   const built=p3cDone('defense');
   if(built&&!e.p3fPastFence&&s.damage[e.p3fSide]<100){
     if(!e.climbT){
@@ -12698,8 +12935,12 @@ function p3fEnemy(e,dt){
       else { e.climbT=KFA.callT; floatText(e.x,2,e.z,'柵に飛びかかる！','#f0dca0'); }
       if(unit) e.climbT=unit.climb*(1-s.damage[e.p3fSide]/200);
     }
+    const previous=e.climbT;
     e.spd=0; e.climbT-=dt;
-    if(e.climbT>0) return true;
+    if(e.climbT>0){
+      if(Math.floor(previous/1.6)>Math.floor(e.climbT/1.6)) p3fImpact(e.p3fSide,2,false);
+      return true;
+    }
     e.climbT=0;
     if(!p3fHurtSite(e.p3fSide,unit?.fence)){b.blocked=true;return true;}
     e.p3fVault={x:e.x,z:e.z,t:0,height:0};
@@ -12719,8 +12960,12 @@ function p3fEnemy(e,dt){
     e.spd=0; e.p3fGateT=(e.p3fGateT||0)+dt;
     if(e.p3fGateT>=unit.interval){
       e.p3fGateT=0;
-      s.fight.gate=Math.max(0,s.fight.gate-unit.gate);
-      sfx('wood'); floatText(gate.x,2,gate.z,'入口の守り '+s.fight.gate,'#f0c34a');
+      const before=s.fight.gate;
+      s.fight.gate=Math.max(0,before-unit.gate);
+      if(s.fight.gate>0&&(before===P3F_MAIN.gate||[60,30].some(n=>before>n&&s.fight.gate<=n))){
+        sfx('alert',p3fBus('se')); p3fBanner('本部入口が攻撃されている','入口の守り '+s.fight.gate+' / '+P3F_MAIN.gate,2);
+      }
+      sfx('wood',p3fBus('se')); floatText(gate.x,2,gate.z,'入口の守り '+s.fight.gate,'#f0c34a');
     }
     return true;
   }
@@ -12749,8 +12994,8 @@ function p3fVictory(b){
     }
   },()=>{prog.f7.hand.meat=food; F7N.pend.intro=intro;});
   if(ok){
-    p3fCleanup();
-    if(b.main){sfx('win');banner('猿の本隊が撤退した','前庭の見張り台で、住民の無事と設備の傷みを確かめよう',5);}
+    const closed=p3fFx?.door||0; p3fCleanup();
+    if(b.main) p3fRetreat(closed);
     else banner('小襲撃を退けた','設備を整え、見張りから次の報告を聞こう',4);
   } else {b.ended=false;b.blocked=true;}
   return ok;
@@ -12778,10 +13023,11 @@ function p3fTick(dt){
     playerDie(P.hp<=0?'hp':'p3fGate'); return;
   }
   if(!p3fInYard()||ev.kind||bossActive){
-    if(p3fBattle) p3fCleanup();
+    if(p3fBattle||p3fFx) p3fCleanup();
     return;
   }
   if(P.dead||S.mode!=='playing'||STF.busy||STF.cut) return;
+  p3fAnimateFx(s,dt); p3fPrepCue(s,dt);
   if(!p3fEligible()||!['ready','prep'].includes(s.encounter)||s.left>0||(s.step!=='small1'&&!kamiMutantOK())) return;
   if(!p3fBattle){if(!TRUCK.drive&&!p3fStartFailed) p3fStart(s);return;}
   const b=p3fBattle;
@@ -12793,12 +13039,16 @@ function p3fTick(dt){
     if(b.restT===0){
       const side=s.damage.left>=s.damage.right?'left':'right';
       const report=s.damage[side]?P3F_SITE[side].name+'が傷んでいる。今なら直せる！':'左右の柵は無事だ。今のうちに一息ついて！';
-      say(P3F_MAIN.entry,report); toast('本部の住民から　'+report);
+      p3fEffects().strikes=0;
+      p3fSay(P3F_MAIN.entry,report,true);
+      const fx=p3fFx; fx.report?.remove(); fx.report=document.createElement('div');
+      fx.report.className='toast'; fx.report.textContent='本部の住民から　'+report;
+      $('toasts').appendChild(fx.report); fx.reportEnd=fx.time+3.8;
     }
     if(!f11Rest(dt,b,b.called?P3F_MAIN.callRest:P3F_MAIN.rest)) return;
     const next={...s,fight:{...s.fight,wave:s.fight.wave+1}};
     if(!p3fCommit(next)){b.blocked=true;return;}
-    p3fCleanup(); p3fWave(next);
+    p3fCleanup(false); p3fWave(next);
   } else p3fVictory(b);
 }
 
@@ -12972,16 +13222,21 @@ function p3fBell(ctx,parent){
   for(const a of [-0.58,0.58]) g.box(a,0.94,0,0.16,2.06,0.20,wood);
   g.box(0,1.91,0,1.48,0.19,0.21,wood);
   for(const sign of [-1,1]) kfBox(g,0,2.13,sign*0.25,1.62,0.09,0.57,0,cc(0x545b57),sign*0.33);
-  kfRod(g,[0,1.89,0],[0,1.62,0],0.047,cc(0x51493a));
+  const stand=p3fMesh(ctx,g,parent);
+  const body=new GB().frame(0,-1.91,0,0);
+  kfRod(body,[0,1.89,0],[0,1.62,0],0.047,cc(0x51493a));
   // 青銅の鐘身から裾にかけて広がる輪郭と、撞木の吊り縄。
   const rings=[[0.095,1.65],[0.20,1.55],[0.24,1.22],[0.30,1.14],[0.30,1.08]];
   for(let j=1;j<rings.length;j++) for(let i=0;i<12;i++){
     const p=(k,n)=>[rings[k][0]*Math.cos(n*TAU/12),rings[k][1],rings[k][0]*Math.sin(n*TAU/12)];
-    g.quad(p(j-1,i),p(j-1,i+1),p(j,i+1),p(j,i),cc(j===4?0xa08c59:0x706c50));
+    body.quad(p(j-1,i),p(j-1,i+1),p(j,i+1),p(j,i),cc(j===4?0xa08c59:0x706c50));
   }
-  for(const a of [-0.27,0.27]) kfRod(g,[a,1.91,0.07],[a,1.22,0.36],0.022,cc(0xb19969));
-  kfRod(g,[-0.39,1.22,0.36],[0.39,1.22,0.36],0.075,wood);
-  return p3fMesh(ctx,g,parent);
+  for(const a of [-0.27,0.27]) kfRod(body,[a,1.91,0.07],[a,1.22,0.36],0.022,cc(0xb19969));
+  kfRod(body,[-0.39,1.22,0.36],[0.39,1.22,0.36],0.075,wood);
+  const moving=p3fMesh(ctx,body,stand);
+  moving.position.set(x+2.05,kamiH(x+2.05,z)+1.91,z);
+  stand.userData.swing=moving;
+  return stand;
 }
 function p3fTrapMesh(ctx,parent,state){
   const {x,z}=P3F_SITE.trap, g=new GB().frame(x,kamiH(x,z),z,0);
@@ -13036,7 +13291,18 @@ function p3cBuildDefense(ctx){
   const g=new GB().frame(dr.x,kamiH(dr.x,dr.z),dr.z-8,0);
   for(const x of [-5,5]){g.box(x,0.2,0,2.2,0.4,0.9,cc(0x9b7a52));g.box(x+0.2,0.55,0,1.6,0.3,0.6,cc(0x8a6a44));}
   const wip=p3fMesh(ctx,g,ctx.group);
-  P3C.defG={done,wip,sections,cover,trap,bell,h,lines,ctx}; p3cDefenseVis();
+  const blades=new GB(), grass={};
+  for(let i=0;i<15;i++){
+    const x=Math.sin(i*3.7)*0.78,z=Math.cos(i*2.4)*0.42;
+    const a=[x-0.10,0,z],b=[x+0.10,0,z],tip=[x*1.4,0.45+0.38*Math.abs(Math.sin(i)),z+0.28];
+    const color=cc(i%2?0x788452:0x929558); blades.tri(a,b,tip,color);blades.tri(b,a,tip,color);
+  }
+  const leafGeo=ctx.own(blades.geo());
+  for(const side of ['left','right']){
+    const m=new THREE.Mesh(leafGeo,vcMat); ctx.add(m); m.visible=false; grass[side]=m;
+    const [x,z]=P3F_ROUTE[side][3]; m.position.set(x+0.85,kamiH(x+0.85,z),z);
+  }
+  P3C.defG={done,wip,sections,cover,trap,bell,h,lines,ctx,grass}; p3cDefenseVis();
 }
 // ================= v0.83 P3-C（C-3）：復興依頼・復興 Lv1→Lv2（Lv2→Lv3 の条件）・Lv2 の施設（農園・車両整備場・収集運搬施設）・避難住民 =================
 // 依頼の中身・場所・数・報酬は Claude が決めた（2026-11-19 14:57 ユーザー「あなたに一任します」）。数はすべて暫定。台詞は Claude が書いた（11:48「新しいセリフの作成はまかせます」）。docs/p3c-c3.md
@@ -16899,7 +17165,7 @@ function e2SoundStop(){
 }
 function e2Knock(t,k){ const s=AC.createBufferSource(); s.buffer=noiseBuf; const f=AC.createBiquadFilter(); f.type='bandpass'; f.frequency.value=520+Math.random()*420; f.Q.value=9; const g=AC.createGain();
   g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(0.05*k,t+0.006); g.gain.exponentialRampToValueAtTime(0.0001,t+0.11); s.connect(f); f.connect(g); g.connect(AU.amb); s.start(t,Math.random()*0.8,0.14); s.onended=()=>{ s.disconnect(); f.disconnect(); g.disconnect(); }; }
-function e2Creak(t,dest=AU.amb){ const o=AC.createOscillator(), f=AC.createBiquadFilter(), g=AC.createGain(); o.type='sawtooth'; const f0=170+Math.random()*90; o.frequency.setValueAtTime(f0,t); o.frequency.linearRampToValueAtTime(f0*(0.8+Math.random()*0.5),t+0.35); f.type='bandpass'; f.frequency.value=700; f.Q.value=3;
+function e2Creak(t,dest=AU.amb,random=Math.random){ const o=AC.createOscillator(), f=AC.createBiquadFilter(), g=AC.createGain(); o.type='sawtooth'; const f0=170+random()*90; o.frequency.setValueAtTime(f0,t); o.frequency.linearRampToValueAtTime(f0*(0.8+random()*0.5),t+0.35); f.type='bandpass'; f.frequency.value=700; f.Q.value=3;
   g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(0.008,t+0.06); g.gain.exponentialRampToValueAtTime(0.0001,t+0.4); o.connect(f); f.connect(g); g.connect(dest); o.start(t); o.stop(t+0.42); o.onended=()=>{ o.disconnect(); f.disconnect(); g.disconnect(); }; }
 function e2Bird(t,dest=AU.amb){ const kind=Math.floor(Math.random()*3), base=1500+Math.random()*1300; // 森の鳥（昼）：川辺の鳥より低めの2〜4音（特定の鳥のまねはしない）
   const n=kind===0?2:kind===1?3:4; for(let j=0;j<n;j++){ const t0=t+j*(kind===2?0.13:0.24), o=AC.createOscillator(), g=AC.createGain(); o.type='sine'; const f0=base*(kind===0&&j===1?0.78:1)*(1+(Math.random()-0.5)*0.05);

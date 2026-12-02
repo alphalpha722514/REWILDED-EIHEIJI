@@ -186,6 +186,38 @@ function checkFacilitySites(){
   assert.deepEqual(result.places,{garage:true,farm:true,works:true,haul:true,housing:true});
   assert.deepEqual(result.marks.rest,[49,7.4]);
 }
+// WebAudio の出力端だけを代用。発音関数・発音時刻・左右・切断は本編を通す。
+function checkRaidAudio(){
+  assert.deepEqual(json(`(()=>{
+    const original=[AC,AU.ok,AU.amb,master,S.muted,SND.amb], tones=[], timers=[];
+    const timeout=setTimeout, interval=setInterval;
+    const param=()=>({value:0,setValueAtTime(v){this.value=v},linearRampToValueAtTime(){},exponentialRampToValueAtTime(){}});
+    const node=()=>{const n={gain:param(),frequency:param(),Q:param(),
+      connect(dest){this.dest=dest},disconnect(){this.cut=true},start(){},stop(){}};
+      return n;};
+    try{
+      window.setTimeout=window.setInterval=(...args)=>{timers.push(args);return timers.length;};
+      AC={currentTime:1,createGain:node,createStereoPanner(){return Object.assign(node(),{pan:param()});},createBiquadFilter:node,
+        createOscillator(){const n=node();tones.push(n);return n;}};
+      master=node();AU.amb=node();AU.ok=true;SND.amb=false;S.muted=true;
+      p3fCry('left',true);p3fCry('left');const silent=tones.length===0;
+      SND.amb=true; p3fCry('left',true);p3fCry('right',true);
+      const west=p3fFx.buses.get('ambleft'), ne=p3fFx.buses.get('ambright');
+      const ambience=west.dest===AU.amb&&ne.dest===AU.amb&&west.pan.value!==ne.pan.value&&tones.length===6;
+      S.muted=false;p3fCry('right');const se=p3fFx.buses.get('seright');
+      const effect=se.dest===master&&tones.length===8;
+      sfx('bell');const komyoji=tones.slice(8).map(n=>n.frequency.value);
+      p3fWarn(p3fState());const yard=tones.slice(11).map(n=>n.frequency.value);
+      p3fStopFx();
+      return [silent,ambience,effect,west.cut&&ne.cut&&se.cut,komyoji,yard,timers.length];
+    }finally{window.setTimeout=timeout;window.setInterval=interval;[AC,AU.ok,AU.amb,master,S.muted,SND.amb]=original;}
+  })()`),[true,true,true,true,[392,784,392],[392,784],0]);
+}
+function checkFxStopped(){
+  assert(g(`!p3fFx&&$('p3fWest').hidden&&$('p3fNE').hidden&&
+    !parts.some(p=>p.owner)&&!puffs.some(p=>p.owner)&&
+    (!P3C.defG||(!P3C.defG.ctx.p3fDoor.visible&&P3C.defG.bell.userData.swing.rotation.x===0))`));
+}
 async function run(){
   g("startNew(); dlgQueue.length=0; hideAllOv(); S.mode='playing'; prog.bossDefeated=true; prog.stage='cleared'");
   assert.equal(g("saveGame()&&Object.hasOwn(readSave().chapter2.progress,'p3f')"),false);
@@ -317,6 +349,22 @@ async function run(){
   assert.equal(g('p3fReport()'),false);
   assert.equal(g("ev.kind='chapter2';p3fTick(200);!p3fBattle&&p3fState().left===150"),true);
   g('ev.kind=null');
+  checkRaidAudio(); checkFxStopped();
+  // 本編の時計を45秒・12秒の境界へ進め、通知は各段階の最初だけ、鳴き声は加速。
+  g(`window.fxLog=[]; const cry=p3fCry, sound=sfx, notice=p3fBanner;
+    p3fCry=(...a)=>{fxLog.push(['cry',...a]);return cry(...a)};
+    sfx=(k,...a)=>{fxLog.push(['se',k]);return sound(k,...a)};
+    p3fBanner=(...a)=>{fxLog.push(['banner',a[0]]);return notice(...a)};`);
+  g('const s=p3fState();p3fAdvance(104);p3fTick(0)');
+  assert.equal(g('p3fFx'),null);
+  g('p3fAdvance(1);p3fTick(0);p3fAdvance(7);p3fTick(7)');
+  assert.equal(g("fxLog.filter(a=>a[0]==='cry').length"),1);
+  g('p3fAdvance(1);p3fTick(1);p3fAdvance(25);p3fTick(25);p3fAdvance(2.8);p3fTick(2.8)');
+  assert.deepEqual(json("fxLog.filter(a=>a[0]==='cry').map(a=>a.slice(1))"),
+    [['left',true],['right',true],['right',true],['left',true]]);
+  assert.equal(g("fxLog.filter(a=>a[0]==='banner').length"),2);
+  g("applySave(readSave());S.mode='playing'"); checkFxStopped(); at('tower');
+  assert.equal(g('p3fState().left'),150);
   g("P.x=0;f10Clock(99); saveGame(); applySave(readSave());S.mode='playing';");
   assert.equal(g('p3fState().left'),51);
   g("p3bAdvance(2);p3fTick(1);");
@@ -325,6 +373,15 @@ async function run(){
   assert.equal(g('p3fState().encounter'),'prep');
   g('p3fTick(0);p3fTick(1)');
   assert.equal(g('p3fState().encounter'),'ready');
+  assert.match(g("$('banner').textContent"),/第1波/);
+  assert.equal(g('f31Scene()'),'invasion');
+  assert(g("p3fFx.strikes===0&&P3C.defG.bell.userData.swing.rotation.x!==0&&P3C.defG.ctx.p3fDoor.visible"));
+  // 警報中に通常の移動・攻撃入力と敵の侵入AIを同じ時間だけ進める。
+  assert(g(`(()=>{const x=P.x,z=P.z,yaw=cam.yaw,e=p3fBattle.members[0],ex=e.x,ez=e.z;
+    keys.add('w');updatePlayer(.05);keys.delete('w');tryAttack('light');
+    p3fEnemy(e,.05);
+    const acted=!!P.atk&&dist(x,z,P.x,P.z)>0&&dist(ex,ez,e.x,e.z)>0&&cam.yaw===yaw&&S.mode==='playing';
+    resetCombat();P.x=x;P.z=z;return acted;})()`));
   assert.equal(g('p3fReport()'),false);
   assert.equal(snapshot().chapter2.progress.p3f.encounter,'ready');
   const fieldCount=()=>g("enemies.filter(e=>e.mode==='p3f').length");
@@ -360,6 +417,8 @@ async function run(){
   assert.equal(first(snapshot()).encounter,'retry');
   assert.equal(fieldCount(),0);
   assert.match(g("$('deadReason').textContent"),/本部入口/);
+  assert(g("fxLog.some(a=>a[1]==='本部入口が攻撃されている')&&fxLog.some(a=>/損傷|破損/.test(a[1]))"));
+  checkFxStopped();
   const wear=json('p3fState().damage'), death=g('stats.deaths');
   assert(wear.left>0);
   await continueAtArrival();
@@ -441,7 +500,7 @@ async function run(){
   g("killEnemy(p3fBattle.members[0]);p3fState().fight.gate-=6");
   const partial=json('p3fState().fight');
   boardAtTower();g("P.x=TRUCK.x+=100;p3fTick(0);truckExit(true)");
-  assert.equal(g("p3fBattle"),null);
+  assert.equal(g("p3fBattle"),null); checkFxStopped();
   assert.equal(heavySpeed(),g('P3B.carry.slow'));
   assert.equal(g('saveGame()'),true);
   await continueAtArrival();
@@ -459,8 +518,11 @@ async function run(){
   g("p3fBattle.members.forEach(e=>killEnemy(e));p3fTick(14)");
   assert.equal(g("p3fState().fight.wave"),0);
   assert.match(g("$('toasts').textContent"),/本部の住民から.*柵/);
+  assert.equal(g("f31Scene()"),'night');
   g("p3fTick(1)");
   assert.equal(first(snapshot()).fight.wave,1);
+  assert.match(g("$('banner').textContent"),/第2波/);
+  assert.equal(g('p3fFx.bellGap'),0.68);
   // 模型待ちも1枠。同じ波を再開した後の古い非同期通知は個体を生成しない。
   g("window.assets=mutantAssets;window.loadModel=mutantLoad;window.pendingModels=[];mutantAssets=()=>null;mutantLoad=()=>new Promise(r=>pendingModels.push(r))");
   fill();
@@ -498,6 +560,13 @@ async function run(){
   assert.deepEqual(json("p3fBattle.members.map(e=>e.p3fSlot)"),[3,4,5]);
   g("p3fBattle.members.forEach(e=>killEnemy(e));p3fTick(15)");
   assert.equal(first(snapshot()).fight.wave,2);
+  assert.match(g("$('banner').textContent"),/最終・第3波.*変異猿2体/);
+  assert(g("$('banner').classList.contains('p3fFinal')&&f31Scene()==='boss'&&p3fFx.bellGap===0.43"));
+  g("window.preBellWear=p3fState().damage.tower;p3fState().damage.tower=0;p3cDefenseVis();fxLog.length=0;p3fWarn(p3fState());p3fTick(0.42)");
+  assert.equal(g("fxLog.filter(a=>a[1]==='bell').length"),1);
+  g("p3fTick(0.02);p3fTick(0.44);p3fTick(0.44)");
+  assert.equal(g("fxLog.filter(a=>a[1]==='bell').length"),4);
+  g('p3fState().damage.tower=preBellWear;p3cDefenseVis()');
   fill(); assert.equal(fieldCount(),4);
   assert.deepEqual(json('p3fBattle.members.map(e=>[e.p3fRole,e.p3fSide])'),
     [['watch','right'],['monkey','left'],['mutant','right'],['mutant','left']]);
@@ -522,6 +591,13 @@ async function run(){
   restore();resumeAtTower();g("p3fTick(0)");
   assert.equal(first(snapshot()).step,'postwar');
   assert.equal(g("p3fVictory(finalBattle)"),false);
+  assert(g("fxLog.some(a=>a[0]==='cry'&&a[3]===true)&&fxLog.some(a=>a[1]==='win')"));
+  assert.match(g("$('banner').textContent"),/撤退.*防衛成功/);
+  assert(g("p3fFx.strikes===0&&f31Scene()==='clear'&&!!p3fResidentWalk('sumie')"));
+  g("window.runner=p3fFx.runner.g;window.rx=runner.position.x;p3fTick(0.3)");
+  assert(g("runner.position.x<rx&&S.mode==='playing'&&!p3fBattle"));
+  g("p3fTick(3)"); checkFxStopped();
+  assert.equal(g("runner.parent"),null);
   assert.equal(fieldCount(),0);
   assert.equal(g("stats.kills"),18);
   assert.equal(g("inv.hide"),rewards[0]+17);
@@ -682,6 +758,8 @@ async function run(){
   assert(blocked());
   for(let i=0;i<3;i++) assert(g("p3fHurtSite('left')"));
   assert.equal(look()[1],92);assert.equal(blocked(),false);
+  assert(g("fxLog.at(-1)[1]==='break'&&parts.filter(p=>p.owner===p3fFx&&p.life>0).length>=9"));
+  g('p3fTick(0.05)');assert.notEqual(g('P3C.defG.sections.left.position.x'),0);
   assert(g("p3fRepair('left')"));const fresh=look();assert(blocked());
   assert.equal(fresh[1],sound[1]);assert.notDeepEqual(fresh[2],sound[2]);
   await continueAtArrival();assert.deepEqual(look(),fresh);
@@ -689,6 +767,10 @@ async function run(){
   assert.equal(steelLook[1],744);assert(g("p3fHurtSite('left')"));
   const wornSteel=look();assert.equal(wornSteel[1],714);
   await continueAtArrival();assert.deepEqual(look(),wornSteel);assert(blocked());
-  console.log('合格　工程6の7件・鋼材強化・戦後報告・反撃の記録帳・小襲撃・本隊2経路3波・生成待ちを含む上限4・2種類の敗北と再起・損傷・途中再開・一度の報酬と後始末');
+  at('tower');g("p3fApproach('left',P.x,P.z);p3fWarn(p3fState())");
+  await travel('komyoji');checkFxStopped();
+  const quiet=g('fxLog.length');g('p3fTick(20)');
+  assert.equal(g('fxLog.length'),quiet);
+  console.log('合格　準備末期の鳴き声・方向・半鐘の間隔・各波の音と通知・操作と戦闘・破損・入口警告・撤退・後始末・工程6の7件・鋼材強化・戦後報告・反撃の記録帳・小襲撃・本隊2経路3波・生成待ちを含む上限4・2種類の敗北と再起・損傷・途中再開・一度の報酬と後始末');
 }
 run().catch(err=>{console.error(err);process.exitCode=1;});
