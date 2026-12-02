@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """前庭の小襲撃と本隊戦、戦後報告・記録帳・鋼材強化をPCとタッチで通す。P3F_SHOTS で撮影。"""
 import asyncio
+import json
 import os
 from pathlib import Path
 import runpy
@@ -12,9 +13,12 @@ ROOT = Path(__file__).resolve().parents[1]
 FARM = runpy.run_path(str(ROOT / 'tests/p3e3-farm-browser.py'))
 
 
-async def scenario(browser, width, height, touch, route, shots):
+async def scenario(browser, width, height, touch, route, shots, detail=None):
     context = await browser.new_context(viewport={'width': width, 'height': height},
                                         has_touch=touch, is_mobile=touch)
+    if detail:
+        # PCは影を含める。タッチでは本編の低負荷設定に従う。
+        await context.add_init_script(f"localStorage.setItem('eiheiji_detail','{detail}');localStorage.setItem('eiheiji_shadow','1')")
     await context.route('**/*', route)
     page = await context.new_page()
     errors = []
@@ -68,8 +72,47 @@ async def scenario(browser, width, height, touch, route, shots):
         await press(page.locator('#dialog'))
 
     async def shot(tag):
-        if shots:
+        if shots and detail != 'lite':
             await page.screenshot(path=str(shots / f'{tag}-{width}x{height}.png'))
+
+    async def measure_final():
+        # 同じ前庭・画角で、4体がそろった最初の描画から通常の戦闘更新を続ける。
+        # 影パスは r128 の自動リセットより前。主画面を描く直前だけカウンタを手動でリセットする。
+        samples = await ev("""(async()=>{
+          const members=p3fBattle.members, origin=P3F_MAIN.entry;
+          const aim=new THREE.Vector3(origin.x,kamiH(origin.x,origin.z)+1.2,origin.z-12);
+          const back=Math.max(32,34/(Math.tan(Math.PI/6)*camera.aspect));
+          const before=cam.override, render=renderer.render, reset=renderer.info.autoReset;
+          const frames=[];
+          try{
+            cam.override={p:aim.clone().add(new THREE.Vector3(0,back*0.52,back)),l:aim,fov:60};
+            renderer.render=function(world,view,...args){
+              if(world!==scene||view!==camera) return render.call(this,world,view,...args);
+              const fx=p3fFx, site=P3F_SITE.left;
+              if(!parts.some(p=>p.owner===fx&&p.life>0))
+                spawnParticles(site.x,1.3,site.z,9,0xb88952,4,fx);
+              this.info.autoReset=false;this.info.reset();
+              try{
+                render.call(this,world,view,...args);
+                const live=members.filter(e=>e.hp>0&&!e.removed&&e.m.g.visible).length;
+                const particles=parts.filter(p=>p.owner===fx&&p.life>0&&p.m.visible).length;
+                const {triangles,calls}=this.info.render;
+                frames.push({ms:performance.now(),live,particles,triangles,calls});
+              }finally{this.info.autoReset=reset;}
+            };
+            while(frames.length<13) await new Promise(requestAnimationFrame);
+            return {detail:GFX.detail,shadow:renderer.shadowMap.enabled,frames};
+          }finally{renderer.render=render;cam.override=before;setCam(P.facing);}
+        })()""")
+        frames = samples['frames']
+        assert samples['detail'] == detail and samples['shadow'] == (not touch)
+        assert all(f['live'] == 4 and min(f['particles'], f['triangles'], f['calls']) > 0 for f in frames)
+        samples.update(width=width, height=height, renderer='SwiftShader',
+                       fps=round((len(frames)-1)*1000/(frames[-1]['ms']-frames[0]['ms']), 2),
+                       triangles=max(f['triangles'] for f in frames), calls=max(f['calls'] for f in frames))
+        file = shots / f'final-wave-{width}x{height}-{detail}.json'
+        file.write_text(json.dumps(samples, ensure_ascii=False, indent=2)+'\n', encoding='utf8')
+        print(f"{width}×{height} {detail}　{samples['triangles']} 三角形・{samples['calls']} draw call・{samples['fps']} FPS", flush=True)
 
     try:
         await page.goto('http://game.local/', timeout=300000)
@@ -186,6 +229,19 @@ async def scenario(browser, width, height, touch, route, shots):
             assert set(await ev('p3fBattle.members.map(e=>e.p3fSide)')) == {'left', 'right'}
             if wave == 2:
                 assert await ev("p3fBattle.members.filter(e=>e.type==='mutant').map(e=>e.p3fSide)") == ['right', 'left']
+                if detail:
+                    await measure_final()
+                # 低FPSでも撤退帯の表示開始と消え際を取り逃さないようにDOM変更時に採寸。
+                await ev("""window.retreatBounds=[];const b=$('banner');
+                  const observer=new MutationObserver(()=>{
+                    if(!b.textContent.includes('猿の本隊が撤退')) return;
+                    const css=getComputedStyle(b), r=b.getBoundingClientRect(), parent=b.offsetParent.getBoundingClientRect();
+                    const shown=b.classList.contains('show');
+                    retreatBounds.push({shown,ok:b.classList.contains('p3fNotice')&&
+                      r.left>=parent.left+parseFloat(css.left)-1&&r.right<=parent.right-parseFloat(css.right)+1&&
+                      b.scrollWidth<=b.clientWidth+1});
+                    if(!shown) observer.disconnect();
+                  });observer.observe(b,{attributes:true,childList:true})""")
             if wave == 1:
                 # 敵が前庭に来てから撮る。主人公の足元は見張り台のまま。
                 await wait("p3fBattle.members.some(e=>e.climbT>0||e.p3fPastFence)")
@@ -201,6 +257,7 @@ async def scenario(browser, width, height, touch, route, shots):
         await wait("cam.init&&p3fFx?.retreat>0")
         await shot('retreat')
         await wait("!p3fFx&&$('p3fWest').hidden&&$('p3fNE').hidden")
+        assert await ev("retreatBounds.some(b=>b.shown)&&retreatBounds.some(b=>!b.shown)&&retreatBounds.every(b=>b.ok)")
         assert await ev("readSave().chapter2.progress.p3f.step") == 'postwar'
         assert await ev("enemies.filter(e=>e.mode==='p3f').length") == 0
         assert await ev('mainPeaks') == [3, 4, 4]
@@ -288,7 +345,8 @@ async def main():
                                             args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
         try:
             for width, height, touch in [(1280, 720, False), (390, 844, True)]:
-                await scenario(browser, width, height, touch, route, shots)
+                for detail in (('std', 'lite') if shots else (None,)):
+                    await scenario(browser, width, height, touch, route, shots, detail)
         finally:
             await browser.close()
 

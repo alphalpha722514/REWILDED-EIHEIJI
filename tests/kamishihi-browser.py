@@ -119,8 +119,11 @@ async def main():
                   const A = R.P3A, p3aSkip = A && A.on ? A.skip.size : 0;
                   const p3aObox = R.oboxes.filter(o => o.p3a && !o.p3cFacility).length;
                   const fence = R.oboxes.filter(o => o.tag === 'p3fFence').length;
-                  // 固定辺は壁1枚、戦闘区画は両端と開口、門は両側に門柱と板戸。
-                  const fenceExpected = R.ring.reduce((n, [, , kind]) => n + (kind === 'gate' ? 4 : kind ? 3 : 1), 0);
+                  // 固定辺は柱間ごとに板壁と柱、戦闘区画は両端と開口、門は両側に門柱と板戸。
+                  const fenceExpected = R.ring.reduce((n, [x,z,kind], i, ring) => {
+                    const [bx,bz]=ring[(i+1)%ring.length];
+                    return n+(kind==='gate'?4:kind?3:2*Math.ceil(Math.hypot(bx-x,bz-z)/3.6));
+                  },0);
                   const facility = R.oboxes.filter(o => o.p3cFacility);
                   const owned = Object.values(R.facilities).flatMap(site => site.cols);
                   const registered = new Set(facility);

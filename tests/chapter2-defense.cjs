@@ -72,7 +72,8 @@ run('updateMonkey(attacker,1)');assert.equal(run('damaged'),0,'windup before dam
 run('updateMonkey(attacker,1)');assert.equal(run('damaged'),run('C2_DEFENSE.coreDamage'),'attacks core');
 run("ev.kind='invasion'");assert.equal(run('targetOf(attacker).kind'),'store','chapter 1 monkey behavior unchanged');
 // v0.55/v0.59: monkeys climb at the fence line in chapter 2 only; stake takes longer; a hit knocks them off
-vm.runInContext(`${extract('c2ClimbTime')}${extract('c2StartClimb')}${extract('c2ClimbFall')}const C2CLIMB={toastT:-99};`,ctx);
+vm.runInContext(`${extract('c2ClimbTime')}${extract('c2StartClimb')}${extract('c2ClimbFall')}
+const C2CLIMB={toastT:-99};`,ctx);
 run("ev.kind='chapter2';S.time=0;Object.assign(GAPS[0],{c:{x:50,z:55},out:{x:50,z:50},in:{x:50,z:60},fence:{type:'wood',broken:false}})");
 vm.runInContext("var climber={x:50,z:50.5,r:1,mode:'raid',type:'monkey',gap:0,rphase:'approach',state:'raid',home:{x:0,z:0},aggro:false};",ctx);
 run('targetOf(climber)');assert.equal(run('climber.climbT||0'),0,'no climb at the outer approach point');

@@ -12,7 +12,7 @@ const presets = {
   C: ['nata2', ['blue_chest', 'blue_legs', 'blue_feet']],
   D: ['scSpear', ['blue_head', 'blue_chest', 'blue_legs', 'blue_feet']],
 };
-const conditions = ['無策','入口守備','準備あり'];
+const conditions = ['無策','入口守備','入口守備＋回復食','準備あり'];
 function seedRandom(seed) {
   let a = seed >>> 0;
   Math.random = () => {
@@ -27,13 +27,14 @@ function targetScore(condition,e,d,gateDistance) {
   if (e.p3fPastFence && gateDistance < 2.6) {
     const canStrike = gateDistance <= 2 && !e.p3fEngaged &&
       !['hurt','stun','trapped','broken'].includes(e.state);
-    return (condition === '入口守備' && canStrike ? 200 : 100) - d;
+    return (condition.startsWith('入口守備') && canStrike ? 200 : 100) - d;
   }
   if (e.p3fPastFence) return 50 - d;
   return (e.climbT > 0 ? 30 : 0) - d;
 }
 async function battle({preset, condition, seed}) {
-  const prepared = condition === '準備あり', guard = condition === '入口守備';
+  const prepared = condition === '準備あり', guard = condition.startsWith('入口守備');
+  const hasFood = prepared || condition === '入口守備＋回復食';
   const check = (condition, message) => { if (!condition) throw new Error(message); };
   freshState(); resetWorld(null); hideAllOv();
   S.mode = 'playing'; S.muted = true;
@@ -71,8 +72,8 @@ async function battle({preset, condition, seed}) {
       P.x = P3F_SITE[id].x; P.z = P3F_SITE[id].z;
       check(p3fRepair(id), '整備に失敗 ' + id);
     }
-    foodAdd('onigiri', 3); foodAdd('bento', 1);
   }
+  if (hasFood) { foodAdd('onigiri', 3); foodAdd('bento', 1); }
   const gate = P3F_MAIN.entry, guardRadius = 6;
   P.x = gate.x; P.z = gate.z - 3;
   if (prepared) szJoin();
@@ -107,7 +108,7 @@ async function battle({preset, condition, seed}) {
   }
   function think() {
     window.__move = {x:0,z:0,mag:0};
-    if (prepared && P.hp < P.maxHp * 0.45 && !P.atk && !P.dodge) {
+    if (hasFood && P.hp < P.maxHp * 0.45 && !P.atk && !P.dodge) {
       const food = inv.bento > 0 ? 'bento' : 'onigiri';
       const before = inv[food];
       if (before > 0) { eat(food); m.food += before - inv[food]; }

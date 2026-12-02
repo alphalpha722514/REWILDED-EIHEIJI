@@ -121,13 +121,15 @@ function checkPerimeter(){
   assert(heights.every(h=>h>3&&h<5),'3門の中央にある冠木の下面高 '+heights);
   const detail=json(`(()=>{
     const root=P3C.defG.done, wall=root.getObjectByName('p3fPerimeter'), boards=root.getObjectByName('p3fPerimeterBoards');
-    const probe=new THREE.PerspectiveCamera(), cap=[];
+    const cap=[],eye=camera.position.clone();
     root.updateMatrixWorld(true);
+    const l0=P3C.defG.lines[0];
     const visible=distance=>{
-      probe.position.copy(boards.position);probe.position.y+=distance;
-      probe.updateMatrixWorld(true);boards.update(probe);return boards.levels[0].object.visible;
+      camera.position.set(l0.x,kamiH(l0.x,l0.z)+5,l0.z-distance);p3fSight();
+      return boards.visible;
     };
-    const levels=[visible(5),visible(140)];visible(5);
+    const levels=[visible(5),visible(140)];camera.position.copy(eye);
+    P3C.defG.batches.solid(-1);P3C.defG.batches.detail(-1);
     for(const l of P3C.defG.lines.filter(l=>!l.kind)){
       const width=l.len/Math.ceil(l.len/3.6), dx=Math.cos(l.rot),dz=Math.sin(l.rot);
       const x=l.x+dx*width/2,z=l.z+dz*width/2,y=(l.y+kamiH(l.x+dx*width,l.z+dz*width))/2;
@@ -181,8 +183,8 @@ function checkFacilitySites(){
   assert.deepEqual(result.phases,[true,true]);
   const wall=(...v)=>[...v,-1.23];
   assert.deepEqual(result.cols,{housing:[],garage:[wall(24.4,25,0.3,6.2,3.2),wall(28.4,28.2,6,0.5,2.4)],
-    farm:[],haul:[wall(4,-30.2,8,0.4,2.6),wall(0,-28,0.4,4.6,2.6),wall(8,-28,0.4,4.6,2.6)],
-    works:[wall(-43.1,0,0.3,8,3.2),wall(-44.4,-2.6,1.6,1.6,1.8),wall(-47.5,2.6,3,0.9,1)]});
+    farm:[],haul:[wall(4,-30.2,8,0.4,2.6),wall(0,-28,0.4,4.6,2.6),wall(8,-28,0.4,4.6,2.6),wall(2.55,-24.55,1.64,1.55,1.33),wall(5.45,-24.55,1.64,1.55,1.03)],
+    works:[wall(-43.1,0,0.3,8,3.2),wall(-44.4,-2.6,1.6,1.6,1.8),wall(-47.5,2.6,3,0.9,1),wall(-50.8,-0.5,2.4,1.2,1.39)]});
   assert.deepEqual(result.places,{garage:true,farm:true,works:true,haul:true,housing:true});
   assert.deepEqual(result.marks.rest,[49,7.4]);
 }
@@ -232,6 +234,22 @@ async function run(){
   await travel();
   checkPerimeter();
   checkFacilitySites();
+  assert.deepEqual(json(`(()=>{
+    const D=P3C.defG,t=P3F_SITE.tower, roof=D.bell.userData.roof;
+    const test=(x,y,z,ex,ey,ez,mesh)=>{
+      P.x=x;P.z=z;camera.position.set(ex,ey,ez);p3fSight();return mesh.visible;
+    };
+    const h=kamiH(t.x,t.z),x=t.x+2.05;
+    const masks=[test(x,h,t.z+2,x,h+3.05,t.z-2,roof),
+      test(x,h,t.z+2,x,h+3.05,t.z+5,roof),
+      test(t.x,h,t.z+3,t.x,h+4,t.z-3,D.cover),
+      test(t.x,h,t.z+3,t.x,h+4,t.z+6,D.cover)];
+    const l=D.lines[0],c=l.cols[0],wall=D.done.getObjectByName('p3fPerimeter');
+    P.x=c.x;P.z=c.z+2;camera.position.set(c.x,c.base+1.3,c.z-2);p3fSight();
+    const clipped=wall.geometry.drawRange.count;
+    camera.position.z=c.z+3;p3fSight();
+    return [...masks,clipped<wall.geometry.drawRange.count];
+  })()`),[false,true,false,true,true],'見張り台の外と半鐘の横でも視線を横切る屋根・固定柵だけ隠す');
   at('tower');
   g('updateCamera(0.05)');
   assert.equal(g('P3C.defG.done.visible&&!P3C.defG.cover.visible&&P3C.defG.sections.tower.visible'),true);
@@ -291,6 +309,19 @@ async function run(){
   assert.equal(heavySpeed(),1);
   assert.equal(g("p3fBattle.members.length"),3);
   assert.equal(g("stats.kills"),0);
+  assert.deepEqual(json(`(()=>{
+    const e=outsider,c=P3C.defG.lines.find(l=>l.kind==='left').cols;
+    const s=p3fState(),saved=s.damage.left;
+    const hit=(column,damage,side)=>{
+      s.damage.left=damage;p3cDefenseVis();
+      e.x=column.x;e.z=column.z+side*(column.hz+e.r+0.01);
+      damageEnemy(e,1,'heavy',side<0?0:Math.PI);
+      return side*(e.z-column.z)>0;
+    };
+    const result=[hit(c[1],0,-1),hit(c[1],50,1),hit(c[1],100,-1),hit(c[0],100,-1),
+      c[0].h-c[0].base<0.85];
+    s.damage.left=saved;p3cDefenseVis();return result;
+  })()`),[true,true,false,true,true],'強攻撃・両方向・全壊中央と残材');
   // 実際の道を走り、柵を登り切るまでに損傷するか。
   const crossing=g(`window.attacker=p3fBattle.members[1];let crossed=false;
     const site=P3F_SITE.left;
@@ -472,7 +503,9 @@ async function run(){
   assert.deepEqual(residentState(),residents);
   assert.equal(g("p3cWhere('sumie')"),null);
   assert.equal(g("p3cWhere('rio')"),null);
-  assert.match(g("$('banner').textContent"),/西と北東.*住民は本部の中へ/);
+  assert.match(g("barkEls.get(P3F_SITE.tower).d.textContent"),/西と北東.*住民は本部の中へ/);
+  assert.match(g("$('banner').textContent"),/第1波.*(半鐘|見張りの声)/);
+  assert.doesNotMatch(g("$('banner').textContent"),/西と北東|本部の中へ/);
   assert.equal(g("szOrd()"),'follow');
   const guard=json('[szSave().wx,szSave().wz]');
   assert.equal(g("szSave().order"),'wait');
@@ -491,12 +524,14 @@ async function run(){
     const hit=(d,kind,info)=>{const hp=e.hp; damageEnemy(e,d,kind,0,info); return hp-e.hp;};
     const kick=()=>hit(1,'light',{...move,sz:1,source:'sz'});
     const swing=()=>hit(5,'light',move);
-    const hits=[kick(),hit(5,'trap',{...move,source:'spike'}),swing(),swing()];
+    e.hp+=50;
+    const hits=[swing(),kick(),hit(1,'heavy',{kb:0}),hit(5,'trap',{...move,source:'spike'}),swing(),swing()];
+    kick(); hits.push(hit(1,'smell',{sz:1,dot:1}),swing());
     S.time+=0.1; kick(); S.time+=2.01;
     hits.push(hit(1,'smell',{sz:1,dot:1}),swing());
     S.time=now;
     return hits;
-  })()`),[1,5,7,5,1,5]);
+  })()`),[5,1,1,5,7,5,1,7,1,5]);
   g("killEnemy(p3fBattle.members[0]);p3fState().fight.gate-=6");
   const partial=json('p3fState().fight');
   boardAtTower();g("P.x=TRUCK.x+=100;p3fTick(0);truckExit(true)");
@@ -518,6 +553,7 @@ async function run(){
   g("p3fBattle.members.forEach(e=>killEnemy(e));p3fTick(14)");
   assert.equal(g("p3fState().fight.wave"),0);
   assert.match(g("$('toasts').textContent"),/本部の住民から.*柵/);
+  assert.match(g('p3fStatus()'),/次の波まで 1秒/);
   assert.equal(g("f31Scene()"),'night');
   g("p3fTick(1)");
   assert.equal(first(snapshot()).fight.wave,1);
@@ -558,7 +594,9 @@ async function run(){
   assert(g("trapWrites.length===1&&trapWrites[0].trap==='sprung'&&trapWrites[0].fight.kills[snared.p3fSlot].type==='mutant'"));
   g("applySave(readSave());S.mode='playing';p3fTick(0)");fill();
   assert.deepEqual(json("p3fBattle.members.map(e=>e.p3fSlot)"),[3,4,5]);
-  g("p3fBattle.members.forEach(e=>killEnemy(e));p3fTick(15)");
+  g("p3fBattle.called=true;p3fBattle.members.forEach(e=>killEnemy(e));p3fTick(6)");
+  assert.equal(g('p3fState().fight.wave'),1);assert.match(g('p3fStatus()'),/次の波まで 1秒/);
+  g("p3fTick(1)");
   assert.equal(first(snapshot()).fight.wave,2);
   assert.match(g("$('banner').textContent"),/最終・第3波.*変異猿2体/);
   assert(g("$('banner').classList.contains('p3fFinal')&&f31Scene()==='boss'&&p3fFx.bellGap===0.43"));
@@ -576,6 +614,9 @@ async function run(){
   const current=json('p3fState()');
   g(`p3fCleanup();prog.chapter2.progress.p3f=p3fLoad(${JSON.stringify(legacy)});p3fTick(0)`);
   fill();
+  assert.match(g("$('banner').textContent"),/変異猿1体/);
+  assert.match(g("barkEls.get(P3F_SITE.tower).d.textContent"),/西と北東/);
+  assert.doesNotMatch(g("barkEls.get(P3F_SITE.tower).d.textContent"),/本部の中へ/);
   assert.deepEqual(json('p3fState().fight.kills[9]'),legacy.fight.kills[9]);
   assert.deepEqual(json('p3fBattle.members.map(e=>e.p3fSlot)'),[7,8,10]);
   g(`p3fCleanup();prog.chapter2.progress.p3f=p3fLoad(${JSON.stringify(current)});p3fTick(0)`);
@@ -598,6 +639,10 @@ async function run(){
   assert(g("runner.position.x<rx&&S.mode==='playing'&&!p3fBattle"));
   g("p3fTick(3)"); checkFxStopped();
   assert.equal(g("runner.parent"),null);
+  assert(g("$('banner').classList.contains('p3fNotice')&&!$('banner').classList.contains('show')"));
+  const notice=html.match(/#banner\.p3fNotice\{([^}]+)\}/)[1];
+  for(const prop of ['safe-area-inset-left','safe-area-inset-right','max-width:calc','white-space:normal','overflow-wrap:anywhere']) assert(notice.includes(prop));
+
   assert.equal(fieldCount(),0);
   assert.equal(g("stats.kills"),18);
   assert.equal(g("inv.hide"),rewards[0]+17);
@@ -769,6 +814,10 @@ async function run(){
   await continueAtArrival();assert.deepEqual(look(),wornSteel);assert(blocked());
   at('tower');g("p3fApproach('left',P.x,P.z);p3fWarn(p3fState())");
   await travel('komyoji');checkFxStopped();
+  await travel();at('tower');
+  g("p3fWarn(p3fState());p3fImpact('left',5,false);window.fx83=p3fFx;window.enter83=p3aEnter(P3A.doors.find(d=>d.id==='hq'))");
+  assert(g("P3A.busy&&!P3A.inside&&fx83.strikes>0"));checkFxStopped();
+  await g('enter83');assert(g('P3A.inside'));
   const quiet=g('fxLog.length');g('p3fTick(20)');
   assert.equal(g('fxLog.length'),quiet);
   console.log('合格　準備末期の鳴き声・方向・半鐘の間隔・各波の音と通知・操作と戦闘・破損・入口警告・撤退・後始末・工程6の7件・鋼材強化・戦後報告・反撃の記録帳・小襲撃・本隊2経路3波・生成待ちを含む上限4・2種類の敗北と再起・損傷・途中再開・一度の報酬と後始末');

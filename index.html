@@ -403,7 +403,7 @@ html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;backgrou
 .p3fEdge[data-edge="left"]{left:0;border-left:4px solid #ffae49}
 .p3fEdge[data-edge="right"]{right:0;border-right:4px solid #ffae49}
 #p3fNE{top:49%}
-#banner.p3fNotice{left:50%;right:auto;top:24%;transform:translateX(-50%);width:max-content;max-width:94%;box-sizing:border-box;padding:.18em .65em .25em;background:linear-gradient(90deg,transparent,#281c15ed 12%,#281c15ed 88%,transparent);font-size:clamp(20px,3vw,36px);color:#fff2ce;line-height:1.25}
+#banner.p3fNotice{left:max(3%,env(safe-area-inset-left,0px));right:max(3%,env(safe-area-inset-right,0px));top:24%;margin-inline:auto;width:fit-content;max-width:calc(100% - max(3%,env(safe-area-inset-left,0px)) - max(3%,env(safe-area-inset-right,0px)));white-space:normal;overflow-wrap:anywhere;box-sizing:border-box;padding:.18em .65em .25em;background:linear-gradient(90deg,transparent,#281c15ed 12%,#281c15ed 88%,transparent);font-size:clamp(20px,3vw,36px);color:#fff2ce;line-height:1.25}
 #banner.p3fNotice small{font-size:clamp(12px,1.6vw,16px);margin-top:.15em}
 #banner.p3fFinal{border-block:2px solid #ce7848;color:#ffe5af;text-shadow:0 2px 6px #250b02,0 0 16px #b04423}
 #banner{left:0;right:0;top:32%;text-align:center;font-family:var(--display);font-size:clamp(28px,5vw,54px);letter-spacing:.12em;text-shadow:0 2px 12px rgba(0,0,0,.8);opacity:0;transition:opacity .4s;}
@@ -8343,6 +8343,27 @@ function c2ClimbFall(e){
   if(e.type!=='monkey'||(e.mode!=='p3f'&&(e.mode!=='raid'||ev.kind!=='chapter2'))||!(e.climbT>0)) return false;
   e.climbT=0; e.climbDone=false; floatText(e.x,2.3,e.z,'柵から落ちた！','#9be38a',true); return true;
 }
+// ローカル座標の線分が箱に入る割合。平行な辺・端点も扱う。
+function p3fBoxEntry(x,z,dx,dz,hx,hz){
+  let enter=0, leave=1;
+  for(const [p,v,h] of [[x,dx,hx],[z,dz,hz]]){
+    if(Math.abs(v)<1e-9){if(Math.abs(p)>h) return Infinity;continue;}
+    const a=(-h-p)/v,b=(h-p)/v;
+    enter=Math.max(enter,Math.min(a,b));leave=Math.min(leave,Math.max(a,b));
+    if(enter>leave) return Infinity;
+  }
+  return enter;
+}
+function p3fPushFraction(e,dx,dz){
+  let first=1;
+  for(const b of gridQuery(Math.min(e.x,e.x+dx),Math.max(e.x,e.x+dx),Math.min(e.z,e.z+dz),Math.max(e.z,e.z+dz))){
+    if(!b.active||b.tag!=='p3fFence') continue;
+    const x=e.x-b.x,z=e.z-b.z;
+    const t=p3fBoxEntry(x*b.c+z*b.s,-x*b.s+z*b.c,dx*b.c+dz*b.s,-dx*b.s+dz*b.c,b.hx,b.hz);
+    first=Math.min(first,Math.max(0,t-0.0001));
+  }
+  return first;
+}
 function damageEnemy(e,dmg,kind,fromAng,info=null){
   if(e.state==='dead') return;
   if(e.kfY>1) return; // v0.69：見張り台の上のサルには届かない（見つかると飛び降りてくる）
@@ -8353,7 +8374,9 @@ function damageEnemy(e,dmg,kind,fromAng,info=null){
   if(e.type==='mutant'&&e.state==='evade'&&e.st<MUT.evadeT*0.8){ floatText(e.x,2.2,e.z,'かわした','#c8c4b8'); return; } // v0.62：跳んでかわしている間は当たらない
   f31Hit(info); if(kind==='heavy') f10Noise(e.x,e.z,12,'impact'); // 強い衝撃の音
   // 本隊でスズキの蹴りに合わせた主人公の初撃。次に蹴るまで同じ隙は使えない。
-  const followUp=e.p3fUnit&&kind!=='trap'&&info?.mv&&!info.sz&&e.hitS>(e.hitP??-Infinity)&&S.time-e.hitS<=2;
+  const followUp=e.p3fUnit&&kind!=='trap'&&info?.mv&&!info.sz&&S.time<=e.p3fFollowUntil;
+  if(e.p3fUnit&&info?.sz&&info.source==='sz') e.p3fFollowUntil=S.time+2;
+  if(followUp) delete e.p3fFollowUntil;
   if(info&&info.sz) e.hitS=S.time; else if(kind!=='trap') e.hitP=S.time; // v0.70：誰が最後にたたいたか（敵が相手を選ぶ・スズキが戦う相手を選ぶ）
   let mult=1; if(e.state==='broken') mult=1.3; // 体勢が崩れている間は受けるダメージ×1.3
   if(e.type==='boss'&&e.state==='stun') mult=1.6;
@@ -8380,7 +8403,11 @@ function damageEnemy(e,dmg,kind,fromAng,info=null){
   if(e.mode==='raid'&&!fell) e.aggro=true;
   if(e.type==='mutant'){ e.aggro=true; if(e.fleeOnly&&(e.state==='flee'||e.maxHp-e.hp>=MUT.fleeDmg)){ e.hp=Math.max(1,e.hp); mutantFlee(e); return true; } if(e.state==='idle'||e.state==='alert') setState(e,'kite'); } // v0.61：初遭遇は体力が減ると逃げ去る（倒れない）
   const kb=info&&info.kb!=null?info.kb:e.type==='boss'?0:e.type==='bear'?(kind==='heavy'?0.6:0):e.type==='mutant'?(kind==='heavy'?0.9:0.25):kind==='heavy'?1.6:0.6; // v0.70：スズキの蹴りは技ごとの押し返し
-  if(kb){ e.x+=Math.sin(fromAng)*kb; e.z+=Math.cos(fromAng)*kb; resolve(e,true,e.type==='monkey'); }
+  if(kb){
+    const dx=Math.sin(fromAng)*kb,dz=Math.cos(fromAng)*kb;
+    const fraction=REG.cur==='kamishihi'&&P3C.defG?.done.visible?p3fPushFraction(e,dx,dz):1;
+    e.x+=dx*fraction; e.z+=dz*fraction; resolve(e,true,e.type==='monkey');
+  }
   // 体勢とひるみ（ひるみはサル0.8秒・イノシシ1.2秒に1回まで。クマとヌシはひるまない）
   const broke=e.hp-0>0&&applyPoise(e,info);
   if(fell&&e.hp>0){ setState(e,'stun'); e.stunT=C2_DEFENSE.climbFallStun; e.ind.visible=false; if(e.sector) e.sector.visible=false; }
@@ -10730,7 +10757,7 @@ function updateCamera(dt){
  if(S.mode==='nushiFarewell52'){farewellCamera52(dt);return;}
  if(bossCinema52()){ cinemaCamera52(dt); return; }
   if(S.mode==='title'&&!cam.override){ titleCam(); return; }
-  if(cam.override){ camera.position.copy(cam.override.p); camera.lookAt(cam.override.l); if(camera.fov!==cam.override.fov){ camera.fov=cam.override.fov||CAM.fov; camera.updateProjectionMatrix(); } return; }
+  if(cam.override){ camera.position.copy(cam.override.p); camera.lookAt(cam.override.l); if(camera.fov!==cam.override.fov){ camera.fov=cam.override.fov||CAM.fov; camera.updateProjectionMatrix(); } p3fSight(); return; }
   if(S.mode==='title'){ cam.yaw+=dt*0.05; }
   const playing=S.mode==='playing';
   const foe=playing&&!P.dead?camFoe():(S.mode==='title'?null:cam.foe); cam.foe=foe;
@@ -10813,11 +10840,7 @@ function updateCamera(dt){
   // カメラと主人公の間、またはカメラのすぐ近くにある木や建物を透かす
   const cx=camera.position.x, cz=camera.position.z;
   if(S.mode!=='title') fadeForest(cx,cz,P.x,P.z);
-  if(REG.cur==='kamishihi'&&!P3A.inside&&P3C.defG){
-    const {cover}=P3C.defG, site=P3F_SITE.tower;
-    // 屋根の半対角線は約1.7m。足元に入った間だけ床板と屋根を外す。
-    cover.visible=dist(P.x,P.z,site.x,site.z)>1.7+P.r;
-  }
+  p3fSight();
   for(const o of fadeables){
     if(Math.abs(o.x-P.x)>20||Math.abs(o.z-P.z)>20){ if(o.faded) setFaded(o,false); continue; }
     const sd=segDist(o.x,o.z,cx,cz,P.x,P.z); const dP=dist(o.x,o.z,P.x,P.z), dC=dist(o.x,o.z,cx,cz);
@@ -12467,6 +12490,7 @@ function p3fCanReport(s){
   return p3fEligible()&&(!s||s.encounter==='none')&&!Object.hasOwn(P3F_AFTER,s?.step)&&
     (!s||s.step==='small1'||kamiMutantOK());
 }
+function p3fRestSeconds(b){return b.called?P3F_MAIN.callRest:P3F_MAIN.rest;}
 function p3fStatus(){
   if(!p3fEligible()) return '';
   const s=p3fState(), step=s?.step||'small1';
@@ -12476,7 +12500,7 @@ function p3fStatus(){
   if(p3fBattle&&s.fight){
     const wave=s.fight.wave+1, rest=p3fBattle.restT;
     return '本隊 第'+wave+'/3波・入口の守り '+s.fight.gate+'/'+P3F_MAIN.gate+
-      (rest>0?'・次の波まで '+Math.max(0,Math.ceil(P3F_MAIN.rest-rest))+'秒':'・西と北東を迎撃');
+      (rest>0?'・次の波まで '+Math.max(0,Math.ceil(p3fRestSeconds(p3fBattle)-rest))+'秒':'・西と北東を迎撃');
   }
   if(p3fBattle) return name+'を迎撃・'+p3fDirection(step)+'側の前庭を守ろう';
   if(s?.encounter==='prep'&&s.left>0) return name+'への準備　残り'+Math.ceil(s.left*60/P3B.hour)+'分';
@@ -12609,11 +12633,16 @@ function p3fWarn(s){
   fx.bellGap=[0.95,0.68,0.43][wave]; fx.bellIn=fx.bellGap; fx.strikes=wave+1;
   const bell=p3fBellStrike(s), alarm=bell?'見張りが半鐘を鳴らした':'見張りの声';
   const direction=s.step==='main'?'前庭の西と北東':p3fDirection(s.step);
-  const line=direction+'から猿が来るぞ！'+(s.fight?'　住民は本部の中へ！':'');
+  const first=s.fight&&wave===0&&!s.fight.kills.some(Boolean);
+  const line=direction+'から猿が来るぞ！'+(first?'　住民は本部の中へ！':'');
   if(!bell) sfx('alert',p3fBus('se'));
   p3fSay(P3F_SITE.tower,line,!bell);
-  const title=s.fight?(final?'最終・第3波　変異猿2体':'第'+(wave+1)+'波　襲撃開始'):alarm;
-  p3fBanner(title,s.fight?alarm+'　'+line:line,final?4:3,final);
+  let title=s.fight?'第'+(wave+1)+'波　襲撃開始':'小襲撃';
+  if(final){
+    const b=p3fBattle, remaining=b.plan.filter(([role],i)=>role==='mutant'&&!s.fight.kills[b.offset+i]).length;
+    title='最終・第3波　変異猿'+remaining+'体';
+  }
+  p3fBanner(title,alarm,final?4:3,final);
   if(s.fight||s.step==='small1') p3fEdge('left',3);
   if(s.step!=='small1') p3fEdge('right',3);
   return bell;
@@ -12732,7 +12761,7 @@ function p3fStopFx(){
     const bark=barkEls.get(site); if(bark){bark.t=0;bark.d.style.display='none';}
   }
   const el=$('banner');
-  if(fx.banner&&el.firstChild===fx.banner){bannerT=0;el.classList.remove('show','p3fFinal','p3fNotice');}
+  if(fx.banner&&el.firstChild===fx.banner){bannerT=0;el.classList.remove('show');}
   const D=P3C.defG;
   if(D){
     D.bell.userData.swing.rotation.x=0;
@@ -13045,7 +13074,7 @@ function p3fTick(dt){
       fx.report.className='toast'; fx.report.textContent='本部の住民から　'+report;
       $('toasts').appendChild(fx.report); fx.reportEnd=fx.time+3.8;
     }
-    if(!f11Rest(dt,b,b.called?P3F_MAIN.callRest:P3F_MAIN.rest)) return;
+    if(!f11Rest(dt,b,p3fRestSeconds(b))) return;
     const next={...s,fight:{...s.fight,wave:s.fight.wave+1}};
     if(!p3fCommit(next)){b.blocked=true;return;}
     p3fCleanup(false); p3fWave(next);
@@ -13064,6 +13093,10 @@ function p3fMesh(ctx,g,parent){
   m.castShadow=m.receiveShadow=true; parent.add(m); return m;
 }
 // 前庭の戦闘区画。端の標高を補間し、支柱は根入れする。
+const P3F_TIMBER={
+  wall:{z:-0.02,depth:0.40,height:2.34}, post:{width:0.43,z:0.10,depth:0.72,height:2.68},
+  panel:{end:0.64,height:1.72,stump:0.82,back:-0.23,front:0.45}
+};
 function p3fPanel(g,len,rise,wear='sound',steel=false,patch=false,lastPost=true){
   const rail=cc(0x65503c), joint=cc(0xb79860), iron=cc(0x45545c);
   const y=x=>rise*x/len;
@@ -13071,14 +13104,14 @@ function p3fPanel(g,len,rise,wear='sound',steel=false,patch=false,lastPost=true)
   const broken=wear==='broken';
   for(let i=0;i<count;i++){
     const x=(i+0.5)*step;
-    if(broken&&x>0.62&&x<len-0.62) continue;
+    if(broken&&x>P3F_TIMBER.panel.end&&x<len-P3F_TIMBER.panel.end) continue;
     if(wear==='worn'&&i%6===2) continue;
     const tilt=wear==='worn'&&i%5===1?0.24:broken?0.26:0;
     const h=(broken?0.63:1.48)+0.09*Math.sin(i*4.3+g.ox);
     const color=patch&&i%4===1?0xc7a377:[0x826648,0x967650,0x795c42,0xa18159][i%4];
     kfBox(g,x,y(x)+h/2-0.06,-0.09,step-0.045,h,0.095,0,cc(color),0,tilt);
   }
-  const spans=broken?[[0,0.64],[len-0.64,len]]:[[0,len]];
+  const end=P3F_TIMBER.panel.end, spans=broken?[[0,end],[len-end,len]]:[[0,len]];
   for(const [a,b] of spans){
     for(const h of [0.47,1.08]) kfRod(g,[a,y(a)+h*(broken?0.46:1),0.035],[b,y(b)+h*(broken?0.46:1),0.035],0.105,rail,4);
     if(steel){
@@ -13098,7 +13131,7 @@ function p3fPanel(g,len,rise,wear='sound',steel=false,patch=false,lastPost=true)
   const bays=Math.ceil(len/3.4);
   for(let i=0;i<=bays;i++){
     if((i===bays&&!lastPost)||(broken&&i!==0&&i!==bays)) continue;
-    const x=i*len/bays,h=broken?0.82:1.72;
+    const x=i*len/bays,h=broken?P3F_TIMBER.panel.stump:P3F_TIMBER.panel.height;
     g.box(x,y(x)+h/2-0.13,0.06,0.23,h+0.26,0.24,cc(0x604a35));
     g.box(x,y(x)+(broken?0.48:1.08),0.06,0.25,0.095,0.26,joint);
     if(!broken&&i<bays) kfRod(g,[x+0.35,y(x)+0.02,0.41],[x,y(x)+1.04,0.09],0.078,rail,4);
@@ -13116,12 +13149,13 @@ function p3fSectionGeometry(line,wear,steel,patch){
   return g;
 }
 // 遠景でも柱間の板壁・太い笠木・根入れ柱を残す。板張りと控えは近景の一括メッシュ。
-function p3fFixedBay(g,detail,len,rise){
+function p3fFixedBay(g,detail,len,rise,postX){
   const timber=cc(0x654831), boards=[0x987048,0xaa8456,0x8d6848,0xa07950];
   const slope=Math.atan2(rise,len), beamLength=Math.hypot(len,rise);
-  kfBox(g,len/2,1.04+rise/2,-0.02,beamLength+0.035,2.34,0.40,0,cc(0x79583c),0,slope);
+  const {wall,post}=P3F_TIMBER;
+  kfBox(g,len/2,1.04+rise/2,wall.z,beamLength+0.035,wall.height,wall.depth,0,cc(0x79583c),0,slope);
   kfBox(g,len/2,2.21+rise/2,0.09,beamLength+0.06,0.22,0.70,0,cc(0xb5966b),0,slope);
-  g.box(0,1.02,0.10,0.43,2.68,0.72,timber);
+  g.box(postX,1.02,post.z,post.width,post.height,post.depth,timber);
   const n=Math.ceil(len/0.53), w=len/n;
   for(let i=0;i<n;i++){
     const l=i*w+0.014,r=(i+1)*w-0.014,yl=rise*l/len,yr=rise*r/len;
@@ -13154,45 +13188,104 @@ function p3fRoadGate(ctx,g,line,bx,bz){
   g.box(0,0,0,len+1.12,0.34,0.46,wood,true,true);
   g.box(0,0.22,0,len+1.24,0.12,0.55,cc(0x788184));
 }
+// 区画の表示が切り替わった時だけ、共有メッシュの描画用インデックスを詰め直す。
+function p3fWallBatch(ctx,g,parent,name,ranges){
+  const mesh=p3fMesh(ctx,g,parent), geo=mesh.geometry, index=geo.index;
+  mesh.name=name;
+  const source=index.array.slice();
+  index.setUsage(THREE.DynamicDrawUsage);
+  let previous=-1;
+  return mask=>{
+    if(previous===mask) return;
+    previous=mask;
+    let count=0;
+    for(const [i,start,end] of ranges){
+      if(!(mask&(1<<i))) continue;
+      index.array.set(source.subarray(start,end),count);
+      count+=end-start;
+    }
+    geo.setDrawRange(0,count); index.needsUpdate=true;
+    mesh.visible=count>0;
+  };
+}
+const p3fRay=new THREE.Ray(), p3fTarget=new THREE.Vector3(), p3fBox=new THREE.Box3(), p3fPoint=new THREE.Vector3();
+function p3fSight(){
+  const D=P3C.defG;
+  if(REG.cur!=='kamishihi'||P3A.inside||!D?.done.visible) return;
+  const eye=camera.position, site=P3F_SITE.tower;
+  p3fTarget.set(P.x,groundH(P.x,P.z)+1.3,P.z);
+  const length=eye.distanceTo(p3fTarget);
+  p3fRay.origin.copy(eye); p3fRay.direction.subVectors(p3fTarget,eye).normalize();
+  const blocks=box=>box.containsPoint(eye)||(p3fRay.intersectBox(box,p3fPoint)&&eye.distanceTo(p3fPoint)<=length);
+  for(const mesh of [D.cover,D.bell.userData.roof]){
+    if(!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    mesh.updateWorldMatrix(true,false);
+    p3fBox.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld);
+    mesh.visible=!blocks(p3fBox);
+  }
+  if(dist(P.x,P.z,site.x,site.z)<=1.7+P.r) D.cover.visible=false;
+  let solid=0, detail=0;
+  for(const [i,line] of D.lines.entries()){
+    if(line.kind==='gate'){solid|=1<<i;continue;}
+    if(line.kind) continue;
+    const distance=segDist(eye.x,eye.z,line.x,line.z,line.bx,line.bz);
+    if(distance<=length+1&&line.cols.some(b=>{
+      // 各柱間のローカル座標で、視線と壁・笠木の高さを照合する。
+      const x=eye.x-b.x,z=eye.z-b.z;
+      const dx=P.x-eye.x,dz=P.z-eye.z;
+      const t=p3fBoxEntry(x*b.c+z*b.s,-x*b.s+z*b.c,dx*b.c+dz*b.s,-dx*b.s+dz*b.c,b.hx,b.hz+0.23);
+      return t<=1&&lerp(eye.y,p3fTarget.y,t)<=b.h+0.12;
+    })) continue;
+    solid|=1<<i;
+    if(distance<85) detail|=1<<i;
+  }
+  D.batches.solid(solid);D.batches.detail(detail);
+}
 function p3fPerimeter(ctx,parent,sections){
   const fixed=new GB(), detail=new GB(), lines=[];
-  const H=P3A.HQ, base=kamiH(H.x,H.z);
+  const solidRanges=[],detailRanges=[];
   for(let i=0;i<P3F_RING.length;i++){
     const [x,z,kind]=P3F_RING[i], [bx,bz]=P3F_RING[(i+1)%P3F_RING.length];
     const dx=bx-x,dz=bz-z,len=Math.hypot(dx,dz),rot=Math.atan2(dz,dx);
     const y=kamiH(x,z), rise=kamiH(bx,bz)-y;
-    const line={x,z,y,rise,len,rot,kind,cols:[]}; lines.push(line);
-    const col=(a,b,opening=false)=>{
+    const line={x,z,bx,bz,y,rise,len,rot,kind,cols:[]}; lines.push(line);
+    const col=(a,b,depth,offset,height,opening=false)=>{
       const t=(a+b)/(2*len);
-      line.cols.push(ctx.obox(x+dx*t-dz/len*0.10,z+dz*t+dx/len*0.10,b-a,0.76,rot,'p3fFence',{active:false,opening,h:kamiH(x+dx*t,z+dz*t)+(kind?1.72:2.35)}));
+      const base=kind?y+rise*t:kamiH(x+dx*t,z+dz*t);
+      line.cols.push(ctx.obox(x+dx*t-dz/len*offset,z+dz*t+dx/len*offset,b-a,depth,rot,'p3fFence',{active:false,opening,base,h:base+height}));
     };
     if(kind==='gate'){
+      const start=fixed.i.length;
       p3fRoadGate(ctx,fixed,line,bx,bz);
+      solidRanges.push([i,start,fixed.i.length]);
       continue;
     }
     if(kind){
-      col(0,0.67); col(0.67,len-0.67,true); col(len-0.67,len);
+      const {end,front,back,height}=P3F_TIMBER.panel;
+      for(const [a,b,opening] of [[0,end,false],[end,len-end,true],[len-end,len,false]])
+        col(a,b,front-back,(front+back)/2,height,opening);
       sections[kind]=p3fMesh(ctx,p3fSectionGeometry(line,'sound',false,false),parent);
       sections[kind].userData.look='sound/false/false';
     } else {
-      col(0,len);
+      const start=fixed.i.length, near=detail.i.length;
+      const {wall,post}=P3F_TIMBER;
       const n=Math.ceil(len/3.6);
       for(let j=0;j<n;j++){
         const t=j/n,px=x+dx*t,pz=z+dz*t,py=kamiH(px,pz);
+        const start=len*t;
+        col(start,len*(j+1)/n,wall.depth,wall.z,2.32);
+        const postX=j===0?post.width/2:0; // 角の柱脚は区画内に収める。
+        col(start+postX-post.width/2,start+postX+post.width/2,post.depth,post.z,1.02+post.height/2);
         fixed.frame(px,py,pz,rot);
-        detail.frame(px-H.x,py-base,pz-H.z,rot);
-        p3fFixedBay(fixed,detail,len/n,kamiH(x+dx*(j+1)/n,z+dz*(j+1)/n)-py);
+        detail.frame(px,py,pz,rot);
+        p3fFixedBay(fixed,detail,len/n,kamiH(x+dx*(j+1)/n,z+dz*(j+1)/n)-py,postX);
       }
+      solidRanges.push([i,start,fixed.i.length]);detailRanges.push([i,near,detail.i.length]);
     }
   }
-  p3fMesh(ctx,fixed,parent).name='p3fPerimeter';
-  const boards=new THREE.LOD();
-  boards.name='p3fPerimeterBoards';
-  boards.position.set(H.x,base,H.z);
-  boards.addLevel(p3fMesh(ctx,detail,boards),0);
-  boards.addLevel(new THREE.Group(),85);
-  parent.add(boards);
-  return lines;
+  const batches={solid:p3fWallBatch(ctx,fixed,parent,'p3fPerimeter',solidRanges),
+    detail:p3fWallBatch(ctx,detail,parent,'p3fPerimeterBoards',detailRanges)};
+  return {lines,batches};
 }
 function p3fTower(ctx,parent){
   const {x,z}=P3F_SITE.tower, h=kamiH(x,z);
@@ -13221,8 +13314,10 @@ function p3fBell(ctx,parent){
   const g=new GB().frame(x+2.05,kamiH(x+2.05,z),z,0), wood=cc(0x796042);
   for(const a of [-0.58,0.58]) g.box(a,0.94,0,0.16,2.06,0.20,wood);
   g.box(0,1.91,0,1.48,0.19,0.21,wood);
-  for(const sign of [-1,1]) kfBox(g,0,2.13,sign*0.25,1.62,0.09,0.57,0,cc(0x545b57),sign*0.33);
+  const roof=new GB().frame(g.ox,g.oy,g.oz,0);
+  for(const sign of [-1,1]) kfBox(roof,0,2.13,sign*0.25,1.62,0.09,0.57,0,cc(0x545b57),sign*0.33);
   const stand=p3fMesh(ctx,g,parent);
+  stand.userData.roof=p3fMesh(ctx,roof,stand);
   const body=new GB().frame(0,-1.91,0,0);
   kfRod(body,[0,1.89,0],[0,1.62,0],0.047,cc(0x51493a));
   // 青銅の鐘身から裾にかけて広がる輪郭と、撞木の吊り縄。
@@ -13263,7 +13358,10 @@ function p3cDefenseVis(){
   D.done.visible=!!s.done; D.wip.visible=!s.done&&Object.keys(s.dl).length>0;
   for(const line of D.lines){
     const id=line.kind, n=state?.damage[id]||0;
-    for(const col of line.cols) col.active=!!s.done&&!(col.opening&&n===100);
+    for(const col of line.cols){
+      col.active=!!s.done&&!(col.opening&&n===100);
+      if(id==='left'||id==='right') col.h=col.base+(n===100?P3F_TIMBER.panel.stump:P3F_TIMBER.panel.height);
+    }
     const mesh=D.sections[id]; if(!mesh) continue;
     const wear=n===100?'broken':n?'worn':'sound', steel=!!state?.reinforced[id], patch=!!state?.patched?.[id];
     const key=[wear,steel,patch].join('/');
@@ -13283,7 +13381,7 @@ function p3cBuildDefense(ctx){
   P3C.defG=null;
   const dr=P3A.doors.find(d=>d.id==='hq'); if(!dr) return;
   const done=new THREE.Group(),sections={}; ctx.add(done);
-  const lines=p3fPerimeter(ctx,done,sections);
+  const {lines,batches}=p3fPerimeter(ctx,done,sections);
   const {tower,cover,h}=p3fTower(ctx,done); sections.tower=tower;
   const bell=p3fBell(ctx,done);
   const trap={...P3F_SITE.trap,type:'snare',state:'empty',models:{}};
@@ -13302,7 +13400,7 @@ function p3cBuildDefense(ctx){
     const m=new THREE.Mesh(leafGeo,vcMat); ctx.add(m); m.visible=false; grass[side]=m;
     const [x,z]=P3F_ROUTE[side][3]; m.position.set(x+0.85,kamiH(x+0.85,z),z);
   }
-  P3C.defG={done,wip,sections,cover,trap,bell,h,lines,ctx,grass}; p3cDefenseVis();
+  P3C.defG={done,wip,sections,cover,trap,bell,h,lines,batches,ctx,grass}; p3cDefenseVis();
 }
 // ================= v0.83 P3-C（C-3）：復興依頼・復興 Lv1→Lv2（Lv2→Lv3 の条件）・Lv2 の施設（農園・車両整備場・収集運搬施設）・避難住民 =================
 // 依頼の中身・場所・数・報酬は Claude が決めた（2026-11-19 14:57 ユーザー「あなたに一任します」）。数はすべて暫定。台詞は Claude が書いた（11:48「新しいセリフの作成はまかせます」）。docs/p3c-c3.md
@@ -13710,6 +13808,7 @@ function p3cBuildFac2(ctx){ P3C.f2={}; const H=P3A.HQ;
   },entry);
   const G2=P3C_SITE.garage, H2=P3C_SITE.haul;
   const gcol=[col(G2.a-3.6,G2.d,0.3,6.2,3.2),col(G2.a+0.4,G2.d+3.2,6,0.5,2.4)], hcol=[col(H2.a,H2.d-2.2,8,0.4,2.6),col(H2.a-4,H2.d,0.4,4.6,2.6),col(H2.a+4,H2.d,0.4,4.6,2.6)];
+  for(const x of [-1.45,1.45]) hcol.push(col(H2.a+x,H2.d+3.45,1.64,1.55,x<0?1.33:1.03));
   P3C.f2={housing:{done:sign,wip:signWip,cols:[]},farm:{done:fDone,wip:fWip,cols:[]},garage:{done:gDone,wip:gWip,cols:gcol},haul:{done:hDone,wip:hWip,cols:hcol}}; p3cFac2Vis(); }
 function p3cFac2Vis(){ const F=P3C.f2; if(!F) return; for(const id in F){ const o=F[id]; if(!o.done) continue; const s=p3cFac()[id], dn=!!(s&&s.done), lv=p3cLevel()>=P3C_FAC[id].lv; o.done.visible=dn; o.wip.visible=!dn&&lv&&!!s&&Object.keys(s.dl).length>0; for(const c of o.cols) c.active=dn; } }
 // ---- 依頼の場所の形（上志比を作るとき。進み具合で見え方を変える）----
@@ -14180,7 +14279,7 @@ function p3cBuildWorks(ctx){ if(!P3C.f2) P3C.f2={}; const H=P3A.HQ, S=P3C_SITE.w
     for(let j=0;j<4;j++) g.box(a-3.5,0.94,d+2.59+j*0.24,2.18-j*0.06,0.12,0.18,cc(j%2?0x80796a:0x626c6a));
   });
   const wip=mk((g,a,d)=>{ for(const x of [-5,5]) for(const z of [-4,4]) g.box(a+x,1.0,d+z,0.24,2.0,0.24,cc(0x6a6e72)); g.box(a-2,0.2,d+1,2.4,0.4,1.0,cc(0x8a8f94)); g.box(a+2,0.25,d-1,2.2,0.5,0.9,cc(0x9b7a52)); g.box(a+2.2,0.6,d-1,1.6,0.3,0.6,cc(0x8a6a44)); });
-  const cols=[col(S.a+4.9,S.d,0.3,8,3.2),col(S.a+3.6,S.d-2.6,1.6,1.6,1.8),col(S.a+0.5,S.d+2.6,3.0,0.9,1.0)];
+  const cols=[col(S.a+4.9,S.d,0.3,8,3.2),col(S.a+3.6,S.d-2.6,1.6,1.6,1.8),col(S.a+0.5,S.d+2.6,3.0,0.9,1.0),col(S.a-2.8,S.d-0.5,2.4,1.2,1.39)];
   P3C.f2.works={done,wip,cols}; p3cFac2Vis(); }
 function p3cNearWorks(){ if(REG.cur!=='kamishihi'||P3A.inside||!p3cDone('works')) return false; const S=P3C_SITE.works, p=p3cHQLocal(S.a,S.d); return dist(P.x,P.z,p.x,p.z)<8; }
 function p3cWorksOutside(L){ if(!p3cDone('works')) return; const S=P3C_SITE.works, p=p3cHQLocal(S.a-1,S.d), d=dist(P.x,P.z,p.x,p.z)-4.5; if(d<2.2) L.push({d,label:'総合加工設備を使う（鋼材・武器の鍛え直し・防具の補強・車両）',act:()=>openCraft('works')}); }
@@ -16044,6 +16143,7 @@ async function p3aEnter(door){
       sfx('deny'); toast(hall?p3eHallLockedText():'ここから入る手がかりがない',true); return;
     }
   }
+  if(want==='hq') p3fCleanup();
   await p3inTransition(careful,()=>{
     const follow=careful&&szHere()&&SZ.order==='follow'&&!SZ.down;
     if(P3A.interior&&P3A.interior.id!==want) p3inDispose();
