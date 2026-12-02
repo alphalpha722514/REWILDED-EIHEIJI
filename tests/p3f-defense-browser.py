@@ -168,6 +168,8 @@ async def scenario(browser, width, height, touch, route, shots):
         for wave, count in enumerate([3, 4, 4]):
             await wait(f"p3fState().fight?.wave==={wave}&&p3fBattle?.members.length==={count}")
             assert set(await ev('p3fBattle.members.map(e=>e.p3fSide)')) == {'left', 'right'}
+            if wave == 2:
+                assert await ev("p3fBattle.members.filter(e=>e.type==='mutant').map(e=>e.p3fSide)") == ['right', 'left']
             if wave == 1:
                 # 敵が前庭に来てから撮る。主人公の足元は見張り台のまま。
                 await wait("p3fBattle.members.some(e=>e.climbT>0||e.p3fPastFence)")

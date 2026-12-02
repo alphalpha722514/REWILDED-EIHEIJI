@@ -471,8 +471,8 @@ async function run(){
   at('left');
   const beforeTower=g('p3fState().damage.tower'), beforeGate=g('p3fState().fight.gate');
   g("const e=p3fBattle.members[3],gate=p3fState().fight.gate;for(let i=0;i<1400&&p3fState().fight.gate===gate;i++){e.st+=0.05;p3fEnemy(e,0.05)}");
-  assert.equal(g('p3fState().damage.tower'),beforeTower+25);
-  assert.equal(g('p3fState().fight.gate'),beforeGate-12);
+  assert.equal(g('p3fState().damage.tower'),Math.min(100,beforeTower+32));
+  assert.equal(g('p3fState().fight.gate'),beforeGate-17);
   // 本隊の罠で致死打。失敗で両方を戻し、成功の書込み1回だけで撃破も残す。
   at('trap');assert(g("p3fRepair('trap')"));
   g("window.snared=p3fBattle.members[3];Object.assign(snared,{hp:1,x:P.x,z:P.z,state:'idle'})");
@@ -487,11 +487,23 @@ async function run(){
   g("p3fBattle.members.forEach(e=>killEnemy(e));p3fTick(15)");
   assert.equal(first(snapshot()).fight.wave,2);
   fill(); assert.equal(fieldCount(),4);
+  assert.deepEqual(json('p3fBattle.members.map(e=>[e.p3fRole,e.p3fSide])'),
+    [['watch','right'],['monkey','left'],['mutant','right'],['mutant','left']]);
+  // 77回目の終盤セーブ。撃破済みの通常猿を再生成せず、毛皮・肉と経験値を元の種類で扱う。
+  const legacy=json("({...p3fState(),fight:{...p3fState().fight,kills:p3fState().fight.kills.slice()}})");
+  legacy.fight.kills[9]={type:'monkey',hide:2,meat:true,scales:0};
+  const current=json('p3fState()');
+  g(`p3fCleanup();prog.chapter2.progress.p3f=p3fLoad(${JSON.stringify(legacy)});p3fTick(0)`);
+  fill();
+  assert.deepEqual(json('p3fState().fight.kills[9]'),legacy.fight.kills[9]);
+  assert.deepEqual(json('p3fBattle.members.map(e=>e.p3fSlot)'),[7,8,10]);
+  g(`p3fCleanup();prog.chapter2.progress.p3f=p3fLoad(${JSON.stringify(current)});p3fTick(0)`);
+  fill();
   const damage=json('p3fState().damage');
   const rewards=json('[inv.hide,inv.mutScale,inv.meat,stats.kills,prog.exp]');
   g("window.finalBattle=p3fBattle; p3fBattle.members.forEach(e=>killEnemy(e))");
   const meat=g('p3fState().fight.kills.filter(k=>k.meat).length');
-  const exp=g('Math.min(XP.lv[XP.max-1],prog.exp+9*XP.kill.monkey+2*XP.kill.mutant)');
+  const exp=g('Math.min(XP.lv[XP.max-1],prog.exp+8*XP.kill.monkey+3*XP.kill.mutant)');
   reject();g("p3fTick(0)");
   assert.deepEqual(json('[inv.hide,inv.mutScale,inv.meat,stats.kills,prog.exp]'),rewards);
   assert.equal(g("p3fState().step"),'main');
@@ -500,8 +512,8 @@ async function run(){
   assert.equal(g("p3fVictory(finalBattle)"),false);
   assert.equal(fieldCount(),0);
   assert.equal(g("stats.kills"),18);
-  assert.equal(g("inv.hide"),rewards[0]+15);
-  assert.equal(g("inv.mutScale"),rewards[1]+2*g("MUT.killDrop"));
+  assert.equal(g("inv.hide"),rewards[0]+17);
+  assert.equal(g("inv.mutScale"),rewards[1]+3*g("MUT.killDrop"));
   assert.equal(g("inv.meat"),rewards[2]+meat);
   assert.equal(g("prog.exp"),exp);
   assert.deepEqual(json('p3fState().damage'),damage);
