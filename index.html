@@ -12372,8 +12372,8 @@ const P3F_MAIN={
   // 上志比の本隊にだけ渡す暫定値。速さは侵入路の m/s、間隔は次の攻撃待ちの倍率。
   unit:{
     watch: {hp:34, speed:7.1, hit:1,    cooldown:1,    climb:6,   fence:20, gate:7,  interval:1.8},
-    monkey:{hp:42, speed:7.4, hit:1.36, cooldown:0.65, climb:6,   fence:32, gate:10, interval:1.6},
-    mutant:{hp:600,speed:7.6, hit:1.15, cooldown:0.82, climb:2.2, fence:42, gate:17, interval:1.7}
+    monkey:{hp:42, speed:7.4, hit:1.09, cooldown:0.90, climb:6,   fence:32, gate:10, interval:1.6},
+    mutant:{hp:600,speed:7.6, hit:0.78, cooldown:1.10, climb:2.2, fence:42, gate:17, interval:1.7}
   },
   gap:0.85, watchWait:9, callRest:7, towerHit:32
 };
@@ -13286,7 +13286,7 @@ function p3cFarmCrops(ctx,parent){
 }
 function p3cBuildFac2(ctx){ P3C.f2={}; const H=P3A.HQ;
   const mk=(id,fn,S=P3C_SITE[id])=>{ const g=new GB(); g.jit=0.04; const cen=p3cHQLocal(S.a,S.d), h=kamiH(cen.x,cen.z); g.frame(H.x,h,H.z,H.rot); fn(g,S.a,S.d); const m=new THREE.Mesh(ctx.own(g.geo()),vcMat); m.castShadow=true; m.receiveShadow=true; ctx.add(m); return m; };
-  const col=(a,d,w,dd,hh)=>{ const p=p3cHQLocal(a,d); return ctx.obox(p.x,p.z,w,dd,H.rot,'house',{h:kamiH(p.x,p.z)+hh,p3a:1}); };
+  const col=(a,d,w,dd,hh)=>{ const p=p3cHQLocal(a,d); return ctx.obox(p.x,p.z,w,dd,H.rot,'house',{h:kamiH(p.x,p.z)+hh,p3a:1,p3cFacility:1}); };
   const pile=(g,a,d)=>{ g.box(a,0.2,d,2.2,0.4,0.9,cc(0x9b7a52)); g.box(a+0.2,0.55,d,1.6,0.3,0.6,cc(0x8a6a44)); g.box(a-1.4,0.25,d+0.4,0.9,0.5,0.9,cc(0x8a857a)); };
   // 農園の収穫箱は水路の端。畝に明暗の違う葉を交互につける。
   const fDone=mk('farm',(g,a,d)=>{
@@ -13877,7 +13877,7 @@ function p3cVehIcon(k){ const g=new THREE.Group(), B=(c,w,h,d,x,y,z)=>{ const m=
 // 総合加工設備の形（本部の南。住民が建てる）
 function p3cBuildWorks(ctx){ if(!P3C.f2) P3C.f2={}; const H=P3A.HQ, S=P3C_SITE.works, cen=p3cHQLocal(S.a,S.d), h=kamiH(cen.x,cen.z);
   const mk=fn=>{ const g=new GB(); g.jit=0.04; g.frame(H.x,h,H.z,H.rot); fn(g,S.a,S.d); const m=new THREE.Mesh(ctx.own(g.geo()),vcMat); m.castShadow=true; m.receiveShadow=true; ctx.add(m); return m; };
-  const col=(a,d,w,dd,hh)=>{ const p=p3cHQLocal(a,d); return ctx.obox(p.x,p.z,w,dd,H.rot,'house',{h:kamiH(p.x,p.z)+hh,p3a:1}); };
+  const col=(a,d,w,dd,hh)=>{ const p=p3cHQLocal(a,d); return ctx.obox(p.x,p.z,w,dd,H.rot,'house',{h:kamiH(p.x,p.z)+hh,p3a:1,p3cFacility:1}); };
   const done=mk((g,a,d)=>{
     p3cShedFrame(g,a,d,10,8,3.85,0.85,0x505f60,0x85918e);
     g.box(a,0.04,d,10,0.08,8,cc(0x79786f));
