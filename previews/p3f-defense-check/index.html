@@ -3651,7 +3651,10 @@ function takeBuffer(){ const b=P.buffer; P.buffer=null; return b&&S.time-b.t<=BU
 function atkProtoHit(e,hx,hy,hz){ return withFxRandom(()=>atkProtoHit0(e,hx,hy,hz)); }
 function atkProtoHit0(e,hx,hy,hz){
   sfx('hitP');
-  if(hx!=null){ spawnParticles(hx,hy,hz,5,0xfff2c8,5.5); spawnParticles(hx,hy,hz,4,0xd0b090,3.5); }
+  if(hx!=null){
+    const height=hy-groundH(hx,hz); // 刃の命中点は世界座標。粒子には地面からの高さを渡す。
+    spawnParticles(hx,height,hz,5,0xfff2c8,5.5); spawnParticles(hx,height,hz,4,0xd0b090,3.5);
+  }
   e.pk=ATK_PROTO.kick; e.pkA=P.facing;
   if(e.h36){ e.h36.x+=Math.sin(P.facing)*0.9; e.h36.z+=Math.cos(P.facing)*0.9; }
 }
@@ -8094,11 +8097,22 @@ function noise(d,v=0.08,freq=1200,delay=0,dest=master){
   g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); s.connect(f); f.connect(g); g.connect(dest); s.start(t); s.stop(t+d+0.02);
 }
 // 2026-12-03：鉈の一撃の音の試作で使う、形と時間を指定できる雑音（帯域・高域・低域、周波数の移り）
-function noiseF(d,v,type,f0,f1,q=1,att=0.002,delay=0,dest=master){
+function noiseF(d,v,type,f0,f1,q=1,att=0.002,delay=0,dest=master,shapeGain=null){
   if(!AC||S.muted) return; if(!noiseBuf){ noiseBuf=AC.createBuffer(1,AC.sampleRate*1,AC.sampleRate); const ch=noiseBuf.getChannelData(0); for(let i=0;i<ch.length;i++) ch[i]=FX_RNG()*2-1; } const t=AC.currentTime+delay; const s=AC.createBufferSource(); s.buffer=noiseBuf;
   const off=FX_RNG()*0.8; const f=AC.createBiquadFilter(); f.type=type; f.Q.value=q; f.frequency.setValueAtTime(f0,t); if(f1&&f1!==f0) f.frequency.exponentialRampToValueAtTime(f1,t+d*0.7);
-  const g=AC.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(v,t+att); g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+  const g=AC.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(v,t+att);
+  if(shapeGain) shapeGain(g.gain,t,v);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+d);
   s.connect(f); f.connect(g); g.connect(dest); s.start(t,off); s.stop(t+d+0.02);
+}
+// 案Cの芯。最初の山に3つ足し、一つの雑音を約8〜10msおきに刻む。
+function nataCorePulses(gain,t,peak){
+  let pulse=t;
+  for(let i=1;i<4;i++){
+    pulse+=0.008+FX_RNG()*0.002;
+    gain.exponentialRampToValueAtTime(peak*0.015,pulse);
+    gain.linearRampToValueAtTime(peak*(1-i*0.19),pulse+0.0008);
+  }
 }
 function toneE(f0,f1,d,type,v,att=0.0015,delay=0,dest=master){
   if(!AC||S.muted) return; const t=AC.currentTime+delay; const o=AC.createOscillator(), g=AC.createGain();
@@ -8122,16 +8136,17 @@ const NATA_SND={
   // ③短い厚み（低い帯の雑音。音程を持たない、約40ms）④素早く収まる余韻（こもった雑音、約55ms）。金属の鳴り・長い余韻は付けない。
   C:{sw:0.55,ht:1.46,
      swing(){ if(NATA_MUTE.swing) return; noiseF(0.085,0.08*this.sw,'bandpass',900,3200,1.5,0.035); noiseF(0.06,0.012*this.sw,'highpass',3500,5000,0.7,0.03); },
-     hit(w=1){ w*=this.ht; const p=1+(FX_RNG()-0.5)*0.08;
-       if(!NATA_MUTE.cut){ noiseF(0.014,0.2*w,'bandpass',6200*p,2400*p,1.1,0.0006); noiseF(0.006,0.12*w,'highpass',4000,4000,0.7,0.0004); }
-       if(!NATA_MUTE.core){ for(let i=0;i<4;i++){ const dl=0.004+i*(0.0075+FX_RNG()*0.003); noiseF(0.016,(0.42-i*0.08)*w,'bandpass',(1250-i*170)*p,(800-i*90)*p,1.6,0.0008,dl); }
-         noiseF(0.045,0.26*w,'bandpass',560*p,380*p,1.2,0.002,0.003); }
+     hit(w=1,multi=false){ w*=this.ht; const p=1+(FX_RNG()-0.5)*0.08;
+       if(!NATA_MUTE.cut) noiseF(0.014,0.25*w,'bandpass',6200*p,2400*p,0.9,0.0006);
+       if(!NATA_MUTE.core) noiseF(0.043,0.42*w,'bandpass',1250*p,620*p,1.6,0.0008,0.004,master,nataCorePulses);
+       if(multi) return; // 同時命中の2体目は切断と刻みだけを重ねる
+       if(!NATA_MUTE.core) noiseF(0.045,0.26*w,'bandpass',560*p,380*p,1.2,0.002,0.003);
        if(!NATA_MUTE.body) noiseF(0.04,0.65*w,'lowpass',260*p,150*p,0.9,0.0015,0.002);
        if(!NATA_MUTE.tail) noiseF(0.055,0.12*w,'lowpass',1400*p,520*p,0.7,0.002,0.012); }},
 };
 const NATA_MUTE={}; // 音の層を1つずつ消して比べるための入口（検証の道具だけが使う。ふだんは空）
 let nataHitT=-9;
-function nataHitSound(){ const v=NATA_SND[ATK_PROTO.snd]; if(!v||!AC) return; const now=AC.currentTime, multi=now-nataHitT<0.03; nataHitT=now; v.hit(multi?0.5:1); } // 一振りで2体に当たった時は、2つ目を小さく
+function nataHitSound(){ const v=NATA_SND[ATK_PROTO.snd]; if(!v||!AC) return; const now=AC.currentTime, multi=now-nataHitT<0.03; nataHitT=now; v.hit(multi?0.5:1,multi); } // 一振りで2体に当たった時は、2つ目を小さく
 function sfx(k,dest=master){
   switch(k){
     case 'swingP': NATA_SND[ATK_PROTO.snd]?.swing(); break; // 比較試作：刃が空を切る音（刃の加速に合わせて鳴らす）
@@ -8319,9 +8334,13 @@ tbtn('tbAct',()=>{ if(held.act||p3eShopBlocksAction()) return; held.act=true; in
 tbtn('tbMap',()=>openMap()); // v0.45：持ち物ボタンは廃止（手持ちバー端の🎒とTabで開く）
 // 止める：押して、その上で離した時だけ止める（攻撃・移動・視界の指が触れても止まらない。1回のタップで止まる）
 { const b=$('tbPause'); let armed=null;
-  b.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); audioInit(); enableTouch(); armed=e.pointerId; b.classList.add('pressed'); });
-  b.addEventListener('pointerup',e=>{ e.stopPropagation(); b.classList.remove('pressed'); if(armed===e.pointerId&&S.mode==='playing'){ const r=b.getBoundingClientRect(); if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom) openPause(); } armed=null; });
-  for(const k of ['pointercancel','pointerleave']) b.addEventListener(k,()=>{ armed=null; b.classList.remove('pressed'); });
+  b.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); if(armed!==null) return;
+    armed=e.pointerId; b.classList.add('pressed'); audioInit(); enableTouch(); });
+  b.addEventListener('pointerup',e=>{ e.stopPropagation(); if(armed!==e.pointerId) return;
+    armed=null; b.classList.remove('pressed'); const r=b.getBoundingClientRect();
+    if(S.mode==='playing'&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom) openPause(); });
+  for(const k of ['pointercancel','pointerleave']) b.addEventListener(k,e=>{
+    if(armed===e.pointerId){ armed=null; b.classList.remove('pressed'); } });
   b.addEventListener('contextmenu',e=>e.preventDefault()); }
 // 画面右側をなぞるとカメラが回る
 const camZone=$('camZone'); const cz={id:null,x:0,y:0,travel:0};
@@ -8382,7 +8401,7 @@ function tryAttack(kind,aimSnapshot=null){
 // 2026-12-03 鉈の一撃の比較試作（総監督の指示）。既定は無効。独立検証版の一時停止で切り替える。
 // 見た目と音だけを変える：振る音を刃が加速する時へ、命中音を重ね、火花を刃の当たった所へ、サルの体を当たった瞬間に弾く。
 // 攻撃力・技の時間・当たりの区間・ヒットストップ・ひるみ・回避できる時は変えない。
-const ATK_PROTO={on:false,snd:'C',kick:0.14,kickD:0.24,step:true,cam:true}; // snd：音の案（'A'／'B'／'C'。2026-12-03 から C を推薦）。step：踏み込みと全身の動き、cam：命中が見える位置へカメラを少し寄せる（どちらも試作が有効な時だけ）
+const ATK_PROTO={on:false,snd:'C',kick:0.14,kickD:0.24,step:true,cam:false}; // snd：音の案（'A'／'B'／'C'。2026-12-03 から C を推薦）。step：踏み込みと全身の動き、cam：命中が見える位置へカメラを少し寄せる（試作が有効な時だけ。1段目で測り直すと遮りが減らなかったので既定は使わない。2026-12-03）
 function startAttack(kind,aimSnapshot=null){
   if(WEAPONS[P.weapon]?.boomer) return BOOM.st==='hand'?boomerAct(kind,aimSnapshot):false; // v0.64：飛去来器は投げる
   const chop=!!P.weapon&&wantsChop(); // v0.45：素手は採集動作をしない
@@ -9571,14 +9590,19 @@ function chooseDefense(title,options,keep,ex){ // v0.86.1：opt.ic／opt.ics（�
   document.body.appendChild(wrap);keys.clear();held.act=false;S.mode='menu';wrap.focus();
 }
 function combatEngaged(){
-  if(P.atk||P.dodge||S.time-(P.lastHurt??-99)<2) return true;
-  for(const e of enemies){ if(e.removed||e.state==='dead'||e.mode==='trap') continue; const d=dist(P.x,P.z,e.x,e.z); if(d>7) continue;
+  // 自分の攻撃・回避・直前の傷は、動ける獣が10m 以内にいる時だけ交戦とみなす（木を切る・屋内に入った直後などで案内を消さない。2026-12-03）
+  const self=P.atk||P.dodge||S.time-(P.lastHurt??-99)<2;
+  for(const e of enemies){
+    if(self&&!e.removed&&e.mode!=='trap'&&!['dead','stun','hurt','broken','trapped'].includes(e.state)&&dist(P.x,P.z,e.x,e.z)<=10) return true;
+    if(e.removed||e.mode==='trap'||['dead','stun','hurt','broken','trapped'].includes(e.state)) continue;
+    const range=e.state==='dash'||e.state==='charge'?10:7; // 案内用の暫定距離（m）。突進・突撃中は早めに案内を隠す。
+    if(dist(P.x,P.z,e.x,e.z)>range) continue;
     if(e.aggro||e.mode==='p3f'||e.mode==='duel'||['chase','kite','dash','wind','strike','charge','alert'].includes(e.state)) return true; }
   return false;
 }
 function interactables(){
   if(p3ShopFading||STF.busy||STF.cut) return null; // v0.77：作業F の場面の間は出さない
-  if(TRUCK.drive) return {d:0,label:'KEI truck を降りる',act:()=>truckExit()}; // v0.77
+  if(TRUCK.drive) return {d:0,kind:'truckExit',label:'KEI truck を降りる',act:()=>truckExit()}; // 運転中は交戦の有無によらず降車だけ
   const L=[];
   for(const n of NPCS){ const d=dist(P.x,P.z,n.x,n.z); if(d<(n.y?3.6:2.3)) L.push({d:d+f9Pen(n),label:f9Label(n),act:()=>f9Interact(n)}); }
   { const d=dist(P.x,P.z,BENCH.x,BENCH.z+1.0); if(d<2.4) L.push({d,label:'作業台（クラフト・修理）',act:openCraft}); }
@@ -9624,6 +9648,7 @@ function interactables(){
   {const d=dist(P.x,P.z,SCOUT.x,SCOUT.z);
    if(d<2.6)L.push({d,label:prog.scoutTower?'見張り台：見張り中':'見張り台を建設（木材10・縄4）',act:()=>buildScoutTower()});}
   g4Interactables(L); szInteractables(L); truckInteractables(L); // v0.70：スズキへの指示。v0.77：KEI truck・部品・燃料
+  if(L.length&&combatEngaged()) return L.find(c=>c.kind==='rescue')||null; // 徒歩で交戦中は救助だけ。設備が近くても選べる。
   L.sort((a,b)=>a.d-b.d);
   // 入口・階段などで、同行中の通常指示だけが先に来たときの例外。
   if(L[0]?.act===szTalk&&SZ.order==='follow'&&L[1]?.preferOverFollow) return L[1];
@@ -10799,8 +10824,6 @@ function updateHUD(dt){
     else if(mutBar){ mutBar=false; if(!bossActive) $('bossBar').hidden=true; setTxt('bossName','光明寺のヌシ'); } }
   // プロンプト
   curInter=(S.mode==='playing'&&!P.dead)?interactables():null;
-  // 2026-12-03：交戦中（近くの獣が向かってくる・自分が攻撃や回避の最中・直前に傷を受けた）は、修理・指示・調査の帯を出さない。助け起こす・車を降りるは出す。波の合間など、近くに敵がいない時はいつもどおり。
-  if(curInter&&combatEngaged()&&!/助け起こ|KEI truck を降りる/.test(curInter.label)) curInter=null;
   const pr=$('prompt');
   if(PUI.on) puiUpdate(pr,curInter); else { // 今までの形（v0.88 のまま。PUI.on=false で戻せる）
   if(curInter){ pr.hidden=false; const t=(touchMode?'T':'E')+curInter.label; if(txtCache.get('prompt')!==t){ txtCache.set('prompt',t); pr.innerHTML=''; const k=document.createElement('span'); k.className='k'; k.textContent=touchMode?'調べる':'E'; pr.appendChild(k); pr.appendChild(document.createTextNode(curInter.label)); } }
@@ -18323,7 +18346,7 @@ function szOrder(k){ SZ.order=k; SZ.roam=null; SZ.ci=-1; SZ.stk.n=0; if(k==='wai
 function szTalk(){ const now=k=>SZ.order===k?'（いまの指示）':''; const C=[{label:'ついて来い'+now('follow'),act:()=>szOrder('follow')},{label:'ここで待て'+now('wait'),act:()=>szOrder('wait')}];
   if(REG.cur==='komyoji'||(REG.cur==='kamishihi'&&szKamiBaseOK()&&!P3A.inside)) C.push({label:(REG.cur==='kamishihi'?'上志比の拠点で過ごせ':'拠点で過ごせ')+now('base'),act:()=>szOrder('base')}); chooseDefense('スズキへの指示',C); } // v0.82：上志比の拠点（拠点設立のあと）でも
 function szInteractables(L){ if(!szHere()) return; const d=dist(P.x,P.z,SZ.x,SZ.z);
-  if(SZ.down){ if(d<SZF.rescueR) L.push({d:d-0.5,label:touchMode?'スズキを助け起こす（行動ボタンを長押し）':'スズキを助け起こす（E を長押し）',act:szRescueStart}); return; } // v0.72：倒れたスズキは長押しで助け起こす
+  if(SZ.down){ if(d<SZF.rescueR) L.push({d:d-0.5,kind:'rescue',label:touchMode?'スズキを助け起こす（行動ボタンを長押し）':'スズキを助け起こす（E を長押し）',act:szRescueStart}); return; } // v0.72：倒れたスズキは長押しで助け起こす
   if(SZ.upT>0) return; if(d<SZA.talkR) L.push({d:d+0.3,label:'スズキに指示する',act:szTalk}); }
 // 仲間になる（作業F の初遭遇の後に呼ぶ。今は試遊版のボタンだけが呼ぶ）
 function szJoin(){ szModel(); SZ.joined=true; SZ.order='follow'; SZ.region=REG.cur; SZ.down=false; SZ.hp=SZ.maxHp; SZ.crumbs.length=0; szPlaceBehind(); }
