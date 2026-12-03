@@ -650,6 +650,8 @@ body.touchmode #mini{display:none;}
   #camZone{width:55%;top:0;}
   /* 地図は右手の操作から離し、左上（体力の下）に置く。右側をなぞって視界を回すときや回避・調べるを押すときに当たらないように（v0.27.1） */
   body.touchmode #tbMap{right:auto;left:max(12px,env(safe-area-inset-left,0px));top:calc(112px + env(safe-area-inset-top,0px));}
+  /* 2026-12-03：止めるも左上（地図の右）へ。右手の攻撃・回避・調べるから離す */
+  body.touchmode #tbPause{right:auto;left:calc(max(12px,env(safe-area-inset-left,0px)) + 64px);top:calc(112px + env(safe-area-inset-top,0px));}
 }
 /* 小さい画面で「調べる」表示がアイテム欄や地図ボタンに重ならないように（v0.25.1） */
 @media (max-width:760px) and (max-height:640px) and (orientation:portrait){
@@ -8196,7 +8198,12 @@ tbtn('tbHeavy',()=>tryAttack('heavy')); tbtn('tbSwap',()=>cycleArm());
 tbtn('tbDodge',()=>tryDodge()); tbtn('tbWave',()=>scaleWaveBtn()); // v0.64
 tbtn('tbAct',()=>{ if(held.act||p3eShopBlocksAction()) return; held.act=true; interact(); },()=>{ held.act=false; }); // v0.72：押している間（スズキを助け起こす長押し）
 tbtn('tbMap',()=>openMap()); // v0.45：持ち物ボタンは廃止（手持ちバー端の🎒とTabで開く）
-tbtn('tbPause',()=>openPause());
+// 止める：押して、その上で離した時だけ止める（攻撃・移動・視界の指が触れても止まらない。1回のタップで止まる）
+{ const b=$('tbPause'); let armed=null;
+  b.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); audioInit(); enableTouch(); armed=e.pointerId; b.classList.add('pressed'); });
+  b.addEventListener('pointerup',e=>{ e.stopPropagation(); b.classList.remove('pressed'); if(armed===e.pointerId&&S.mode==='playing'){ const r=b.getBoundingClientRect(); if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom) openPause(); } armed=null; });
+  for(const k of ['pointercancel','pointerleave']) b.addEventListener(k,()=>{ armed=null; b.classList.remove('pressed'); });
+  b.addEventListener('contextmenu',e=>e.preventDefault()); }
 // 画面右側をなぞるとカメラが回る
 const camZone=$('camZone'); const cz={id:null,x:0,y:0,travel:0};
 camZone.addEventListener('pointerdown',e=>{ e.preventDefault(); enableTouch(); if(cz.id!==null) return; cz.id=e.pointerId; cz.x=e.clientX; cz.y=e.clientY; cz.travel=0; try{ camZone.setPointerCapture(e.pointerId);}catch(_){} });
@@ -9444,6 +9451,12 @@ function chooseDefense(title,options,keep,ex){ // v0.86.1：opt.ic／opt.ics（�
   wrap.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}};
   document.body.appendChild(wrap);keys.clear();held.act=false;S.mode='menu';wrap.focus();
 }
+function combatEngaged(){
+  if(P.atk||P.dodge||S.time-(P.lastHurt??-99)<2) return true;
+  for(const e of enemies){ if(e.removed||e.state==='dead'||e.mode==='trap') continue; const d=dist(P.x,P.z,e.x,e.z); if(d>7) continue;
+    if(e.aggro||e.mode==='p3f'||e.mode==='duel'||['chase','kite','dash','wind','strike','charge','alert'].includes(e.state)) return true; }
+  return false;
+}
 function interactables(){
   if(p3ShopFading||STF.busy||STF.cut) return null; // v0.77：作業F の場面の間は出さない
   if(TRUCK.drive) return {d:0,label:'KEI truck を降りる',act:()=>truckExit()}; // v0.77
@@ -10666,6 +10679,8 @@ function updateHUD(dt){
     else if(mutBar){ mutBar=false; if(!bossActive) $('bossBar').hidden=true; setTxt('bossName','光明寺のヌシ'); } }
   // プロンプト
   curInter=(S.mode==='playing'&&!P.dead)?interactables():null;
+  // 2026-12-03：交戦中（近くの獣が向かってくる・自分が攻撃や回避の最中・直前に傷を受けた）は、修理・指示・調査の帯を出さない。助け起こす・車を降りるは出す。波の合間など、近くに敵がいない時はいつもどおり。
+  if(curInter&&combatEngaged()&&!/助け起こ|KEI truck を降りる/.test(curInter.label)) curInter=null;
   const pr=$('prompt');
   if(curInter){ pr.hidden=false; const t=(touchMode?'T':'E')+curInter.label; if(txtCache.get('prompt')!==t){ txtCache.set('prompt',t); pr.innerHTML=''; const k=document.createElement('span'); k.className='k'; k.textContent=touchMode?'調べる':'E'; pr.appendChild(k); pr.appendChild(document.createTextNode(curInter.label)); } }
   else pr.hidden=true;
