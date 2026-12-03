@@ -134,13 +134,13 @@ cloud のセッションのプラグインは claude.ai から同期され、セ
 | 検証の環境の作り直し `tools/qa/setup.sh` | 本作で実行確認済み | 空の `.qa-cache/` から three@0.128.0・linkedom@0.18.15 を入れ直し、テストが流れた |
 | テストの記録 `tools/qa/run.sh` | 本作で実行確認済み | 開始・終了・終了コード・時間・ok/FAIL を残す。終了コード0でも確かめた行が0件なら「未完了」 |
 | 共通の安全検査 `tools/qa/guard-check.py`（層2） | 本作で実行確認済み | 末尾・SAVE_KEY・保存形式 v:1・three r128・秘密情報・伏せ字・素材の台帳。セーブ互換は `tests/chapter2-save.cjs` で別に確かめる |
-| 共通の手順 `rewilded-combat-feedback`（`.claude/skills/`・`.agents/skills/` に通常のファイル、原本は `docs/combat-feedback-guide.md`） | 登録済み | 作業ブランチにある。Claude Code が読み込むかは未確認（このセッションは別の枝で始まった）。Codex は形式（name・description の front matter）を静的に照合しただけで、実行は未実施 |
+| 共通の手順 `rewilded-combat-feedback`（`.claude/skills/`・`.agents/skills/` に通常のファイル、原本は `docs/combat-feedback-guide.md`） | Codex：本作で認識を確認済み／Claude Code：このセッションでは読み込まれていない | 2026-12-03：作業ブランチで `codex debug prompt-input` を実行すると、Codex の技能の一覧に `rewilded-combat-feedback`（`.agents/skills/`）が入っていた（モデルは呼んでいない）。Claude Code は、このセッションが既定の枝（`.claude/skills/` が無い）から始まったため、技能の一覧に出ない。原本の文書を直接読んで手順に従った。開発の枝から始めたセッションで、技能の一覧に出るかを確かめる必要がある |
 | 録音・音の描き出し・1/60秒の記録（`tools/qa/sound-render.py`・`combat-audio-record.py`・`attack-capture.py`） | 本作で実行確認済み | 今回の比較の資料を作った |
 | Chrome DevTools MCP の利用統計の停止 | 本作で実行確認済み | 動いている 1.6.0 の処理に `CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS` が入り、送信の監視の処理が動いていない |
 | Chrome DevTools MCP の CrUX の停止 | 未設定 | 起動の引数（`--no-performance-crux`）でしか止まらず、プラグインの設定は同期されて書き換えられない。性能の記録の機能は使わない |
 | Claude Code の Hooks と権限（層3） | 未着手 | 下の「Hooks がいつ効くか」。今回は作っていない。これを理由に main へ統合はしない |
 | GitHub の main の保護（層1） | 未確認 | 手順は上に書いた。設定は総監督の操作。こちらからは確かめられない |
-| Codex の Hooks・委任の後の自動検査（層4） | 未着手 | Codex は今回使っていない |
+| Codex の Hooks・委任の後の自動検査（層4） | 一部が本作で実行確認済み | 委任の道具 `tools/codex-delegate.py` の安全確認（砂場・通信の遮断・秘密の環境変数・認証の不可視・秘密らしい文字列の検出）が第84回で動いた。秘密らしい文字列の検出は、コードの変数 `sk-…` を誤検出した（下の「Codex の利用枠の確かめ方」）。Codex 側の Hooks は未着手 |
 | Paprika3D | 試験した・不採用 | 隔離した写しで、r128 の scene を認識しなかった（`docs/p3f-attack.md`） |
 | Matt Pocock Skills・Hookify・Claude Code Setup | 未着手 | 今回の改善に要らなかった |
 
@@ -151,3 +151,11 @@ cloud のセッションのプラグインは claude.ai から同期され、セ
 - **この環境の起動のしかた**：このセッションは claude.ai の Web から始めた cloud のセッション（`origin: web_claude_ai`・Anthropic の cloud の環境・リポジトリ1つ）。始めるときに枝を指定していないので、既定の枝（main）を clone して作業の枝（`claude/epic-gauss-caza12`）を作っている。Claude Code の文書（設定の「cloud のセッション」の節）では、リポジトリが1つのセッションは clone したファイルの `.claude/settings.json` を読む。プロジェクトのスレッドでは読まない。複数のリポジトリのセッションでは `enabledPlugins` などしか読まない。
 - **この環境での制約**：Web から既定のまま始めるセッションは main の中身で始まるので、開発の枝にだけある `.claude/settings.json` は読まれない。`develop/p3-integrated` などの枝から始めるセッション（`claude --cloud` をその枝で使う、または始める枝を指定する）なら、その枝のファイルが読まれる見込み（文書による。この環境で実際に試してはいない）。
 - 以前の報告の「main に入るまで効かない」は言い過ぎだった。正しくは「Web から既定のまま始めるセッションでは、main に入るまで読まれない」。これを理由に main へ統合はしない。
+
+
+### Codex の利用枠の確かめ方（2026-12-03）
+
+- 認証の方式：`codex login status`（「Logged in using ChatGPT」）と `codex doctor`（`stored auth mode chatgpt`・`stored API key false`）。認証の保存ファイルは開かない。
+- 利用枠と追加クレジット：`codex app-server` に JSON-RPC で `account/rateLimits/read` だけを送る（モデルは呼ばない。`account/rateLimitResetCredit/consume`（有料リセット）などの書き込みの操作は送らない）。2026-12-03 の結果：プラン `team`、5時間枠・週枠とも使用 0%、`credits.hasCredits=false`・`unlimited=false`・`balance=null`、リセットのクレジット 0 件、`spendControlReached=false`。→ 枠を使い切ると止まり、追加の請求には進まないと判断した。
+- 使えるモデル：`codex debug models`（gpt-6.2-sol・gpt-6.2-astra など）。
+- 秘密らしい文字列の検出（`SECRET_VALUE`）は `sk-` の前に語の境界を見ないので、コードの `sk-0.12`（変数 `sk` の引き算）を検出する。FAIL になった時は、`runs/<番号>/exec.jsonl` の `[redacted]` の前後を読んで誤検出かを確かめる。直すかどうかは、安全の決まりを弱めないように別に決める。

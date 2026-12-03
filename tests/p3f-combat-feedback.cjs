@@ -28,9 +28,14 @@ for (const mode of ['duel', 'p3f', 'field']) {
     assert.equal(engaged(), false, mode + ' ' + state);
   }
 }
+// 自分の攻撃・回避・直前の傷は、動ける獣が10m 以内にいる時だけ交戦（木を切る・屋内に入った直後は交戦にしない）
+Object.assign(foe, {mode: 'field', state: 'idle', aggro: false, x: 9});
 for (const key of ['atk', 'dodge', 'lastHurt']) {
   P[key] = key === 'lastHurt' ? S.time - 1 : {};
   assert.equal(engaged(), true, key);
+  foe.x = 10.5; assert.equal(engaged(), false, key + ' far');
+  foe.x = 9; Object.assign(foe, {state: 'stun'}); assert.equal(engaged(), false, key + ' stun');
+  foe.state = 'idle';
   delete P[key];
 }
 

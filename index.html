@@ -8353,7 +8353,7 @@ function tryAttack(kind,aimSnapshot=null){
 // 2026-12-03 鉈の一撃の比較試作（総監督の指示）。既定は無効。独立検証版の一時停止で切り替える。
 // 見た目と音だけを変える：振る音を刃が加速する時へ、命中音を重ね、火花を刃の当たった所へ、サルの体を当たった瞬間に弾く。
 // 攻撃力・技の時間・当たりの区間・ヒットストップ・ひるみ・回避できる時は変えない。
-const ATK_PROTO={on:false,snd:'C',kick:0.14,kickD:0.24,step:true,cam:true}; // snd：音の案（'A'／'B'／'C'。2026-12-03 から C を推薦）。step：踏み込みと全身の動き、cam：命中が見える位置へカメラを少し寄せる（どちらも試作が有効な時だけ）
+const ATK_PROTO={on:false,snd:'C',kick:0.14,kickD:0.24,step:true,cam:false}; // snd：音の案（'A'／'B'／'C'。2026-12-03 から C を推薦）。step：踏み込みと全身の動き、cam：命中が見える位置へカメラを少し寄せる（試作が有効な時だけ。1段目で測り直すと遮りが減らなかったので既定は使わない。2026-12-03）
 function startAttack(kind,aimSnapshot=null){
   if(WEAPONS[P.weapon]?.boomer) return BOOM.st==='hand'?boomerAct(kind,aimSnapshot):false; // v0.64：飛去来器は投げる
   const chop=!!P.weapon&&wantsChop(); // v0.45：素手は採集動作をしない
@@ -9542,8 +9542,10 @@ function chooseDefense(title,options,keep,ex){ // v0.86.1：opt.ic／opt.ics（�
   document.body.appendChild(wrap);keys.clear();held.act=false;S.mode='menu';wrap.focus();
 }
 function combatEngaged(){
-  if(P.atk||P.dodge||S.time-(P.lastHurt??-99)<2) return true;
+  // 自分の攻撃・回避・直前の傷は、動ける獣が10m 以内にいる時だけ交戦とみなす（木を切る・屋内に入った直後などで案内を消さない。2026-12-03）
+  const self=P.atk||P.dodge||S.time-(P.lastHurt??-99)<2;
   for(const e of enemies){
+    if(self&&!e.removed&&e.mode!=='trap'&&!['dead','stun','hurt','broken','trapped'].includes(e.state)&&dist(P.x,P.z,e.x,e.z)<=10) return true;
     if(e.removed||e.mode==='trap'||['dead','stun','hurt','broken','trapped'].includes(e.state)) continue;
     const range=e.state==='dash'||e.state==='charge'?10:7; // 案内用の暫定距離（m）。突進・突撃中は早めに案内を隠す。
     if(dist(P.x,P.z,e.x,e.z)>range) continue;
