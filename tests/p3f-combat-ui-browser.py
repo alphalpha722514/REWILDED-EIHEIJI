@@ -1,0 +1,203 @@
+#!/usr/bin/env python3
+"""戦闘中の画面と操作（2026-12-03）：独立検証版の「設備とスズキの近くで戦う」で確かめる。画面のない Chromium（SwiftShader）。実機ではない。
+使い方：source tools/qa/setup.sh; python3 tests/p3f-combat-ui-browser.py   （COMBAT_UI_SHOTS=フォルダ で画面を撮る）
+確かめること（390×844 縦・844×390 横・縦→横→縦の回転・PC 1280×720）：
+- 敵が近くにいない時：左柵の修理の案内が「調べる」の新しい形（名前だけの小さな1行・上の方）で出て、修理できる。
+- 交戦中：修理・指示・調べるの案内は出ず、「調べる」を押しても修理しない。スズキが倒れた時の助け起こしは出る。
+- 止める：1回のタップで止まる。攻撃など別の所で始まった指が止めるの上で離れても止まらない。止めるで押して外で離しても止まらない。攻撃を押したままでも別の指のタップで止まる。
+- 攻撃ボタンは押した瞬間（pointerdown）に振り始める（反応を遅らせていない）。
+- 横画面：止めるは攻撃・強攻撃・回避・調べる・防衛戦・持替から離れていて、重ならない。案内とボタンも重ならない。
+- 鉈の比較試作：押すたびに 現行→案C→案B→現行。踏み込みの有無で刃の通り道（当たり判定）が同じ。命中の瞬間、カメラから敵までの線を主人公の体がさえぎる割合（試作のカメラの有無）。
+"""
+import asyncio, json, os, sys
+from pathlib import Path
+from urllib.parse import urlsplit
+from playwright.async_api import async_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+SHOTS = os.environ.get('COMBAT_UI_SHOTS')
+if SHOTS:
+    Path(SHOTS).mkdir(parents=True, exist_ok=True)
+READY = ("REG.cur==='kamishihi'&&!REG.busy&&!P3A.busy&&S.mode==='playing'&&szHere()&&SZ.order==='follow'"
+         "&&enemies.filter(e=>e.mode==='duel'&&!e.removed&&e.state!=='dead').length===2")
+BTNS = ['tbAtk', 'tbHeavy', 'tbDodge', 'tbAct', 'tbWave', 'tbSwap', 'tbMap']
+results = []
+
+
+def ok(msg):
+    results.append(msg); print('ok ' + msg, flush=True)
+
+
+async def run(browser, route, w, h, touch, rotate=False):
+    ctx = await browser.new_context(viewport={'width': w, 'height': h}, has_touch=touch, is_mobile=touch)
+    await ctx.route('**/*', route)
+    pg = await ctx.new_page(); pg.set_default_timeout(240000)
+    errors = []
+    pg.on('pageerror', lambda e: errors.append(str(e)))
+    ev = lambda s: pg.evaluate('(s)=>window.__ev(s)', s)
+    wait = lambda s: pg.wait_for_function('s=>window.__ev?.(s)', arg=s)
+    tag = f'{w}x{h}' + ('-rot' if rotate else '')
+
+    async def press(loc):
+        await (loc.tap() if touch else loc.click())
+    try:
+        await pg.goto('http://game.local/previews/p3f-defense-check/index.html', timeout=300000)
+        await wait("S.mode==='title'&&$('fatal').hidden")
+        await pg.locator('#shopCheckCase').select_option('mixed')
+        await press(pg.locator('#btnNew'))
+        await wait(READY)
+        # 敵を遠ざけて止める（波の合間と同じ：近くに向かってくる敵がいない）
+        far = ("for(const e of enemies) if(e.mode==='duel'&&!e.removed){ e.x=P3F_SITE.left.x-30; e.z=P3F_SITE.left.z+(e.id%2?6:-6); e.aggro=false; setState(e,'stun'); e.stunT=999; }"
+               "P.atk=null; P.dodge=null; P.lastHurt=-99; const L=P3F_SITE.left; P.x=L.x+1.4; P.z=L.z+1.2; P.facing=-Math.PI/2; 0")
+        await ev(far)
+        await wait("curInter&&/左柵/.test(curInter.label)&&!$('prompt').hidden")
+        pr = await ev("(()=>{ const r=$('prompt').getBoundingClientRect(); return {cmp:$('prompt').classList.contains('cmp'),fs:parseFloat(getComputedStyle($('prompt')).fontSize),top:r.top,h:r.height,label:curInter.label,txt:$('prompt').textContent}; })()")
+        assert pr['cmp'] and pr['fs'] <= 12.5 and pr['top'] < h * 0.45 and pr['h'] < 40, pr
+        ok(f'{tag} 敵が近くにいない時：修理の案内が新しい形（{pr["fs"]}px・上から{round(pr["top"])}px・高さ{round(pr["h"])}px）「{pr["txt"]}」')
+        if SHOTS:
+            await pg.screenshot(path=f'{SHOTS}/{tag}-calm.png')
+        # 交戦：1体を近くで向かって来させる
+        await ev("const e=enemies.find(e=>e.mode==='duel'&&!e.removed); e.x=P.x-4; e.z=P.z; e.aggro=true; e.stunT=0; setState(e,'chase'); window.__foe=e;;0")
+        await wait("!curInter&&$('prompt').hidden&&combatEngaged()")
+        d0 = await ev("p3fState().damage.left")
+        if touch:
+            await ev("(()=>{ const b=$('tbAct'); b.dispatchEvent(new PointerEvent('pointerdown',{pointerId:31,pointerType:'touch',isPrimary:true,bubbles:true,cancelable:true})); b.dispatchEvent(new PointerEvent('pointerup',{pointerId:31,pointerType:'touch',bubbles:true,cancelable:true})); return 0; })()")
+        else:
+            await pg.keyboard.press('e')
+        await pg.wait_for_timeout(300)
+        assert await ev("p3fState().damage.left") == d0
+        ok(f'{tag} 交戦中：修理・指示・調べるの案内は出ない。調べるを押しても修理しない（損傷 {d0} のまま）')
+        if SHOTS:
+            await pg.screenshot(path=f'{SHOTS}/{tag}-engaged.png')
+        # スズキが倒れた時の助け起こしは交戦中も出る
+        await ev("SZ.down=true; SZ.downT=9; SZ.x=P.x+0.8; SZ.z=P.z+0.4;;0")
+        await wait("curInter&&/助け起こ/.test(curInter.label)&&!$('prompt').hidden")
+        ok(f'{tag} 交戦中でも、倒れたスズキを助け起こす案内は出る')
+        await ev("SZ.down=false; SZ.downT=0; SZ.hp=SZ.maxHp;;0")
+        # 止める
+        if touch:
+            geo = await ev("(()=>{ const R=id=>{ const el=$(id); if(!el||el.hidden||getComputedStyle(el).display==='none') return null; const r=el.getBoundingClientRect(); return r.width?[r.left,r.top,r.right,r.bottom]:null; };"
+                           "const out={pause:R('tbPause')}; for(const id of " + json.dumps(BTNS) + ") out[id]=R(id); out.prompt=$('prompt').hidden?null:R('prompt'); const p=out.pause; out.top=document.elementFromPoint((p[0]+p[2])/2,(p[1]+p[3])/2)?.id; return out; })()")
+            p = geo['pause']
+            gap = lambda r: max(r[0] - p[2], p[0] - r[2], r[1] - p[3], p[1] - r[3])
+            near = {k: round(gap(r)) for k, r in geo.items() if k in BTNS and r}
+            assert geo['top'] == 'tbPause', geo
+            assert all(v > 0 for v in near.values()), near
+            if w > h:
+                atk = [near[k] for k in ('tbAtk', 'tbHeavy', 'tbDodge', 'tbAct') if k in near]
+                assert min(atk) >= 120, near
+            ok(f'{tag} 止めるの位置 {[round(v) for v in p]}：ほかのボタンとの隙間 {near}（押した所の一番上は止める）')
+            # 攻撃は押した瞬間に始まる
+            r = await ev("(()=>{ P.atk=null; P.st=100; const b=$('tbAtk'); b.dispatchEvent(new PointerEvent('pointerdown',{pointerId:41,pointerType:'touch',isPrimary:true,bubbles:true,cancelable:true})); const s=!!P.atk; b.dispatchEvent(new PointerEvent('pointerup',{pointerId:41,pointerType:'touch',bubbles:true,cancelable:true})); return s; })()")
+            assert r is True
+            ok(f'{tag} 攻撃ボタン：押した瞬間に振り始める')
+            # 攻撃で始まった指が止めるの上で離れても止まらない／止めるで押して外で離しても止まらない
+            r = await ev("(()=>{ const pb=$('tbPause'), ab=$('tbAtk'), pr=pb.getBoundingClientRect(); const E=(t,el,id,x,y)=>el.dispatchEvent(new PointerEvent(t,{pointerId:id,pointerType:'touch',clientX:x,clientY:y,bubbles:true,cancelable:true}));"
+                         "E('pointerdown',ab,51,0,0); E('pointerup',pb,51,(pr.left+pr.right)/2,(pr.top+pr.bottom)/2); const a=S.mode;"
+                         "E('pointerdown',pb,52,(pr.left+pr.right)/2,(pr.top+pr.bottom)/2); E('pointerup',pb,52,pr.right+60,pr.bottom+60); const b=S.mode; return [a,b]; })()")
+            assert r == ['playing', 'playing'], r
+            ok(f'{tag} 止める：別の所で始まった指・押してから外へずらした指では止まらない')
+            # 攻撃を押したまま、別の指で止める
+            await ev("$('tbAtk').dispatchEvent(new PointerEvent('pointerdown',{pointerId:61,pointerType:'touch',isPrimary:true,bubbles:true,cancelable:true})); 0")
+            await pg.locator('#tbPause').tap()
+            await wait("S.mode==='paused'&&!$('pause').hidden")
+            await ev("$('tbAtk').dispatchEvent(new PointerEvent('pointerup',{pointerId:61,pointerType:'touch',bubbles:true,cancelable:true})); 0")
+            ok(f'{tag} 止める：1回のタップで止まる（攻撃を押したままでも）')
+        else:
+            await pg.keyboard.press('Escape')
+            await wait("S.mode==='paused'")
+            ok(f'{tag} 止める：Esc で止まる')
+        # 比較試作の切り替え：現行→案C→案B→現行
+        k = pg.locator('#atkProto')
+        seq = []
+        for _ in range(3):
+            await press(k); seq.append(await k.inner_text())
+        assert '案C' in seq[0] and '案B' in seq[1] and '現行' in seq[2], seq
+        assert await ev("ATK_PROTO.on===false&&ATK_PROTO.snd==='C'")
+        ok(f'{tag} 鉈の比較試作の切り替え：{" → ".join(seq)}')
+        await press(pg.locator('#btnResume'))
+        await wait("S.mode==='playing'")
+        if rotate:
+            for vw, vh in [(844, 390), (390, 844)]:
+                await pg.set_viewport_size({'width': vw, 'height': vh})
+                await pg.wait_for_timeout(600)
+                geo = await ev("(()=>{ const p=$('tbPause').getBoundingClientRect(), a=$('tbAtk').getBoundingClientRect(); return {p:[p.left,p.top,p.right,p.bottom],a:[a.left,a.top,a.right,a.bottom],top:document.elementFromPoint((p.left+p.right)/2,(p.top+p.bottom)/2)?.id}; })()")
+                assert geo['top'] == 'tbPause', geo
+                await pg.locator('#tbPause').tap()
+                await wait("S.mode==='paused'")
+                await press(pg.locator('#btnResume'))
+                await wait("S.mode==='playing'")
+                ok(f'{tag} 回転して {vw}×{vh}：止めるは押せる位置（{[round(v) for v in geo["p"]]}）で、1回のタップで止まる')
+        # 刃の通り道：踏み込み（全身の動き）の有無で同じ
+        trace = r"""(step)=>{ F11.hold=true; S.hitstop=0; S.slowmo=0; ATK_PROTO.on=true; ATK_PROTO.step=step;
+          for(const e of enemies) if(e.mode==='duel'&&!e.removed){ e.x=P.x-30; e.z=P.z; setState(e,'stun'); e.stunT=999; e.aggro=false; }
+          const L=P3F_SITE.left; P.x=L.x+1.4; P.z=L.z+1.2; P.facing=-Math.PI/2; P.atk=null; P.buffer=null; P.st=100; P.vx=P.vz=0; P.lastMv=null; P.lastMvEnd=-9; held.atk=false;
+          for(let i=0;i<60;i++){ f11Sim(1/60); P.x=L.x+1.4; P.z=L.z+1.2; P.facing=-Math.PI/2; } tryAttack('light',P.facing); const out=[];
+          for(let i=0;i<30&&P.atk;i++){ f11Sim(1/60); const a=P.atk; if(!a) break; const s=swingPts(a,a.t); out.push([+a.t.toFixed(4),+s[1].x.toFixed(4),+s[1].y.toFixed(4),+s[1].z.toFixed(4),+s[2].x.toFixed(4),+s[2].y.toFixed(4),+s[2].z.toFixed(4),+P.x.toFixed(4),+P.z.toFixed(4)]); }
+          F11.hold=false; return out; }"""
+        a0 = await pg.evaluate('(c)=>window.__ev(c)', f'({trace})(false)')
+        b = await pg.evaluate('(c)=>window.__ev(c)', f'({trace})(true)')
+        a = await pg.evaluate('(c)=>window.__ev(c)', f'({trace})(false)')
+        assert a0 == a, '同じ条件で2回振っても刃の通り道が違う（比べられない）'
+        if a != b: print("DIFF", json.dumps([[x, y] for x, y in zip(a, b) if x != y][:6]))
+        assert len(a) > 10 and a == b, (len(a), len(b))
+        ok(f'{tag} 踏み込みと全身の動きの有無で、刃の根元・先・主人公の位置が{len(a)}コマとも同じ（当たり判定は変わらない）')
+        # 命中の瞬間に、カメラから敵までの線を主人公の体がさえぎるか（試作のカメラの有無）
+        occl = r"""async(camOn)=>{ F11.hold=true; S.hitstop=0; S.slowmo=0; ATK_PROTO.on=true; ATK_PROTO.step=true; ATK_PROTO.cam=camOn; cam.atkP=0; cam.atkHold=0;
+          const L=P3F_SITE.left; P.x=L.x+1.4; P.z=L.z+1.2; P.facing=-Math.PI/2; P.atk=null; P.st=100; setCam(P.facing);
+          const e=enemies.find(e=>e.mode==='duel'&&!e.removed&&e.state!=='dead'); e.x=P.x+Math.sin(P.facing)*1.9; e.z=P.z+Math.cos(P.facing)*1.9; e.hp=e.maxHp=9999; setState(e,'stun'); e.stunT=999;
+          for(const o of enemies) if(o!==e&&o.mode==='duel'&&!o.removed){ o.x=P.x-30; setState(o,'stun'); o.stunT=999; }
+          for(let i=0;i<10;i++) f11Sim(1/60);
+          const settle=async ms=>{ const t0=performance.now(); while(performance.now()-t0<ms) await new Promise(r=>requestAnimationFrame(r)); };
+          await settle(1500); tryAttack('light',P.facing); let n=0, blocked=0, moved=0, prev=null;
+          for(let i=0;i<24&&P.atk;i++){ f11Sim(1/60); await settle(120); const a=P.atk; if(!a) break; if(prev) moved=Math.max(moved,camera.position.distanceTo(prev)); prev=camera.position.clone();
+            if(a.t<a.a0-0.02||a.t>a.a1+0.06) continue;
+            const pts=[[e.x,groundH(e.x,e.z)+0.55,e.z],[e.x,groundH(e.x,e.z)+0.9,e.z],swingPts(a,a.t)[2].toArray()];
+            for(const q of pts){ const v=new THREE.Vector3(...q), d=v.clone().sub(camera.position), L2=d.length(); const rc=new THREE.Raycaster(camera.position.clone(),d.normalize(),0.05,L2-0.15);
+              const hit=rc.intersectObject(pm.g,true).find(h=>h.object.visible&&!(weaponMesh&&weaponMesh.children.length&&(h.object===weaponMesh||weaponMesh.getObjectById(h.object.id)))); n++; if(hit) blocked++; } }
+          F11.hold=false; return {n,blocked,moved:+moved.toFixed(3),atkP:+(cam.atkP||0).toFixed(2)}; }"""
+        off = await pg.evaluate('(c)=>window.__ev(c)', f'({occl})(false)')
+        on = await pg.evaluate('(c)=>window.__ev(c)', f'({occl})(true)')
+        if SHOTS:
+            await pg.screenshot(path=f'{SHOTS}/{tag}-contact-camOn.png')
+        ok(f'{tag} 命中の前後で敵・刃先への線を主人公の体がさえぎった割合：試作のカメラなし {off["blocked"]}/{off["n"]}・あり {on["blocked"]}/{on["n"]}（0.12秒ごとのカメラの動きの最大：なし {off["moved"]}m・あり {on["moved"]}m。寄せの度合い {on["atkP"]}）')
+        assert on['moved'] <= max(0.3, off['moved'] * 1.5), (off, on)
+        await ev("ATK_PROTO.on=false; ATK_PROTO.step=true; ATK_PROTO.cam=true;;0")
+        assert not errors, errors
+        ok(f'{tag} ページのエラー 0')
+    finally:
+        await ctx.close()
+
+
+async def main():
+    three = Path(os.environ['THREE_JS']).read_bytes()
+
+    async def route(req):
+        u = urlsplit(req.request.url)
+        if u.path.endswith('/three.min.js'):
+            return await req.fulfill(body=three, content_type='application/javascript')
+        if u.netloc != 'game.local':
+            return await req.abort()
+        f = (ROOT / u.path.lstrip('/')).resolve()
+        if not f.is_relative_to(ROOT) or not f.is_file():
+            return await req.fulfill(status=404, body='')
+        if f.suffix == '.html':
+            h = f.read_text(encoding='utf-8'); a = 'function updateNPCs(dt){'
+            assert h.count(a) == 1
+            return await req.fulfill(body=h.replace(a, 'window.__ev=s=>eval(s);\n' + a), content_type='text/html; charset=utf-8')
+        return await req.fulfill(path=str(f))
+    only = os.environ.get('COMBAT_UI_ONLY')
+    plan = [(390, 844, True, False), (844, 390, True, False), (390, 844, True, True), (1280, 720, False, False)]
+    async with async_playwright() as pw:
+        b = await pw.chromium.launch(chromium_sandbox=os.environ.get('SHOP_CHROMIUM_SANDBOX') != '0',
+                                     args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+        try:
+            for i, (w, h, t, r) in enumerate(plan):
+                if only and str(i) not in only.split(','):
+                    continue
+                await run(b, route, w, h, t, r)
+        finally:
+            await b.close()
+    print(f'合格 戦闘中の画面と操作（{len(results)}項目。画面のない Chromium・実機ではない）')
+
+asyncio.run(main())

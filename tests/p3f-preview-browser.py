@@ -26,6 +26,7 @@ CASES = {
     'absent': "p3fState()?.step==='council'&&P3A.inId==='hq'&&!szHere()&&curInter?.label.includes('話を続ける')",
     'duel1': "!szHere()&&p3fState()?.step==='main'&&!p3fCanReport(p3fState())&&enemies.filter(e=>e.mode==='duel'&&!e.removed&&e.state!=='dead').length===1",
     'duel2': "!szHere()&&p3fState()?.step==='main'&&!p3fCanReport(p3fState())&&enemies.filter(e=>e.mode==='duel'&&!e.removed&&e.state!=='dead').length===2",
+    'mixed': "szHere()&&SZ.order==='follow'&&p3fState()?.step==='main'&&!p3fCanReport(p3fState())&&p3fState().damage.left>0&&enemies.filter(e=>e.mode==='duel'&&!e.removed&&e.state!=='dead').length===2",
     'complete': COMPLETE + "&&!p3fState().reinforced.left&&!p3fState().reinforced.right",
     'complete-steel': COMPLETE + "&&p3fState().reinforced.left&&p3fState().reinforced.right",
 }

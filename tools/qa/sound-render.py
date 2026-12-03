@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """鉈の一撃の音を、ゲーム本体の音の関数そのままでオフライン描き出し（OfflineAudioContext）し、WAV と数値を出す。
 使い方：source tools/qa/setup.sh; python3 tools/qa/sound-render.py <出力フォルダ>
-出すもの：各案（cur・A・B）の振る音・命中音の単体、空振り・単発・連打の並び（ゲームの記録した時刻で並べる＝イベント記録から合成）、数値の表。
+出すもの：各案（cur・A・B・C）の振る音・命中音の単体、空振り・単発・連打の並び（ゲームの記録した時刻で並べる＝イベント記録から合成）、数値の表。
 数値は波形から計算したもの。人が聴いた評価ではない。"""
 import asyncio, base64, json, os, struct, sys, wave
 from pathlib import Path
@@ -12,6 +12,9 @@ from playwright.async_api import async_playwright
 ROOT = Path(__file__).resolve().parents[2]
 OUT = Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True)
 SR = 48000
+VARS = ['cur', 'A', 'B', 'C']
+# 2026-12-03：並びと比べる1本は、ゲームの中の大きさのまま（係数で合わせない）。50ms の RMS は大きさの近似で、質の基準ではないため。
+MATCH = os.environ.get('SND_MATCH') == '1'
 print('[sound-render] 開始', flush=True)
 
 RENDER = r"""(async(spec)=>{
@@ -83,7 +86,7 @@ async def main():
         await pg.goto('http://game.local/', timeout=300000)
         await pg.wait_for_function("window.__ev&&window.__ev(\"typeof sfx==='function'&&typeof NATA_SND==='object'\")")
         print('[sound-render] ページを読み込んだ', flush=True)
-        for v in ['cur', 'A', 'B']:
+        for v in VARS:
             for k in ['swing', 'hit']:
                 r = await pg.evaluate("(spec)=>window.__ev(" + json.dumps(RENDER) + ")(spec)", {'variant': v, 'kind': k, 'dur': 0.4})
                 x = np.frombuffer(base64.b64decode(r['b64']), dtype='<f4').astype(np.float64)
@@ -95,7 +98,8 @@ async def main():
         await b.close()
     # 大きさをそろえる：命中音の 50ms 最大 RMS を現行に合わせる係数（近似。聴感で同じとは限らない）
     ref = res[('cur', 'hit', 'm')]['rms50_dB']
-    gains = {v: 10 ** ((ref - res[(v, 'hit', 'm')]['rms50_dB']) / 20) for v in ['cur', 'A', 'B']}
+    gains = {v: 10 ** ((ref - res[(v, 'hit', 'm')]['rms50_dB']) / 20) for v in VARS}
+    use = gains if MATCH else {v: 1.0 for v in VARS}
     # 並び：ゲームで記録した時刻（押してから 振る音 cur=0s／案=0.075s、命中 0.167s）。連打は 1段目→2段目→3段目の間隔に近い 0.36秒ごと
     def place(v, events, total, g):
         y = np.zeros(int(total * SR))
@@ -103,19 +107,19 @@ async def main():
             x = res[(v, k)] * g; i = int(t * SR); n = min(len(x), len(y) - i); y[i:i + n] += x[:n]
         return y
     seqs = {}
-    for v in ['cur', 'A', 'B']:
+    for v in VARS:
         sw = 0.0 if v == 'cur' else 0.075
         whiff = [(i * 0.6 + sw, 'swing') for i in range(3)]
         single = [(sw, 'swing'), (0.167, 'hit')]
         mash = [(i * 0.36 + sw, 'swing') for i in range(10)] + [(i * 0.36 + 0.167, 'hit') for i in range(10)]
-        g = gains[v]
+        g = use[v]
         seqs[v] = np.concatenate([place(v, whiff, 1.8, g), np.zeros(int(0.4 * SR)), place(v, single, 0.8, g), np.zeros(int(0.4 * SR)), place(v, mash, 3.8, g)])
         wav(OUT / f'seq-{v}.wav', seqs[v] * 0.9)
-    # 比べやすい1本：現行→案A→案B（間に0.8秒の無音）
+    # 比べやすい1本：現行→案B→案C（間に0.8秒の無音）
     gap = np.zeros(int(0.8 * SR))
-    wav(OUT / 'compare-cur-A-B.wav', np.concatenate([seqs['cur'], gap, seqs['A'], gap, seqs['B']]) * 0.9)
-    table = {'gain_to_match_cur_dB': {v: round(20 * np.log10(g), 1) for v, g in gains.items()},
-             'metrics': {f'{v}-{k}': res[(v, k, 'm')] for v in ['cur', 'A', 'B'] for k in ['swing', 'hit']}}
+    wav(OUT / 'compare-cur-B-C.wav', np.concatenate([seqs['cur'], gap, seqs['B'], gap, seqs['C']]) * 0.9)
+    table = {'gain_to_match_cur_dB': {v: round(20 * np.log10(g), 1) for v, g in gains.items()}, 'sequence_gain_applied': MATCH,
+             'metrics': {f'{v}-{k}': res[(v, k, 'm')] for v in VARS for k in ['swing', 'hit']}}
     (OUT / 'sound-metrics.json').write_text(json.dumps(table, ensure_ascii=False, indent=1), encoding='utf-8')
     print('[sound-render] 終了', json.dumps(table['gain_to_match_cur_dB']), flush=True)
 
