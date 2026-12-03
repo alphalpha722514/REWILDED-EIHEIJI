@@ -4,7 +4,7 @@
 
 ## 生成と保存先
 
-作業元は `wip/p3f-playtest2` の `6c259be` の index.html（2026-12-02 の試遊の指摘：拠点の中で起きる・施設完成の確認・戦闘の比較試作。Claude Code が作り直した）。
+作業元は `wip/p3f-attack-proto` の `174a2ed` の index.html（2026-12-02 の試遊の指摘：拠点の中で起きる・施設完成の確認・戦闘の比較試作。Claude Code が作り直した）。
 
 ```sh
 python3 tools/build-p3e3-shop-preview.py --variant defense --out previews/p3f-defense/index.html

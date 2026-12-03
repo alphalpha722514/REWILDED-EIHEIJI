@@ -1014,6 +1014,7 @@ img.ld{background:rgba(255,255,255,.05);border-radius:10px;}
     <div class="lbl">戦闘の比較（独立検証版だけ）</div>
     <div class="btns" style="margin-bottom:10px;flex-wrap:wrap">
       <button id="combatProto" type="button">サルの動き：現行</button>
+      <button id="atkProto" type="button">鉈の一撃：現行</button>
       <button id="combatRespawn" type="button">通常猿を出し直す</button>
     </div>
     <p id="pauseInfo" style="font-size:13px;color:var(--washi-dim)"></p>
@@ -3627,6 +3628,13 @@ function makeAtk(id,sp){ const mv=MOVES[id]; return {id,mv,kind:mv.kind,unw:mv.u
   chainT:(mv.chain!=null?mv.chain:mv.a1)/sp,cancelT:mv.cancel/sp,arc:mv.arc,mul:mv.mul,lungeV:mv.lunge/Math.max(0.05,mv.a1/sp)}; }
 // ---- 予約と回避の取り扱い（毎フレーム） ----
 function takeBuffer(){ const b=P.buffer; P.buffer=null; return b&&S.time-b.t<=BUF_T?b:null; }
+// 比較試作：刃の当たった所に火花と木くず、サルの体を当たった方向へ一瞬弾く（見た目だけ。位置・ひるみは変えない）
+function atkProtoHit(e,hx,hy,hz){
+  sfx('hitP');
+  if(hx!=null){ spawnParticles(hx,hy,hz,5,0xfff2c8,5.5); spawnParticles(hx,hy,hz,4,0xd0b090,3.5); }
+  e.pk=ATK_PROTO.kick; e.pkA=P.facing;
+  if(e.h36){ e.h36.x+=Math.sin(P.facing)*0.9; e.h36.z+=Math.cos(P.facing)*0.9; }
+}
 function endAttack(a){ if(!a.chop){ P.lastMv=a.id; P.lastMvEnd=S.time; } P.atk=null; heavyRing.visible=false; }
 // ---- スタミナの輪（主人公の左下。満タンのときは消す） ----
 function updateStRing(){ const sr=$('stRing'); if(!sr) return; const deny=S.time-F6.denyT<0.8; const show=S.mode==='playing'&&!P.dead&&(P.st<STAM.max-0.5||deny);
@@ -8019,6 +8027,8 @@ function noise(d,v=0.08,freq=1200,delay=0,dest=master){
 }
 function sfx(k,dest=master){
   switch(k){
+    case 'swingP': noise(0.08,0.075,3400); noise(0.06,0.045,900,0.025); break; // 比較試作：刃が空を切る音（短い高音＋低い尾）
+    case 'hitP': tone(92,0.12,'sine',0.2,-38); noise(0.045,0.15,2800); tone(560+(S.time*977)%80,0.05,'triangle',0.06,-220,0.005); break; // 比較試作：重い打撃＋切れる音＋刃の鳴り
     case 'swing': noise(0.09,0.05,2500); break;
     case 'heavySwing': noise(0.16,0.08,1600); break;
     case 'hit': tone(200,0.08,'square',0.07,-90); noise(0.07,0.09,1400); break;
@@ -8257,6 +8267,10 @@ function tryAttack(kind,aimSnapshot=null){
   if(P.dodge||P.atk){ P.buffer={k:kind,t:S.time,aim:aimSnapshot}; return; } // 予約時点の攻撃方向も保持
   startAttack(kind,aimSnapshot);
 }
+// 2026-12-03 鉈の一撃の比較試作（総監督の指示）。既定は無効。独立検証版の一時停止で切り替える。
+// 見た目と音だけを変える：振る音を刃が加速する時へ、命中音を重ね、火花を刃の当たった所へ、サルの体を当たった瞬間に弾く。
+// 攻撃力・技の時間・当たりの区間・ヒットストップ・ひるみ・回避できる時は変えない。
+const ATK_PROTO={on:false,kick:0.14,kickD:0.24};
 function startAttack(kind,aimSnapshot=null){
   if(WEAPONS[P.weapon]?.boomer) return BOOM.st==='hand'?boomerAct(kind,aimSnapshot):false; // v0.64：飛去来器は投げる
   const chop=!!P.weapon&&wantsChop(); // v0.45：素手は採集動作をしない
@@ -8277,7 +8291,7 @@ function startAttack(kind,aimSnapshot=null){
   if(mv.swap){ P.swT=0; P.swCD=S.time+SWAP.cd; }
   // 見切り反撃は対象へ向けた角度を優先し、直後の通常エイムで上書きしない。
   P.facing=counterFacing==null?attackAimNow(aimSnapshot):counterFacing; P.atk.aimAngle=P.facing; P.buffer=null; if(P.weapon) f4AttachChop(P.atk); // 攻撃方向を開始時に固定。素手は伐採・採石に向かわせない
-  if(mv.kind==='heavy'){ heavyRing.visible=true; } else sfx('swing');
+  if(mv.kind==='heavy'){ heavyRing.visible=true; } else if(ATK_PROTO.on&&P.weapon) P.atk.swingAt=Math.max(0,P.atk.a0-0.035); else sfx('swing');
   return true;
 }
 // v0.58：攻撃の向き（2026-11-12 ユーザー指摘「連続攻撃の向きを WASD で直せない」）
@@ -8832,6 +8846,7 @@ function updateEnemyAnim(e,dt){
   const m=e.m; const gy=groundH(e.x,e.z); const t=S.time; const st=e.state;
   m.g.visible=dist(e.x,e.z,camera.position.x,camera.position.z)<160||e.type==='boss'; // 遠くの獣は描かない
   m.g.position.set(e.x,gy,e.z); m.g.rotation.y=e.rot;
+  if(e.pk>0){ const k=e.pk/ATK_PROTO.kick; m.g.position.x+=Math.sin(e.pkA)*ATK_PROTO.kickD*k*k; m.g.position.z+=Math.cos(e.pkA)*ATK_PROTO.kickD*k*k; e.pk=Math.max(0,e.pk-dt); } // 比較試作：当たった瞬間に弾かれ、すぐ戻る（見た目だけ）
   const sp=e.spd||0; e.walk=(e.walk||0)+dt*sp*(e.type==='monkey'?3.0:e.type==='boss'?1.2:e.type==='bear'?1.8:2.8);
   const amp=Math.min(1,sp/3); const sw=Math.sin(e.walk)*amp*0.75;
   const fwd={x:Math.sin(e.rot),z:Math.cos(e.rot)};
@@ -8861,6 +8876,7 @@ function updateEnemyAnim(e,dt){
     if(carrying){ m.legs[0].rotation.x=-2.9; m.legs[1].rotation.x=-2.9; by+=Math.abs(Math.sin(t*9))*0.1; }
     if(st==='wind'){ const kw=COMBAT_PROTO.on?Math.min(1,e.st/0.45):k1; bx=-0.4*kw-(COMBAT_PROTO.on&&e.st>COMBAT_PROTO.lock?0.18:0); by-=COMBAT_PROTO.on?0.12*kw:0; m.legs[0].rotation.x=-2.6*kw; m.legs[1].rotation.x=-2.6*kw; }
     else if(st==='recover'){ bx=0.55; by-=0.16; bz=Math.sin(t*9)*0.16; m.legs[0].rotation.x=0.5; m.legs[1].rotation.x=0.3; } // 比較試作：空振りで前へつんのめる
+    else if(st==='hurt'&&ATK_PROTO.on){ bx=-0.45; by-=0.08; m.legs[0].rotation.x=-0.8; m.legs[1].rotation.x=-0.5; } // 比較試作：叩かれてのけぞる（見た目だけ）
     else if(st==='dash'){ bx=0.5; m.legs[0].rotation.x=0.9; m.legs[1].rotation.x=0.9; }
     else if(st==='retreat'){ by+=0.15; }
     else if(st==='stun'){ bz=Math.sin(t*8)*0.2; }
@@ -10167,17 +10183,18 @@ function updatePlayer(dt){
     if(a.kind==='light'&&!a.chop){ if(a.t<a.a1){ P.x+=Math.sin(P.facing)*a.lungeV*dt; P.z+=Math.cos(P.facing)*a.lungeV*dt; spd=Math.max(spd,a.lungeV); } } // v0.45：踏み込み中も足が歩く
     else if(a.t<a.a0){ const attackAim=a.aimAngle==null?P.facing:a.aimAngle; P.facing+=clamp(angDiff(P.facing,attackAim),-3*dt,3*dt); heavyRing.position.set(P.x,groundH(P.x,P.z)+0.06,P.z); const s=0.6+a.t/a.a0*1.2; heavyRing.scale.set(s,1,s); }
     if(a.kind==='heavy'&&a.t>=a.a0&&!a.swung){ a.swung=true; heavyRing.visible=false; sfx('heavySwing'); }
+    if(a.swingAt!=null&&a.t>=a.swingAt){ a.swingAt=null; sfx('swingP'); } // 比較試作：振る音を刃が加速する時に
     if(a.kind==='heavy'&&!a.chop&&a.t>=a.a0&&a.t<a.a1){ const v=(a.lungeD??a.mv.lunge)/Math.max(0.05,a.a1-a.a0); P.x+=Math.sin(P.facing)*v*dt; P.z+=Math.cos(P.facing)*v*dt; spd=Math.max(spd,v); } // v0.45：同上（強攻撃）
     let act=false; if(a.mv.multi){ let wi=-1; a.mv.multi.forEach((w,i)=>{ if(a.t>=w[0]/a.sp&&a.t<=w[1]/a.sp+0.02) wi=i; }); if(wi>=0){ act=true; if(wi!==a.wi){ a.wi=wi; a.hit.clear(); } } } else act=a.t>=a.a0&&a.t<=a.a1+0.02;
     const tPrev=a.pt==null?0:a.pt; a.pt=a.t; // 前のフレームから今までに重なった当たりの窓を、すべて調べる（低いフレームレートでも抜けない）
     if(a.mv.throwAt&&!a.thrown&&a.t>=a.a0){ a.thrown=true; boomerThrow(a.throwKind); } // v0.64
     if(!a.chop&&!a.mv.noHit) (a.mv.multi?a.mv.multi.map(w=>[w[0]/a.sp,w[1]/a.sp]):[[a.a0,a.a1]]).forEach((w,wi)=>{ const lo=Math.max(tPrev,w[0]), hi=Math.min(a.t,w[1]+0.02); if(lo>hi) return;
       if(a.mv.multi&&wi!==a.wi){ a.wi=wi; a.hit.clear(); }
-      sweepHits(a,lo,hi,(e)=>{ a.landed=true;
+      sweepHits(a,lo,hi,(e,hx,hy,hz)=>{ a.landed=true;
         const close=a.mv.shape==='thrust'&&dist(P.x,P.z,e.x,e.z)-e.r<1.0; // 槍は密着すると威力が落ちる
         damageEnemy(e,weaponDmg(a.kind)*a.mul*(a.mv.multi&&a.wi===a.mv.multi.length-1?a.mv.lastMul:1)*(close?0.6:1),a.kind,P.facing,{mv:a.mv,weapon:P.weapon});
         S.hitstop=Math.max(S.hitstop,a.kind==='heavy'?0.09:0.05); S.shake=Math.max(S.shake,a.kind==='heavy'?0.3:0.12);
-        sfx(a.kind==='heavy'?'heavyHit':'hit'); }); });
+        if(ATK_PROTO.on&&a.kind==='light'&&P.weapon){ atkProtoHit(e,hx,hy,hz); } else sfx(a.kind==='heavy'?'heavyHit':'hit'); }); });
     if(a.chop&&!a.chopDone&&a.t>=a.a0){ a.chopDone=true; f4Hit(a.chop,a.kind); }
     if(a.landed&&!a.durDone&&P.weapon){ a.durDone=true; /* v0.45：素手は耐久を消費しない */ const before=P.dur; P.dur=Math.max(0,P.dur-p3cWear(P.weapon)); /* v0.85：鍛え直した武器は長もち */ if(before>0&&P.dur===0){ toast('武器が刃こぼれした！ 作業台で手入れを（木材1）',true); } }
     if(P.buffer&&!a.chop&&a.t>=a.chainT&&a.t<a.dur){ const b=takeBuffer(); if(b) startAttack(b.k,b.aim); }
@@ -20006,10 +20023,12 @@ function defensePreviewDuel(n){
 let defensePreviewDuelN=0;
 function defensePreviewProtoLabel(){
   const b=$('combatProto'); if(b) b.textContent=COMBAT_PROTO.on?'サルの動き：比較試作（予兆が長い・空振りで隙）':'サルの動き：現行';
+  const k=$('atkProto'); if(k) k.textContent=ATK_PROTO.on?'鉈の一撃：比較試作（音・火花・体の弾み）':'鉈の一撃：現行';
   const r=$('combatRespawn'); if(r) r.disabled=!defensePreviewDuelN;
 }
 if($('combatProto')){
   $('combatProto').onclick=()=>{ COMBAT_PROTO.on=!COMBAT_PROTO.on; COMBAT_PROTO.whiffs=0; defensePreviewProtoLabel(); };
+  $('atkProto').onclick=()=>{ ATK_PROTO.on=!ATK_PROTO.on; defensePreviewProtoLabel(); };
   $('combatRespawn').onclick=()=>{ if(!defensePreviewDuelN) return; defensePreviewDuel(defensePreviewDuelN); P.hp=P.maxHp; toast('通常猿を出し直した（体力は満タン）'); };
   defensePreviewProtoLabel();
 }
