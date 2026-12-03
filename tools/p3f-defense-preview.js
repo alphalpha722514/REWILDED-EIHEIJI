@@ -25,6 +25,8 @@ function defensePreviewState(stage){
     // 施設の確認（2026-12-02 総監督の指示）：本隊の報告前・設備は無傷・罠は設置済み。鋼材強化の有無だけを変える。
     case 'duel1':
     case 'duel2': return p3fLoad({step:'main'});
+    // 2026-12-03：設備とスズキの近くで戦う（左柵は傷んでいて修理できる・スズキは同行・襲撃は起きない）
+    case 'mixed': return p3fLoad({step:'main',damage:{left:50}});
     case 'complete': return p3fLoad({step:'main',trap:'armed'});
     case 'complete-steel': return p3fLoad({step:'main',trap:'armed',reinforced:{left:true,right:true}});
     default: return p3fLoad({step:'main'});
@@ -33,8 +35,8 @@ function defensePreviewState(stage){
 
 async function defensePreviewStart(){
   const stage=$('shopCheckCase')?.value||'main';
-  const facility=stage==='complete'||stage==='complete-steel', duel=stage==='duel1'||stage==='duel2';
-  defensePreviewFacility=facility||duel;
+  const facility=stage==='complete'||stage==='complete-steel', duel=stage==='duel1'||stage==='duel2', mixed=stage==='mixed';
+  defensePreviewFacility=facility||duel||mixed;
   if(!(await worldPreviewStart(stage==='steel'||facility?3:2,(p,c)=>{
     c.hint=c.hint2=1; // 救助済みの住民を探す案内は既読。
     if(stage==='steel'||facility){
@@ -64,11 +66,18 @@ async function defensePreviewStart(){
     // 退出先を本部の玄関にしてから、通常の遷移でホールへ入る。
     await p3aEnter(P3A.doors.find(door=>door.id==='hq'));
     survivorsPreviewPlace({x:P3F_HALL.x,z:P3F_HALL.z-1},P3F_HALL);
+  }else if(mixed){
+    // 設備とスズキの近くで戦う：左柵の内側に立ち、スズキがついて来る。柵の外（西）から通常猿2体が来る。
+    // 戦っている間は修理・指示・調べるの帯は出ない（近くに向かってくる敵がいない時は出る）。
+    const L=P3F_SITE.left, sp=stfSpot(L.x+2.4,L.z+2.2);
+    survivorsPreviewPlace({x:sp.x,z:sp.z},{x:L.x-10,z:L.z+2});
+    szApplyLoad({v:1,joined:true,order:'follow',region:'kamishihi',x:sp.x+1.2,z:sp.z+1.0,wx:sp.x+1.2,wz:sp.z+1.0});
+    defensePreviewDuel(2,'mixed');
   }else if(duel){
     // 戦闘の比較：前庭で通常猿1体か2体と戦う（襲撃は起きない）。装備は試遊版の鍛えた鉈と初期の服。
     const t=P3F_SITE.tower;
     survivorsPreviewPlace({x:t.x-3,z:t.z-1.5},P3F_SITE.left);
-    defensePreviewDuel(stage==='duel2'?2:1);
+    defensePreviewDuel(stage==='duel2'?2:1,'tower');
   }else if(facility){
     // 明るい時間に、本部入口の前（拠点の中）から前庭と見張り台の方を向いて始める。
     const e=P3F_MAIN.entry;
@@ -85,11 +94,13 @@ async function defensePreviewStart(){
 }
 
 // 戦闘の比較（2026-12-02）：同じ場所・同じ装備で、通常猿を出し直せる。敵の体力と攻撃力は本編のまま。
-function defensePreviewDuel(n){
+let defensePreviewDuelAt='tower';
+function defensePreviewDuel(n,at=defensePreviewDuelAt){
   for(const e of enemies.slice()) if(e.mode==='duel'&&!e.removed) removeEnemy(e); // removeEnemy は配列から外すので写しで回す
-  const t=P3F_SITE.tower;
+  defensePreviewDuelAt=at;
+  const t=P3F_SITE.tower, L=P3F_SITE.left;
   for(let i=0;i<n;i++){
-    const spot=stfSpot(t.x-9+i*2.5,t.z-4-i*1.5);
+    const spot=at==='mixed'?stfSpot(L.x-9+i*1.5,L.z+1-i*4):stfSpot(t.x-9+i*2.5,t.z-4-i*1.5);
     const e=spawnEnemy('monkey',spot.x,spot.z,'duel',{aggro:true});
     setState(e,'kite'); e.atkT=1.2+i*0.8;
   }
@@ -98,12 +109,13 @@ function defensePreviewDuel(n){
 let defensePreviewDuelN=0;
 function defensePreviewProtoLabel(){
   const b=$('combatProto'); if(b) b.textContent=COMBAT_PROTO.on?'サルの動き：比較試作（予兆が長い・空振りで隙）':'サルの動き：現行';
-  const k=$('atkProto'); if(k) k.textContent=ATK_PROTO.on?'鉈の一撃：比較試作（推薦の音 案'+ATK_PROTO.snd+'・火花・体の弾み）':'鉈の一撃：現行';
+  const k=$('atkProto'); if(k) k.textContent=ATK_PROTO.on?'鉈の一撃：比較試作（音 案'+ATK_PROTO.snd+(ATK_PROTO.snd==='C'?'＝新しい推薦':'＝前の推薦')+'・火花・体の弾み・踏み込み）':'鉈の一撃：現行';
   const r=$('combatRespawn'); if(r) r.disabled=!defensePreviewDuelN;
 }
 if($('combatProto')){
   $('combatProto').onclick=()=>{ COMBAT_PROTO.on=!COMBAT_PROTO.on; COMBAT_PROTO.whiffs=0; defensePreviewProtoLabel(); };
-  $('atkProto').onclick=()=>{ ATK_PROTO.on=!ATK_PROTO.on; defensePreviewProtoLabel(); };
+  // 押すたびに：現行 → 試作（音 案C）→ 試作（音 案B）→ 現行（2026-12-03。案B と案C を同じ場面で聞き比べる）
+  $('atkProto').onclick=()=>{ if(!ATK_PROTO.on){ ATK_PROTO.on=true; ATK_PROTO.snd='C'; } else if(ATK_PROTO.snd==='C') ATK_PROTO.snd='B'; else { ATK_PROTO.on=false; ATK_PROTO.snd='C'; } defensePreviewProtoLabel(); };
   $('combatRespawn').onclick=()=>{ if(!defensePreviewDuelN) return; defensePreviewDuel(defensePreviewDuelN); P.hp=P.maxHp; toast('通常猿を出し直した（体力は満タン）'); };
   defensePreviewProtoLabel();
 }

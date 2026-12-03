@@ -3656,6 +3656,20 @@ const BAND={deer:[.1,1.65],weasel:[.03,.48],monkey:[0.1,1.1],boar:[0.2,1.2],bear
 function phaseAt(a,t){ if(t<a.a0) return [0,t/Math.max(1e-3,a.a0)]; if(t<=a.a1) return [1,(t-a.a0)/Math.max(1e-3,a.a1-a.a0)]; return [2,Math.min(1,(t-a.a1)/Math.max(1e-3,a.dur-a.a1))]; }
 // t時点の武器の握り・根元・先端（世界座標）。out=[握り,根元,先端,向き]
 const _sw=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];
+// 2026-12-03 比較試作（ATK_PROTO.step）：鉈の横薙ぎの全身の動き。見た目だけ。
+// 前の足（左）を溜めで浮かせ、振りの途中（命中の少し前）で前へ踏み出して着く。腰が先に回り、胸が少し遅れて回り、腕（武器の握り）が最後に通る。振り抜いた後は胸が少し回り過ぎてから戻る。
+// 刃の位置と当たり判定は swingPts（rootY・fwd と腕の経路）で決まるので、ここでは rootY・fwd・右腕を変えない（当たり方は今と同じ）。
+function atkProtoBody(Q,a,ph,k,wk,sk,rk){
+  const sm=x=>{ x=clamp(x,0,1); return x*x*(3-2*x); };
+  const land=a.a0+(a.a1-a.a0)*0.45, u=clamp(a.t/Math.max(1e-3,land),0,1), lift=Math.sin(u*Math.PI)*(u<1?1:0);
+  const coil=wk*(1-sk), hk=sm(sk*1.7), ck=sm((sk-0.12)/0.88), ft=Math.sin(rk*Math.PI);
+  Q.legL=LA(-0.12,-1.0,sm(u))+0.1*rk; Q.kL=0.2+0.85*lift+0.15*sk*(1-rk); Q.legLZ=-0.16;
+  Q.legR=0.35+0.4*hk-0.12*rk; Q.kR=0.12+0.18*hk*(1-rk); Q.legRZ=0.18;
+  Q.knee=0.35+0.15*sk*(1-rk);
+  Q.hipY=0.6*coil-0.8*hk+0.06*ft; Q.hipZ=-0.07*hk;
+  Q.chY=0.95*coil-1.2*ck-0.2*ft; Q.chX=0.22+0.14*ck-0.04*rk; Q.chZ=0.1*coil-0.05*ck;
+  Q.hdY=-(Q.chY+Q.hipY)*0.7; Q.hdX=-0.12-0.06*ck;
+  Q.aLX=-0.55-0.55*coil+0.5*ck; Q.aLZ=0.3+0.85*ck-0.25*rk; }
 function swingPts(a,t,out=_sw,lift=0){ const fn=SWING[a.mv.anim]||SWING.sweepR; const [p,k]=phaseAt(a,t); const [phD,th0,ext]=fn(p,k);const low=cam.foe?.type==='weasel'&&cam.foe.state!=='dead'&&dist(P.x,P.z,cam.foe.x,cam.foe.z)<3;const thD=th0-(low&&p===1?20:0);
   for(let up=0;up<=60;up+=4){ swingAt(a,phD,thD+up,ext,out,lift); if(out[2].y>=groundH(out[2].x,out[2].z)+0.06||up===60) break; } return out; } // 刃先が地面に潜らない
 function swingAt(a,phD,thD,ext,out,lift){
@@ -8041,7 +8055,7 @@ function toneE(f0,f1,d,type,v,att=0.0015,delay=0,dest=master){
   g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(v,t+att); g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.connect(g); g.connect(dest); o.start(t); o.stop(t+d+0.02);
 }
 // 鉈の一撃（通常攻撃）の音。案A＝今の音を整理（濁る矩形波をやめ、短い芯と小さな打撃）、案B＝役割で分けた4つ（風切り・芯・厚み・毛皮と肉の短い余韻）。金属の鳴りは付けない。
-// 音量は、50ms の最大 RMS が今の音（振る音・命中音それぞれ）とそろうように合わせた（sw・ht。tools/qa/sound-render.py で測った近似。聴感で同じとは限らない）。
+// 音量：案A・案B は 50ms の最大 RMS を今の音にそろえた（sw・ht。tools/qa/sound-render.py）。案C は A 特性で重みを付けた 100ms の RMS を案B にそろえた（tools/qa/sound-layers.py。B の低い正弦波は聞こえ方の大きさにほとんど効かないため）。どちらも近似で、聴感で同じとは限らない。
 const NATA_SND={
   A:{sw:0.51,ht:0.52,
      swing(){ noiseF(0.1,0.07*this.sw,'bandpass',1400,2600,0.9,0.04); },
@@ -8049,10 +8063,22 @@ const NATA_SND={
   B:{sw:0.6,ht:0.75,
      swing(){ noiseF(0.11,0.075*this.sw,'bandpass',700,2600,1.3,0.05); noiseF(0.09,0.03*this.sw,'lowpass',420,300,0.7,0.03); },
      hit(w=1){ w*=this.ht; const p=1+(FX_RNG()-0.5)*0.08; // 小さな揺らぎ（演出の乱数）
-       noiseF(0.008,0.2*w,'highpass',3000*p,3000*p,0.7,0.0008); toneE(1800*p,1500*p,0.009,'sine',0.05*w,0.0008); // 接触の芯（ごく短い）
-       toneE(125*p,58*p,0.075,'sine',0.22*w,0.0015); // 力が伝わる厚み
-       noiseF(0.085,0.075*w,'lowpass',950*p,500*p,0.8,0.003); }}, // 毛皮と肉の短い余韻（こもった音）
+       if(!NATA_MUTE.cut){ noiseF(0.008,0.2*w,'highpass',3000*p,3000*p,0.7,0.0008); toneE(1800*p,1500*p,0.009,'sine',0.05*w,0.0008); } // 接触の芯（ごく短い）
+       if(!NATA_MUTE.body) toneE(125*p,58*p,0.075,'sine',0.22*w,0.0015); // 力が伝わる厚み
+       if(!NATA_MUTE.tail) noiseF(0.085,0.075*w,'lowpass',950*p,500*p,0.8,0.003); }}, // 毛皮と肉の短い余韻（こもった音）
+  // 2026-12-03 案C：B の「ポコ」（125→58Hz の正弦波＝音程のある丸い低音）をやめ、すべて雑音で作る。録音の素材は使っていない（取りに行けないため。docs/p3f-attack.md）。
+  // 役割：①切断（高い帯の雑音が上から下へ素早く移る、約14ms）②芯のある抵抗（中域の雑音を数ms おきに細かく刻む＝繊維を断つ手ごたえ、約45ms）
+  // ③短い厚み（低い帯の雑音。音程を持たない、約40ms）④素早く収まる余韻（こもった雑音、約55ms）。金属の鳴り・長い余韻は付けない。
+  C:{sw:0.68,ht:0.59,
+     swing(){ if(NATA_MUTE.swing) return; noiseF(0.085,0.08*this.sw,'bandpass',900,3200,1.5,0.035); noiseF(0.06,0.012*this.sw,'highpass',3500,5000,0.7,0.03); },
+     hit(w=1){ w*=this.ht; const p=1+(FX_RNG()-0.5)*0.08;
+       if(!NATA_MUTE.cut){ noiseF(0.014,0.2*w,'bandpass',6200*p,2400*p,1.1,0.0006); noiseF(0.006,0.12*w,'highpass',4000,4000,0.7,0.0004); }
+       if(!NATA_MUTE.core){ for(let i=0;i<4;i++){ const dl=0.004+i*(0.0075+FX_RNG()*0.003); noiseF(0.016,(0.42-i*0.08)*w,'bandpass',(1250-i*170)*p,(800-i*90)*p,1.6,0.0008,dl); }
+         noiseF(0.045,0.26*w,'bandpass',560*p,380*p,1.2,0.002,0.003); }
+       if(!NATA_MUTE.body) noiseF(0.04,0.65*w,'lowpass',260*p,150*p,0.9,0.0015,0.002);
+       if(!NATA_MUTE.tail) noiseF(0.055,0.12*w,'lowpass',1400*p,520*p,0.7,0.002,0.012); }},
 };
+const NATA_MUTE={}; // 音の層を1つずつ消して比べるための入口（検証の道具だけが使う。ふだんは空）
 let nataHitT=-9;
 function nataHitSound(){ const v=NATA_SND[ATK_PROTO.snd]; if(!v||!AC) return; const now=AC.currentTime, multi=now-nataHitT<0.03; nataHitT=now; v.hit(multi?0.5:1); } // 一振りで2体に当たった時は、2つ目を小さく
 function sfx(k,dest=master){
@@ -8305,7 +8331,7 @@ function tryAttack(kind,aimSnapshot=null){
 // 2026-12-03 鉈の一撃の比較試作（総監督の指示）。既定は無効。独立検証版の一時停止で切り替える。
 // 見た目と音だけを変える：振る音を刃が加速する時へ、命中音を重ね、火花を刃の当たった所へ、サルの体を当たった瞬間に弾く。
 // 攻撃力・技の時間・当たりの区間・ヒットストップ・ひるみ・回避できる時は変えない。
-const ATK_PROTO={on:false,snd:'B',kick:0.14,kickD:0.24}; // snd：音の案（'A'／'B'）
+const ATK_PROTO={on:false,snd:'C',kick:0.14,kickD:0.24,step:true,cam:true}; // snd：音の案（'A'／'B'／'C'。2026-12-03 から C を推薦）。step：踏み込みと全身の動き、cam：命中が見える位置へカメラを少し寄せる（どちらも試作が有効な時だけ）
 function startAttack(kind,aimSnapshot=null){
   if(WEAPONS[P.weapon]?.boomer) return BOOM.st==='hand'?boomerAct(kind,aimSnapshot):false; // v0.64：飛去来器は投げる
   const chop=!!P.weapon&&wantsChop(); // v0.45：素手は採集動作をしない
@@ -10490,6 +10516,7 @@ function animatePlayer(dt,spd){
         Q.aRX=ph===0?LA(-0.2,-1.35,eiQ(k)):ph===1?LA(-1.35,0.5,whp(k)):LA(0.5,0.05,ovs(k));
         Q.aRZ=ph===0?LA(-0.12,-0.5,eiQ(k)):ph===1?LA(-0.5,0.12,whp(k)):LA(0.12,-0.06,ovs(k));
         Q.elbow=ph===1?0.05:LA(0.3,0.1,rk); }
+      if(ATK_PROTO.on&&ATK_PROTO.step&&an==='sweepR'&&a.kind==='light'&&P.weapon) atkProtoBody(Q,a,ph,k,wk,sk,rk);
     } else if(an==='spinUp'){
       const spin=TAU*easeOutExpo(Math.min(1,a.t/a.a1));
       Object.assign(Q,{rootY:Math.sin(Math.min(1,a.t/(a.a1+0.06))*Math.PI)*0.32-0.2*rk, fwd:0.3*easeOut(Math.min(1,a.t/a.a1)), sq:1-0.08*wk*(1-sk),
@@ -10921,6 +10948,10 @@ function updateCamera(dt){
   let D=CAM.dist, Hh=CAM.h, lookH=CAM.look, ahead=CAM.ahead;
   if(foe){ const big=foe.type==='boss'?1:foe.type==='bear'?0.45:0.15; D+=big*2.4; Hh+=big*0.3; lookH+=big*1.7; ahead*=0.5; }
   { const ak=(P.atk&&P.atk.kind==='heavy')?1:(P.atk?0.5:0); cam.atkK=cam.atkK==null?ak:cam.atkK+(ak-cam.atkK)*Math.min(1,dt*5); D+=cam.atkK*0.7; Hh-=cam.atkK*0.25; } // v0.45：攻撃の重量感（軽い寄り）
+  // 2026-12-03 比較試作（ATK_PROTO.cam）：鉈で戦っている間、命中する所が主人公の体で隠れないように、カメラを少し右・少し上へ置く。
+  // 攻撃が終わっても1.2秒は保つ（連打で行ったり来たりしない）。揺らさない・急に動かさない（毎秒およそ3の割合でなめらかに移る）。壁や柵は下の遮りの判定がそのまま効く。
+  { let pk=0; if(ATK_PROTO.on&&ATK_PROTO.cam&&playing&&P.weapon&&!TRUCK.drive&&!P3A.inside){ if(P.atk&&P.atk.kind==='light') cam.atkHold=1.2; cam.atkHold=Math.max(0,(cam.atkHold||0)-dt); if(cam.atkHold>0&&foe&&dist(P.x,P.z,foe.x,foe.z)<5) pk=1; }
+    cam.atkP=(cam.atkP||0)+(pk-(cam.atkP||0))*Math.min(1,dt*3); if(cam.atkP>0.001){ Hh+=cam.atkP*0.55; D-=cam.atkP*0.15; } }
   if(intro){ D=8.5; Hh=1.5; lookH=3.2; }
   if(TRUCK.drive){ D+=3.9; Hh+=1.25; lookH+=0.45; }
   if(P3A.inside){ D=5.2; Hh=7.0; lookH=0.6; ahead=0.4; } // P3-A：屋内は上から見下ろす（壁で主人公が隠れないように） // v0.77：運転中は少し引いて高く（正式モデルは全長 約4.1m・高さ 約2.5m）
@@ -10928,7 +10959,7 @@ function updateCamera(dt){
   const fx=Math.sin(cam.yaw), fz=Math.cos(cam.yaw);
   const ground=groundH(P.x,P.z);
   const gy=ground+(TRUCK.drive?(TRUCK.camLift||0):0); // 車が跳ねるとカメラも少し上がる
-  const sx=-fz*CAM.shoulder, sz=fx*CAM.shoulder; // 右へずらして主人公を画面のやや左に置く
+  const shR=CAM.shoulder+(cam.atkP||0)*0.55; const sx=-fz*shR, sz=fx*shR; // 右へずらして主人公を画面のやや左に置く（試作の間は少し多く）
   let change=0;
   if(pitchInput){
     const keyPitch=(Number(keys.has('z'))-Number(keys.has('x')))*0.9*dt;

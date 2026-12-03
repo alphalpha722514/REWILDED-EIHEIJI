@@ -330,6 +330,7 @@ def build(src, variant='interior'):
               <option value="absent">スズキ不在の戦後会話</option>
               <option value="duel1">戦闘の比較・通常猿1体</option>
               <option value="duel2">戦闘の比較・通常猿2体</option>
+              <option value="mixed">設備とスズキの近くで戦う（柵の修理・スズキ同行・通常猿2体）</option>
               <option value="complete">施設完成・基本防衛設備（襲撃なしで見て回る）</option>
               <option value="complete-steel">施設完成・鋼材強化済み（襲撃なしで見て回る）</option>
             </select>'''
