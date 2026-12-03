@@ -1301,6 +1301,10 @@ function angDiff(a,b){let d=b-a;while(d>Math.PI)d-=TAU;while(d<-Math.PI)d+=TAU;r
 function dist(ax,az,bx,bz){const dx=bx-ax,dz=bz-az;return Math.sqrt(dx*dx+dz*dz);}
 let seed=20261024; function rnd(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646;}
 const rr=(a,b)=>a+Math.random()*(b-a);
+// 2026-12-03：演出（粒子・音・カメラの揺れ）専用の乱数。戦闘の乱数（Math.random）を消費しない。
+const FX_RNG=(()=>{ let a=0x2545F491; return ()=>{ a=(a+0x6D2B79F5)|0; let t=Math.imul(a^a>>>15,a|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296; }; })();
+// three.js は材質や形を作るたびに、中で Math.random を使って UUID を作る。演出の処理の間だけ Math.random を演出の乱数に差し替え、戦闘の乱数を進めない。
+function withFxRandom(fn){ const r=Math.random; Math.random=FX_RNG; try{ return fn(); } finally{ Math.random=r; } }
 
 // ================= 定数・マップ（光明寺地区の実データ。実際の0.8倍の縮尺） =================
 // 座標：x=東、z=南、y=上（1単位=1m）。原点は集落の中心付近
@@ -3629,7 +3633,8 @@ function makeAtk(id,sp){ const mv=MOVES[id]; return {id,mv,kind:mv.kind,unw:mv.u
 // ---- 予約と回避の取り扱い（毎フレーム） ----
 function takeBuffer(){ const b=P.buffer; P.buffer=null; return b&&S.time-b.t<=BUF_T?b:null; }
 // 比較試作：刃の当たった所に火花と木くず、サルの体を当たった方向へ一瞬弾く（見た目だけ。位置・ひるみは変えない）
-function atkProtoHit(e,hx,hy,hz){
+function atkProtoHit(e,hx,hy,hz){ return withFxRandom(()=>atkProtoHit0(e,hx,hy,hz)); }
+function atkProtoHit0(e,hx,hy,hz){
   sfx('hitP');
   if(hx!=null){ spawnParticles(hx,hy,hz,5,0xfff2c8,5.5); spawnParticles(hx,hy,hz,4,0xd0b090,3.5); }
   e.pk=ATK_PROTO.kick; e.pkA=P.facing;
@@ -4989,7 +4994,7 @@ function f31AudioStart(){ if(AU.ok||!AC) return; AU.ok=true;
   AU.car=AC.createGain(); AU.car.gain.value=0; AU.car.connect(AC.destination);
   for(const k in SONGS){ const g=AC.createGain(); g.gain.value=0; g.connect(AU.bgm); AU.scenes[k]={g,step:0,next:0,on:false,mel:f31Pattern(SONGS[k]),off:0}; }
   // 風：ゆるいノイズを帯域で絞って、ゆっくり揺らす（ループ1本を使い回す）
-  if(!noiseBuf){ noiseBuf=AC.createBuffer(1,AC.sampleRate*1,AC.sampleRate); const ch=noiseBuf.getChannelData(0); for(let i=0;i<ch.length;i++) ch[i]=Math.random()*2-1; }
+  if(!noiseBuf){ noiseBuf=AC.createBuffer(1,AC.sampleRate*1,AC.sampleRate); const ch=noiseBuf.getChannelData(0); for(let i=0;i<ch.length;i++) ch[i]=FX_RNG()*2-1; }
   const w=AC.createBufferSource(); w.buffer=noiseBuf; w.loop=true; const wf=AC.createBiquadFilter(); wf.type='bandpass'; wf.frequency.value=380; wf.Q.value=0.6;
   const wg=AC.createGain(); wg.gain.value=0.05; w.connect(wf); wf.connect(wg); wg.connect(AU.amb); w.start(); AU.wind=w; AU.windG=wg; AU.windF=wf;
   // 既存の共有ノイズを別帯域で絞り、環境音バスに小さく重ねる。
@@ -7974,8 +7979,9 @@ const parts=[]; const partGeos=[[[0,0.12],[0.1,-0.07],[-0.04,-0.1],[-0.11,0.02]]
 const shardMats={}; function shardMat(c){ return shardMats[c]||(shardMats[c]=new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide})); }
 for(let i=0;i<80;i++){ const m=new THREE.Mesh(partGeos[i%3],shardMat(0xffffff)); const e=new THREE.Mesh(partGeos[i%3],shardMat(INKC)); e.scale.setScalar(1.3); e.position.z=-0.004; m.add(e); m.visible=false; scene.add(m); parts.push({m,life:0,vx:0,vy:0,vz:0}); }
 let partIdx=0;
-function spawnParticles(x,y,z,n,col,spd=5,owner=null){
-  const random=owner?.random||Math.random;
+function spawnParticles(x,y,z,n,col,spd=5,owner=null){ return withFxRandom(()=>spawnParticles0(x,y,z,n,col,spd,owner)); }
+function spawnParticles0(x,y,z,n,col,spd,owner){
+  const random=owner?.random||FX_RNG; // 演出の乱数（戦闘の乱数と分ける）
   for(let i=0;i<n;i++){ const p=parts[partIdx=(partIdx+1)%parts.length];
     p.owner=owner; p.m.material=shardMat(col); p.m.visible=true; p.m.rotation.set(random()*6,random()*6,random()*6); const gy=groundH(x,z); p.gy=gy; p.m.position.set(x,gy+y,z); p.life=0.35+random()*0.3; const s0=0.7+random()*0.9; p.m.scale.setScalar(s0);
     const a=random()*TAU; const s=spd*(0.4+random()*0.6); p.vx=Math.cos(a)*s; p.vz=Math.sin(a)*s; p.vy=2+random()*4; }
@@ -8021,14 +8027,41 @@ function tone(f,d,type='square',v=0.06,slide=0,delay=0,dest=master){
 }
 let noiseBuf=null;
 function noise(d,v=0.08,freq=1200,delay=0,dest=master){
-  if(!AC||S.muted) return; if(!noiseBuf){ noiseBuf=AC.createBuffer(1,AC.sampleRate*1,AC.sampleRate); const ch=noiseBuf.getChannelData(0); for(let i=0;i<ch.length;i++) ch[i]=Math.random()*2-1; }
+  if(!AC||S.muted) return; if(!noiseBuf){ noiseBuf=AC.createBuffer(1,AC.sampleRate*1,AC.sampleRate); const ch=noiseBuf.getChannelData(0); for(let i=0;i<ch.length;i++) ch[i]=FX_RNG()*2-1; }
   const t=AC.currentTime+delay; const s=AC.createBufferSource(); s.buffer=noiseBuf; const f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=freq; const g=AC.createGain();
   g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d); s.connect(f); f.connect(g); g.connect(dest); s.start(t); s.stop(t+d+0.02);
 }
+// 2026-12-03：鉈の一撃の音の試作で使う、形と時間を指定できる雑音（帯域・高域・低域、周波数の移り）
+function noiseF(d,v,type,f0,f1,q=1,att=0.002,delay=0,dest=master){
+  if(!AC||S.muted) return; if(!noiseBuf){ noiseBuf=AC.createBuffer(1,AC.sampleRate*1,AC.sampleRate); const ch=noiseBuf.getChannelData(0); for(let i=0;i<ch.length;i++) ch[i]=FX_RNG()*2-1; } const t=AC.currentTime+delay; const s=AC.createBufferSource(); s.buffer=noiseBuf;
+  const off=FX_RNG()*0.8; const f=AC.createBiquadFilter(); f.type=type; f.Q.value=q; f.frequency.setValueAtTime(f0,t); if(f1&&f1!==f0) f.frequency.exponentialRampToValueAtTime(f1,t+d*0.7);
+  const g=AC.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(v,t+att); g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+  s.connect(f); f.connect(g); g.connect(dest); s.start(t,off); s.stop(t+d+0.02);
+}
+function toneE(f0,f1,d,type,v,att=0.0015,delay=0,dest=master){
+  if(!AC||S.muted) return; const t=AC.currentTime+delay; const o=AC.createOscillator(), g=AC.createGain();
+  o.type=type; o.frequency.setValueAtTime(f0,t); if(f1&&f1!==f0) o.frequency.exponentialRampToValueAtTime(f1,t+d);
+  g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(v,t+att); g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.connect(g); g.connect(dest); o.start(t); o.stop(t+d+0.02);
+}
+// 鉈の一撃（通常攻撃）の音。案A＝今の音を整理（濁る矩形波をやめ、短い芯と小さな打撃）、案B＝役割で分けた4つ（風切り・芯・厚み・毛皮と肉の短い余韻）。金属の鳴りは付けない。
+// 音量は、50ms の最大 RMS が今の音（振る音・命中音それぞれ）とそろうように合わせた（sw・ht。tools/qa/sound-render.py で測った近似。聴感で同じとは限らない）。
+const NATA_SND={
+  A:{sw:0.51,ht:0.52,
+     swing(){ noiseF(0.1,0.07*this.sw,'bandpass',1400,2600,0.9,0.04); },
+     hit(w=1){ w*=this.ht; noiseF(0.022,0.16*w,'highpass',2400,2400,0.7,0.001); toneE(150,85,0.06,'sine',0.17*w); noiseF(0.06,0.06*w,'lowpass',1300,700,0.7,0.002); }},
+  B:{sw:0.6,ht:0.75,
+     swing(){ noiseF(0.11,0.075*this.sw,'bandpass',700,2600,1.3,0.05); noiseF(0.09,0.03*this.sw,'lowpass',420,300,0.7,0.03); },
+     hit(w=1){ w*=this.ht; const p=1+(FX_RNG()-0.5)*0.08; // 小さな揺らぎ（演出の乱数）
+       noiseF(0.008,0.2*w,'highpass',3000*p,3000*p,0.7,0.0008); toneE(1800*p,1500*p,0.009,'sine',0.05*w,0.0008); // 接触の芯（ごく短い）
+       toneE(125*p,58*p,0.075,'sine',0.22*w,0.0015); // 力が伝わる厚み
+       noiseF(0.085,0.075*w,'lowpass',950*p,500*p,0.8,0.003); }}, // 毛皮と肉の短い余韻（こもった音）
+};
+let nataHitT=-9;
+function nataHitSound(){ const v=NATA_SND[ATK_PROTO.snd]; if(!v||!AC) return; const now=AC.currentTime, multi=now-nataHitT<0.03; nataHitT=now; v.hit(multi?0.5:1); } // 一振りで2体に当たった時は、2つ目を小さく
 function sfx(k,dest=master){
   switch(k){
-    case 'swingP': noise(0.08,0.075,3400); noise(0.06,0.045,900,0.025); break; // 比較試作：刃が空を切る音（短い高音＋低い尾）
-    case 'hitP': tone(92,0.12,'sine',0.2,-38); noise(0.045,0.15,2800); tone(560+(S.time*977)%80,0.05,'triangle',0.06,-220,0.005); break; // 比較試作：重い打撃＋切れる音＋刃の鳴り
+    case 'swingP': NATA_SND[ATK_PROTO.snd]?.swing(); break; // 比較試作：刃が空を切る音（刃の加速に合わせて鳴らす）
+    case 'hitP': nataHitSound(); break; // 比較試作：命中音（案A／案B）
     case 'swing': noise(0.09,0.05,2500); break;
     case 'heavySwing': noise(0.16,0.08,1600); break;
     case 'hit': tone(200,0.08,'square',0.07,-90); noise(0.07,0.09,1400); break;
@@ -8270,7 +8303,7 @@ function tryAttack(kind,aimSnapshot=null){
 // 2026-12-03 鉈の一撃の比較試作（総監督の指示）。既定は無効。独立検証版の一時停止で切り替える。
 // 見た目と音だけを変える：振る音を刃が加速する時へ、命中音を重ね、火花を刃の当たった所へ、サルの体を当たった瞬間に弾く。
 // 攻撃力・技の時間・当たりの区間・ヒットストップ・ひるみ・回避できる時は変えない。
-const ATK_PROTO={on:false,kick:0.14,kickD:0.24};
+const ATK_PROTO={on:false,snd:'B',kick:0.14,kickD:0.24}; // snd：音の案（'A'／'B'）
 function startAttack(kind,aimSnapshot=null){
   if(WEAPONS[P.weapon]?.boomer) return BOOM.st==='hand'?boomerAct(kind,aimSnapshot):false; // v0.64：飛去来器は投げる
   const chop=!!P.weapon&&wantsChop(); // v0.45：素手は採集動作をしない
@@ -10930,7 +10963,7 @@ function updateCamera(dt){
   const floorY=groundH(cam.pos.x,cam.pos.z)+0.4;
   cam.pos.y=Math.max(cam.pos.y,P3A.inside?Math.max(floorY,camIndoorMinY(cam.pos.x,cam.pos.z)):floorY);
   const sh=Math.min(0.8,S.shake)*0.32; S.shake=Math.max(0,S.shake-dt*2.6);
-  camera.position.set(cam.pos.x+(Math.random()-0.5)*sh,cam.pos.y+(Math.random()-0.5)*sh*0.7-(cam.footPulse48||0)*.012,cam.pos.z+(Math.random()-0.5)*sh);
+  camera.position.set(cam.pos.x+(FX_RNG()-0.5)*sh,cam.pos.y+(FX_RNG()-0.5)*sh*0.7-(cam.footPulse48||0)*.012,cam.pos.z+(FX_RNG()-0.5)*sh);
   camera.lookAt(cam.look);
  vibrate52(dt);
   // 大きな獣の突進が迫ると、わずかに画角が広がる

@@ -14,10 +14,10 @@ const presets = {
   C: ['nata2', ['blue_chest', 'blue_legs', 'blue_feet']],
   D: ['scSpear', ['blue_head', 'blue_chest', 'blue_legs', 'blue_feet']],
 };
-async function duel({preset, monkeys, seed, style}) {
+async function duel({preset, monkeys, seed, style, audio}) {
   const check = (ok, message) => { if (!ok) throw new Error(message); };
   freshState(); resetWorld(null); hideAllOv();
-  S.mode = 'playing'; S.muted = true;
+  S.mode = 'playing'; S.muted = !audio; if (audio) audioInit(); // --audio：音を実際に鳴らす（演出の乱数の確認用）
   Object.assign(prog, {stage:'cleared', bossDefeated:true, introSeen:true, level:2, exp:XP.lv[1]});
   prog.chapter2 = chapter2State(null, true); prog.chapter2.currentChapter = 2;
   Object.assign(prog.chapter2.progress, {openingStarted:true, defenseComplete:true, defenseRewarded:true, mutantMet:true});
@@ -40,6 +40,7 @@ async function duel({preset, monkeys, seed, style}) {
   const t = P3F_SITE.tower;
   P.x = t.x - 3; P.z = t.z - 1.5;
   window.__seed(seed);
+  if (window.__rngtrace) { const r0 = Math.random; window.__rt = {}; Math.random = () => { const st = (new Error().stack.split('\n')[2] || '').trim().replace(/\(.*:(\d+):\d+\)/, 'L$1'); window.__rt[st] = (window.__rt[st] || 0) + 1; (window.__rs = window.__rs || []).length < 30000 && window.__rs.push(st + '@' + S.time.toFixed(2) + (st.includes('ct ') ? ' ' + (new Error().stack.split('\n').slice(3,7).map(x=>x.trim().split(' ')[1]).join('<')) : '')); return r0(); }; }
   const foes = [];
   for (let i = 0; i < monkeys; i++) {
     const spot = stfSpot(t.x - 9 + i * 2.5, t.z - 4 - i * 1.5);
@@ -93,10 +94,12 @@ async function duel({preset, monkeys, seed, style}) {
     if (hpAfter < hpBefore) m.landed++;
     if ((P.lastHurt ?? -99) !== lastHurt) { lastHurt = P.lastHurt; m.hitsTaken++; }
     m.minHp = Math.min(m.minHp, P.hp);
+    if (step % 20 === 0) m.trace = (m.trace || '') + foes.map(e => e.state.slice(0,3) + Math.round(e.hp)).join(',') + ';' + Math.round(P.hp) + '|';
     const done = foes.every(e => e.removed || e.state === 'dead');
     if (P.dead || done || step === 2400) {
+      m.trace = (m.trace || '') + foes.map(e => e.state[0] + e.hp).join(',');
       return {...m, damage:hp0 - P.hp + (P.dead ? 0 : 0), result:P.dead ? 'lose' : done ? 'win' : 'timeout',
-        time:step * 0.05, whiffs:COMBAT_PROTO.whiffs};
+        time:step * 0.05, whiffs:COMBAT_PROTO.whiffs, rt:window.__rt||null, rs:window.__rs||null};
     }
     if (step % 300 === 0) await new Promise(resolve => setTimeout(resolve, 0));
   }
@@ -112,7 +115,7 @@ function seedRandom(seed) {
 }
 async function main() {
   const {values} = parseArgs({options:{runs:{type:'string', default:'20'}, seed:{type:'string', default:'1'},
-    monkeys:{type:'string', default:'1'}, proto:{type:'boolean'}, only:{type:'string'}, style:{type:'string', default:'dodge'}, atk:{type:'boolean'}}});
+    monkeys:{type:'string', default:'1'}, proto:{type:'boolean'}, only:{type:'string'}, style:{type:'string', default:'dodge'}, atk:{type:'boolean'}, audio:{type:'boolean'}, fxoff:{type:'boolean'}, json:{type:'string'}, rngtrace:{type:'boolean'}}});
   const runs = Number(values.runs), seed = Number(values.seed), monkeys = Number(values.monkeys);
   let html = instrument(fs.readFileSync(process.env.SIM_HTML || path.join(root, 'index.html'), 'utf8'));
   const anchor = '// ================= NPC =================\n';
@@ -125,13 +128,17 @@ async function main() {
     if (html.split('const ATK_PROTO={on:false,').length !== 2) throw new Error('ATK_PROTO が見つからない');
     html = html.replace('const ATK_PROTO={on:false,', 'const ATK_PROTO={on:true,');
   }
+  if (values.fxoff) { // 粒子を出さない（演出を止めた比較）
+    html = html.replace('function spawnParticles(x,y,z,n,col,spd=5,owner=null){', 'function spawnParticles(x,y,z,n,col,spd=5,owner=null){ return;');
+  }
   const {chromium} = require('playwright');
   const three = fs.readFileSync(process.env.THREE_JS || require.resolve('three/build/three.min.js'));
   const exe = fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined;
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH || exe,
-    args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+    args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
   const lines = ['|装備|サル|戦い方|動き|勝／試行|戦闘秒|被弾回数|被ダメージ|最低HP|当てた回数|空振りさせた|隙への反撃|',
     '|---|---|---|---|---|---|---|---|---|---|---|---|'];
+  const allTrials = [];
   try {
     for (const [id, preset] of Object.entries(presets)) {
       if (values.only && !values.only.split(',').includes(id)) continue;
@@ -151,12 +158,13 @@ async function main() {
               return route.fulfill({path:file});
             return route.fulfill({status:404, body:''});
           });
-          await page.addInitScript('window.__seed=' + seedRandom.toString() + ';__seed(0)');
+          await page.addInitScript('window.__seed=' + seedRandom.toString() + ';__seed(0)' + (values.rngtrace ? ';window.__rngtrace=1' : ''));
           await page.goto('http://game.local/', {timeout:240000});
-          trials.push(await page.evaluate(args => window.__duel(args), {preset, monkeys, seed:seed + i, style:values.style}));
+          trials.push(await page.evaluate(args => window.__duel(args), {preset, monkeys, seed:seed + i, style:values.style, audio:!!values.audio}));
           if (errors.length) throw new Error(errors.join('\n'));
         } finally { await page.close(); }
       }
+      allTrials.push(...trials.map(t => ({id, ...t})));
       const n = trials.length, mean = k => (trials.reduce((a, t) => a + t[k], 0) / n).toFixed(1);
       lines.push('|' + [id, monkeys + '体', values.style === 'mash' ? '連打（回避なし）' : '構えを見て回避', (values.proto ? 'サル試作' : 'サル現行') + (values.atk ? '・一撃試作' : ''), trials.filter(t => t.result === 'win').length + '/' + n,
         mean('time'), mean('hitsTaken'), mean('damage'), mean('minHp'), mean('landed'), mean('whiffs'), mean('punish')].join('|') + '|');
@@ -164,5 +172,6 @@ async function main() {
     }
   } finally { await browser.close(); }
   console.log(lines.join('\n'));
+  if (values.json) fs.writeFileSync(values.json, JSON.stringify(allTrials));
 }
 main().catch(e => { console.error(e.message); process.exitCode = 1; });

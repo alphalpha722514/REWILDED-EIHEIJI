@@ -98,7 +98,7 @@ function defensePreviewDuel(n){
 let defensePreviewDuelN=0;
 function defensePreviewProtoLabel(){
   const b=$('combatProto'); if(b) b.textContent=COMBAT_PROTO.on?'サルの動き：比較試作（予兆が長い・空振りで隙）':'サルの動き：現行';
-  const k=$('atkProto'); if(k) k.textContent=ATK_PROTO.on?'鉈の一撃：比較試作（音・火花・体の弾み）':'鉈の一撃：現行';
+  const k=$('atkProto'); if(k) k.textContent=ATK_PROTO.on?'鉈の一撃：比較試作（推薦の音 案'+ATK_PROTO.snd+'・火花・体の弾み）':'鉈の一撃：現行';
   const r=$('combatRespawn'); if(r) r.disabled=!defensePreviewDuelN;
 }
 if($('combatProto')){
