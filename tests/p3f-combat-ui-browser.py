@@ -69,11 +69,19 @@ async def run(browser, route, w, h, touch, rotate=False):
         ok(f'{tag} 交戦中：修理・指示・調べるの案内は出ない。調べるを押しても修理しない（損傷 {d0} のまま）')
         if SHOTS:
             await pg.screenshot(path=f'{SHOTS}/{tag}-engaged.png')
-        # スズキが倒れた時の助け起こしは交戦中も出る
-        await ev("SZ.down=true; SZ.downT=9; SZ.x=P.x+0.8; SZ.z=P.z+0.4;;0")
-        await wait("curInter&&/助け起こ/.test(curInter.label)&&!$('prompt').hidden")
-        ok(f'{tag} 交戦中でも、倒れたスズキを助け起こす案内は出る')
-        await ev("SZ.down=false; SZ.downT=0; SZ.hp=SZ.maxHp;;0")
+        # 柵の距離0、スズキの距離2m（優先補正後1.5m）。同じ配置で敵の状態だけを変える。
+        r = await ev("""(()=>{
+          const L=P3F_SITE.left, e=window.__foe; P.x=L.x; P.z=L.z; P.atk=P.dodge=null; P.lastHurt=-99;
+          SZ.down=true; SZ.downT=9; SZ.x=P.x+2; SZ.z=P.z;
+          e.x=P.x-4; e.z=P.z; setState(e,'stun'); updateHUD(0);
+          const calm=curInter?.label;
+          setState(e,'chase'); updateHUD(0);
+          const prompt=$('prompt'), rescue=curInter?.kind==='rescue'&&!prompt.hidden&&prompt.textContent.includes('助け起こ');
+          interact(); const started=SZR.on; szRescueCancel();
+          SZ.down=false; SZ.downT=0; SZ.hp=SZ.maxHp; P.x=L.x+1.4; P.z=L.z+1.2; updateHUD(0);
+          return [calm,rescue,started]; })()""")
+        assert r[0] and '左柵' in r[0] and r[1:] == [True, True], r
+        ok(f'{tag} 柵のすぐ横で、気絶中は修理、交戦中は倒れたスズキの救助を表示し、行動で助け起こしが始まる')
         # 止める
         if touch:
             geo = await ev("(()=>{ const R=id=>{ const el=$(id); if(!el||el.hidden||getComputedStyle(el).display==='none') return null; const r=el.getBoundingClientRect(); return r.width?[r.left,r.top,r.right,r.bottom]:null; };"
@@ -97,11 +105,26 @@ async def run(browser, route, w, h, touch, rotate=False):
                          "E('pointerdown',pb,52,(pr.left+pr.right)/2,(pr.top+pr.bottom)/2); E('pointerup',pb,52,pr.right+60,pr.bottom+60); const b=S.mode; return [a,b]; })()")
             assert r == ['playing', 'playing'], r
             ok(f'{tag} 止める：別の所で始まった指・押してから外へずらした指では止まらない')
-            # 攻撃を押したまま、別の指で止める
-            await ev("$('tbAtk').dispatchEvent(new PointerEvent('pointerdown',{pointerId:61,pointerType:'touch',isPrimary:true,bubbles:true,cancelable:true})); 0")
+            # 攻撃で始めた指と、さらに同じボタンを押した別の指が離れても、止めるを押した指だけを追う。
+            modes = await ev("""(()=>{
+              const pb=$('tbPause'), ab=$('tbAtk');
+              const send=(btn,type,id)=>{ const r=btn.getBoundingClientRect();
+                btn.dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'touch',bubbles:true,cancelable:true,
+                  clientX:r.left+r.width/2,clientY:r.top+r.height/2})); };
+              send(ab,'pointerdown',61); send(pb,'pointerdown',62);
+              send(ab,'pointerleave',61); send(pb,'pointerup',61); const first=S.mode;
+              send(pb,'pointerdown',63); send(pb,'pointerup',63); const other=S.mode;
+              send(pb,'pointerleave',63); send(pb,'pointerdown',64); send(pb,'pointercancel',64);
+              const pressed=pb.classList.contains('pressed'); send(pb,'pointerup',62);
+              return [first,other,pressed,S.mode]; })()""")
+            assert modes == ['playing', 'playing', True, 'paused'], modes
+            ok(f'{tag} 止めるを押した指だけを追い、その指を離すと止まる')
+            await press(pg.locator('#btnResume'))
+            await wait("S.mode==='playing'")
+            await ev("$('tbAtk').dispatchEvent(new PointerEvent('pointerdown',{pointerId:71,pointerType:'touch',bubbles:true,cancelable:true})); 0")
             await pg.locator('#tbPause').tap()
             await wait("S.mode==='paused'&&!$('pause').hidden")
-            await ev("$('tbAtk').dispatchEvent(new PointerEvent('pointerup',{pointerId:61,pointerType:'touch',bubbles:true,cancelable:true})); 0")
+            await ev("$('tbAtk').dispatchEvent(new PointerEvent('pointerup',{pointerId:71,pointerType:'touch',bubbles:true,cancelable:true})); 0")
             ok(f'{tag} 止める：1回のタップで止まる（攻撃を押したままでも）')
         else:
             await pg.keyboard.press('Escape')
@@ -143,13 +166,21 @@ async def run(browser, route, w, h, touch, rotate=False):
         assert len(a) > 10 and a == b, (len(a), len(b))
         ok(f'{tag} 踏み込みと全身の動きの有無で、刃の根元・先・主人公の位置が{len(a)}コマとも同じ（当たり判定は変わらない）')
         # 命中の瞬間に、カメラから敵までの線を主人公の体がさえぎるか（試作のカメラの有無）
+        await ev("""window.__sparkErrors=[];
+          const hit=atkProtoHit; atkProtoHit=(e,x,y,z)=>{
+            const before=partIdx; hit(e,x,y,z);
+            for(let i=before;i!==partIdx;){ i=(i+1)%parts.length;
+              window.__sparkErrors.push(Math.abs(parts[i].m.position.y-y)); }
+          }; 0""")
         occl = r"""async(camOn)=>{ F11.hold=true; S.hitstop=0; S.slowmo=0; ATK_PROTO.on=true; ATK_PROTO.step=true; ATK_PROTO.cam=camOn; cam.atkP=0; cam.atkHold=0;
           const L=P3F_SITE.left; P.x=L.x+1.4; P.z=L.z+1.2; P.facing=-Math.PI/2; P.atk=null; P.st=100; setCam(P.facing);
           const e=enemies.find(e=>e.mode==='duel'&&!e.removed&&e.state!=='dead'); e.x=P.x+Math.sin(P.facing)*1.9; e.z=P.z+Math.cos(P.facing)*1.9; e.hp=e.maxHp=9999; setState(e,'stun'); e.stunT=999;
           for(const o of enemies) if(o!==e&&o.mode==='duel'&&!o.removed){ o.x=P.x-30; setState(o,'stun'); o.stunT=999; }
           for(let i=0;i<10;i++) f11Sim(1/60);
           const settle=async ms=>{ const t0=performance.now(); while(performance.now()-t0<ms) await new Promise(r=>requestAnimationFrame(r)); };
-          await settle(1500); tryAttack('light',P.facing); let n=0, blocked=0, moved=0, prev=null;
+          await settle(1500); P.lastMv=null; P.lastMvEnd=-9; P.buffer=null; tryAttack('light',P.facing);
+          if(P.atk?.id!=='N1') throw Error('遮りの測定をN1で開始できなかった');
+          let n=0, blocked=0, moved=0, prev=null;
           for(let i=0;i<24&&P.atk;i++){ f11Sim(1/60); await settle(120); const a=P.atk; if(!a) break; if(prev) moved=Math.max(moved,camera.position.distanceTo(prev)); prev=camera.position.clone();
             if(a.t<a.a0-0.02||a.t>a.a1+0.06) continue;
             const pts=[[e.x,groundH(e.x,e.z)+0.55,e.z],[e.x,groundH(e.x,e.z)+0.9,e.z],swingPts(a,a.t)[2].toArray()];
@@ -158,6 +189,10 @@ async def run(browser, route, w, h, touch, rotate=False):
           F11.hold=false; return {n,blocked,moved:+moved.toFixed(3),atkP:+(cam.atkP||0).toFixed(2)}; }"""
         off = await pg.evaluate('(c)=>window.__ev(c)', f'({occl})(false)')
         on = await pg.evaluate('(c)=>window.__ev(c)', f'({occl})(true)')
+        heights = await ev("window.__sparkErrors")
+        assert len(heights) == 18 and max(heights) <= 0.5, heights
+        assert off['n'] > 0 and on['n'] == off['n'], (off, on)
+        ok(f'{tag} N1の2回の命中で粒子18個を確認。刃の命中点との高さの差は最大{max(heights):.3f}m')
         if SHOTS:
             await pg.screenshot(path=f'{SHOTS}/{tag}-contact-camOn.png')
         ok(f'{tag} 命中の前後で敵・刃先への線を主人公の体がさえぎった割合：試作のカメラなし {off["blocked"]}/{off["n"]}・あり {on["blocked"]}/{on["n"]}（0.12秒ごとのカメラの動きの最大：なし {off["moved"]}m・あり {on["moved"]}m。寄せの度合い {on["atkP"]}）')

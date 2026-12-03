@@ -19,17 +19,18 @@ print('[sound-render] 開始', flush=True)
 
 RENDER = r"""(async(spec)=>{
   // spec: {variant:'cur'|'A'|'B', kind:'swing'|'hit', dur}
-  const sAC=AC, sM=master, sMuted=S.muted, sSnd=ATK_PROTO.snd;
+  const sAC=AC, sM=master, sMuted=S.muted, sSnd=ATK_PROTO.snd, lastHit=nataHitT;
   const off=new OfflineAudioContext(1,Math.ceil(spec.dur*48000),48000);
   AC=off; master=off.createGain(); master.gain.value=0.6; master.connect(off.destination); S.muted=false; noiseBuf=null;
   try{
+    nataHitT=-9; // 描き出しごとに時計は0秒。案をまたいで同時命中と判定しない。
     if(spec.variant==='cur') sfx(spec.kind==='swing'?'swing':'hit');
     else { ATK_PROTO.snd=spec.variant; sfx(spec.kind==='swing'?'swingP':'hitP'); }
     const buf=await off.startRendering(); const d=buf.getChannelData(0);
     let bad=0; for(const x of d) if(!Number.isFinite(x)) bad++;
     const u8=new Uint8Array(d.buffer.slice(0)); let bin=''; for(let i=0;i<u8.length;i+=0x8000) bin+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));
     return {b64:btoa(bin), bad};
-  } finally { AC=sAC; master=sM; S.muted=sMuted; ATK_PROTO.snd=sSnd; noiseBuf=null; }
+  } finally { AC=sAC; master=sM; S.muted=sMuted; ATK_PROTO.snd=sSnd; nataHitT=lastHit; noiseBuf=null; }
 })"""
 
 
