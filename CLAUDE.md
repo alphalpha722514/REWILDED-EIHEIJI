@@ -152,7 +152,7 @@ UI-3〜UI-6 に適用した当時の記録。2026-11-30 に開発連携体制 V2
 | `docs/p3e3-2-plan.md` | E3-2 の設計案と回答 |
 | `docs/p3e3-farm-preview.md` | 古い農家（E3-1）の検収用試遊版 `previews/p3e3-farm/`。開始ボタン・試遊メニュー・保存の分離・作り直し・確認・公開のしかた。2026-11-26 承認・main へ。公開後も残す |
 | [docs/combat-feedback-guide.md](docs/combat-feedback-guide.md) | 戦闘の手応え（音・動き・反応）の比較と検証の手順（`rewilded-combat-feedback` の原本）：`tools/qa/`（setup・run・guard-check・sound-render・combat-audio-record・attack-capture）・演出の乱数の分離の確かめ方・技術／試聴／実機の判定の分け方 |
-| [docs/p3f-attack.md](docs/p3f-attack.md) | 鍛えた鉈（Lv2）の通常攻撃の調査（コマ送りの記録）と比較試作 `ATK_PROTO`（見た目と音だけ・既定は無効）・攻撃を選ぶ楽しさの提案（2026-12-03） |
+| [docs/p3f-attack.md](docs/p3f-attack.md) | 鍛えた鉈（Lv2）の通常攻撃の調査（コマ送りの記録）と比較試作 `ATK_PROTO`（見た目と音だけ・既定は無効）・攻撃を選ぶ楽しさの提案（2026-12-03）・2回目：「調べる」の表示の改善が本体に無かった原因・交戦中は帯を出さない・止めるの位置と押し方・音の案C（層を消した比較・LUFS）・踏み込み・命中の見え方・試遊版の「設備とスズキの近くで戦う」・`tests/p3f-combat-ui-browser.py` |
 | [docs/p3f-playtest2.md](docs/p3f-playtest2.md) | P3-F 試遊の指摘への対応（2026-12-02）：拠点の中で起きる・施設完成の確認の状態・サルの戦闘の原因調査と比較試作（`COMBAT_PROTO`、既定は無効）・比較の道具 `tools/p3f-duel-sim.cjs` |
 | [docs/p3f-preview.md](docs/p3f-preview.md) | 上志比防衛戦の試遊版2種の生成、11の検証状態、保存と設定の分離、検収と公開URL |
 | `docs/camera-pitch.md` | 三人称カメラの上下の操作（2026-11-26 承認・v0.90 で main へ・公開済み） |

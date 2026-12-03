@@ -4,7 +4,7 @@
 
 ## 生成と保存先
 
-作業元は `wip/p3f-sound` の `8129df8` の index.html（2026-12-02 の試遊の指摘：拠点の中で起きる・施設完成の確認・戦闘の比較試作。Claude Code が作り直した）。
+作業元は `wip/p3f-combat-ui` の index.html（生成処理の `DEFENSE_REF`・`DEFENSE_BLOB` の版。2026-12-03 の iPhone 実機の評価を受けて Claude Code が作り直した。その前は `wip/p3f-sound` の `8129df8`）。
 
 ```sh
 python3 tools/build-p3e3-shop-preview.py --variant defense --out previews/p3f-defense/index.html
@@ -41,6 +41,7 @@ python3 tools/build-p3e3-shop-preview.py --variant defense-check --out previews/
 | 記録帳「反撃の準備」のあと | `counter`。記録帳に該当項目があり、見張り台で任意の小襲撃を選べる。 |
 | Lv3・鋼材で柵を強化 | `counter`。復興Lv3、総合加工設備と主軸の依頼を完了済み。左柵のそばで鋼材2・木材4を使い、左右を各1回強化できる。 |
 | スズキ不在の戦後会話 | `council`。加入済みのスズキは光明寺で待機。本部入口ホールで澄江の返答を確認できる。 |
+| 設備とスズキの近くで戦う（2026-12-03） | `main`（襲撃は起きない）。左柵の内側に立ち、左柵は損傷50で修理できる。スズキはついて来る。柵の外（西）から通常猿2体が来る。交戦中は修理・指示・調べるの帯が出ず、敵が離れると修理の帯が出る。一時停止の「通常猿を出し直す」も使える。確認は `tests/p3f-combat-ui-browser.py`。 |
 
 ## 検収と公開用URLの形
 
