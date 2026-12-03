@@ -138,8 +138,16 @@ cloud のセッションのプラグインは claude.ai から同期され、セ
 | 録音・音の描き出し・1/60秒の記録（`tools/qa/sound-render.py`・`combat-audio-record.py`・`attack-capture.py`） | 本作で実行確認済み | 今回の比較の資料を作った |
 | Chrome DevTools MCP の利用統計の停止 | 本作で実行確認済み | 動いている 1.6.0 の処理に `CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS` が入り、送信の監視の処理が動いていない |
 | Chrome DevTools MCP の CrUX の停止 | 未設定 | 起動の引数（`--no-performance-crux`）でしか止まらず、プラグインの設定は同期されて書き換えられない。性能の記録の機能は使わない |
-| Claude Code の Hooks と権限（層3） | 未着手 | cloud のセッションは、clone した枝の `.claude/settings.json` を読む。main に入るまで効かないため、今回は作っていない |
+| Claude Code の Hooks と権限（層3） | 未着手 | 下の「Hooks がいつ効くか」。今回は作っていない。これを理由に main へ統合はしない |
 | GitHub の main の保護（層1） | 未確認 | 手順は上に書いた。設定は総監督の操作。こちらからは確かめられない |
 | Codex の Hooks・委任の後の自動検査（層4） | 未着手 | Codex は今回使っていない |
 | Paprika3D | 試験した・不採用 | 隔離した写しで、r128 の scene を認識しなかった（`docs/p3f-attack.md`） |
 | Matt Pocock Skills・Hookify・Claude Code Setup | 未着手 | 今回の改善に要らなかった |
+
+
+### Hooks がいつ効くか（2026-12-03 に確かめた）
+
+- **一般の Claude Code の仕様**：プロジェクトの共有の設定 `.claude/settings.json`（Hooks・権限）は、作業しているフォルダにチェックアウトされているファイルを読む。どの枝かは問わない（手元の CLI なら、その枝に切り替えれば効く）。
+- **この環境の起動のしかた**：このセッションは claude.ai の Web から始めた cloud のセッション（`origin: web_claude_ai`・Anthropic の cloud の環境・リポジトリ1つ）。始めるときに枝を指定していないので、既定の枝（main）を clone して作業の枝（`claude/epic-gauss-caza12`）を作っている。Claude Code の文書（設定の「cloud のセッション」の節）では、リポジトリが1つのセッションは clone したファイルの `.claude/settings.json` を読む。プロジェクトのスレッドでは読まない。複数のリポジトリのセッションでは `enabledPlugins` などしか読まない。
+- **この環境での制約**：Web から既定のまま始めるセッションは main の中身で始まるので、開発の枝にだけある `.claude/settings.json` は読まれない。`develop/p3-integrated` などの枝から始めるセッション（`claude --cloud` をその枝で使う、または始める枝を指定する）なら、その枝のファイルが読まれる見込み（文書による。この環境で実際に試してはいない）。
+- 以前の報告の「main に入るまで効かない」は言い過ぎだった。正しくは「Web から既定のまま始めるセッションでは、main に入るまで読まれない」。これを理由に main へ統合はしない。
