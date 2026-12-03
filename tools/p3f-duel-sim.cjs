@@ -112,7 +112,7 @@ function seedRandom(seed) {
 }
 async function main() {
   const {values} = parseArgs({options:{runs:{type:'string', default:'20'}, seed:{type:'string', default:'1'},
-    monkeys:{type:'string', default:'1'}, proto:{type:'boolean'}, only:{type:'string'}, style:{type:'string', default:'dodge'}}});
+    monkeys:{type:'string', default:'1'}, proto:{type:'boolean'}, only:{type:'string'}, style:{type:'string', default:'dodge'}, atk:{type:'boolean'}}});
   const runs = Number(values.runs), seed = Number(values.seed), monkeys = Number(values.monkeys);
   let html = instrument(fs.readFileSync(process.env.SIM_HTML || path.join(root, 'index.html'), 'utf8'));
   const anchor = '// ================= NPC =================\n';
@@ -120,6 +120,10 @@ async function main() {
   if (values.proto) {
     if (html.split('const COMBAT_PROTO={on:false,').length !== 2) throw new Error('COMBAT_PROTO が見つからない');
     html = html.replace('const COMBAT_PROTO={on:false,', 'const COMBAT_PROTO={on:true,');
+  }
+  if (values.atk) { // 鉈の一撃の比較試作（見た目と音だけ）。戦闘の結果が同じになることを確かめる
+    if (html.split('const ATK_PROTO={on:false,').length !== 2) throw new Error('ATK_PROTO が見つからない');
+    html = html.replace('const ATK_PROTO={on:false,', 'const ATK_PROTO={on:true,');
   }
   const {chromium} = require('playwright');
   const three = fs.readFileSync(process.env.THREE_JS || require.resolve('three/build/three.min.js'));
@@ -154,7 +158,7 @@ async function main() {
         } finally { await page.close(); }
       }
       const n = trials.length, mean = k => (trials.reduce((a, t) => a + t[k], 0) / n).toFixed(1);
-      lines.push('|' + [id, monkeys + '体', values.style === 'mash' ? '連打（回避なし）' : '構えを見て回避', values.proto ? '比較試作' : '現行', trials.filter(t => t.result === 'win').length + '/' + n,
+      lines.push('|' + [id, monkeys + '体', values.style === 'mash' ? '連打（回避なし）' : '構えを見て回避', (values.proto ? 'サル試作' : 'サル現行') + (values.atk ? '・一撃試作' : ''), trials.filter(t => t.result === 'win').length + '/' + n,
         mean('time'), mean('hitsTaken'), mean('damage'), mean('minHp'), mean('landed'), mean('whiffs'), mean('punish')].join('|') + '|');
       console.error(id + ' ' + runs + '戦終了');
     }

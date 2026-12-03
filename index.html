@@ -7981,7 +7981,7 @@ function noise(d,v=0.08,freq=1200,delay=0,dest=master){
 function sfx(k,dest=master){
   switch(k){
     case 'swingP': noise(0.08,0.075,3400); noise(0.06,0.045,900,0.025); break; // 比較試作：刃が空を切る音（短い高音＋低い尾）
-    case 'hitP': tone(92,0.12,'sine',0.2,-38); noise(0.045,0.15,2800); tone(560+Math.random()*80,0.05,'triangle',0.06,-220,0.005); break; // 比較試作：重い打撃＋切れる音＋刃の鳴り
+    case 'hitP': tone(92,0.12,'sine',0.2,-38); noise(0.045,0.15,2800); tone(560+(S.time*977)%80,0.05,'triangle',0.06,-220,0.005); break; // 比較試作：重い打撃＋切れる音＋刃の鳴り
     case 'swing': noise(0.09,0.05,2500); break;
     case 'heavySwing': noise(0.16,0.08,1600); break;
     case 'hit': tone(200,0.08,'square',0.07,-90); noise(0.07,0.09,1400); break;
