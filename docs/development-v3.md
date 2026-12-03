@@ -123,3 +123,23 @@ cloud のセッションのプラグインは claude.ai から同期され、セ
 7. （任意）作業の枝のために、もう1つのルールセットを作る。対象は `develop/p3-integrated`。**Restrict deletions** と **Block force pushes** だけを付ける（Claude は push できるまま）。
 
 こうすると、AI が main へ直接 push しても GitHub が拒否する。main への統合は、総監督が GitHub の画面でプルリクエストをマージする操作になり、AI が承認を装うことはできない。GitHub Pages は今までどおり main から配信される。
+
+
+## 導入状況（2026-12-03 の確認）
+
+方針の承認は導入の完了ではない。4つに分けて書く：未着手／登録済み（ファイルや設定がある）／設定済み（効く設定になっている）／本作で実行確認済み（実際に動かして確かめた）。
+
+| 項目 | 状態 | 根拠 |
+|---|---|---|
+| 検証の環境の作り直し `tools/qa/setup.sh` | 本作で実行確認済み | 空の `.qa-cache/` から three@0.128.0・linkedom@0.18.15 を入れ直し、テストが流れた |
+| テストの記録 `tools/qa/run.sh` | 本作で実行確認済み | 開始・終了・終了コード・時間・ok/FAIL を残す。終了コード0でも確かめた行が0件なら「未完了」 |
+| 共通の安全検査 `tools/qa/guard-check.py`（層2） | 本作で実行確認済み | 末尾・SAVE_KEY・保存形式 v:1・three r128・秘密情報・伏せ字・素材の台帳。セーブ互換は `tests/chapter2-save.cjs` で別に確かめる |
+| 共通の手順 `rewilded-combat-feedback`（`.claude/skills/`・`.agents/skills/` に通常のファイル、原本は `docs/combat-feedback-guide.md`） | 登録済み | 作業ブランチにある。Claude Code が読み込むかは未確認（このセッションは別の枝で始まった）。Codex は形式（name・description の front matter）を静的に照合しただけで、実行は未実施 |
+| 録音・音の描き出し・1/60秒の記録（`tools/qa/sound-render.py`・`combat-audio-record.py`・`attack-capture.py`） | 本作で実行確認済み | 今回の比較の資料を作った |
+| Chrome DevTools MCP の利用統計の停止 | 本作で実行確認済み | 動いている 1.6.0 の処理に `CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS` が入り、送信の監視の処理が動いていない |
+| Chrome DevTools MCP の CrUX の停止 | 未設定 | 起動の引数（`--no-performance-crux`）でしか止まらず、プラグインの設定は同期されて書き換えられない。性能の記録の機能は使わない |
+| Claude Code の Hooks と権限（層3） | 未着手 | cloud のセッションは、clone した枝の `.claude/settings.json` を読む。main に入るまで効かないため、今回は作っていない |
+| GitHub の main の保護（層1） | 未確認 | 手順は上に書いた。設定は総監督の操作。こちらからは確かめられない |
+| Codex の Hooks・委任の後の自動検査（層4） | 未着手 | Codex は今回使っていない |
+| Paprika3D | 試験した・不採用 | 隔離した写しで、r128 の scene を認識しなかった（`docs/p3f-attack.md`） |
+| Matt Pocock Skills・Hookify・Claude Code Setup | 未着手 | 今回の改善に要らなかった |
