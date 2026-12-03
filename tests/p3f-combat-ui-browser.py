@@ -58,15 +58,27 @@ async def run(browser, route, w, h, touch, rotate=False):
             await pg.screenshot(path=f'{SHOTS}/{tag}-calm.png')
         # 交戦：1体を近くで向かって来させる
         await ev("const e=enemies.find(e=>e.mode==='duel'&&!e.removed); e.x=P.x-4; e.z=P.z; e.aggro=true; e.stunT=0; setState(e,'chase'); window.__foe=e;;0")
-        await wait("!curInter&&$('prompt').hidden&&combatEngaged()")
+        await wait("curInter&&curInter.quiet&&/左柵/.test(curInter.label)&&$('prompt').hidden&&combatEngaged()")
         d0 = await ev("p3fState().damage.left")
         if touch:
             await ev("(()=>{ const b=$('tbAct'); b.dispatchEvent(new PointerEvent('pointerdown',{pointerId:31,pointerType:'touch',isPrimary:true,bubbles:true,cancelable:true})); b.dispatchEvent(new PointerEvent('pointerup',{pointerId:31,pointerType:'touch',bubbles:true,cancelable:true})); return 0; })()")
         else:
             await pg.keyboard.press('e')
         await pg.wait_for_timeout(300)
-        assert await ev("p3fState().damage.left") == d0
-        ok(f'{tag} 交戦中：修理・指示・調べるの案内は出ない。調べるを押しても修理しない（損傷 {d0} のまま）')
+        d1 = await ev("p3fState().damage.left")
+        assert d1 < d0, (d0, d1)
+        ok(f'{tag} 交戦中：修理・指示・調べるの帯は出ない（「調べる」ボタンの光だけ）。意図して「調べる」を押すと修理できる（損傷 {d0}→{d1}）')
+        # 次の確かめのために損傷を戻す（試験だけ）
+        await ev(f"prog.chapter2.progress.p3f={{...p3fState(),damage:{{...p3fState().damage,left:{d0}}}}}; p3cDefenseVis(); 0")
+        # スズキへの指示も、交戦中は帯を出さず、意図して「調べる」を押すと開く
+        await ev("const L=P3F_SITE.left; P.x=L.x+6; P.z=L.z+3; SZ.x=P.x+1; SZ.z=P.z; SZ.down=false; SZ.upT=0; const e=window.__foe; e.x=P.x-4; e.z=P.z; e.aggro=true; setState(e,'chase'); 0")
+        await wait("curInter&&curInter.quiet&&/スズキに指示/.test(curInter.label)&&$('prompt').hidden")
+        await ev("interact(); 0")
+        await wait("S.mode==='menu'")
+        await pg.keyboard.press('Escape')
+        await wait("S.mode==='playing'")
+        await ev("const L=P3F_SITE.left; P.x=L.x+1.4; P.z=L.z+1.2; 0")
+        ok(f'{tag} 交戦中：スズキへの指示の帯は出ない。意図して「調べる」を押すと指示の選択肢が開き、閉じると戦いに戻る')
         if SHOTS:
             await pg.screenshot(path=f'{SHOTS}/{tag}-engaged.png')
         # 柵の距離0、スズキの距離2m（優先補正後1.5m）。同じ配置で敵の状態だけを変える。
