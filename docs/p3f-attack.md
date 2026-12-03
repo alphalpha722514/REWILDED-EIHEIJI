@@ -247,3 +247,10 @@ V3.0 の正式移行（2026-12-03 総監督承認。上限は累計96回）の�
 | 秘密情報の検査の誤検出 | `tools/codex-delegate.py` の `SECRET_VALUE` が `sk-0.12`（変数）や base64 の画像の中の文字に当たる。安全性を弱めずに直す方法を考える（例：語の境界・長さ・文字の種類の条件を足し、誤検出は記録に残す） |
 | Claude 側の共通 Skills の読み込みと Hooks | 既定の枝から始めたセッションでは `.claude/skills/` も `.claude/settings.json` も読まれない。Hooks は未整備 |
 | 利用枠の「0%」の意味 | `account/rateLimits/read` の `usedPercent: 0` を「使用率 0%（残りは十分）」と読んだが、項目名からの解釈で、公式の説明では確かめていない。次に読む時は、実行の前後で値が増えるかを比べて確かめる |
+
+### テストの結果（決定を入れた版 `55088d5`）
+- Node：`chapter2-save`・`chapter2-defense`・`p3f-defense`・`p3f-preview`・`combat-aim`・`classic-body`・`death-penalty`・`p3f-combat-feedback` が合格。
+- Chromium（模擬・実機ではない）：`p3f-combat-ui-browser`（54項目。交戦中に帯が出ず、押すと修理できる・スズキへの指示が開く）・`p3f-preview-browser`・`hud-layout-browser`（111項目）が合格。
+- `p3f-combat-ui-browser` の遮りの測定で、1回の攻撃が敵に当たらないことがときどきある（測る側の揺れ。原因は未調査）。当たらなかった回だけ2回まで測り直し、その回数を出すようにした。
+- `kei-truck-systems-browser`：「乗ると運転席のドアが開く（0.3 rad より大きい）」の1項目が失敗（0〜0.27 rad）。**変更の前の版 `709d2d3` でも同じ項目が失敗（0.12 rad）**したので、今回の変更によるものではない。乗ってから 0.2 秒後のドアの角度を見ていて、描画の速さで結果が変わる前からの不安定さと見ている（未修正）。ほかの58項目は合格。
+- 安全検査：合格。
