@@ -3,6 +3,7 @@
 使い方：source tools/qa/setup.sh; python3 tools/qa/pose-capture.py <作業ツリー> <出力フォルダ> [off|on] [攻撃の並び]
 - off＝比較試作なし（現行）、on＝比較試作あり（ATK_PROTO.on）。
 - 攻撃の並び（POSE_SEQ、既定 "l"）：l＝通常攻撃（押し続けると連続技）、h＝強攻撃。例 "lll"（1〜3段目）、"h"。
+- 2026-12-04（2）：構え（並び s）・平らな場所（POSE_SITE）・分析用の設定（POSE_FLAGS）・足首・推定の重心（com）。
 - 2026-12-04：かかと・つま先と地面の高さ（heelL/toeL/heelR/toeR：[x,y,z,地面]）・頭の正面（headFwd）・描画の位置（drawn）・敵（foe）も記録する。足の評価は tools/qa/pose-metrics.py。
 - 出すもの：各コマの画面（POSE_VIEW=game：ゲームのカメラ game-NNN.png／POSE_VIEW=side：主人公の右の真横 side-NNN.png）と、
   pose.json（各コマの攻撃の ID・時刻・区間と、描画の直前の各部位の世界座標と向き：腰・胸・頭・上腕・前腕・手・腿・すね・足・刃の根元と先）。
@@ -22,7 +23,7 @@ VIEW = os.environ.get('POSE_VIEW', 'game')  # game＝ゲームのカメラ、sid
 SETUP = r"""(()=>{
   for(const e of enemies.slice()) if(e.mode==='duel'&&!e.removed) removeEnemy(e);
   F11.hold=true; S.slowmo=0; S.hitstop=0;
-  const t=P3F_SITE.tower; P.x=t.x-4; P.z=t.z-2; P.facing=Math.PI*0.5; setCam(P.facing);
+  const t=P3F_SITE.tower; P.x=t.x-4+(window.__site?window.__site[0]:0); P.z=t.z-2+(window.__site?window.__site[1]:0); P.facing=Math.PI*0.5; setCam(P.facing);
   const e=spawnEnemy('monkey',P.x+Math.sin(P.facing)*1.9,P.z+Math.cos(P.facing)*1.9,'duel',{aggro:true});
   e.rot=P.facing+Math.PI; e.hp=e.maxHp=9999; setState(e,'stun'); e.stunT=99; e.ind.visible=false; e.stars.visible=false;
   window.__foe=e; P.st=100; P.atk=null; P.buffer=null; P.lastMv=null; P.lastMvEnd=-9;
@@ -44,6 +45,16 @@ PARTS = r"""(()=>{
   for(const [k,n] of [['L','footL'],['R','footR']]){ const f=(k==='L'?L:R).getObjectByName(n); out['heel'+k]=LP(f,0,-.075,-.06); out['toe'+k]=LP(f,0,-.075,.14); }
   { const hq=new THREE.Quaternion(); pm.head.getWorldQuaternion(hq); const f=new THREE.Vector3(0,0,1).applyQuaternion(hq); out.headFwd=[+f.x.toFixed(3),+f.y.toFixed(3),+f.z.toFixed(3)]; }
   { const gp=new THREE.Vector3(); pm.g.getWorldPosition(gp); out.drawn=[+gp.x.toFixed(3),+gp.z.toFixed(3)]; }
+  // 足首の位置と、仮の重さの配分で出した推定の重心（2026-12-04。人の体の正確な質量ではない。デフォルメの体に合わせた目安）
+  { const fp=(o)=>{ if(!o) return null; o.getWorldPosition(v); return [v.x,v.y,v.z]; };
+    out.ankleL=fp(L.getObjectByName('footL')); out.ankleR=fp(R.getObjectByName('footR'));
+    const J={body:fp(pm.body),chest:fp(pm.chest),head:fp(pm.head),armL:fp(pm.armL),armR:fp(pm.armR),foreL:fp(pm.armL.userData.fore),foreR:fp(pm.armR.userData.fore),
+      handL:fp(pm.armL.userData.hand),handR:fp(pm.armR.userData.hand),legL:fp(L),legR:fp(R),shinL:fp(L.userData.shin),shinR:fp(R.userData.shin),ankL:out.ankleL,ankR:out.ankleR};
+    const mid=(a,b)=>a&&b?[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2]:null;
+    const W=[[mid(J.body,J.chest),0.20],[mid(J.chest,J.head),0.22],[J.head,0.12],[mid(J.armL,J.foreL),0.025],[mid(J.armR,J.foreR),0.025],[mid(J.foreL,J.handL),0.02],[mid(J.foreR,J.handR),0.02],
+      [mid(J.legL,J.shinL),0.09],[mid(J.legR,J.shinR),0.09],[mid(J.shinL,J.ankL),0.05],[mid(J.shinR,J.ankR),0.05],[J.ankL,0.02],[J.ankR,0.02]];
+    let sw=0; const c=[0,0,0]; for(const [p,w] of W){ if(!p) continue; sw+=w; c[0]+=p[0]*w; c[1]+=p[1]*w; c[2]+=p[2]*w; }
+    out.com=c.map(x=>+(x/sw).toFixed(3)); out.ankleL=out.ankleL&&out.ankleL.map(x=>+x.toFixed(3)); out.ankleR=out.ankleR&&out.ankleR.map(x=>+x.toFixed(3)); }
   if(window.__foe) out.foe=[+window.__foe.x.toFixed(3),+window.__foe.z.toFixed(3)];
   const a=P.atk; if(a){ const s=swingPts(a,a.t); out.blade={base:s[1].toArray().map(x=>+x.toFixed(3)),tip:s[2].toArray().map(x=>+x.toFixed(3))}; }
   out.P=[+P.x.toFixed(3),+P.z.toFixed(3),+P.facing.toFixed(3)]; out.ground=+groundH(P.x,P.z).toFixed(3);
@@ -81,7 +92,13 @@ async def main():
         await page.locator('#btnNew').click()
         await page.wait_for_function("window.__ev(\"S.mode==='playing'&&REG.cur==='kamishihi'&&!REG.busy&&defensePreviewDuelN===1\")")
         await ev(page, f"window.__proto={'true' if PROTO else 'false'}; window.__move={'true' if os.environ.get('POSE_MOVE') == '1' else 'false'}; 0")  # POSE_MOVE=1：移動を伴う案（案B）
+        site = os.environ.get('POSE_SITE')  # 例 "-30,8"：見張り台の近くの既定の場所からずらす（足元が隠れない平らな場所で分析する時）
+        if site:
+            dx, dz = (float(v) for v in site.split(','))
+            await ev(page, f"window.__site=[{dx},{dz}]; 0")
         await ev(page, SETUP)
+        if os.environ.get('POSE_FLAGS'):  # 分析用：設定を変える式（例 "ATK_PROTO.lock=false"）。本編には出ない
+            await ev(page, os.environ['POSE_FLAGS'] + "; 0")
         await page.wait_for_timeout(1500)
         rows = []
         n = 0
@@ -90,7 +107,8 @@ async def main():
             pre = 6 if k == 0 else 0
             for _ in range(pre):
                 await ev(page, "f11Sim(1/60); 0")
-            await ev(page, "P.st=100; tryAttack('" + ('heavy' if kind == 'h' else 'light') + "',P.facing); 0")
+            if kind != 's':  # s＝攻撃せずに構えたまま（敵が近くにいる時の戦闘の構え）
+                await ev(page, "P.st=100; tryAttack('" + ('heavy' if kind == 'h' else 'light') + "',P.facing); 0")
             started = False
             for i in range(90):
                 await ev(page, "f11Sim(1/60); 0")
@@ -107,6 +125,8 @@ async def main():
                 rows.append({'frame': n, 'seq': k, 'kind': kind, 'atk': a, 'parts': parts})
                 n += 1
                 if started and not a:
+                    break
+                if kind == 's' and i >= 45:
                     break
                 if kind == 'l' and k + 1 < len(SEQ) and a and a['t'] >= a['chain'] + 0.01:
                     break  # 連続技：受け付けの時刻を過ぎたら次の段を押す

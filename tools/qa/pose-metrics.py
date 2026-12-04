@@ -6,6 +6,7 @@
 - 頭：頭の正面と攻撃の向き（主人公の向き）との水平の角度、コマごとの変化の最大。
 - 移動：主人公の座標の動きと、描画の位置との差。
 - 武器：刃先のコマごとの動きの最大（攻撃中・攻撃の後の1コマ）。
+- 体（2026-12-04 の2）：腰の高さ（左右の股関節の中点の地面からの高さ。最小・平均・最大）・膝の曲がり（0°＝伸び切り）・推定の重心と支持の範囲の余裕（内側が正）・動きを含む重心（XcoM）の余裕の最小。重さの配分は仮で、人の体の正確な質量ではない。
 数は描画した後の姿勢から計算したもの。自然さ・かっこよさの判定ではない。"""
 import json, math, sys
 
@@ -58,7 +59,84 @@ def run(path):
     for i in range(1, len(rows)):
         mx = max(mx, math.dist(hand[i], hand[i - 1]))
     out['handR_max_step_m'] = round(mx, 3)
+    # 2026-12-04（2）：腰の高さ・膝の角度・推定の重心と支持の範囲（接地している足のかかと・つま先の凸包）。重さの配分は仮（pose-capture.py）
+    hip = []; knee = []; marg = []; xmarg = []; coms = []
+    for r in rows:
+        p = r['parts']
+        if p.get('legL') and p.get('legR'):
+            mid = [(p['legL']['p'][i] + p['legR']['p'][i]) / 2 for i in range(3)]
+            hip.append(mid[1] - p['ground'])
+        for sd in 'LR':
+            a_, b_, c_ = p.get('leg' + sd), p.get('shin' + sd), p.get('ankle' + sd)
+            if a_ and b_ and c_:
+                u = [a_['p'][i] - b_['p'][i] for i in range(3)]; w = [c_[i] - b_['p'][i] for i in range(3)]
+                cosv = sum(u[i] * w[i] for i in range(3)) / max(1e-9, math.hypot(*u) * math.hypot(*w))
+                knee.append(180 - math.degrees(math.acos(max(-1, min(1, cosv)))))  # 0°＝伸び切り
+        com = p.get('com'); coms.append(com)
+        pts = []
+        for sd in 'LR':
+            h = p.get('heel' + sd); t = p.get('toe' + sd)
+            if h and t and min(h[1] - h[3], t[1] - t[3]) <= TH:
+                pts += _sole(h, t)
+        if com and len(pts) >= 2:
+            marg.append(_margin((com[0], com[2]), pts))
+        else:
+            marg.append(None)
+    # 動きを含む重心（Hof の XcoM の考え方。ω0=√(g/l)、l は重心の高さ）。1/60秒の差から速度を出す
+    for i in range(1, len(rows)):
+        c0, c1 = coms[i - 1], coms[i]
+        p = rows[i]['parts']; pts = []
+        for sd in 'LR':
+            h = p.get('heel' + sd); t = p.get('toe' + sd)
+            if h and t and min(h[1] - h[3], t[1] - t[3]) <= TH:
+                pts += _sole(h, t)
+        if c0 and c1 and len(pts) >= 2:
+            l = max(0.3, c1[1] - p['ground']); w0 = math.sqrt(9.81 / l)
+            vx, vz = (c1[0] - c0[0]) * 60, (c1[2] - c0[2]) * 60
+            xmarg.append(_margin((c1[0] + vx / w0, c1[2] + vz / w0), pts))
+    ok = [m for m in marg if m is not None]
+    out['body'] = {'hip_height_m': [round(min(hip), 3), round(sum(hip) / len(hip), 3), round(max(hip), 3)] if hip else None,
+                   'knee_bend_deg': [round(min(knee), 1), round(sum(knee) / len(knee), 1), round(max(knee), 1)] if knee else None,
+                   'com_margin_m': [round(min(ok), 3), round(sum(ok) / len(ok), 3)] if ok else None,
+                   'com_outside_frames': sum(1 for m in ok if m < 0), 'airborne_frames': sum(1 for m in marg if m is None),
+                   'xcom_margin_min_m': round(min(xmarg), 3) if xmarg else None}
     return out
+
+
+def _sole(h, t, half=0.05):
+    # 靴の足裏を、かかと・つま先の線の左右に半分の幅（仮 5cm）を足した四角にする
+    dx, dz = t[0] - h[0], t[2] - h[2]; L = math.hypot(dx, dz) or 1e-9; nx, nz = -dz / L * half, dx / L * half
+    return [(h[0] + nx, h[2] + nz), (h[0] - nx, h[2] - nz), (t[0] + nx, t[2] + nz), (t[0] - nx, t[2] - nz)]
+
+
+def _hull(pts):
+    pts = sorted(set(pts))
+    if len(pts) <= 2:
+        return pts
+    def cr(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lo = []; hi = []
+    for p in pts:
+        while len(lo) >= 2 and cr(lo[-2], lo[-1], p) <= 0: lo.pop()
+        lo.append(p)
+    for p in reversed(pts):
+        while len(hi) >= 2 and cr(hi[-2], hi[-1], p) <= 0: hi.pop()
+        hi.append(p)
+    return lo[:-1] + hi[:-1]
+
+
+def _margin(c, pts):
+    # 支持の範囲（凸包）の内側なら縁までの距離（正）、外なら外への距離（負）。足が1本の時は靴の線分からの距離の負
+    h = _hull(pts)
+    def segd(p, a, b):
+        ax, az = b[0] - a[0], b[1] - a[1]; L2 = ax * ax + az * az or 1e-9
+        t = max(0, min(1, ((p[0] - a[0]) * ax + (p[1] - a[1]) * az) / L2))
+        return math.hypot(p[0] - a[0] - ax * t, p[1] - a[1] - az * t)
+    d = min(segd(c, h[i], h[(i + 1) % len(h)]) for i in range(len(h)))
+    if len(h) < 3:
+        return -d
+    inside = all(((h[(i + 1) % len(h)][0] - h[i][0]) * (c[1] - h[i][1]) - (h[(i + 1) % len(h)][1] - h[i][1]) * (c[0] - h[i][0])) >= 0 for i in range(len(h)))
+    return d if inside else -d
 
 
 for p in sys.argv[1:]:
