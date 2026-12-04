@@ -14,7 +14,7 @@ from playwright.async_api import async_playwright
 ROOT = Path(__file__).resolve().parents[2]
 OUT = Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True)
 SR = 48000
-NH0_HIT = float(os.environ.get('NH0_HIT', '0.45'))
+NH0_HIT = float(os.environ.get('NH0_HIT', '0.483'))  # ゲームの記録：強攻撃 NH0 の命中は 0.483秒
 PLAN = [('cur', 'swing'), ('cur', 'hit'), ('cur', 'heavySwing'), ('cur', 'heavyHit'),
         ('C0', 'swing'), ('C', 'swing'), ('C', 'hit'), ('C', 'heavySwing'), ('C', 'heavyHit')]
 KEY = {'swing': 'swingP', 'hit': 'hitP', 'heavySwing': 'heavySwingP', 'heavyHit': 'heavyHitP'}
