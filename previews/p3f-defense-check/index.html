@@ -3756,6 +3756,24 @@ const NATA_SWEEP_POSES=[
     legL:-.61,legR:-.91,legLZ:-.26,legRZ:.28,knee:.50,kL:.14,kR:.78},
   {...NATA_SWEEP_READY,t:.36,side:.042,hipZ:-.02}
 ];
+// 案A。左足で引きを支え、右足を刃の進む側へ送り、左足を引き寄せる。
+// y は胴の表示高の差(m)。膝と脚は接地補正前の姿勢。首の親回転は最後に補正する。
+const NATA_GUARD={rootY:-.020,hipX:.025,hipY:.16,hipZ:0,chX:.095,chY:-.12,chZ:0,
+  hdX:-.075,hdY:-.04,hdZ:0,aLX:-.63,aLZ:.27,aRX:-.88,aRZ:-.14,elbow:.28,
+  legL:-.42,legR:-.40,legLZ:-.08,legRZ:.09,knee:.50,kL:.08,kR:.08};
+function nataLoadKey(t,y,side,depth,hip,chest,arm,legs){
+  const [legL,legR,legLZ,legRZ,kL,kR]=legs;
+  return {...nataKey(t,y,side,depth,hip,chest,arm),legL,legR,legLZ,legRZ,knee:0,kL,kR};
+}
+const NATA_LOAD_POSES=[
+  nataLoadKey(0,-.020,0,0,[.025,.16,0],[.095,-.12,0],[-.63,.27,.28],[-.42,-.40,-.08,.09,.58,.58]),
+  nataLoadKey(.065,-.043,-.085,-.075,[.05,.32,.035],[.085,.51,.045],[-.95,-.15,.55],[-.45,-.88,.01,.17,.79,1.09]),
+  nataLoadKey(.112,-.062,-.075,-.05,[.07,.08,.025],[.09,.53,.06],[-.90,-.20,.65],[-.33,-.67,.03,.17,.86,.55]),
+  nataLoadKey(.167,-.085,.145,.035,[.11,-.05,-.095],[.24,-.06,-.13],[-.15,.35,.85],[.075,-.60,-.29,-.04,.44,1.02]),
+  nataLoadKey(.220,-.067,.12,.025,[.09,-.39,-.07],[.16,-.48,-.11],[-.12,.42,.79],[-.64,-.44,-.24,-.03,1.13,.91]),
+  nataLoadKey(.300,-.038,.04,.015,[.05,-.12,-.018],[.11,-.30,-.035],[-.45,.29,.47],[-.46,-.44,-.12,.04,.71,.72]),
+  nataLoadKey(.360,-.020,0,0,[.025,.16,0],[.095,-.12,0],[-.63,.27,.28],[-.42,-.40,-.08,.09,.58,.58])
+];
 function nataBodyPose(Q,a,poses){
   const t=a.t*a.sp;
   let i=1; while(i<poses.length-1&&poses[i].t<t) i++;
@@ -3795,6 +3813,14 @@ function nataKey(t,y,side,depth,[hipX,hipY,hipZ],[chX,chY,chZ],[aLX,aLZ,freeElbo
   return {t,y,side,depth,hipX,hipY,hipZ,chX,chY,chZ,aLX,aLZ,freeElbow,
     hdX:-.6*(chX+hipX),hdY:-.64*(chY+hipY),hdZ:-.58*(chZ+hipZ)};
 }
+const NATA_RETURN_POSES=[
+  nataKey(0,-.078,.095,.03,[.10,-.36,-.04],[.19,-.39,-.08],[-.12,.38,.83]),
+  nataKey(.075,-.089,.115,-.035,[.095,-.39,-.045],[.15,-.45,-.065],[-.51,.31,.85]),
+  nataKey(.125,-.090,.045,.015,[.09,-.12,-.01],[.135,-.33,-.04],[-.50,.31,.84]),
+  nataKey(.167,-.095,-.088,.070,[.12,.32,.045],[.18,.24,.065],[-.57,-.48,.64]),
+  nataKey(.220,-.075,-.105,.060,[.09,.40,.05],[.145,.43,.09],[-.46,-.55,.53]),
+  nataKey(.360,-.020,0,0,[.025,.16,0],[.095,-.12,0],[-.63,.27,.28])
+];
 const NATA_RETURN_AT={N1:.24,N2:.235,N3:.295,NH0:.58,NH1:.32,NH2:.42};
 const NATA_MOVE_POSES={
   NH0:[
@@ -3833,22 +3859,65 @@ const NATA_MOVE_POSES={
     nataKey(.28,-.17,.52,.45, [.12,-.46,.06], [.24,-.55,.30], [.26,.34,1.20]),
     nataKey(.46,-.12,0,0, [.06,.25,0], [.27,-.16,0], [-.75,.15,.20])]
 };
-// 入力がつながった瞬間に、直前に描いた姿勢を一度だけ取る。
-// 次段の曲線・受付は始めから進み、体だけが予備動作の最初の80msで合流する。
-function nataChainEntry(m,yawDelta){
+// 初段を描いた最後の2姿勢。ヒットストップ中は技時計が進まない。
+function nataSamplePoint(v,p){
+  if(!v) return {last:p.clone(),delta:new THREE.Vector3()};
+  v.delta.subVectors(p,v.last); v.last.copy(p); return v;
+}
+function nataSampleTurn(v,q){
+  if(!v) return {last:q.clone(),delta:new THREE.Quaternion()};
+  v.delta.copy(v.last).invert().multiply(q); v.last.copy(q); return v;
+}
+function nataFollowSample(motion,a){
+  if(motion.follow?.attack!==a) motion.follow={attack:a,t:a.t,feet:[{},{}]};
+  const f=motion.follow;
+  f.dt=a.t-f.t; f.t=a.t;
+  // 判定用 rootY と表示用 yoff を足した実高で速度を取る。
+  nataCarried.copy(pm.body.position); nataCarried.y+=pm.root.position.y/pm.root.scale.y;
+  f.offset=nataSamplePoint(f.offset,nataCarried);
+  f.hip=nataSampleTurn(f.hip,pm.body.quaternion);
+  f.chest=nataSampleTurn(f.chest,pm.chest.quaternion);
+  f.grip=nataSamplePoint(f.grip,weaponRig.position);
+  f.blade=nataSampleTurn(f.blade,weaponRig.quaternion);
+  for(let i=0;i<2;i++){
+    const v=f.feet[i],state=motion.feet[i],ankle=pm.legs[i].userData.shin.children[0];
+    v.toe=nataSamplePoint(v.toe,ankle.localToWorld(nataToe.set(0,-.075,.14)));
+    v.dyaw=angDiff(v.yaw??state.yaw,state.yaw); v.yaw=state.yaw;
+    v.dpitch=state.pitch-(v.pitch??state.pitch); v.pitch=state.pitch;
+  }
+}
+// 慣性のある出発点から既存の次段へ合流。t=0の傾きは前段の速度、80msで寄与が消える。
+function nataCarryPoint(target,v,t,dt,maxSpeed){
+  if(dt>0&&v.delta.lengthSq()>0) target.addScaledVector(v.delta,t*Math.min(1/dt,maxSpeed/v.delta.length()));
+}
+function nataCarryTurn(target,v,t,dt,maxSpeed){
+  const angle=2*Math.acos(clamp(Math.abs(v.delta.w),0,1));
+  if(dt>0&&angle>.00001) target.multiply(nataTurn.identity().slerp(v.delta,t*Math.min(1/dt,maxSpeed/angle)));
+}
+const nataCarried=new THREE.Vector3(),nataRotated=new THREE.Quaternion(),nataTurn=new THREE.Quaternion();
+function nataChainEntry(m,yawDelta,follow){
   const bones=[m.body,m.chest,m.head,m.armL,m.armL.userData.fore,...m.legs,...m.legs.map(l=>l.userData.shin),...m.legs.map(l=>l.userData.shin.children[0])];
   const turns=bones.map(b=>b.quaternion.clone()), offset=m.body.position.clone();
   if(yawDelta){
     const q=_pq.setFromAxisAngle(nataUp,yawDelta);
     turns[0].premultiply(q); offset.applyQuaternion(q);
   }
-  return {bones,turns,height:m.root.position.y,offset};
+  if(follow&&yawDelta) follow.offset.delta.applyQuaternion(_pq.setFromAxisAngle(nataUp,yawDelta));
+  return {bones,turns,height:m.root.position.y,offset,follow};
 }
-function nataChainBlend(m,entry,t){
-  const u=clamp(t/.08,0,1), previous=1-u*u*(3-2*u);
+function nataChainBlend(m,entry,a){
+  const t=a.t,phase=clamp(t*a.sp/.08,0,1);
+  const u=entry.follow?phase*phase:phase, previous=1-u*u*(3-2*u);
   m.root.position.y=lerp(m.root.position.y,entry.height,previous);
-  m.body.position.lerp(entry.offset,previous);
-  entry.bones.forEach((b,i)=>b.quaternion.slerp(entry.turns[i],previous));
+  const f=entry.follow;
+  nataCarried.copy(entry.offset);
+  if(f) nataCarryPoint(nataCarried,f.offset,t,f.dt,3);
+  m.body.position.lerp(nataCarried,previous);
+  entry.bones.forEach((b,i)=>{
+    nataRotated.copy(entry.turns[i]);
+    if(f&&i<2) nataCarryTurn(nataRotated,i===0?f.hip:f.chest,t,f.dt,9);
+    b.quaternion.slerp(nataRotated,previous);
+  });
 }
 function swingPts(a,t,out=_sw,lift=0){ const fn=SWING[a.mv.anim]||SWING.sweepR; const [p,k]=phaseAt(a,t); const [phD,th0,ext]=fn(p,k);const low=cam.foe?.type==='weasel'&&cam.foe.state!=='dead'&&dist(P.x,P.z,cam.foe.x,cam.foe.z)<3;const thD=th0-(low&&p===1?20:0);
   for(let up=0;up<=60;up+=4){ swingAt(a,phD,thD+up,ext,out,lift); if(out[2].y>=groundH(out[2].x,out[2].z)+0.06||up===60) break; } return out; } // 刃先が地面に潜らない
@@ -3873,14 +3942,14 @@ const weaponRig=new THREE.Group(); weaponRig.scale.setScalar(1); scene.add(weapo
 const _q1=new THREE.Quaternion(), _q2=new THREE.Quaternion(), _vy=new THREE.Vector3(0,-1,0), _tan=new THREE.Vector3(), _z1=new THREE.Vector3(), _sw2=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];
 // v0.25.1：技の出だしで武器が一瞬で移らないよう、技が始まった時の武器の位置・向きから0.03〜0.08秒かけて曲線へなじませる（見た目だけ。当たりは曲線どおり）
 const RIGB={t:0.08}; let rigFrom=null; const _rq=new THREE.Quaternion();
-function placeRig(a,poseTime=a.t){ if(!weaponMesh) return;weaponMesh.scale.setScalar(f47WeaponScale(P.weapon));
+function placeRig(a,poseTime=a.t,carry=false){ if(!weaponMesh) return;weaponMesh.scale.setScalar(f47WeaponScale(P.weapon));
   if(!rigFrom||rigFrom.a!==a){ weaponMesh.updateWorldMatrix(true,false); rigFrom={a,p:weaponMesh.getWorldPosition(new THREE.Vector3()),q:weaponMesh.getWorldQuaternion(new THREE.Quaternion())}; }
   if(weaponMesh.parent!==weaponRig){ weaponMesh.parent&&weaponMesh.parent.remove(weaponMesh); weaponRig.add(weaponMesh); weaponMesh.position.set(0,0,0); weaponMesh.rotation.set(0,0,0); weaponMesh.scale.setScalar(f47WeaponScale(P.weapon)); }
   const s=swingPts(a,poseTime), s2=swingPts(a,poseTime+0.016,_sw2); weaponRig.position.copy(s[0]);
   _q1.setFromUnitVectors(_vy,s[3]); _tan.copy(s2[2]).sub(s[2]); _tan.addScaledVector(s[3],-_tan.dot(s[3]));
   if(_tan.lengthSq()>1e-8){ _tan.normalize(); _z1.set(0,0,1).applyQuaternion(_q1); const ang=Math.atan2(_z1.clone().cross(_tan).dot(s[3]),_z1.dot(_tan)); _q2.setFromAxisAngle(s[3],ang); _q1.premultiply(_q2); }
   weaponRig.quaternion.copy(_q1);
-  const bt=Math.min(RIGB.t,Math.max(0.03,a.a0)); if(RIGB.t>0&&a.t<bt){ const k=a.t/bt, e=k*k*(3-2*k); weaponRig.position.lerpVectors(rigFrom.p,s[0],e); _rq.copy(rigFrom.q).slerp(_q1,e); weaponRig.quaternion.copy(_rq); } }
+  const bt=Math.min(RIGB.t,Math.max(0.03,a.a0)); if(RIGB.t>0&&a.t<bt){ const phase=a.t/bt,k=carry?phase*phase:phase,e=k*k*(3-2*k); weaponRig.position.lerpVectors(rigFrom.p,s[0],e); _rq.copy(rigFrom.q).slerp(_q1,e); weaponRig.quaternion.copy(_rq); } }
 // 有効区間を過ぎてからだけ、そのコマの通常構えの手・柄の向き・縮尺へ戻す。
 const nataRestPos=new THREE.Vector3(),nataRestRot=new THREE.Quaternion(),nataRestEuler=new THREE.Euler();
 function nataReturnRig(ready,ck,w){
@@ -3922,6 +3991,18 @@ function nataBladeClearance(weight){
   if(d<1e-6||d>=.34) return;
   const shift=.060*(1-THREE.MathUtils.smoothstep(d,.22,.34))*weight;
   pm.body.position.add(nataFace.applyQuaternion(_pq.copy(pm.g.quaternion).invert()).multiplyScalar(shift/(d*pm.root.scale.y)));
+}
+// 返しの予備動作だけ。刃の惰性で腕を伸ばし切るときは、握りの行き先を
+// 肩から届く範囲へ寄せる。判定開始より前に通常の曲線へ合流する。
+function nataBrakeGrip(weight){
+  const arm=pm.armR,fore=arm.userData.fore;
+  arm.getWorldPosition(nataSupport);
+  nataReach.subVectors(weaponRig.position,nataSupport);
+  const limit=(fore.position.length()+arm.userData.hand.position.length()-.002)*pm.root.scale.y;
+  if(nataReach.lengthSq()>limit*limit){
+    nataSupport.add(nataReach.setLength(limit));
+    weaponRig.position.lerp(nataSupport,weight);
+  }
 }
 // 柄の-Yが刃側。GLBは柄頭に長さがある。短い代替模型では左の掌を柄頭の側面に添える。
 function nataOffGrip(out){
@@ -3968,6 +4049,16 @@ const NATA_STEPS={
   NH1:[[[.10,.253,-.10,.43,.18]],[[.14,.274,.22,.04,.15]]],
   NH2:[[[.15,.31,-.20,.30,.16]],[[.21,.37,.22,.03,.15]]]
 };
+const NATA_LOAD_STEPS={
+  N1:[[[.15,.262,-.11,.246,.060]],[[.020,.116,.15,.385,.082]]],
+  // 返しの最初は着いた右足で受ける。追い足を置いた後で右を送り直す。
+  N2:[[[0,.125,-.135,.49,.068]],[[.108,.161,.15,.24,.054]]],
+  // 袈裟の着地は元の位置。復帰の途中で後退する腰を左、右の順に支え直す。
+  N3:[[...NATA_STEPS.N3[0],[.299,.370,-.11,.246,.046]],
+      [...NATA_STEPS.N3[1],[.364,.419,.145,.19,.040]]]
+};
+// 走りで左脚がまだ宙にある時は、右足に乗ったまま先に左を回収する。
+const NATA_RUNNING_STEPS=[[[0,.064,-.11,.20,.015],...NATA_LOAD_STEPS.N1[0]],[[.064,.150,.15,.34,.070]]];
 const nataToe=new THREE.Vector3(),nataAnkle=new THREE.Vector3(),nataKnee=new THREE.Vector3(),nataShin=new THREE.Vector3();
 const nataDown=new THREE.Vector3(0,-1,0),nataPitch=new THREE.Quaternion(),nataFootRot=new THREE.Quaternion();
 const nataX=new THREE.Vector3(1,0,0),nataUp=new THREE.Vector3(0,1,0),nataZ=new THREE.Vector3(0,0,1);
@@ -4035,7 +4126,9 @@ function nataAdvance(a,distance){
 function nataFootState(){
   pm.g.updateWorldMatrix(true,false);
   return pm.legs.map((leg,i)=>{
-    const toe=nataSoleTarget(i?.13:-.16,i?.27:.31,new THREE.Vector3());
+    const x=ATK_PROTO.move?(i?.13:-.16):(i?.145:-.110);
+    const z=ATK_PROTO.move?(i?.27:.31):(i?.19:.246);
+    const toe=nataSoleTarget(x,z,new THREE.Vector3());
     return {toe,from:toe.clone(),yaw:P.facing,fromYaw:P.facing,goal:null,next:0,pitch:0,fromPitch:0};
   });
 }
@@ -4070,13 +4163,23 @@ const nataFK=[new THREE.Quaternion(),new THREE.Quaternion(),new THREE.Quaternion
 function nataFeet(a,motion,weight=1){
   pm.body.updateWorldMatrix(true,false);
   const t=a?a.t*a.sp:0, feet=motion.feet;
+  const runningEntry=a&&a===motion.runningEntry;
+  const loadSteps=a&&!ATK_PROTO.move&&NATA_LOAD_STEPS[a.id];
+  const pattern=runningEntry?NATA_RUNNING_STEPS:loadSteps||(a&&NATA_STEPS[a.id]);
+  const roll=ATK_PROTO.move ? .16 : .13; // 案Aは踵の水平変位も2mm以内に収める
   for(let i=0;i<2;i++){
-    const foot=feet[i], leg=pm.legs[i], steps=a&&NATA_STEPS[a.id][i];
+    const foot=feet[i], leg=pm.legs[i], steps=pattern&&pattern[i];
+    if(a?.id==='N1'&&!ATK_PROTO.move&&i===(runningEntry?1:0)&&foot.next===0&&t<=steps[0][0]){
+      // 走りから入った支持脚は、水平位置を保ったまま最初の35msで接地へ。
+      const floor=groundH(foot.from.x,foot.from.z)+.016;
+      foot.toe.y=lerp(foot.from.y,floor,THREE.MathUtils.smoothstep(t,0,.035));
+      if(t>=.035) foot.from.y=floor;
+    }
     let pitch=0;
     while(steps&&foot.next<steps.length){
       const [start,end,x,z,height]=steps[foot.next];
       if(t<start){
-        pitch=.16*THREE.MathUtils.smoothstep(t,start-.040,start);
+        pitch=roll*THREE.MathUtils.smoothstep(t,start-.040,start);
         break;
       }
       // 跳ぶ案では降下中も円が進む。足を下ろす直前の実座標で着地点を固定する。
@@ -4097,18 +4200,34 @@ function nataFeet(a,motion,weight=1){
       const arc=Math.sin(Math.PI*u);
       foot.toe.y=Math.max(groundH(foot.toe.x,foot.toe.z)+.016,foot.toe.y)+height*arc*arc;
       foot.yaw=foot.fromYaw+angDiff(foot.fromYaw,P.facing)*mix;
-      pitch=.16*(1-mix);
+      pitch=roll*(1-mix);
       if(u<1) break;
       foot.next++; foot.goal=null; foot.from.copy(foot.toe); foot.fromYaw=foot.yaw;
     }
     nataToe.copy(foot.toe);
+    foot.pitch=a?lerp(foot.fromPitch,pitch,THREE.MathUtils.smoothstep(t,0,.035)):0;
+    // 浮いていた足だけが前段の速度を引き継ぐ。着地点の記録には加算しない。
+    const f=motion.nataEntry?.follow;
+    if(f&&f.dt>0&&steps&&t<.08&&foot.from.y>groundH(foot.from.x,foot.from.z)+.02){
+      const v=f.feet[i],carry=a.t*(1-THREE.MathUtils.smoothstep(t,0,.08));
+      nataCarryPoint(nataToe,v.toe,carry,f.dt,2);
+      nataToe.y=Math.max(nataToe.y,groundH(nataToe.x,nataToe.z)+.016);
+      foot.yaw+=clamp(v.dyaw/f.dt,-6,6)*carry;
+      foot.pitch+=clamp(v.dpitch/f.dt,-6,6)*carry;
+    }
     if(a&&(a.id==='NH0'||a.id==='N3')&&steps&&foot.next<steps.length&&t>steps[foot.next][0]){
       const hip=leg.getWorldPosition(nataKnee);
       nataToe.y=Math.max(nataToe.y,hip.y-.71);
     }
-    foot.pitch=a?lerp(foot.fromPitch,pitch,THREE.MathUtils.smoothstep(t,0,.035)):0;
     const shin=leg.userData.shin,ankle=shin.children[0];
     if(weight<1){ nataFK[0].copy(leg.quaternion); nataFK[1].copy(shin.quaternion); nataFK[2].copy(ankle.quaternion); }
+    // 分析用。lock 無効なら水平位置をそのコマの素の足に戻し、接地高と足裏の向きだけ解く。
+    if(ATK_PROTO.lock===false){
+      ankle.localToWorld(nataAnkle.set(0,-.075,.14));
+      const clearance=nataToe.y-groundH(nataToe.x,nataToe.z);
+      nataToe.set(nataAnkle.x,groundH(nataAnkle.x,nataAnkle.z)+clearance,nataAnkle.z);
+    }
+    if(ATK_PROTO.ik===false) continue; // 脚だけ。握り・視線・腰の位置は同じ条件で比べる。
     nataLegIK(leg,nataToe,foot.yaw,foot.pitch,i?1:-1,a&&nataTravelOn(a));
     if(weight<1){ leg.quaternion.slerp(nataFK[0],1-weight); shin.quaternion.slerp(nataFK[1],1-weight); ankle.quaternion.slerp(nataFK[2],1-weight); }
   }
@@ -4134,7 +4253,7 @@ function nataResetPose(motion){
   for(const leg of pm.legs) leg.userData.shin.children[0].quaternion.identity();
   for(const arm of [pm.armR,pm.armL]) arm.userData.hand.rotation.set(0,0,0,'XYZ');
   motion.feet=null; motion.nataEntry=null; motion.nataMove=null; motion.interruptedMove=null;
-  rigFrom=null; unRig();
+  motion.runningEntry=null; motion.follow=null; rigFrom=null; unRig();
 }
 function unRig(){ if(weaponMesh&&weaponMesh.parent===weaponRig){ weaponRig.remove(weaponMesh); weaponPivot.add(weaponMesh); weaponMesh.position.set(0,0,0); weaponMesh.rotation.set(0,0,0); weaponMesh.scale.setScalar(f47WeaponScale(P.weapon)); } }
 // 腕を握りへ向ける（胸の向きを考えて腕の回転を決める）
@@ -8811,7 +8930,7 @@ function tryAttack(kind,aimSnapshot=null){
 // 2026-12-03 鉈の一撃の比較試作（総監督の指示）。既定は無効。独立検証版の一時停止で切り替える。
 // 見た目と音だけを変える：振る音を刃が加速する時へ、命中音を重ね、火花を刃の当たった所へ、サルの体を当たった瞬間に弾く。
 // 攻撃力・技の時間・当たりの区間・ヒットストップ・ひるみ・回避できる時は変えない。
-const ATK_PROTO={on:false,snd:'C',kick:0.14,kickD:0.24,step:true,move:false,cam:false}; // snd：音の案（'A'／'B'／'C'。2026-12-03 から C を推薦）。step：踏み込みと全身の動き、cam：命中が見える位置へカメラを少し寄せる（試作が有効な時だけ。1段目で測り直すと遮りが減らなかったので既定は使わない。2026-12-03）
+const ATK_PROTO={on:false,snd:'C',kick:0.14,kickD:0.24,step:true,move:false,lock:true,ik:true,cam:false}; // snd：音の案（'A'／'B'／'C'。2026-12-03 から C を推薦）。step：踏み込みと全身の動き、cam：命中が見える位置へカメラを少し寄せる（試作が有効な時だけ。1段目で測り直すと遮りが減らなかったので既定は使わない。2026-12-03）
 function startAttack(kind,aimSnapshot=null){
   if(WEAPONS[P.weapon]?.boomer) return BOOM.st==='hand'?boomerAct(kind,aimSnapshot):false; // v0.64：飛去来器は投げる
   const chop=!!P.weapon&&wantsChop(); // v0.45：素手は採集動作をしない
@@ -10944,8 +11063,14 @@ function animatePlayer(dt,spd){
       nataToe.set(0,0,1).applyQuaternion(foot.getWorldQuaternion(_pq));
       state.yaw=Math.atan2(nataToe.x,nataToe.z);
     }
+    if(!ATK_PROTO.move&&nataAttack.id==='N1'){
+      const left=W.feet[0].toe,right=W.feet[1].toe;
+      const lift=left.y-groundH(left.x,left.z);
+      if(lift>.035&&lift>right.y-groundH(right.x,right.z)) W.runningEntry=nataAttack;
+    }
     W.footWeapon=P.weapon;
   }
+  if(W.runningEntry!==nataAttack) W.runningEntry=null;
   pm.g.position.set(P.x,gy,P.z); pm.g.rotation.y=P.facing;
   const T=S.time,foe=cam.foe&&cam.foe.state!=='dead'&&dist(P.x,P.z,cam.foe.x,cam.foe.z)<9;
   const want=P.atk||P.dodge||foe?1:0;W.ck=lerp(W.ck,want,1-Math.exp(-dt*10));
@@ -10975,14 +11100,23 @@ function animatePlayer(dt,spd){
   else if(fam==='unarmed')Object.assign(Rd,{rootY:-.06,hipY:.25,chY:-.15,aLX:-1.15,aLZ:.18,aRX:-1.10,aRZ:-.18,knee:.22});
   else Object.assign(Rd,{rootY:-.06,hipY:.25,chY:-.16,aLX:-.75,aLZ:.3,aRX:-.85,aRZ:-.12,knee:.22});
   Rd.hipZ=0;Rd.chZ=0;Rd.hdZ=0;Rd.hdY=0;Rd.hdX=-.05;
+  const loadGuard=enabled&&!ATK_PROTO.move;
+  if(loadGuard){
+    // 歩幅は移動入力へ連続して渡す。呼吸は胸の小さな回転だけ。
+    Object.assign(Rd,NATA_GUARD);
+    Rd.chX+=.007*b1*idle+.04*amp;
+    Rd.legL=lerp(Rd.legL,sw*.6,amp); Rd.legR=lerp(Rd.legR,-sw*.6,amp);
+  }
   let Q=poseMix(F,Rd,ck);
-  const nataStep=nataAttack?.id==='N1', movePoses=nataAttack&&NATA_MOVE_POSES[nataAttack.id];
+  const nataStep=nataAttack?.id==='N1', movePoses=loadGuard&&nataAttack?.id==='N2'?NATA_RETURN_POSES:nataAttack&&NATA_MOVE_POSES[nataAttack.id];
   const authored=nataStep||movePoses;
   const settle=authored?THREE.MathUtils.smoothstep(nataAttack.t*nataAttack.sp,NATA_RETURN_AT[nataAttack.id],nataAttack.mv.dur-.035):0;
   let entry=null;
   if(nataAttack&&nataAttack===W.nataMove) entry=W.nataEntry;
-  else if(((nataAttack?.id==='N2'||nataAttack?.id==='NH1')&&W.nataMove?.id==='N1')||((nataAttack?.id==='N3'||nataAttack?.id==='NH2')&&W.nataMove?.id==='N2')) entry=nataChainEntry(pm,W.entryYaw);
-  const stand=enabled&&!P.atk&&spd<.01&&(foe||W.feet);
+  else if(((nataAttack?.id==='N2'||nataAttack?.id==='NH1')&&W.nataMove?.id==='N1')||((nataAttack?.id==='N3'||nataAttack?.id==='NH2')&&W.nataMove?.id==='N2')) entry=nataChainEntry(pm,W.entryYaw,loadGuard&&nataAttack.id==='N2'?W.follow:null);
+  if(!loadGuard||!nataStep) W.follow=null;
+  const guardWeight=loadGuard?THREE.MathUtils.smoothstep(ck,.01,.90):1;
+  const stand=enabled&&!P.atk&&spd<.01&&(foe||(W.feet&&guardWeight>0));
   // 歩き出しは80msで通常歩行へ荷重を渡す。回避・のけぞり・装備変更では即座に破棄する。
   const walkingOut=enabled&&!P.atk&&spd>=.01&&W.feet&&P.weapon===W.footWeapon;
   W.releaseTime=walkingOut?(W.releaseTime||0)+dt:0;
@@ -11009,7 +11143,7 @@ function animatePlayer(dt,spd){
     const rdy=(P.atk||P.dodge||P.stagger>0||nd<8.5)?1:0;
     P.readyK=P.readyK==null?rdy:P.readyK+(rdy-P.readyK)*Math.min(1,dt*6);
     const rk=P.readyK;
-    if(rk>0.01&&!P.dodge&&(!P.atk||settle>0)&&P.stagger<=0){ Q.rootY-=0.06*rk; Q.chX+=0.13*rk; Q.sq=1-0.02*rk; Q.knee+=0.15*rk; Q.kL+=0.05*rk; Q.kR+=0.05*rk; Q.aLZ-=0.15*rk; }
+    if(!loadGuard&&rk>0.01&&!P.dodge&&(!P.atk||settle>0)&&P.stagger<=0){ Q.rootY-=0.06*rk; Q.chX+=0.13*rk; Q.sq=1-0.02*rk; Q.knee+=0.15*rk; Q.kL+=0.05*rk; Q.kR+=0.05*rk; Q.aLZ-=0.15*rk; }
     // No idle neck sway or rubber-body motion. // 休憩中は首がながなが周囲を見回す
     if(nbig&&nd<11&&!P.dead){ if(P.heartT==null) P.heartT=0.2; P.heartT-=dt; if(P.heartT<=0){ P.heartT=0.95; tone(52,0.11,'sine',0.055); tone(48,0.09,'sine',0.045,0,0.15); } } // クマ・ヌシ接近の鼓動
     // Footfall sounds now fire only when a foot actually touches the ground.
@@ -11089,7 +11223,7 @@ function animatePlayer(dt,spd){
     }
   }
   if(authored){
-    nataBodyPose(Q,nataAttack,movePoses||NATA_SWEEP_POSES);
+    nataBodyPose(Q,nataAttack,movePoses||(loadGuard?NATA_LOAD_POSES:NATA_SWEEP_POSES));
     const a=nataAttack,t=a.t*a.sp;
     const travel=(P.x-W.stepX)*Math.sin(P.facing)+(P.z-W.stepZ)*Math.cos(P.facing);
     // 前足への荷重は衝突解決後に実際に進んだ分だけ。強攻撃は離地で体幹を先に送り、着地で吸収する。
@@ -11136,11 +11270,32 @@ function animatePlayer(dt,spd){
   pm.armL.rotation.set(Q.aLX,Q.aLY,Q.aLZ); pm.armR.rotation.order='YXZ'; pm.armR.rotation.set(Q.aRX,Q.aRY,Q.aRZ);
   pm.legs[0].rotation.set(Q.legL,0,Q.legLZ); pm.legs[1].rotation.set(Q.legR,0,Q.legRZ);
   softPose(pm,dt,{elbow:P.atk?0.04:Q.elbow,flop:P.atk||P.dodge?0.15:fl,knee:Q.knee,kneeAdd:[Q.kL,Q.kR]});
+  if(loadGuard&&(nataStep||stand||releasing)){
+    // 基本姿勢で膝を各足の外寄りへ開き、足底を概ね水平にする。IKは地形と支持点への残差を解く。
+    const weight=nataStep?1:guardWeight*(1-amp);
+    pm.legs.forEach((leg,i)=>{
+      const shin=leg.userData.shin,foot=shin.children[0];
+      shin.rotation.z=(i?-.15:.15)*weight;
+      foot.rotation.set(-(leg.rotation.x+shin.rotation.x+Q.hipX)*weight,-Q.hipY*weight,
+        -(leg.rotation.z+shin.rotation.z+Q.hipZ)*weight);
+    });
+  }
   if(authored) pm.armL.userData.fore.rotation.x=-Q.freeElbow;
   f48Plant(pm,gait48);
   // F6：攻撃中は武器を技の曲線どおりに置き、腕をその握りへ向ける（当たりも同じ曲線）
-  if(P.atk&&!P.dead){ const a=P.atk; a.rootY=Q.rootY; a.fwdOff=Q.fwd; pm.g.updateWorldMatrix(true,true); placeRig(a,ready?NATA_RETURN_AT[a.id]/a.sp:a.t); const sp=swingPts(a,a.t);
-    if(entry&&a.t*a.sp<.08) nataChainBlend(pm,entry,a.t*a.sp);
+  if(P.atk&&!P.dead){ const a=P.atk; a.rootY=Q.rootY; a.fwdOff=Q.fwd; pm.g.updateWorldMatrix(true,true); placeRig(a,ready?NATA_RETURN_AT[a.id]/a.sp:a.t,!!entry?.follow); const sp=swingPts(a,a.t);
+    if(entry&&a.t*a.sp<.08){
+      nataChainBlend(pm,entry,a);
+      const f=entry.follow;
+      if(f){
+        // placeRig で前の刃から補間済み。その出発点の移動と回転だけ足す。
+        const carry=a.t*(1-THREE.MathUtils.smoothstep(a.t,0,Math.min(RIGB.t,a.a0)));
+        nataCarryPoint(weaponRig.position,f.grip,carry,f.dt,6);
+        nataRotated.copy(rigFrom.q);
+        nataCarryTurn(nataRotated,f.blade,carry,f.dt,16);
+        weaponRig.quaternion.premultiply(nataRotated.multiply(_pq.copy(rigFrom.q).invert()));
+      }
+    }
     if(authored) nataBladeClearance((1-settle)*(entry?THREE.MathUtils.smoothstep(a.t*a.sp,0,.08):1));
     const both=movePoses&&a.kind==='heavy';
     if(both){
@@ -11148,6 +11303,7 @@ function animatePlayer(dt,spd){
       weaponRig.localToWorld(nataOffGrip(nataSupport).multiplyScalar(f47WeaponScale(P.weapon)));
       nataReachGrip(pm.armL,nataSupport,1-settle);
     }
+    if(entry?.follow&&a.t<a.a0) nataBrakeGrip(.85*(1-THREE.MathUtils.smoothstep(a.t*a.sp,.050,.080)));
     if(authored) nataReachGrip(pm.armR,weaponRig.position,1-settle);
     if(ready){
       nataReturnRig(ready,ck,settle);
@@ -11174,9 +11330,10 @@ function animatePlayer(dt,spd){
     }
   }
   else {
-    if(stand||releasing) nataFeet(null,W,releasing?1-THREE.MathUtils.smoothstep(W.releaseTime,0,.08):1);
+    if(stand||releasing) nataFeet(null,W,guardWeight*(releasing?1-THREE.MathUtils.smoothstep(W.releaseTime,0,.08):1));
     unRig();
   }
+  if(loadGuard&&nataStep) nataFollowSample(W,nataAttack);
   trail2.visible=false; updateDebug(dt,P.atk); // v0.45：旧リボン残像は流線（SLASH）に統合・描画停止
   const flashing=P.stagger>0&&Math.floor(S.time*20)%2===0;
   pm.g.visible=!flashing;

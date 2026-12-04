@@ -1,0 +1,191 @@
+--- a/index.html
++++ b/index.html
+@@ -3766,12 +3766,41 @@
+ }
+ const NATA_RETURN_POSES=[
+   nataKey(0,-.078,.095,.03,[.10,-.36,-.04],[.19,-.39,-.08],[-.12,.38,.83]),
+-  nataKey(.075,-.089,.115,-.035,[.095,-.39,-.045],[.15,-.45,-.065],[-.51,.31,.85]),
+-  nataKey(.125,-.090,.045,.015,[.09,-.12,-.01],[.135,-.33,-.04],[-.50,.31,.84]),
+-  nataKey(.167,-.095,-.088,.070,[.12,.32,.045],[.18,.24,.065],[-.57,-.48,.64]),
+-  nataKey(.220,-.075,-.105,.060,[.09,.40,.05],[.145,.43,.09],[-.46,-.55,.53]),
++  nataKey(.075,-.080,.12,-.11,[.08,-.39,-.04],[.13,-.46,-.07],[-.50,.36,.80]),
++  nataKey(.105,-.088,.065,-.07,[.08,-.20,-.03],[.15,-.40,-.06],[-.54,.28,.77]),
++  nataKey(.150,-.105,-.085,.022,[.11,.20,.045],[.18,.04,.075],[-.64,-.23,.68]),
++  nataKey(.193,-.088,-.105,.045,[.10,.42,.05],[.23,.46,.10],[-.55,-.47,.57]),
++  nataKey(.255,-.065,-.058,.032,[.075,.38,.03],[.17,.47,.07],[-.48,-.35,.54]),
+   nataKey(.360,-.020,0,0,[.025,.16,0],[.095,-.12,0],[-.63,.27,.28])
+ ];
++// 案A。左で押して引き上げ、接触を両脚で受ける。振り抜きは刃の上昇へ脚を伸ばす。
++const NATA_DIAGONAL_POSES=[
++  nataKey(0,-.085,-.10,.040,[.10,.41,.05],[.21,.43,.09],[-.55,-.47,.57]),
++  nataKey(.047,-.075,-.08,-.025,[.06,.35,.008],[.08,.35,-.04],[-.52,-.18,.67]),
++  nataKey(.095,.238,.025,-.07,[-.06,.16,-.13],[-.11,.16,-.16],[-.82,.29,.83]),
++  nataKey(.133,-.19,-.085,.080,[.12,.18,-.06],[.25,.19,-.09],[-.58,.44,.82]),
++  nataKey(.164,-.13,.19,.32,[.04,-.26,.17],[.04,-.24,.18],[-.10,.48,.94]),
++  nataKey(.216,-.035,.29,.41,[.02,-.32,.17],[-.05,-.28,.27],[.08,.49,.98]),
++  nataKey(.295,-.085,.13,.21,[.085,-.26,.095],[.17,-.43,.12],[-.17,.39,.75]),
++  nataKey(.395,-.033,-.03,.018,[.045,.08,.02],[.13,-.22,-.035],[-.49,.31,.42]),
++  nataKey(.46,-.020,0,0,[.025,.16,0],[.095,-.12,0],[-.63,.27,.28])
++];
++// 両脚で溜め、脚を伸ばして離地。刃の時計と独立した表示用の骨盤を前足で受ける。
++const NATA_SLAM_POSES=[
++  nataKey(0,-.020,0,0,[.025,.16,0],[.095,-.12,0],[-.63,.27,.28]),
++  nataKey(.082,-.155,0,-.095,[.17,.12,0],[.28,.04,-.025],[-.94,.39,.53]),
++  nataKey(.128,-.04,-.030,-.055,[.075,.08,.02],[.14,.12,-.035],[-1.20,.47,.63]),
++  nataKey(.225,.62,-.012,.014,[-.06,-.10,-.02],[-.13,.24,-.055],[-1.53,.55,.74]),
++  nataKey(.323,.92,-.048,-.038,[-.08,-.16,.045],[-.14,.19,.06],[-1.62,.62,.80]),
++  nataKey(.390,.79,-.06,.009,[.025,-.08,.065],[-.055,.12,.075],[-1.47,.55,.71]),
++  nataKey(.433,.53,-.024,.050,[.080,.03,.04],[.14,.10,.045],[-1.28,.46,.64]),
++  nataKey(.478,-.07,-.045,.095,[.16,.11,.025],[.29,.14,.06],[-.85,.39,.68]),
++  nataKey(.530,-.18,-.035,.082,[.21,.16,.02],[.38,.15,.075],[-.78,.38,.66]),
++  nataKey(.580,-.16,.018,.043,[.15,.15,-.005],[.32,.14,.04],[-.74,.34,.60]),
++  nataKey(.680,-.052,.020,.016,[.07,.16,-.01],[.19,.04,.02],[-.68,.30,.40]),
++  nataKey(.780,-.020,0,0,[.025,.16,0],[.095,-.12,0],[-.63,.27,.28])
++];
++const NATA_LOAD_MOVES={N2:NATA_RETURN_POSES,N3:NATA_DIAGONAL_POSES,NH0:NATA_SLAM_POSES};
+ const NATA_RETURN_AT={N1:.24,N2:.235,N3:.295,NH0:.58,NH1:.32,NH2:.42};
+ const NATA_MOVE_POSES={
+   NH0:[
+@@ -3810,7 +3839,7 @@
+     nataKey(.28,-.17,.52,.45, [.12,-.46,.06], [.24,-.55,.30], [.26,.34,1.20]),
+     nataKey(.46,-.12,0,0, [.06,.25,0], [.27,-.16,0], [-.75,.15,.20])]
+ };
+-// 初段を描いた最後の2姿勢。ヒットストップ中は技時計が進まない。
++// 連携の出発点は前段を描いた最後の2姿勢。
+ function nataSamplePoint(v,p){
+   if(!v) return {last:p.clone(),delta:new THREE.Vector3()};
+   v.delta.subVectors(p,v.last); v.last.copy(p); return v;
+@@ -3820,14 +3849,18 @@
+   v.delta.copy(v.last).invert().multiply(q); v.last.copy(q); return v;
+ }
+ function nataFollowSample(motion,a){
++  if(motion.follow?.attack===a&&motion.follow.t===a.t) return;
+   if(motion.follow?.attack!==a) motion.follow={attack:a,t:a.t,feet:[{},{}]};
+   const f=motion.follow;
++  f.origin=nataSamplePoint(f.origin,pm.g.position);
+   f.dt=a.t-f.t; f.t=a.t;
+   // 判定用 rootY と表示用 yoff を足した実高で速度を取る。
+   nataCarried.copy(pm.body.position); nataCarried.y+=pm.root.position.y/pm.root.scale.y;
+   f.offset=nataSamplePoint(f.offset,nataCarried);
+   f.hip=nataSampleTurn(f.hip,pm.body.quaternion);
+   f.chest=nataSampleTurn(f.chest,pm.chest.quaternion);
++  nataForward.set(0,0,1).applyQuaternion(pm.head.getWorldQuaternion(nataNeck));
++  f.look=Math.atan2(nataForward.x,nataForward.z);
+   f.grip=nataSamplePoint(f.grip,weaponRig.position);
+   f.blade=nataSampleTurn(f.blade,weaponRig.quaternion);
+   for(let i=0;i<2;i++){
+@@ -3862,7 +3895,14 @@
+   m.root.position.y=lerp(m.root.position.y,entry.height,previous);
+   const f=entry.follow;
+   nataCarried.copy(entry.offset);
+-  if(f) nataCarryPoint(nataCarried,f.offset,t,f.dt,3);
++  if(f){
++    nataCarryPoint(nataCarried,f.offset,t,f.dt,3);
++    // 連携先がすでに移った分を引き、直前の腰の世界速度から出る。
++    const origin=nataReach.copy(f.origin.last);
++    nataCarryPoint(origin,f.origin,t,f.dt,4);
++    origin.sub(pm.g.position).applyQuaternion(_pq.copy(pm.g.quaternion).invert());
++    nataCarried.addScaledVector(origin,1/pm.root.scale.y);
++  }
+   m.body.position.lerp(nataCarried,previous);
+   entry.bones.forEach((b,i)=>{
+     nataRotated.copy(entry.turns[i]);
+@@ -4003,10 +4043,11 @@
+ const NATA_LOAD_STEPS={
+   N1:[[[.15,.262,-.11,.246,.060]],[[.020,.116,.15,.385,.082]]],
+   // 返しの最初は着いた右足で受ける。追い足を置いた後で右を送り直す。
+-  N2:[[[0,.125,-.135,.49,.068]],[[.108,.161,.15,.24,.054]]],
+-  // 袈裟の着地は元の位置。復帰の途中で後退する腰を左、右の順に支え直す。
+-  N3:[[...NATA_STEPS.N3[0],[.299,.370,-.11,.246,.046]],
+-      [...NATA_STEPS.N3[1],[.364,.419,.145,.19,.040]]]
++  N2:[[[0,.110,-.098,.47,.064]],[[.146,.226,.14,.065,.045]]],
++  // 右、左の順に接触の支持点へ。振り抜きの踏切後は左から着いて右へ荷重を渡す。
++  N3:[[[.085,.132,-.065,.42,.074],[.160,.272,.088,.37,.19],[.325,.383,-.11,.246,.045]],[[0,.121,.064,.41,.14],[.154,.278,.080,.26,.23]]],
++  NH0:[[[.127,.478,-.045,.74,.16],[.646,.722,-.11,.246,.055]],
++       [[.123,.543,.076,.287,.21]]]
+ };
+ // 走りで左脚がまだ宙にある時は、右足に乗ったまま先に左を回収する。
+ const NATA_RUNNING_STEPS=[[[0,.064,-.11,.20,.015],...NATA_LOAD_STEPS.N1[0]],[[.064,.150,.15,.34,.070]]];
+@@ -4163,12 +4204,25 @@
+       const v=f.feet[i],carry=a.t*(1-THREE.MathUtils.smoothstep(t,0,.08));
+       nataCarryPoint(nataToe,v.toe,carry,f.dt,2);
+       nataToe.y=Math.max(nataToe.y,groundH(nataToe.x,nataToe.z)+.016);
+-      foot.yaw+=clamp(v.dyaw/f.dt,-6,6)*carry;
+-      foot.pitch+=clamp(v.dpitch/f.dt,-6,6)*carry;
++    }
++    if(f&&f.dt>0&&steps&&t<.08&&steps[0][0]===0){
++      // 次の遊脚は足裏の回転も前段の速度で入り、その技の蹴り出し角へ合流する。
++      const v=f.feet[i],phase=t/.08,w=THREE.MathUtils.smoothstep(phase*phase,0,1);
++      const yaw=foot.fromYaw+a.t*clamp(v.dyaw/f.dt,-6,6);
++      foot.yaw=yaw+w*angDiff(yaw,foot.yaw);
++      foot.pitch=lerp(foot.fromPitch+a.t*clamp(v.dpitch/f.dt,-6,6),pitch,w);
+     }
+     if(a&&(a.id==='NH0'||a.id==='N3')&&steps&&foot.next<steps.length&&t>steps[foot.next][0]){
+       const hip=leg.getWorldPosition(nataKnee);
+-      nataToe.y=Math.max(nataToe.y,hip.y-.71);
++      if(loadSteps){
++        const [start,end]=steps[foot.next];
++        const u=clamp((t-start)/(end-start),0,1);
++        // 接地間際は足裏の軌道を優先し、空中だけ股関節から足を引き上げる。
++        const free=THREE.MathUtils.smoothstep(u,0,.16)*(1-THREE.MathUtils.smoothstep(u,.80,1));
++        const tuck=a.id==='NH0'?(i?.14:.27):i?.16:.13;
++        const extension=.71-tuck*Math.sin(Math.PI*u);
++        nataToe.y+=free*Math.max(0,hip.y-extension-nataToe.y);
++      }else nataToe.y=Math.max(nataToe.y,hip.y-.71);
+     }
+     const shin=leg.userData.shin,ankle=shin.children[0];
+     if(weight<1){ nataFK[0].copy(leg.quaternion); nataFK[1].copy(shin.quaternion); nataFK[2].copy(ankle.quaternion); }
+@@ -4186,11 +4240,11 @@
+ }
+ // 攻撃開始時に決まった向きへ首を戻す。対象の探索は行わず、腰・胸・攻撃角は読むだけ。
+ const nataForward=new THREE.Vector3(),nataNeck=new THREE.Quaternion();
+-function nataGaze(a,weight){
++function nataGaze(a,weight,aim=a.aimAngle??P.facing){
+   pm.head.getWorldQuaternion(nataNeck);
+   nataForward.set(0,0,1).applyQuaternion(nataNeck);
+   const yaw=Math.atan2(nataForward.x,nataForward.z);
+-  const error=angDiff(yaw,a.aimAngle??P.facing);
++  const error=angDiff(yaw,aim);
+   if(a.id==='NH2'){
+     const t=a.t*a.sp;
+     weight*=1-THREE.MathUtils.smoothstep(t,.13,.18)*(1-THREE.MathUtils.smoothstep(t,.36,.42));
+@@ -11059,13 +11113,14 @@
+     Rd.legL=lerp(Rd.legL,sw*.6,amp); Rd.legR=lerp(Rd.legR,-sw*.6,amp);
+   }
+   let Q=poseMix(F,Rd,ck);
+-  const nataStep=nataAttack?.id==='N1', movePoses=loadGuard&&nataAttack?.id==='N2'?NATA_RETURN_POSES:nataAttack&&NATA_MOVE_POSES[nataAttack.id];
++  const nataStep=nataAttack?.id==='N1', movePoses=nataAttack&&((loadGuard&&NATA_LOAD_MOVES[nataAttack.id])||NATA_MOVE_POSES[nataAttack.id]);
+   const authored=nataStep||movePoses;
+   const settle=authored?THREE.MathUtils.smoothstep(nataAttack.t*nataAttack.sp,NATA_RETURN_AT[nataAttack.id],nataAttack.mv.dur-.035):0;
+   let entry=null;
+   if(nataAttack&&nataAttack===W.nataMove) entry=W.nataEntry;
+-  else if(((nataAttack?.id==='N2'||nataAttack?.id==='NH1')&&W.nataMove?.id==='N1')||((nataAttack?.id==='N3'||nataAttack?.id==='NH2')&&W.nataMove?.id==='N2')) entry=nataChainEntry(pm,W.entryYaw,loadGuard&&nataAttack.id==='N2'?W.follow:null);
+-  if(!loadGuard||!nataStep) W.follow=null;
++  else if(((nataAttack?.id==='N2'||nataAttack?.id==='NH1')&&W.nataMove?.id==='N1')||((nataAttack?.id==='N3'||nataAttack?.id==='NH2')&&W.nataMove?.id==='N2')) entry=nataChainEntry(pm,W.entryYaw,loadGuard&&(nataAttack.id==='N2'||nataAttack.id==='N3')?W.follow:null);
++  const carryToNext=loadGuard&&(nataStep||nataAttack?.id==='N2');
++  if(!carryToNext) W.follow=null;
+   const guardWeight=loadGuard?THREE.MathUtils.smoothstep(ck,.01,.90):1;
+   const stand=enabled&&!P.atk&&spd<.01&&(foe||(W.feet&&guardWeight>0));
+   // 歩き出しは80msで通常歩行へ荷重を渡す。回避・のけぞり・装備変更では即座に破棄する。
+@@ -11262,7 +11317,11 @@
+     }
+     if(authored){
+       nataFeet(a,W);
+-      nataGaze(a,THREE.MathUtils.smoothstep(a.t*a.sp,0,.055)*(1-settle));
++      const gazeIn=THREE.MathUtils.smoothstep(a.t*a.sp,0,.055);
++      if(entry?.follow){
++        const look=entry.follow.look;
++        nataGaze(a,1-settle,look+angDiff(look,a.aimAngle??P.facing)*gazeIn);
++      }else nataGaze(a,gazeIn*(1-settle));
+     }
+ 
+     if(authored) nataGripArm(pm.armR,weaponRig.position); else aimArm(pm.armR,weaponRig.position);
+@@ -11284,7 +11343,7 @@
+     if(stand||releasing) nataFeet(null,W,guardWeight*(releasing?1-THREE.MathUtils.smoothstep(W.releaseTime,0,.08):1));
+     unRig();
+   }
+-  if(loadGuard&&nataStep) nataFollowSample(W,nataAttack);
++  if(carryToNext) nataFollowSample(W,nataAttack);
+   trail2.visible=false; updateDebug(dt,P.atk); // v0.45：旧リボン残像は流線（SLASH）に統合・描画停止
+   const flashing=P.stagger>0&&Math.floor(S.time*20)%2===0;
+   pm.g.visible=!flashing;
