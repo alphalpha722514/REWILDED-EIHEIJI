@@ -3921,11 +3921,67 @@ const NATA_STEPS={
 };
 const nataToe=new THREE.Vector3(),nataAnkle=new THREE.Vector3(),nataKnee=new THREE.Vector3(),nataShin=new THREE.Vector3();
 const nataDown=new THREE.Vector3(0,-1,0),nataPitch=new THREE.Quaternion(),nataFootRot=new THREE.Quaternion();
-const nataX=new THREE.Vector3(1,0,0),nataUp=new THREE.Vector3(0,1,0);
+const nataX=new THREE.Vector3(1,0,0),nataUp=new THREE.Vector3(0,1,0),nataZ=new THREE.Vector3(0,0,1);
 function nataSoleTarget(x,z,out){
   pm.g.localToWorld(out.set(x,0,z));
   out.y=groundH(out.x,out.z)+.016;
   return out;
+}
+// 案B。各区間の両端の速度は0。距離は武器速度1の技時計に対する累積値(m)。
+const NATA_TRAVEL={
+  N1:[[.04,.18,.42]], N2:[[.03,.18,.42]], N3:[[.04,.20,.70]],
+  NH0:[[.12,.36,.35],[.36,.48,.55]]
+};
+function nataTravelAt(id,t){
+  let meters=0;
+  for(const [start,end,length] of NATA_TRAVEL[id]) meters+=length*THREE.MathUtils.smoothstep(t,start,end);
+  return meters;
+}
+function nataTravelOn(a){
+  return ATK_PROTO.move&&ATK_PROTO.on&&ATK_PROTO.step&&a.moveWeapon===P.weapon&&!!a.moveWeapon;
+}
+// 壁を解決した線分を、生きている獣の円との最初の接点までに切る。
+// 既に重なっている場合にも、離れる方向への移動は妨げない。
+function nataPassFraction(x,z,dx,dz){
+  const len2=dx*dx+dz*dz;
+  let pass=1;
+  for(const e of enemies){
+    if(e.removed||e.state==='dead'||e.kfY>1) continue;
+    const rx=e.x-x, rz=e.z-z, dot=rx*dx+rz*dz;
+    if(dot<=0) continue;
+    const radius=P.r+e.r, outside=rx*rx+rz*rz-radius*radius;
+    const disc=dot*dot-len2*outside;
+    if(disc>0) pass=Math.min(pass,Math.max(0,(dot-Math.sqrt(disc))/len2));
+  }
+  return pass;
+}
+function nataAdvance(a,distance){
+  const count=Math.ceil(distance/.05);
+  const sx=Math.sin(a.aimAngle), sz=Math.cos(a.aimAngle), step=distance/count;
+  const startX=P.x,startZ=P.z;
+  for(let i=0;i<count;i++){
+    const x=P.x,z=P.z;
+    P.x+=sx*step; P.z+=sz*step;
+    resolve(P,false);
+    const dx=P.x-x,dz=P.z-z, pass=nataPassFraction(x,z,dx,dz);
+    P.x=x+dx*pass; P.z=z+dz*pass;
+    // 中心と進行側の縁で一歩分(22cm)を超える地面の不連続を跨がない。
+    const edgeX=sx*P.r,edgeZ=sz*P.r;
+    const centerY=groundH(x,z), edgeY=groundH(x+edgeX,z+edgeZ);
+    const walkable=(u,v)=>Math.abs(groundH(u,v)-centerY)<=.22&&
+      Math.abs(groundH(u+edgeX,v+edgeZ)-edgeY)<=.22;
+    if(!walkable(P.x,P.z)){
+      let lo=0,hi=pass;
+      for(let j=0;j<10;j++){
+        const mid=(lo+hi)/2;
+        if(walkable(x+dx*mid,z+dz*mid)) lo=mid; else hi=mid;
+      }
+      P.x=x+dx*lo; P.z=z+dz*lo;
+    }
+    P._px=P.x; P._pz=P.z;
+    if(P.x===x&&P.z===z) break;
+  }
+  return Math.hypot(P.x-startX,P.z-startZ);
 }
 function nataFootState(){
   pm.g.updateWorldMatrix(true,false);
@@ -3935,11 +3991,18 @@ function nataFootState(){
   });
 }
 // 足首の目標は世界のつま先から靴底の回転を引いて求める。傾斜でもかかとを地中へ回さない。
-function nataLegIK(leg,toe,yaw,roll,side){
+function nataLegIK(leg,toe,yaw,roll,side,alignBank){
   const shin=leg.userData.shin, foot=shin.children[0], scale=pm.root.scale.y;
   const heelZ=.20*scale, heelGround=groundH(toe.x-heelZ*Math.sin(yaw),toe.z-heelZ*Math.cos(yaw));
   const pitch=Math.atan2(heelGround-groundH(toe.x,toe.z),heelZ)+roll;
   nataFootRot.setFromAxisAngle(nataUp,yaw).multiply(nataPitch.setFromAxisAngle(nataX,pitch));
+  if(alignBank){
+    // 横断勾配でも靴の山側の縁を埋めない。回転の支点は同じつま先。
+    const dx=.09*Math.cos(yaw), dz=-.09*Math.sin(yaw);
+    const rise=groundH(toe.x+dx,toe.z+dz)-groundH(toe.x-dx,toe.z-dz);
+    const bank=Math.atan2(rise*Math.cos(pitch),.18);
+    nataFootRot.multiply(nataPitch.setFromAxisAngle(nataZ,bank));
+  }
   nataAnkle.set(0,-.075,.14).multiplyScalar(scale).applyQuaternion(nataFootRot).negate().add(toe);
   const dir=leg.parent.worldToLocal(nataAnkle).sub(leg.position);
   const up=-shin.position.y,lo=-foot.position.y;
@@ -3967,9 +4030,13 @@ function nataFeet(a,motion,weight=1){
         pitch=.16*THREE.MathUtils.smoothstep(t,start-.040,start);
         break;
       }
-      const u=clamp((t-start)/(end-start),0,1), mix=THREE.MathUtils.smoothstep(u,.13,.83);
-      const arrival=lerp(start,end,.83);
-      nataSoleTarget(x,z,nataToe);
+      // 跳ぶ案では降下中も円が進む。足を下ろす直前の実座標で着地点を固定する。
+      const plant=nataTravelOn(a)&&a.id==='NH0'?.94:.83;
+      const u=clamp((t-start)/(end-start),0,1), mix=THREE.MathUtils.smoothstep(u,.13,plant);
+      const arrival=lerp(start,end,plant);
+      // 案Bの着地点は通れた円の内側。足先だけが柵の反対側に出るのを防ぐ。
+      const stride=nataTravelOn(a)?Math.min(1,(P.r-.025)/Math.hypot(x,z)):1;
+      nataSoleTarget(x*stride,z*stride,nataToe);
       // 跨いだ着地時刻までの実移動だけ使う。壁の内側や敵の座標へ先回りしない。
       if(!foot.goal&&t>=arrival){
         const before=t>motion.footTime?clamp((t-arrival)/(t-motion.footTime),0,1):0;
@@ -3993,7 +4060,7 @@ function nataFeet(a,motion,weight=1){
     foot.pitch=a?lerp(foot.fromPitch,pitch,THREE.MathUtils.smoothstep(t,0,.035)):0;
     const shin=leg.userData.shin,ankle=shin.children[0];
     if(weight<1){ nataFK[0].copy(leg.quaternion); nataFK[1].copy(shin.quaternion); nataFK[2].copy(ankle.quaternion); }
-    nataLegIK(leg,nataToe,foot.yaw,foot.pitch,i?1:-1);
+    nataLegIK(leg,nataToe,foot.yaw,foot.pitch,i?1:-1,a&&nataTravelOn(a));
     if(weight<1){ leg.quaternion.slerp(nataFK[0],1-weight); shin.quaternion.slerp(nataFK[1],1-weight); ankle.quaternion.slerp(nataFK[2],1-weight); }
   }
   motion.footTime=t; motion.footX=P.x; motion.footZ=P.z;
@@ -8695,7 +8762,7 @@ function tryAttack(kind,aimSnapshot=null){
 // 2026-12-03 鉈の一撃の比較試作（総監督の指示）。既定は無効。独立検証版の一時停止で切り替える。
 // 見た目と音だけを変える：振る音を刃が加速する時へ、命中音を重ね、火花を刃の当たった所へ、サルの体を当たった瞬間に弾く。
 // 攻撃力・技の時間・当たりの区間・ヒットストップ・ひるみ・回避できる時は変えない。
-const ATK_PROTO={on:false,snd:'C',kick:0.14,kickD:0.24,step:true,cam:false}; // snd：音の案（'A'／'B'／'C'。2026-12-03 から C を推薦）。step：踏み込みと全身の動き、cam：命中が見える位置へカメラを少し寄せる（試作が有効な時だけ。1段目で測り直すと遮りが減らなかったので既定は使わない。2026-12-03）
+const ATK_PROTO={on:false,snd:'C',kick:0.14,kickD:0.24,step:true,move:false,cam:false}; // snd：音の案（'A'／'B'／'C'。2026-12-03 から C を推薦）。step：踏み込みと全身の動き、cam：命中が見える位置へカメラを少し寄せる（試作が有効な時だけ。1段目で測り直すと遮りが減らなかったので既定は使わない。2026-12-03）
 function startAttack(kind,aimSnapshot=null){
   if(WEAPONS[P.weapon]?.boomer) return BOOM.st==='hand'?boomerAct(kind,aimSnapshot):false; // v0.64：飛去来器は投げる
   const chop=!!P.weapon&&wantsChop(); // v0.45：素手は採集動作をしない
@@ -8716,6 +8783,7 @@ function startAttack(kind,aimSnapshot=null){
   if(mv.swap){ P.swT=0; P.swCD=S.time+SWAP.cd; }
   // 見切り反撃は対象へ向けた角度を優先し、直後の通常エイムで上書きしない。
   P.facing=counterFacing==null?attackAimNow(aimSnapshot):counterFacing; P.atk.aimAngle=P.facing; P.buffer=null; if(P.weapon) f4AttachChop(P.atk); // 攻撃方向を開始時に固定。素手は伐採・採石に向かわせない
+  if(ATK_PROTO.move&&ATK_PROTO.on&&ATK_PROTO.step&&pm.classic&&weaponMesh&&fam==='nata'&&NATA_TRAVEL[id]&&!P.atk.chop) P.atk.moveWeapon=P.weapon;
   if(mv.kind==='heavy'){ heavyRing.visible=true; } else if(ATK_PROTO.on&&P.weapon) P.atk.swingAt=P.atk.a0; else sfx('swing'); // 2026-12-04：振る音の山（鳴り始めから約45ms）を刃先がいちばん速い所（1段目は 0.15〜0.18秒）へ合わせる
   return true;
 }
@@ -10611,7 +10679,7 @@ function updatePlayer(dt){
   P.moveMag=inp.mag; if(inp.mag>0) P.moveAng=Math.atan2(mx,mz);
   if(held.atk&&!P.atk&&!P.dodge&&P.stagger<=0) tryAttack('light');
   P.iframe=false;
-  let spd=0;
+  let spd=0, resolved=false;
   if(P.stagger>0){
     P.stagger-=dt; P.x+=(P.kx||0)*dt; P.z+=(P.kz||0)*dt; P.kx*=Math.pow(0.02,dt); P.kz*=Math.pow(0.02,dt);
   } else if(P.dodge){
@@ -10620,12 +10688,17 @@ function updatePlayer(dt){
     P.facing=d.ang; spd=v;
     if(d.t>=0.38){ P.dodge=null; const b=takeBuffer(); if(b) startAttack(b.k,b.aim); }
   } else if(P.atk){
-    const a=P.atk; a.t+=dt;
-    if(a.kind==='light'&&!a.chop){ if(a.t<a.a1){ P.x+=Math.sin(P.facing)*a.lungeV*dt; P.z+=Math.cos(P.facing)*a.lungeV*dt; spd=Math.max(spd,a.lungeV); } } // v0.45：踏み込み中も足が歩く
+    const a=P.atk, previous=a.t, moving=nataTravelOn(a); a.t+=dt;
+    if(a.kind==='light'&&!a.chop){ if(!moving&&a.t<a.a1){ P.x+=Math.sin(P.facing)*a.lungeV*dt; P.z+=Math.cos(P.facing)*a.lungeV*dt; spd=Math.max(spd,a.lungeV); } } // v0.45：踏み込み中も足が歩く
     else if(a.t<a.a0){ const attackAim=a.aimAngle==null?P.facing:a.aimAngle; P.facing+=clamp(angDiff(P.facing,attackAim),-3*dt,3*dt); heavyRing.position.set(P.x,groundH(P.x,P.z)+0.06,P.z); const s=0.6+a.t/a.a0*1.2; heavyRing.scale.set(s,1,s); }
     if(a.kind==='heavy'&&a.t>=a.a0&&!a.swung){ a.swung=true; heavyRing.visible=false; sfx(ATK_PROTO.on&&P.weapon?'heavySwingP':'heavySwing'); } // 比較試作：強攻撃の振る音（山は鳴り始めから約85ms＝振り下ろしの刃先がいちばん速い 0.45秒前後）
     if(a.swingAt!=null&&a.t>=a.swingAt){ a.swingAt=null; sfx('swingP'); } // 比較試作：振る音を刃が加速する時に
-    if(a.kind==='heavy'&&!a.chop&&a.t>=a.a0&&a.t<a.a1){ const v=(a.lungeD??a.mv.lunge)/Math.max(0.05,a.a1-a.a0); P.x+=Math.sin(P.facing)*v*dt; P.z+=Math.cos(P.facing)*v*dt; spd=Math.max(spd,v); } // v0.45：同上（強攻撃）
+    if(moving){
+      const delta=nataTravelAt(a.id,a.t*a.sp)-nataTravelAt(a.id,previous*a.sp);
+      if(delta>0) spd=nataAdvance(a,delta)/dt; else resolve(P,false);
+      resolved=true;
+    }
+    else if(a.kind==='heavy'&&!a.chop&&a.t>=a.a0&&a.t<a.a1){ const v=(a.lungeD??a.mv.lunge)/Math.max(0.05,a.a1-a.a0); P.x+=Math.sin(P.facing)*v*dt; P.z+=Math.cos(P.facing)*v*dt; spd=Math.max(spd,v); } // v0.45：同上（強攻撃）
     let act=false; if(a.mv.multi){ let wi=-1; a.mv.multi.forEach((w,i)=>{ if(a.t>=w[0]/a.sp&&a.t<=w[1]/a.sp+0.02) wi=i; }); if(wi>=0){ act=true; if(wi!==a.wi){ a.wi=wi; a.hit.clear(); } } } else act=a.t>=a.a0&&a.t<=a.a1+0.02;
     const tPrev=a.pt==null?0:a.pt; a.pt=a.t; // 前のフレームから今までに重なった当たりの窓を、すべて調べる（低いフレームレートでも抜けない）
     if(a.mv.throwAt&&!a.thrown&&a.t>=a.a0){ a.thrown=true; boomerThrow(a.throwKind); } // v0.64
@@ -10651,7 +10724,7 @@ function updatePlayer(dt){
     P.facing+=clamp(angDiff(P.facing,aim),-16*dt,16*dt);
   }
   if(P.atk||P.dodge||P.stagger>0){P.lvx48=0;P.lvz48=0;}
-  resolve(P,false);
+  if(!resolved) resolve(P,false);
   // 満腹・自然回復
   P.vegT=Math.max(0,P.vegT-dt);
   if(P.porridgeT>0){
@@ -10818,6 +10891,7 @@ function animatePlayer(dt,spd){
       const foot=pm.legs[i].userData.shin.children[0], state=W.feet[i];
       foot.updateWorldMatrix(true,false);
       foot.localToWorld(state.toe.set(0,-.075,.14));
+      if(nataTravelOn(nataAttack)) state.toe.y=Math.max(state.toe.y,groundH(state.toe.x,state.toe.z)+.016);
       nataToe.set(0,0,1).applyQuaternion(foot.getWorldQuaternion(_pq));
       state.yaw=Math.atan2(nataToe.x,nataToe.z);
     }
@@ -10971,8 +11045,19 @@ function animatePlayer(dt,spd){
     const travel=(P.x-W.stepX)*Math.sin(P.facing)+(P.z-W.stepZ)*Math.cos(P.facing);
     // 前足への荷重は衝突解決後に実際に進んだ分だけ。強攻撃は離地で体幹を先に送り、着地で吸収する。
     const weight=THREE.MathUtils.smoothstep(t,a.mv.a0*.65,a.mv.a1)*(1-settle);
-    Q.bodyFwd+=clamp(travel,0,.6)*.10*weight;
-    if(a.id==='NH0') Q.bodyFwd+=.065*THREE.MathUtils.smoothstep(t,.105,.26)*(1-THREE.MathUtils.smoothstep(t,.36,.478));
+    if(nataTravelOn(a)){
+      Q.bodyFwd=0; // 前進は衝突円が担う。腰と胸はその上で回す。
+      // 引く刃が体の左を通る間、腰の上で上体を反対側へ傾ける。
+      if(a.id==='N1'||a.id==='N3'){
+        const first=a.id==='N1';
+        const lean=THREE.MathUtils.smoothstep(t,first?.018:.015,first?.045:.056)*
+          (1-THREE.MathUtils.smoothstep(t,first?.056:.133,first?.080:.156));
+        Q.hipZ-=lean*(first?.13:.22); Q.chZ-=lean*.12;
+      }
+    }else {
+      Q.bodyFwd+=clamp(travel,0,.6)*.10*weight;
+      if(a.id==='NH0') Q.bodyFwd+=.065*THREE.MathUtils.smoothstep(t,.105,.26)*(1-THREE.MathUtils.smoothstep(t,.36,.478));
+    }
   }
   if(ready){
     Q.yoff=lerp(Q.yoff,(ready.rootY-Q.rootY)/pm.root.scale.y,settle);

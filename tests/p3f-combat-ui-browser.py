@@ -149,6 +149,15 @@ async def run(browser, route, w, h, touch, rotate=False):
             await press(k); seq.append(await k.inner_text())
         assert '案C' in seq[0] and '案B' in seq[1] and '現行' in seq[2], seq
         assert await ev("ATK_PROTO.on===false&&ATK_PROTO.snd==='C'")
+        # 攻撃の前進（案A／案B）の切り替え：比較試作が有効な時だけ押せる。既定は案A
+        mv = pg.locator('#atkMove')
+        assert await ev("$('atkMove').disabled===true&&!ATK_PROTO.move")
+        await press(k)
+        await press(mv); assert '案B' in await mv.inner_text() and await ev("ATK_PROTO.move===true")
+        await press(mv); assert '案A' in await mv.inner_text() and await ev("ATK_PROTO.move===false")
+        await press(mv); await press(k); await press(k)
+        assert await ev("ATK_PROTO.on===false&&ATK_PROTO.move===false&&$('atkMove').disabled===true")
+        ok(f'{tag} 攻撃の前進の切り替え：試作が有効な時だけ押せる・案A⇄案B・試作を切ると案A に戻る')
         ok(f'{tag} 鉈の比較試作の切り替え：{" → ".join(seq)}')
         await press(pg.locator('#btnResume'))
         await wait("S.mode==='playing'")

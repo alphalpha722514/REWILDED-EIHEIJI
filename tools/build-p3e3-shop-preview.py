@@ -30,7 +30,7 @@ BASE_BLOB = 'e6ed471b40b9baadca5b2feb6b96cb8745872e38'
 WORLD_REF = '759c69bfb70c053f8c918ecf6541509b66f5fdef'
 WORLD_BLOB = '9f44e8069523aa6c9133a414ead53f51661a20d4'
 DEFENSE_REF = 'd40d51c'
-DEFENSE_BLOB = '03b6fdc409afae6037e6c3a62f72fe2a0e7cf857'
+DEFENSE_BLOB = '9ec7eee4dd8ee341181f4cae77811433eaf54421'
 VARIANTS = {
     'defense': (DEFENSE_REF, DEFENSE_BLOB, 'eiheiji_p3fdefense_', 'P3-F 上志比防衛戦 試遊版'),
     'defense-check': (DEFENSE_REF, DEFENSE_BLOB, 'eiheiji_p3fdefensecheck_', 'P3-F 上志比防衛戦 独立検証版'),
@@ -340,6 +340,7 @@ def build(src, variant='interior'):
     <div class="btns" style="margin-bottom:10px;flex-wrap:wrap">
       <button id="combatProto" type="button">サルの動き：現行</button>
       <button id="atkProto" type="button">鉈の一撃：現行</button>
+      <button id="atkMove" type="button" disabled>攻撃の前進：今の移動量（案A）</button>
       <button id="combatRespawn" type="button">通常猿を出し直す</button>
     </div>
 ''' + anchor)

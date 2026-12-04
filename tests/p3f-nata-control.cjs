@@ -64,11 +64,17 @@ function metrics(all,ground){
     baseError:max(hits,r=>gap(r.base,r.curve[1])),tipError:max(hits,r=>gap(r.tip,r.curve[2])),
     hits:rows.at(-1).contact};
 }
+if(require.main!==module){module.exports={metrics,flat,incline};return;}
+const move=process.argv.includes('--move');
 const reporting=process.argv.includes('--report');
 const bench=process.argv.includes('--bench');
+const arg=(key,fallback)=>process.argv.includes(key)?process.argv[process.argv.indexOf(key)+1]:fallback;
 if(process.argv.includes('--geometry')){
+  const hz=Number(arg('--hz','60'));
+  assert([30,60].includes(hz));
+  const ground=process.argv.includes('--slope')?incline:flat;
   for(const name of ['single','chain','heavy']){
-    const rows=measure(true,true,{...sequences[name],audit:true,glb:true,soles:true,probe:true}).filter(r=>r.id);
+    const rows=measure(true,true,{...sequences[name],frameDt:1/hz,ground,skinGround:true,move,audit:true,glb:true,soles:true,probe:true}).filter(r=>r.id);
     const out={};
     for(const side of ['R','L']){
       const angles=rows.map(r=>{
@@ -79,16 +85,16 @@ if(process.argv.includes('--geometry')){
       });
       out[side]=[0,1].map(i=>[Math.min(...angles.map(a=>a[i])),Math.max(...angles.map(a=>a[i]))]);
     }
-    console.log(JSON.stringify({name,angles:out,sole:Math.min(...rows.flatMap(r=>r.soleY)),
+    if(move&&hz===60&&ground===flat) assert(rows.every(r=>r.bladeCrossings.length===0),'案Bの初期服と刃の線分 '+name);
+    console.log(JSON.stringify({name,hz,move,angles:out,sole:Math.min(...rows.flatMap(r=>r.soleY)),soleClearance:Math.min(...rows.flatMap(r=>r.soleClearance)),
       crossings:rows.filter(r=>r.bladeCrossings.length).map(r=>[r.frame,r.id,r.t,r.bladeCrossings])}));
   }
   return;
 }
 if(process.argv.includes('--frames')){
-  const arg=(key,fallback)=>process.argv.includes(key)?process.argv[process.argv.indexOf(key)+1]:fallback;
   const name=arg('--case','single'), hz=Number(arg('--hz','60')), ground=process.argv.includes('--slope')?incline:flat;
   assert(Object.hasOwn(sequences,name)&&[30,60].includes(hz),'入力列と fps');
-  for(const row of measure(!process.argv.includes('--off'),true,{...sequences[name],frameDt:1/hz,ground,glb:true,audit:true})){
+  for(const row of measure(!process.argv.includes('--off'),true,{...sequences[name],frameDt:1/hz,ground,move,glb:true,audit:true})){
     const height=p=>p[1]-ground(p[0],p[2]);
     console.log(JSON.stringify({...row,soleClearance:['heel','toe','heelR','toeR'].map(key=>height(row[key]))}));
   }

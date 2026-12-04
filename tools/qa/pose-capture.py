@@ -17,7 +17,7 @@ ROOT = Path(sys.argv[1]).resolve(); OUT = Path(sys.argv[2]); OUT.mkdir(parents=T
 PROTO = (sys.argv[3] if len(sys.argv) > 3 else 'off') == 'on'
 SEQ = sys.argv[4] if len(sys.argv) > 4 else os.environ.get('POSE_SEQ', 'l')
 W, H = int(os.environ.get('POSE_W', '960')), int(os.environ.get('POSE_H', '540'))
-VIEW = os.environ.get('POSE_VIEW', 'game')  # game＝ゲームのカメラ、side＝真横（原因の分析用）。1回の実行で片方だけ撮る（交互に撮るとカメラの補間が混ざる）
+VIEW = os.environ.get('POSE_VIEW', 'game')  # game＝ゲームのカメラ、side＝真横・front＝正面・oblique＝斜め前（原因の分析用）。1回の実行で片方だけ撮る（交互に撮るとカメラの補間が混ざる）
 
 SETUP = r"""(()=>{
   for(const e of enemies.slice()) if(e.mode==='duel'&&!e.removed) removeEnemy(e);
@@ -26,7 +26,7 @@ SETUP = r"""(()=>{
   const e=spawnEnemy('monkey',P.x+Math.sin(P.facing)*1.9,P.z+Math.cos(P.facing)*1.9,'duel',{aggro:true});
   e.rot=P.facing+Math.PI; e.hp=e.maxHp=9999; setState(e,'stun'); e.stunT=99; e.ind.visible=false; e.stars.visible=false;
   window.__foe=e; P.st=100; P.atk=null; P.buffer=null; P.lastMv=null; P.lastMvEnd=-9;
-  ATK_PROTO.on=window.__proto;
+  ATK_PROTO.on=window.__proto; if('move' in ATK_PROTO) ATK_PROTO.move=!!window.__move;
   for(let i=0;i<30;i++) f11Sim(1/60);
   return true;
 })()"""
@@ -80,7 +80,7 @@ async def main():
         await ev(page, "$('shopCheckCase').value='duel1'; 0")
         await page.locator('#btnNew').click()
         await page.wait_for_function("window.__ev(\"S.mode==='playing'&&REG.cur==='kamishihi'&&!REG.busy&&defensePreviewDuelN===1\")")
-        await ev(page, f"window.__proto={'true' if PROTO else 'false'}; 0")
+        await ev(page, f"window.__proto={'true' if PROTO else 'false'}; window.__move={'true' if os.environ.get('POSE_MOVE') == '1' else 'false'}; 0")  # POSE_MOVE=1：移動を伴う案（案B）
         await ev(page, SETUP)
         await page.wait_for_timeout(1500)
         rows = []
@@ -96,9 +96,11 @@ async def main():
                 await ev(page, "f11Sim(1/60); 0")
                 a = await ev(page, "P.atk?{id:P.atk.id,t:+P.atk.t.toFixed(4),a0:+P.atk.a0.toFixed(3),a1:+P.atk.a1.toFixed(3),dur:+P.atk.dur.toFixed(3),chain:+P.atk.chainT.toFixed(3)}:null")
                 if a: started = True
-                if VIEW == 'side':
-                    await ev(page, "(()=>{ const fx=Math.sin(P.facing), fz=Math.cos(P.facing), gy=groundH(P.x,P.z); const rx=-fz, rz=fx;"
-                                   " cam.override={p:new THREE.Vector3(P.x+rx*4.2+fx*0.9,gy+1.25,P.z+rz*4.2+fz*0.9),l:new THREE.Vector3(P.x+fx*0.9,gy+1.0,P.z+fz*0.9),fov:50}; return 0; })()")
+                if VIEW in ('side', 'front', 'oblique'):  # 分析用：真横（右）・正面・斜め前（右前45°）
+                    ox, oz = {'side': (1.0, 0.0), 'front': (0.0, 1.0), 'oblique': (0.7071, 0.7071)}[VIEW]
+                    await ev(page, "(()=>{ const fx=Math.sin(P.facing), fz=Math.cos(P.facing), gy=groundH(P.x,P.z); const rx=-fz, rz=fx; const ox=" + str(ox) + ", oz=" + str(oz) + ";"
+                                   " const cx=P.x+rx*4.2*ox+fx*(0.9+4.2*oz), cz=P.z+rz*4.2*ox+fz*(0.9+4.2*oz);"
+                                   " cam.override={p:new THREE.Vector3(cx,gy+1.25,cz),l:new THREE.Vector3(P.x+fx*0.6,gy+0.9,P.z+fz*0.6),fov:50}; return 0; })()")
                 await page.wait_for_timeout(90)  # 描画を1回以上進めて、最終の画面を撮る
                 await page.screenshot(path=str(OUT / f'{VIEW}-{n:03d}.png'))
                 parts = await ev(page, PARTS)

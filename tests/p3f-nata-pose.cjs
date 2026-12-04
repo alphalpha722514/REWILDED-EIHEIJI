@@ -48,6 +48,7 @@ const source = [
   section('function makeAtk(', '// 比較試作：刃の当たった所'),
   section('function endAttack(', '// ---- スタミナの輪'),
   section('function tryAttack(', '// 2026-12-03 鉈'),
+  section('function tryDodge(', 'function eat('),
   section('function f47WeaponScale(', '// 主人公から見た位置'),
   section('const D2R=', '// 武器の残像（先端'),
   section('function startAttack(', '// v0.58：攻撃の向き'),
@@ -92,31 +93,41 @@ function readNataTip(){
 }
 let nataTip;
 function measure(on, step, {combo=false, kind='light', weapon='nata2', frameDt=dt,queueOffset=.01,chainAim=0,soles=false,ground=()=>0,
-    opponent='front',glb=false,audit=false,probe=false,interrupt=null,timing=null}={}) {
-  const P={weapon,facing:0,x:0,z:0,walk:0,readyK:1,stagger:0,st:100,full:100,dur:100,blob:true};
+    move=false,distance=1.9,bodyContact=false,obstacle=null,opponent='front',skinGround=false,glb=false,audit=false,probe=false,interrupt=null,timing=null}={}) {
+  const P={weapon,r:.5,facing:0,x:0,z:0,walk:0,readyK:1,stagger:0,st:100,full:100,dur:100,blob:true};
   const S={mode:'playing',time:0,hitstop:0,shake:0};
-  const foe={id:1,type:'monkey',x:0,z:1.9,r:.45,state:'stun'};
+  const foe={id:1,type:'monkey',x:0,z:distance,r:.45,state:'stun'};
   if(opponent==='dead') foe.state='dead';
   if(opponent==='behind') foe.z=-1.9;
   const enemies=opponent==='none'?[]:[foe];
   if(opponent==='multiple') enemies.push({...foe,id:2,x:-.55});
   const contact=[];
   const camera=new three.PerspectiveCamera(64,960/540,.1,500);
-  // 固定の平地。入力・攻撃時計・踏み込み・軌跡判定・止め・描画姿勢は本編。
-  // 外部の音・粒子・HUD・敵AI・地形衝突は動かさない。
+  // 入力・攻撃時計・踏み込み・軌跡判定・止め・描画姿勢は本編。
+  // 地形と障害物は条件ごとに指定する。音・粒子・HUD・敵AIは動かさない。
   const context=vm.createContext({THREE:three,scene:new three.Scene(),P,S,enemies,
     camera,P3A:{},bossE:null,camFoe:()=>enemies[0]||null,camObstruct:()=>1,camPitchSettings:{sens:0},
     CAM_PITCH_SENS:[{gain:1}],FX_RNG:()=>.5,vibrate52:noop,torches:[],NPCS:[],fadeables:[],fadeForest:noop,p3fSight:noop,
-    toneTex:null,shadowBlob:noop,ATK_PROTO:{on,step},TAU:2*Math.PI,groundH:ground,dist:(x,z,u,w)=>Math.hypot(x-u,z-w),
+    toneTex:null,shadowBlob:noop,ATK_PROTO:{on,step,move},TAU:2*Math.PI,groundH:ground,dist:(x,z,u,w)=>Math.hypot(x-u,z-w),
     lerp:(a,b,t)=>a+(b-a)*t,clamp:(x,a,b)=>Math.min(b,Math.max(a,x)),angDiff:(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a)),
     slashTick:noop,updateDebug:noop,f48Plant:noop,trail2:{},TRUCK:{},SZR:{},P3D:{},WEAPONS:{},
     bossCinema52:()=>false,stfCutOn:()=>false,f4Busy:()=>false,wantsChop:()=>false,swapOpen:()=>false,
-    f4AttachChop:noop,sfx:noop,atkProtoHit:noop,damageEnemy:()=>contact.push(P.atk.t),weaponDmg:()=>18,
+    f4DropAll:noop,spawnParticles:noop,f4AttachChop:noop,sfx:noop,atkProtoHit:noop,damageEnemy:()=>contact.push(P.atk.t),weaponDmg:()=>18,
     p3cWear:()=>1,attackAimNow:aim=>aim??0,heavyRing:new three.Group(),f31Stam:mv=>mv.stam,spendSt:noop,
     f78Wpn:()=>null,equippedWeapon:()=>({}),updateStamina:noop,updateF6C:noop,inputWorld:()=>({x:0,z:0,mag:0}),
-    held:{},keys:new Set(),mouse:{},f4SpeedMul:()=>1,carrySpeedMul:()=>1,f47Stats:()=>({speed:0}),
+    held:{},keys:new Set(),mouse:{},f4SpeedMul:()=>1,carrySpeedMul:()=>1,f47Stats:()=>({speed:0,dodge:0}),
     resolve:noop,f7Update:noop,F11:{},F11D:{rawMax:.25,subDt:.05},updateSuzuki:noop,updateEnemies:noop,
     updateNPCs:noop,updateWorld:noop,updateEvent:noop,updateProgress:noop,stfUpdate:noop});
+  if(obstacle){
+    // 本編のグリッド・円と箱の衝突・座標の押し戻しをそのまま使用する。
+    Object.assign(context,{REG:{},BOUNDS:{minX:-50,maxX:50,minZ:-50,maxZ:50},isWater:()=>false});
+    vm.runInContext(section('const boxes=[];', 'function pointBoxDist('),context);
+    context.barrier=vm.runInContext('addBox',context)(0,obstacle.z+.1,10,.2,obstacle.tag);
+  }
+  if(bodyContact){
+    const contactCode=section('    const d=dist(e.x,e.z,P.x,P.z), rs=e.r+P.r;', '    if(e.pushV)');
+    context.updateEnemies=vm.runInContext('(dt)=>{for(const e of enemies){if(e.state!=="dead"&&!e.removed){'+contactCode+'}}}',context);
+  }
   const {pm,mesh,sim,press,blade,hit,updateView}=vm.runInContext(bonesOnly+'\n'+source+`
     const pm=player(CLASSIC_PLAYER_OPTS), weaponPivot=new THREE.Group(), weaponMesh=new THREE.Group();
     pm.armR.userData.hand.add(weaponPivot);weaponPivot.add(weaponMesh);weaponMesh.scale.setScalar(f47WeaponScale(P.weapon));
@@ -148,13 +159,16 @@ function measure(on, step, {combo=false, kind='light', weapon='nata2', frameDt=d
     const [L,R]=pm.legs;
     const ankle=L.getObjectByName('footL');
     const localPoint=(bone,x,y,z)=>bone.localToWorld(v(x,y,z)).toArray();
+    const soleClearance=skinGround?[]:undefined;
     const soleY=shoeVertices?.map(indices=>{
-      let y=Infinity;
+      let y=Infinity,clearance=Infinity;
       const vertex=v();
       for(const i of indices){
         pm.skin.boneTransform(i,vertex).applyMatrix4(pm.skin.matrixWorld);
         y=Math.min(y,vertex.y);
+        if(skinGround) clearance=Math.min(clearance,vertex.y-ground(vertex.x,vertex.z));
       }
+      if(skinGround) soleClearance.push(clearance);
       return y;
     });
     camera.updateMatrixWorld(true);
@@ -204,7 +218,7 @@ function measure(on, step, {combo=false, kind='light', weapon='nata2', frameDt=d
       palmL:localPoint(pm.armL.userData.hand,-.012,-.075,.005),
       gripLoad:!!pm.motion47.feet,
     }:{};
-    rows.push({...extra,supportTarget,joints,soleY,visibleBlade,screen,a0:a?.a0,a1:a?.a1,frame:rows.length-1,id:a?.id??null,t,hitstop:S.hitstop,contact:[...contact],
+    rows.push({...extra,supportTarget,joints,soleY,soleClearance,visibleBlade,screen,a0:a?.a0,a1:a?.a1,frame:rows.length-1,id:a?.id??null,t,hitstop:S.hitstop,contact:[...contact],
       rootY:a?.rootY,fwdOff:a?.fwdOff,hipTurn:pm.body.rotation.y,chestTurn:pm.chest.rotation.y,player:[P.x,0,P.z],hand:wp(pm.armR.userData.hand),freeHand:wp(pm.armL.userData.hand),
       grip:wp(mesh),support,base,tip,curve:P.atk?hit(P.atk,t).slice(0,3).map(p=>p.toArray()):null,
       body:wp(pm.body),hip:v().fromArray(wp(L)).lerp(v().fromArray(wp(R)),.5).toArray(),
