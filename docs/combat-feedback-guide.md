@@ -2,6 +2,8 @@
 
 `rewilded-combat-feedback` の原本。Claude Code（`.claude/skills/`）と Codex（`.agents/skills/`）の SKILL.md は、どちらもこの文書を指す。`rewilded-visual-qa`（見た目の撮影と評価）とは役目を分け、こちらは「攻撃の手応え」の比較だけを扱う。
 
+**使い方の決まり（2026-12-04 総監督指示）**：戦闘の改善（攻撃の音・動き・敵の反応・カメラ・戦闘中の画面）は、必ず `rewilded-combat-feedback` を使い、`docs/combat-feedback-guide.md` に沿って検証・報告する。Skill を呼び出せない環境では手順書を直接読む。Codex へ委任する時は、依頼文にこの決まりと手順書の場所を必ず書く（2026-12-04 総監督指示）。
+
 ## 1. 準備（コンテナが再起動したあとも同じ）
 
 ```bash
