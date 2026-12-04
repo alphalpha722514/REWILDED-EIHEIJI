@@ -93,7 +93,7 @@ function readNataTip(){
 }
 let nataTip;
 function measure(on, step, {combo=false, kind='light', weapon='nata2', frameDt=dt,queueOffset=.01,chainAim=0,soles=false,ground=()=>0,
-    move=false,distance=1.9,bodyContact=false,obstacle=null,opponent='front',skinGround=false,glb=false,audit=false,probe=false,interrupt=null,timing=null}={}) {
+    lock=true,ik=true,stance=false,prepare=null,move=false,distance=1.9,bodyContact=false,obstacle=null,opponent='front',skinGround=false,glb=false,audit=false,probe=false,interrupt=null,timing=null}={}) {
   const P={weapon,r:.5,facing:0,x:0,z:0,walk:0,readyK:1,stagger:0,st:100,full:100,dur:100,blob:true};
   const S={mode:'playing',time:0,hitstop:0,shake:0};
   const foe={id:1,type:'monkey',x:0,z:distance,r:.45,state:'stun'};
@@ -108,7 +108,7 @@ function measure(on, step, {combo=false, kind='light', weapon='nata2', frameDt=d
   const context=vm.createContext({THREE:three,scene:new three.Scene(),P,S,enemies,
     camera,P3A:{},bossE:null,camFoe:()=>enemies[0]||null,camObstruct:()=>1,camPitchSettings:{sens:0},
     CAM_PITCH_SENS:[{gain:1}],FX_RNG:()=>.5,vibrate52:noop,torches:[],NPCS:[],fadeables:[],fadeForest:noop,p3fSight:noop,
-    toneTex:null,shadowBlob:noop,ATK_PROTO:{on,step,move},TAU:2*Math.PI,groundH:ground,dist:(x,z,u,w)=>Math.hypot(x-u,z-w),
+    toneTex:null,shadowBlob:noop,ATK_PROTO:{on,step,move,lock,ik},TAU:2*Math.PI,groundH:ground,dist:(x,z,u,w)=>Math.hypot(x-u,z-w),
     lerp:(a,b,t)=>a+(b-a)*t,clamp:(x,a,b)=>Math.min(b,Math.max(a,x)),angDiff:(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a)),
     slashTick:noop,updateDebug:noop,f48Plant:noop,trail2:{},TRUCK:{},SZR:{},P3D:{},WEAPONS:{},
     bossCinema52:()=>false,stfCutOn:()=>false,f4Busy:()=>false,wantsChop:()=>false,swapOpen:()=>false,
@@ -133,6 +133,19 @@ function measure(on, step, {combo=false, kind='light', weapon='nata2', frameDt=d
     pm.armR.userData.hand.add(weaponPivot);weaponPivot.add(weaponMesh);weaponMesh.scale.setScalar(f47WeaponScale(P.weapon));
     scene.add(pm.g);cam.yaw=0;cam.foe=camFoe();
     ({pm,mesh:weaponMesh,sim:f11Sim,updateView:updateCamera,press:tryAttack,blade:weaponWorld,hit:swingPts})`,context);
+  // 診断スイッチのない第89回にも同じ比較を適用する。旧HTMLは書き換えない。
+  if(reference&&(!ik||!lock)&&!html.includes('ATK_PROTO.ik===false')){
+    vm.runInContext(`const solveReferenceLeg=nataLegIK;
+      nataLegIK=function(leg,toe,...rest){
+        if(!ATK_PROTO.ik) return;
+        if(!ATK_PROTO.lock){
+          leg.userData.shin.children[0].localToWorld(nataAnkle.set(0,-.075,.14));
+          const lift=toe.y-groundH(toe.x,toe.z);
+          toe.set(nataAnkle.x,groundH(nataAnkle.x,nataAnkle.z)+lift,nataAnkle.z);
+        }
+        solveReferenceLeg(leg,toe,...rest);
+      }`,context);
+  }
   if(glb) mesh.userData.wglb=weapon;
   if(timing){
     context.timedPose=(fn,dt,spd)=>{
@@ -142,6 +155,7 @@ function measure(on, step, {combo=false, kind='light', weapon='nata2', frameDt=d
     vm.runInContext('const originalPose=animatePlayer; animatePlayer=(dt,spd)=>timedPose(originalPose,dt,spd)',context);
   }
   if(soles) attachSkin(pm,context);
+  if(prepare) prepare({context,P,S,pm,sim});
   for(let i=0;i<36;i++){sim(dt);updateView(dt);}
   const wp = object => object.getWorldPosition(v()).toArray();
   const rows=[],bones=[];
@@ -228,6 +242,10 @@ function measure(on, step, {combo=false, kind='light', weapon='nata2', frameDt=d
       heelR:localPoint(R.getObjectByName('footR'),0,-.075,-.06),toeR:localPoint(R.getObjectByName('footR'),0,-.075,.14)});
   }
   sample();
+  if(stance){
+    for(let i=0;i<46;i++){sim(frameDt);updateView(frameDt);sample();}
+    return rows;
+  }
   press(kind,0);
   assert(P.atk,'攻撃開始');
   const queued=new Set(), next=combo===true?{N1:'light',N2:'light'}:combo;
@@ -286,9 +304,11 @@ for(const [name,options] of Object.entries(sequences)){
   sameCombat(samples[name+'_off'],samples[name+'_on']);
   assert.deepEqual(measure(true,false,{...options,soles:withSoles}),samples[name+'_off'],'step無効 '+name);
 }
-// 試作の静止構えでも両足を接地させる。手持ち・腰・胸は従来の構えへ戻る。
-for(const i of [0,on.length-1]) for(const key of ['base','tip','body','chest','head','hand'])
-  assert.deepEqual(on[i][key],off[i][key],key+' 構え');
+// 腰を高くした案Aはその構えへ戻る。試作OFFの座標は --compare で旧版と全行照合する。
+for(const key of ['base','tip','body','chest','head','hand']){
+  const first=on[0],last=on.at(-1);
+  assert(gap(first[key].map((n,i)=>n-first.player[i]),last[key].map((n,i)=>n-last.player[i]))<.012,key+' 構えへ復帰');
+}
 assert(on.at(-1).contact.length===1,'単発は1回命中');
 const touch=on.find(r=>r.contact.length);
 assert(Math.abs(touch.t-1/6)<1e-9);
@@ -300,8 +320,8 @@ sameCombat(measure(false,true,{combo:true,queueOffset:-.05}),early);
 assert(early.some(r=>r.id==='N2'&&r.t===0&&r.contact.length===1),'先行入力した段が初段の接触と同じコマに始まる');
 assert(maxGrip(measure(true,true,{frameDt:1/240,weapon:'nata3'}))<.008,'高速の鉈');
 const wind=on.find(r=>r.frame===4);
-assert(touch.head[0]-wind.head[0]>.65&&wind.head[1]-touch.head[1]>.25,'溜めから接触の横移動と沈み');
-assert(wind.toe[1]-touch.toe[1]>.06,'前足のつま先測定点が接触で下がる');
+assert(wind.hip[0]<-.05&&touch.hip[0]>.05&&wind.hip[1]>touch.hip[1], '左足で溜め、右足へ腰を送って受ける');
+assert(wind.toeR[1]-touch.toeR[1]>.06&&wind.toe[1]<.02,'左足を残し、右足を接触前に着ける');
 for(const id of ['N2','N3']){
   const i=chain.findIndex(r=>r.id===id), previous=chain[i-1], entry=chain[i];
   assert(i>0&&entry.t===0);
@@ -334,7 +354,7 @@ for(const rows of [on,double,chain,heavy,samples.thrust_on,samples.spin_on]){
 const turn=at(chain,'N2',10/60),cut=at(chain,'N3',8/60);
 assert.deepEqual(chain.at(-1).contact,[1/6,1/6,8/60]);
 const returnWind=at(chain,'N2',5/60), high=at(chain,'N3',.10);
-assert(turn.screen.head[0]-returnWind.screen.head[0]>35,'返しの左右の切り返し');
+assert(returnWind.hip[0]>.09&&turn.hip[0]<-.05,'返しで右から左へ腰を移す');
 assert(high.hip[1]-cut.hip[1]>.25&&cut.screen.head[1]-high.screen.head[1]>12,'袈裟の斜めの落差');
 for(const r of [land,turn,cut]){
   for(const key of ['toe','heel','toeR','heelR']) assert(Math.abs(r[key][1])<.025,'着地 '+r.id+' '+key);
@@ -349,10 +369,10 @@ results.early=early;
 if(withSoles){
   results.soles=on.map(({frame,t,soleY,visibleBlade})=>({frame,t,soleY,visibleBlade}));
   const atFrame=frame=>on.find(r=>r.frame===frame);
-  assert(atFrame(4).soleY[0]>.06&&atFrame(4).soleY[1]<.015,'初段、溜めで前の靴だけを浮かす');
-  for(const r of [atFrame(9),land,turn,cut,at(chain,'N3',17/60)])
+  assert(atFrame(3).soleY[1]>.06&&atFrame(3).soleY[0]<.015,'初段、溜めで前の靴だけを浮かす');
+  for(const r of [atFrame(7),land,turn,cut,at(chain,'N3',17/60)])
     assert(r.soleY.every(y=>Math.abs(y)<.015),'靴の描画頂点が地面の1.5cm以内 '+r.id+' f'+r.frame+' '+r.soleY);
-  assert(Math.abs(atFrame(16).soleY[0])<.015,'初段の振り抜きの前足');
+  assert(Math.abs(atFrame(16).soleY[1])<.015,'初段の振り抜きの前足');
   assert(atFrame(9).visibleBlade>=6,'初段の接触で刃の半分以上の測定点に背面から視線が通る');
 }
 const savedRows=process.argv.indexOf('--compare-json');

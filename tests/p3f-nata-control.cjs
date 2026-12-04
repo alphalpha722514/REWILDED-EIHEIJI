@@ -110,6 +110,24 @@ if(bench){
   console.log(JSON.stringify({calls:timing.length,median_us:timing[Math.floor(timing.length*.5)],p95_us:timing[Math.floor(timing.length*.95)]}));
   return;
 }
+// --move の通常実行でも移動を伴う経路を通す。案Aとの座標一致は案Bの仕様に合わない。
+if(move&&!reporting){
+  for(const hz of [30,60]) for(const ground of [flat,incline]){
+    for(const [name,options] of Object.entries(sequences)){
+      const rows=measure(true,true,{...options,frameDt:1/hz,ground,move,glb:true,audit:true});
+      const m=metrics(rows,ground);
+      assert(m.draw<1e-9&&m.grip<.008&&m.hits.length>=1,name+' 案Bの握りと命中');
+      if(ground===flat) assert(m.baseError<1e-9,'案Bの平地の刃元');
+      if(name==='single') assert(Math.abs(rows.at(-1).player[2]-.42)<1e-8,'案Bの初段の前進');
+    }
+    for(const tag of ['wall','fence','facility']){
+      const rows=measure(true,true,{move,ground,frameDt:1/hz,obstacle:{z:.70,tag}});
+      assert(rows.every(r=>r.player[2]<=.200001),'案Bの障害物停止 '+tag);
+    }
+  }
+  console.log('合格　案Bで6入力列・平地と斜面・30/60 Hzの移動と命中、壁・柵・設備前の停止');
+  return;
+}
 const sampled={};
 for(const [terrain,ground] of [['平地',flat],['斜面',incline]]) for(const hz of [60,30]){
   for(const [name,options] of Object.entries(sequences)){
@@ -125,8 +143,8 @@ for(const [terrain,ground] of [['平地',flat],['斜面',incline]]) for(const hz
         assert(m.draw<1e-10,'描画原点と主人公');
         assert(m.grip<.008,'主手 '+name);
         for(const foot of [m.L,m.R]) assert(foot.min>-.014,'足の埋まり '+terrain+name);
-        if(terrain==='平地'&&hz===60) for(const foot of [m.L,m.R])
-          assert(foot.largest<.010,'支持区間の踵とつま先 '+name+' '+foot.largest);
+        if(terrain==='平地') for(const foot of [m.L,m.R])
+          assert(foot.largest<.002,'支持区間の踵とつま先 '+name+' '+foot.largest);
         assert(m.final<.012,'通常構えへの受け渡し '+name);
         const heavy=rows.filter(r=>r.id?.startsWith('NH')&&r.t>=.09&&r.t<=returns[r.id]);
         for(const r of heavy) assert(gap(r.freeHand,r.supportTarget)<.009,'正式模型の柄頭 '+name);
