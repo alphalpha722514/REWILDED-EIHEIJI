@@ -1,6 +1,7 @@
 // 描画直前の骨と武器を、実際の classic の親子・r128・本編の姿勢適用順で測る。
 // node tests/p3f-nata-pose.cjs --frames で、各コマの世界座標を JSON で出す。
 // --compare 旧本体.html で、同じ計測器で試作OFFの全行とONの命中窓を旧版と照合する。
+// --compare-json は --reference の出力を直接読む。
 // --soles を加えると、初期服のスキン付き靴の描画頂点で最低高も検査する。
 const fs = require('node:fs');
 const path = require('node:path');
@@ -76,23 +77,42 @@ function attachSkin(pm,context){
   pm.skin.bind(new three.Skeleton(bones));
   pm.parts=skinTemplate.parts;
 }
-function measure(on, step, {combo=false, kind='light', weapon='nata2', frameDt=dt,queueOffset=.01,soles=false}={}) {
+// 正式なLv2で表示されるGLBの鋼の先端。ゲームのWTIP測定点と区別する。
+function readNataTip(){
+  const file=fs.readFileSync(path.join(root,'assets/models/weapons/normal/nata/game/nata_normal.glb'));
+  const size=file.readUInt32LE(12), gltf=JSON.parse(file.subarray(20,20+size));
+  const positions=gltf.accessors[gltf.meshes[0].primitives[0].attributes.POSITION];
+  const view=gltf.bufferViews[positions.bufferView], start=28+size+(view.byteOffset||0)+(positions.byteOffset||0);
+  let tip;
+  for(let i=0;i<positions.count;i++){
+    const at=start+i*(view.byteStride||12), y=file.readFloatLE(at+4);
+    if(!tip||y<tip[1]) tip=[file.readFloatLE(at),y,file.readFloatLE(at+8)];
+  }
+  return tip.map(x=>x*1.046);
+}
+let nataTip;
+function measure(on, step, {combo=false, kind='light', weapon='nata2', frameDt=dt,queueOffset=.01,chainAim=0,soles=false,ground=()=>0,
+    opponent='front',glb=false,audit=false,probe=false,interrupt=null,timing=null}={}) {
   const P={weapon,facing:0,x:0,z:0,walk:0,readyK:1,stagger:0,st:100,full:100,dur:100,blob:true};
   const S={mode:'playing',time:0,hitstop:0,shake:0};
   const foe={id:1,type:'monkey',x:0,z:1.9,r:.45,state:'stun'};
+  if(opponent==='dead') foe.state='dead';
+  if(opponent==='behind') foe.z=-1.9;
+  const enemies=opponent==='none'?[]:[foe];
+  if(opponent==='multiple') enemies.push({...foe,id:2,x:-.55});
   const contact=[];
   const camera=new three.PerspectiveCamera(64,960/540,.1,500);
   // 固定の平地。入力・攻撃時計・踏み込み・軌跡判定・止め・描画姿勢は本編。
   // 外部の音・粒子・HUD・敵AI・地形衝突は動かさない。
-  const context=vm.createContext({THREE:three,scene:new three.Scene(),P,S,enemies:[foe],
-    camera,P3A:{},bossE:null,camFoe:()=>foe,camObstruct:()=>1,camPitchSettings:{sens:0},
+  const context=vm.createContext({THREE:three,scene:new three.Scene(),P,S,enemies,
+    camera,P3A:{},bossE:null,camFoe:()=>enemies[0]||null,camObstruct:()=>1,camPitchSettings:{sens:0},
     CAM_PITCH_SENS:[{gain:1}],FX_RNG:()=>.5,vibrate52:noop,torches:[],NPCS:[],fadeables:[],fadeForest:noop,p3fSight:noop,
-    toneTex:null,shadowBlob:noop,ATK_PROTO:{on,step},TAU:2*Math.PI,groundH:()=>0,dist:(x,z,u,w)=>Math.hypot(x-u,z-w),
-    lerp:(a,b,t)=>a+(b-a)*t,clamp:(x,a,b)=>Math.min(b,Math.max(a,x)),angDiff:(a,b)=>b-a,
+    toneTex:null,shadowBlob:noop,ATK_PROTO:{on,step},TAU:2*Math.PI,groundH:ground,dist:(x,z,u,w)=>Math.hypot(x-u,z-w),
+    lerp:(a,b,t)=>a+(b-a)*t,clamp:(x,a,b)=>Math.min(b,Math.max(a,x)),angDiff:(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a)),
     slashTick:noop,updateDebug:noop,f48Plant:noop,trail2:{},TRUCK:{},SZR:{},P3D:{},WEAPONS:{},
     bossCinema52:()=>false,stfCutOn:()=>false,f4Busy:()=>false,wantsChop:()=>false,swapOpen:()=>false,
     f4AttachChop:noop,sfx:noop,atkProtoHit:noop,damageEnemy:()=>contact.push(P.atk.t),weaponDmg:()=>18,
-    p3cWear:()=>1,attackAimNow:()=>0,heavyRing:new three.Group(),f31Stam:mv=>mv.stam,spendSt:noop,
+    p3cWear:()=>1,attackAimNow:aim=>aim??0,heavyRing:new three.Group(),f31Stam:mv=>mv.stam,spendSt:noop,
     f78Wpn:()=>null,equippedWeapon:()=>({}),updateStamina:noop,updateF6C:noop,inputWorld:()=>({x:0,z:0,mag:0}),
     held:{},keys:new Set(),mouse:{},f4SpeedMul:()=>1,carrySpeedMul:()=>1,f47Stats:()=>({speed:0}),
     resolve:noop,f7Update:noop,F11:{},F11D:{rawMax:.25,subDt:.05},updateSuzuki:noop,updateEnemies:noop,
@@ -102,6 +122,14 @@ function measure(on, step, {combo=false, kind='light', weapon='nata2', frameDt=d
     pm.armR.userData.hand.add(weaponPivot);weaponPivot.add(weaponMesh);weaponMesh.scale.setScalar(f47WeaponScale(P.weapon));
     scene.add(pm.g);cam.yaw=0;cam.foe=camFoe();
     ({pm,mesh:weaponMesh,sim:f11Sim,updateView:updateCamera,press:tryAttack,blade:weaponWorld,hit:swingPts})`,context);
+  if(glb) mesh.userData.wglb=weapon;
+  if(timing){
+    context.timedPose=(fn,dt,spd)=>{
+      const t=process.hrtime.bigint(); fn(dt,spd);
+      if(P.atk) timing.push(Number(process.hrtime.bigint()-t)/1000);
+    };
+    vm.runInContext('const originalPose=animatePlayer; animatePlayer=(dt,spd)=>timedPose(originalPose,dt,spd)',context);
+  }
   if(soles) attachSkin(pm,context);
   for(let i=0;i<36;i++){sim(dt);updateView(dt);}
   const wp = object => object.getWorldPosition(v()).toArray();
@@ -151,8 +179,32 @@ function measure(on, step, {combo=false, kind='light', weapon='nata2', frameDt=d
         if(!ray.intersectObject(pm.skin).length) visibleBlade++;
       }
     }
+    // 本編の初期服のスキンに対し、刃元〜先端の線分を両側から通す。指や刃の体積は含まない。
+    const metalTip=glb&&audit?localPoint(mesh,...(nataTip??=readNataTip())):null;
+    const bladeCrossings=new Set();
+    if(probe&&pm.skin&&a){
+      const ray=new three.Raycaster(), indices=pm.skin.geometry.attributes.skinIndex,weights=pm.skin.geometry.attributes.skinWeight;
+      for(const [from,to] of [[base,tip],[tip,base],[base,metalTip||tip],[metalTip||tip,base]]){
+        const direction=v().fromArray(to).sub(v().fromArray(from));
+        ray.far=direction.length(); ray.set(v().fromArray(from),direction.normalize());
+        for(const h of ray.intersectObject(pm.skin)){
+          const id=h.face.a; let joint=0;
+          for(let j=1;j<4;j++) if(weights.array[4*id+j]>weights.array[4*id+joint]) joint=j;
+          bladeCrossings.add(pm.skin.skeleton.bones[indices.array[4*id+joint]].name);
+        }
+      }
+    }
     const joints=Object.fromEntries(bones.map(b=>[b.name,[...wp(b),...b.getWorldQuaternion(new three.Quaternion()).toArray()]]));
-    rows.push({joints,soleY,visibleBlade,screen,a0:a?.a0,a1:a?.a1,frame:rows.length-1,id:a?.id??null,t,hitstop:S.hitstop,contact:[...contact],
+    const supportTarget=glb?localPoint(mesh,0,.22,0):localPoint(mesh,-.078,.105,0);
+    const extra=audit?{
+      metalTip,bladeCrossings:[...bladeCrossings],drawn:wp(pm.g),facing:P.facing,aim:a?.aimAngle??P.facing,
+      gripQ:mesh.getWorldQuaternion(new three.Quaternion()).toArray(),
+      wrist:pm.armR.userData.hand.rotation.toArray().slice(0,3),
+      palm:localPoint(pm.armR.userData.hand,.012,-.075,.005),
+      palmL:localPoint(pm.armL.userData.hand,-.012,-.075,.005),
+      gripLoad:!!pm.motion47.feet,
+    }:{};
+    rows.push({...extra,supportTarget,joints,soleY,visibleBlade,screen,a0:a?.a0,a1:a?.a1,frame:rows.length-1,id:a?.id??null,t,hitstop:S.hitstop,contact:[...contact],
       rootY:a?.rootY,fwdOff:a?.fwdOff,hipTurn:pm.body.rotation.y,chestTurn:pm.chest.rotation.y,player:[P.x,0,P.z],hand:wp(pm.armR.userData.hand),freeHand:wp(pm.armL.userData.hand),
       grip:wp(mesh),support,base,tip,curve:P.atk?hit(P.atk,t).slice(0,3).map(p=>p.toArray()):null,
       body:wp(pm.body),hip:v().fromArray(wp(L)).lerp(v().fromArray(wp(R)),.5).toArray(),
@@ -168,18 +220,20 @@ function measure(on, step, {combo=false, kind='light', weapon='nata2', frameDt=d
   for(let i=0;i<Math.ceil(3/frameDt)&&P.atk;i++){
     const a=P.atk;
     if(next?.[a.id]&&a.t>=a.chainT+queueOffset&&!queued.has(a.id)){
-      press(next[a.id],0);
+      press(next[a.id],chainAim);
       queued.add(a.id);
     }
+    if(interrupt&&interrupt({i,P,S,pm,mesh,sim,context,sample,frameDt})) break;
     sim(frameDt);updateView(frameDt);sample();
   }
-  assert(!P.atk,'攻撃終了');
+  if(!interrupt) assert(!P.atk,'攻撃終了');
   return JSON.parse(JSON.stringify(rows));
 }
 const sequences={
   single:{}, heavy:{kind:'heavy'}, double:{combo:{N1:'light'}}, chain:{combo:true},
   thrust:{combo:{N1:'heavy'}}, spin:{combo:{N1:'light',N2:'heavy'}}
 };
+if(require.main!==module){ module.exports={measure,sequences,three}; return; }
 const withSoles=process.argv.includes('--soles');
 const samples={};
 for(const [name,options] of Object.entries(sequences)){
@@ -218,8 +272,9 @@ for(const [name,options] of Object.entries(sequences)){
   sameCombat(samples[name+'_off'],samples[name+'_on']);
   assert.deepEqual(measure(true,false,{...options,soles:withSoles}),samples[name+'_off'],'step無効 '+name);
 }
-assert.deepEqual(on[0],off[0]);
-assert.deepEqual(on.at(-1),off.at(-1));
+// 試作の静止構えでも両足を接地させる。手持ち・腰・胸は従来の構えへ戻る。
+for(const i of [0,on.length-1]) for(const key of ['base','tip','body','chest','head','hand'])
+  assert.deepEqual(on[i][key],off[i][key],key+' 構え');
 assert(on.at(-1).contact.length===1,'単発は1回命中');
 const touch=on.find(r=>r.contact.length);
 assert(Math.abs(touch.t-1/6)<1e-9);
@@ -251,12 +306,12 @@ assert(land.contact.length===1&&Math.abs(land.contact[0]-29/60)<1e-9);
 assert(raised.hand[1]>raised.head[1]+.25&&raised.freeHand[1]>raised.head[1]+.20,'頭上で両手が柄を支える');
 assert(Math.abs(raised.screen.elbowL[0]-raised.screen.elbowR[0])>15,'背面で両肘が分かれる');
 assert(raised.screen.shoulder[1]+50<land.screen.shoulder[1]&&height(raised,'hip')-height(land,'hip')>1,'振り下ろしの肩と腰の落差');
-for(const r of heavy.filter(r=>r.t>=.09&&r.t<=.58)) assert(gap(r.support,r.freeHand)<.008,'柄頭側の左手 f'+r.frame);
+for(const r of heavy.filter(r=>r.t>=.09&&r.t<=.58)) assert(gap(r.supportTarget,r.freeHand)<.008,'柄頭側の左手 f'+r.frame);
 for(const [name,id,until,count,hitAt] of [['thrust_on','NH1',.32,2,11/60],['spin_on','NH2',.42,3,13/60]]){
   const rows=samples[name], contacts=rows.at(-1).contact;
   assert.equal(contacts.length,count);
   assert(Math.abs(contacts.at(-1)-hitAt)<1e-9);
-  for(const r of rows.filter(r=>r.id===id&&r.t>=.09&&r.t<=until)) assert(gap(r.support,r.freeHand)<.008,'連続強攻撃の左手 '+id);
+  for(const r of rows.filter(r=>r.id===id&&r.t>=.09&&r.t<=until)) assert(gap(r.supportTarget,r.freeHand)<.008,'連続強攻撃の左手 '+id);
 }
 for(const rows of [on,double,chain,heavy,samples.thrust_on,samples.spin_on]){
   assert(gap(rows.at(-1).tip,rows.at(-2).tip)<.005,'手持ちへ戻る刃先');
@@ -273,7 +328,7 @@ for(const r of [land,turn,cut]){
 for(const [id,rows,t0,t1] of [['NH0',heavy,29/60,.55],['N2',double,.15,.20],['N3',chain,8/60,.15]]){
   const first=at(rows,id,t0);
   for(const r of rows.filter(r=>r.id===id&&r.t>=t0-1e-9&&r.t<=t1)){
-    assert(gap(first.ankle,r.ankle)<.012,'踏んだ足の滑り '+id);
+    assert(gap(first.toe,r.toe)<.010,'つま先を支点にした足の滑り '+id);
   }
 }
 results.early=early;
@@ -286,13 +341,14 @@ if(withSoles){
   assert(Math.abs(atFrame(16).soleY[0])<.015,'初段の振り抜きの前足');
   assert(atFrame(9).visibleBlade>=6,'初段の接触で刃の半分以上の測定点に背面から視線が通る');
 }
-const compareArg=process.argv.indexOf('--compare');
+const savedRows=process.argv.indexOf('--compare-json');
+const compareArg=savedRows>=0?savedRows:process.argv.indexOf('--compare');
 if(compareArg>=0){
   const file=process.argv[compareArg+1];
   assert(file,'--compare の後に旧本体のHTMLを指定してください');
   const args=[__filename,'--reference',file];
   if(withSoles) args.push('--soles');
-  const old=JSON.parse(require('node:child_process').execFileSync(process.execPath,args,{maxBuffer:64*1024*1024}));
+  const old=JSON.parse(savedRows>=0?fs.readFileSync(file):require('node:child_process').execFileSync(process.execPath,args,{maxBuffer:64*1024*1024}));
   for(const name of Object.keys(sequences)){
     assert.deepEqual(samples[name+'_off'],old[name+'_off'],'変更前後の試作なし全行 '+name);
     sameCombat(old[name+'_on'],samples[name+'_on']);
