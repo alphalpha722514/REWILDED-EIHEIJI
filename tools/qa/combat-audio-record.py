@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """ブラウザーのゲームの音（WebAudio の出力をそのまま）を、実時間で録音する。鉈の一撃の比較用。
-使い方：source tools/qa/setup.sh; python3 tools/qa/combat-audio-record.py <出力フォルダ> <cur|A|B> <duel|raid>
+使い方：source tools/qa/setup.sh; python3 tools/qa/combat-audio-record.py <出力フォルダ> <cur|A|B|C> <duel|raid|heavy>（heavy＝強攻撃。2026-12-04）
 - duel：前庭で動かないサル（体力を多くした）に、空振り3回→単発5回→約20秒の連打。途中で効果音のオフ→オン、一時停止→再開を1回ずつ。
 - raid：独立検証版の「本隊の第3波の途中」から約30秒、入口のそばで攻撃を続ける（BGM・半鐘・サル・スズキあり）。
 音の出力先は AudioContext の destination につながる全部（BGM・環境音・効果音）。端末のスピーカーの音ではない。
@@ -68,10 +68,10 @@ async def main():
         await pg.add_init_script(INIT)
         await pg.goto('http://game.local/previews/p3f-defense-check/index.html', timeout=300000)
         await pg.wait_for_function("window.__ev&&window.__ev(\"S.mode==='title'\")")
-        stage = 'duel1' if MODE == 'duel' else 'wave3'
+        stage = 'duel1' if MODE in ('duel', 'heavy') else 'wave3'
         await ev(pg, f"$('shopCheckCase').value='{stage}'")
         await pg.locator('#btnNew').click()
-        ready = "S.mode==='playing'&&REG.cur==='kamishihi'&&!REG.busy" + ("&&defensePreviewDuelN===1" if MODE == 'duel' else "&&p3fBattle?.main&&p3fBattle.members.length>0")
+        ready = "S.mode==='playing'&&REG.cur==='kamishihi'&&!REG.busy" + ("&&defensePreviewDuelN===1" if MODE in ('duel', 'heavy') else "&&p3fBattle?.main&&p3fBattle.members.length>0")
         await pg.wait_for_function(f"window.__ev(\"{ready}\")")
         await ev(pg, f"audioInit(); S.muted=false; COMBAT_PROTO.on=false; ATK_PROTO.on={'false' if VAR == 'cur' else 'true'}; ATK_PROTO.snd='{VAR if VAR != 'cur' else 'B'}';")
         await pg.wait_for_timeout(1500)
@@ -80,7 +80,14 @@ async def main():
         marks = []
         t0 = time.time()
         mark = lambda name: marks.append([round(time.time() - t0, 2), name])
-        if MODE == 'duel':
+        if MODE == 'heavy':  # 2026-12-04：強攻撃（空振り2回→命中4回）。1回ずつ技が終わるまで待つ
+            await ev(pg, "const e=enemies.find(e=>e.mode==='duel'&&!e.removed); e.hp=e.maxHp=9999; setState(e,'stun'); e.stunT=999; window.__foe=e; P.st=100;")
+            place = "const e=window.__foe; e.stunT=999; if(e.state!=='stun') setState(e,'stun'); P.x=e.x-1.7; P.z=e.z; P.facing=Math.PI/2; P.st=100; P.lastMv=null; P.lastMvEnd=-9;"
+            for i in range(6):
+                face = "P.facing=-Math.PI/2;" if i < 2 else ""
+                await ev(pg, place + face + "tryAttack('heavy',P.facing);"); mark('強攻撃・空振り' if i < 2 else '強攻撃・命中')
+                await pg.wait_for_timeout(1400)
+        elif MODE == 'duel':
             await ev(pg, "const e=enemies.find(e=>e.mode==='duel'&&!e.removed); e.hp=e.maxHp=9999; setState(e,'stun'); e.stunT=999; window.__foe=e; P.st=100;")
             place = "const e=window.__foe; P.x=e.x-1.7; P.z=e.z; P.facing=Math.PI/2; P.st=100;"
             # 空振り3回（背を向けて振る）
