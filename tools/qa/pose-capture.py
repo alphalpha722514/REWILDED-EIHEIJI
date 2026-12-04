@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""攻撃の動きを、ゲームの時計を止めて1/60秒ずつ進め、描画した後の最終の姿勢を記録する（2026-12-04）。
+使い方：source tools/qa/setup.sh; python3 tools/qa/pose-capture.py <作業ツリー> <出力フォルダ> [off|on] [攻撃の並び]
+- off＝比較試作なし（現行）、on＝比較試作あり（ATK_PROTO.on）。
+- 攻撃の並び（POSE_SEQ、既定 "l"）：l＝通常攻撃（押し続けると連続技）、h＝強攻撃。例 "lll"（1〜3段目）、"h"。
+- 出すもの：各コマの画面（POSE_VIEW=game：ゲームのカメラ game-NNN.png／POSE_VIEW=side：主人公の右の真横 side-NNN.png）と、
+  pose.json（各コマの攻撃の ID・時刻・区間と、描画の直前の各部位の世界座標と向き：腰・胸・頭・上腕・前腕・手・腿・すね・足・刃の根元と先）。
+- 画面は描画した後の最終状態（`renderer.render` の後）。姿勢を計算する途中の値ではない。
+- 真横のカメラは原因の分析用。見栄えの評価はゲームのカメラの画面で行う。"""
+import asyncio, json, os, sys
+from pathlib import Path
+from urllib.parse import urlsplit
+from playwright.async_api import async_playwright
+
+ROOT = Path(sys.argv[1]).resolve(); OUT = Path(sys.argv[2]); OUT.mkdir(parents=True, exist_ok=True)
+PROTO = (sys.argv[3] if len(sys.argv) > 3 else 'off') == 'on'
+SEQ = sys.argv[4] if len(sys.argv) > 4 else os.environ.get('POSE_SEQ', 'l')
+W, H = int(os.environ.get('POSE_W', '960')), int(os.environ.get('POSE_H', '540'))
+VIEW = os.environ.get('POSE_VIEW', 'game')  # game＝ゲームのカメラ、side＝真横（原因の分析用）。1回の実行で片方だけ撮る（交互に撮るとカメラの補間が混ざる）
+
+SETUP = r"""(()=>{
+  for(const e of enemies.slice()) if(e.mode==='duel'&&!e.removed) removeEnemy(e);
+  F11.hold=true; S.slowmo=0; S.hitstop=0;
+  const t=P3F_SITE.tower; P.x=t.x-4; P.z=t.z-2; P.facing=Math.PI*0.5; setCam(P.facing);
+  const e=spawnEnemy('monkey',P.x+Math.sin(P.facing)*1.9,P.z+Math.cos(P.facing)*1.9,'duel',{aggro:true});
+  e.rot=P.facing+Math.PI; e.hp=e.maxHp=9999; setState(e,'stun'); e.stunT=99; e.ind.visible=false; e.stars.visible=false;
+  window.__foe=e; P.st=100; P.atk=null; P.buffer=null; P.lastMv=null; P.lastMvEnd=-9;
+  ATK_PROTO.on=window.__proto;
+  for(let i=0;i<30;i++) f11Sim(1/60);
+  return true;
+})()"""
+
+PARTS = r"""(()=>{
+  const v=new THREE.Vector3(), q=new THREE.Quaternion(), e=new THREE.Euler();
+  const P_=o=>{ if(!o) return null; o.getWorldPosition(v); o.getWorldQuaternion(q); e.setFromQuaternion(q,'YXZ'); return {p:[+v.x.toFixed(3),+v.y.toFixed(3),+v.z.toFixed(3)],r:[+e.x.toFixed(3),+e.y.toFixed(3),+e.z.toFixed(3)]}; };
+  const L=pm.legs[0], R=pm.legs[1];
+  const out={body:P_(pm.body),chest:P_(pm.chest),head:P_(pm.head),armL:P_(pm.armL),armR:P_(pm.armR),
+    foreL:P_(pm.armL.userData.fore),foreR:P_(pm.armR.userData.fore),handL:P_(pm.armL.userData.hand),handR:P_(pm.armR.userData.hand),
+    legL:P_(L),legR:P_(R),shinL:P_(L.userData.shin),shinR:P_(R.userData.shin),
+    footL:P_(L.userData.shin&&L.userData.shin.userData.foot),footR:P_(R.userData.shin&&R.userData.shin.userData.foot)};
+  const a=P.atk; if(a){ const s=swingPts(a,a.t); out.blade={base:s[1].toArray().map(x=>+x.toFixed(3)),tip:s[2].toArray().map(x=>+x.toFixed(3))}; }
+  out.P=[+P.x.toFixed(3),+P.z.toFixed(3),+P.facing.toFixed(3)]; out.ground=+groundH(P.x,P.z).toFixed(3);
+  return out; })()"""
+
+
+async def main():
+    three = Path(os.environ['THREE_JS']).read_bytes()
+
+    async def route(request):
+        url = urlsplit(request.request.url)
+        if url.path.endswith('/three.min.js'):
+            return await request.fulfill(body=three, content_type='application/javascript')
+        if url.netloc != 'game.local':
+            return await request.abort()
+        file = (ROOT / url.path.lstrip('/')).resolve()
+        if not file.is_relative_to(ROOT) or not file.is_file():
+            return await request.fulfill(status=404, body='')
+        if file.suffix == '.html':
+            html = file.read_text(encoding='utf-8')
+            anchor = 'function updateNPCs(dt){'
+            html = html.replace(anchor, 'window.__ev=s=>eval(s);\n' + anchor)
+            return await request.fulfill(body=html, content_type='text/html; charset=utf-8')
+        return await request.fulfill(path=str(file))
+
+    ev = lambda pg, s: pg.evaluate('(s)=>window.__ev(s)', s)
+    async with async_playwright() as pw:
+        browser = await pw.chromium.launch(chromium_sandbox=False, args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+        ctx = await browser.new_context(viewport={'width': W, 'height': H})
+        await ctx.route('**/*', route)
+        page = await ctx.new_page(); page.set_default_timeout(300000)
+        await page.goto('http://game.local/previews/p3f-defense-check/index.html', timeout=300000)
+        await page.wait_for_function("window.__ev&&window.__ev(\"S.mode==='title'\")")
+        await ev(page, "$('shopCheckCase').value='duel1'; 0")
+        await page.locator('#btnNew').click()
+        await page.wait_for_function("window.__ev(\"S.mode==='playing'&&REG.cur==='kamishihi'&&!REG.busy&&defensePreviewDuelN===1\")")
+        await ev(page, f"window.__proto={'true' if PROTO else 'false'}; 0")
+        await ev(page, SETUP)
+        await page.wait_for_timeout(1500)
+        rows = []
+        n = 0
+        # 押す時刻：通常攻撃は押し続け（held）、強攻撃は1回。1つの技が終わるまで進める
+        for k, kind in enumerate(SEQ):
+            pre = 6 if k == 0 else 0
+            for _ in range(pre):
+                await ev(page, "f11Sim(1/60); 0")
+            await ev(page, "P.st=100; tryAttack('" + ('heavy' if kind == 'h' else 'light') + "',P.facing); 0")
+            started = False
+            for i in range(90):
+                await ev(page, "f11Sim(1/60); 0")
+                a = await ev(page, "P.atk?{id:P.atk.id,t:+P.atk.t.toFixed(4),a0:+P.atk.a0.toFixed(3),a1:+P.atk.a1.toFixed(3),dur:+P.atk.dur.toFixed(3),chain:+P.atk.chainT.toFixed(3)}:null")
+                if a: started = True
+                if VIEW == 'side':
+                    await ev(page, "(()=>{ const fx=Math.sin(P.facing), fz=Math.cos(P.facing), gy=groundH(P.x,P.z); const rx=-fz, rz=fx;"
+                                   " cam.override={p:new THREE.Vector3(P.x+rx*4.2+fx*0.9,gy+1.25,P.z+rz*4.2+fz*0.9),l:new THREE.Vector3(P.x+fx*0.9,gy+1.0,P.z+fz*0.9),fov:50}; return 0; })()")
+                await page.wait_for_timeout(90)  # 描画を1回以上進めて、最終の画面を撮る
+                await page.screenshot(path=str(OUT / f'{VIEW}-{n:03d}.png'))
+                parts = await ev(page, PARTS)
+                rows.append({'frame': n, 'seq': k, 'kind': kind, 'atk': a, 'parts': parts})
+                n += 1
+                if started and not a:
+                    break
+                if kind == 'l' and k + 1 < len(SEQ) and a and a['t'] >= a['chain'] + 0.01:
+                    break  # 連続技：受け付けの時刻を過ぎたら次の段を押す
+        (OUT / 'pose.json').write_text(json.dumps(rows, ensure_ascii=False), encoding='utf-8')
+        print(f'[pose-capture] {n} コマ 案={"試作" if PROTO else "現行"} 並び={SEQ}', flush=True)
+        await browser.close()
+
+asyncio.run(main())
