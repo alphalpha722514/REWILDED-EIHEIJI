@@ -114,6 +114,8 @@ function defensePreviewProtoLabel(){
   const r=$('combatRespawn'); if(r) r.disabled=!defensePreviewDuelN;
 }
 if($('combatProto')){
+  // 2026-12-05：独立検証版は、開いた時から鉈の比較試作（推薦版：音 案C・主要ポーズ・接地・構え）を有効にする。押すと 案B の音 → 現行（基準版）と切り替わる
+  ATK_PROTO.on=true; ATK_PROTO.snd='C';
   $('combatProto').onclick=()=>{ COMBAT_PROTO.on=!COMBAT_PROTO.on; COMBAT_PROTO.whiffs=0; defensePreviewProtoLabel(); };
   // 押すたびに：現行 → 試作（音 案C）→ 試作（音 案B）→ 現行（2026-12-03。案B と案C を同じ場面で聞き比べる）
   $('atkProto').onclick=()=>{ if(!ATK_PROTO.on){ ATK_PROTO.on=true; ATK_PROTO.snd='C'; } else if(ATK_PROTO.snd==='C') ATK_PROTO.snd='B'; else { ATK_PROTO.on=false; ATK_PROTO.snd='C'; ATK_PROTO.move=false; } defensePreviewProtoLabel(); };

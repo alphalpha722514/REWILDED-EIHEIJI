@@ -6,6 +6,7 @@
 - 頭：頭の正面と攻撃の向き（主人公の向き）との水平の角度、コマごとの変化の最大。
 - 移動：主人公の座標の動きと、描画の位置との差。
 - 武器：刃先のコマごとの動きの最大（攻撃中・攻撃の後の1コマ）。
+- 自己衝突の疑い（2026-12-05）：関節から部位をカプセルで近似し、離れているべき組（前腕と胴・腕と頭・刃と頭や脚・左右の腕や脚）の重なりの深さの最大と、そのコマ・技・時刻。半径は仮。疑いは画面で確かめる。
 - 体（2026-12-04 の2）：腰の高さ（左右の股関節の中点の地面からの高さ。最小・平均・最大）・膝の曲がり（0°＝伸び切り）・推定の重心と支持の範囲の余裕（内側が正）・動きを含む重心（XcoM）の余裕の最小。重さの配分は仮で、人の体の正確な質量ではない。
 数は描画した後の姿勢から計算したもの。自然さ・かっこよさの判定ではない。"""
 import json, math, sys
@@ -100,7 +101,59 @@ def run(path):
                    'com_margin_m': [round(min(ok), 3), round(sum(ok) / len(ok), 3)] if ok else None,
                    'com_outside_frames': sum(1 for m in ok if m < 0), 'airborne_frames': sum(1 for m in marg if m is None),
                    'xcom_margin_min_m': round(min(xmarg), 3) if xmarg else None}
+    out['self_collision'] = _collide(rows)
     return out
+
+
+# 自己衝突の目安（2026-12-05）：関節の位置から部位をカプセル（線分＋半径）で近似し、離れているべき組の重なりを出す。
+# 半径は目で合わせた仮の値（モデルの正確な形ではない）。重なりは「疑い」で、貫通かどうかは画面で確かめる。
+RAD = {'torso': 0.15, 'head': 0.13, 'uarm': 0.045, 'farm': 0.04, 'thigh': 0.065, 'shin': 0.05, 'blade': 0.02}
+
+
+def _segd(p1, q1, p2, q2):
+    import numpy as np
+    p1, q1, p2, q2 = map(np.array, (p1, q1, p2, q2))
+    d1, d2, r = q1 - p1, q2 - p2, p1 - p2
+    a, e, f = d1 @ d1, d2 @ d2, d2 @ r
+    if a < 1e-9 and e < 1e-9:
+        return float(np.linalg.norm(r))
+    c = d1 @ r; b = d1 @ d2; den = a * e - b * b
+    s_ = min(1, max(0, (b * f - c * e) / den)) if den > 1e-12 else 0
+    t = (b * s_ + f) / e if e > 1e-9 else 0
+    if t < 0: t = 0; s_ = min(1, max(0, -c / a))
+    elif t > 1: t = 1; s_ = min(1, max(0, (b - c) / a))
+    return float(np.linalg.norm(p1 + d1 * s_ - (p2 + d2 * t)))
+
+
+def _collide(rows):
+    worst = {}
+    for r in rows:
+        p = r['parts']; g = lambda k: (p.get(k) or {}).get('p') if isinstance(p.get(k), dict) else p.get(k)
+        need = ['legL', 'legR', 'shinL', 'shinR', 'armL', 'armR', 'foreL', 'foreR', 'handL', 'handR', 'head']
+        if any(g(k) is None for k in need) or not p.get('ankleL'):
+            continue
+        hip = [(g('legL')[i] + g('legR')[i]) / 2 for i in range(3)]; sh = [(g('armL')[i] + g('armR')[i]) / 2 for i in range(3)]
+        head = g('head'); headTop = [head[0], head[1] + 0.22, head[2]]
+        S = {'torso': (hip, sh, RAD['torso']), 'head': (head, headTop, RAD['head']),
+             'uarmL': (g('armL'), g('foreL'), RAD['uarm']), 'uarmR': (g('armR'), g('foreR'), RAD['uarm']),
+             'farmL': (g('foreL'), g('handL'), RAD['farm']), 'farmR': (g('foreR'), g('handR'), RAD['farm']),
+             'thighL': (g('legL'), g('shinL'), RAD['thigh']), 'thighR': (g('legR'), g('shinR'), RAD['thigh']),
+             'shinL': (g('shinL'), p['ankleL'], RAD['shin']), 'shinR': (g('shinR'), p['ankleR'], RAD['shin'])}
+        if p.get('blade'):
+            S['blade'] = (p['blade']['base'], p['blade']['tip'], RAD['blade'])
+        pairs = [('farmL', 'torso'), ('farmR', 'torso'), ('farmL', 'head'), ('farmR', 'head'), ('uarmL', 'head'), ('uarmR', 'head'),
+                 ('farmL', 'farmR'), ('thighL', 'thighR'), ('shinL', 'shinR'), ('blade', 'head'), ('blade', 'torso'),
+                 ('blade', 'thighL'), ('blade', 'thighR'), ('blade', 'shinL'), ('blade', 'shinR'), ('farmR', 'thighL'), ('farmR', 'thighR')]
+        for a_, b_ in pairs:
+            if a_ not in S or b_ not in S:
+                continue
+            A, B = S[a_], S[b_]
+            depth = A[2] + B[2] - _segd(A[0], A[1], B[0], B[1])
+            if depth > 0.01:
+                key = a_ + '-' + b_; at = r.get('atk') or {}
+                if key not in worst or depth > worst[key][0]:
+                    worst[key] = (round(depth, 3), r['frame'], at.get('id'), at.get('t'))
+    return {k: {'depth_m': v[0], 'frame': v[1], 'id': v[2], 't': v[3]} for k, v in sorted(worst.items(), key=lambda kv: -kv[1][0])}
 
 
 def _sole(h, t, half=0.05):

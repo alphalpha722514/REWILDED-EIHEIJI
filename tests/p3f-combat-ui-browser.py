@@ -142,21 +142,23 @@ async def run(browser, route, w, h, touch, rotate=False):
             await pg.keyboard.press('Escape')
             await wait("S.mode==='paused'")
             ok(f'{tag} 止める：Esc で止まる')
-        # 比較試作の切り替え：現行→案C→案B→現行
+        # 比較試作の切り替え（2026-12-05 から独立検証版は推薦版＝案C で始まる）：案C→案B→現行→案C
         k = pg.locator('#atkProto')
+        assert '案C' in await k.inner_text() and await ev("ATK_PROTO.on===true&&ATK_PROTO.snd==='C'")
         seq = []
         for _ in range(3):
             await press(k); seq.append(await k.inner_text())
-        assert '案C' in seq[0] and '案B' in seq[1] and '現行' in seq[2], seq
-        assert await ev("ATK_PROTO.on===false&&ATK_PROTO.snd==='C'")
+        assert '案B' in seq[0] and '現行' in seq[1] and '案C' in seq[2], seq
+        assert await ev("ATK_PROTO.on===true&&ATK_PROTO.snd==='C'")
         # 攻撃の前進（案A／案B）の切り替え：比較試作が有効な時だけ押せる。既定は案A
         mv = pg.locator('#atkMove')
-        assert await ev("$('atkMove').disabled===true&&!ATK_PROTO.move")
-        await press(k)
+        assert await ev("$('atkMove').disabled===false&&!ATK_PROTO.move")
         await press(mv); assert '案B' in await mv.inner_text() and await ev("ATK_PROTO.move===true")
         await press(mv); assert '案A' in await mv.inner_text() and await ev("ATK_PROTO.move===false")
         await press(mv); await press(k); await press(k)
         assert await ev("ATK_PROTO.on===false&&ATK_PROTO.move===false&&$('atkMove').disabled===true")
+        await press(k)
+        assert await ev("ATK_PROTO.on===true&&ATK_PROTO.snd==='C'")
         ok(f'{tag} 攻撃の前進の切り替え：試作が有効な時だけ押せる・案A⇄案B・試作を切ると案A に戻る')
         ok(f'{tag} 鉈の比較試作の切り替え：{" → ".join(seq)}')
         await press(pg.locator('#btnResume'))

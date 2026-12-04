@@ -137,9 +137,7 @@ async def scenario(browser, route, width, height, touch):
                 assert '比較試作' in await toggle.inner_text()
                 await wait("COMBAT_PROTO.on===true")
                 atk = page.locator('#atkProto')
-                assert '現行' in await atk.inner_text()
-                await press(atk)
-                assert '比較試作' in await atk.inner_text()
+                assert '比較試作' in await atk.inner_text()  # 2026-12-05 から独立検証版は推薦版で始まる
                 await wait("ATK_PROTO.on===true")
                 await press(page.locator('#combatRespawn'))
                 await press(page.locator('#btnResume'))
