@@ -3,6 +3,7 @@
 使い方：source tools/qa/setup.sh; python3 tools/qa/pose-capture.py <作業ツリー> <出力フォルダ> [off|on] [攻撃の並び]
 - off＝比較試作なし（現行）、on＝比較試作あり（ATK_PROTO.on）。
 - 攻撃の並び（POSE_SEQ、既定 "l"）：l＝通常攻撃（押し続けると連続技）、h＝強攻撃。例 "lll"（1〜3段目）、"h"。
+- 2026-12-04：かかと・つま先と地面の高さ（heelL/toeL/heelR/toeR：[x,y,z,地面]）・頭の正面（headFwd）・描画の位置（drawn）・敵（foe）も記録する。足の評価は tools/qa/pose-metrics.py。
 - 出すもの：各コマの画面（POSE_VIEW=game：ゲームのカメラ game-NNN.png／POSE_VIEW=side：主人公の右の真横 side-NNN.png）と、
   pose.json（各コマの攻撃の ID・時刻・区間と、描画の直前の各部位の世界座標と向き：腰・胸・頭・上腕・前腕・手・腿・すね・足・刃の根元と先）。
 - 画面は描画した後の最終状態（`renderer.render` の後）。姿勢を計算する途中の値ではない。
@@ -38,6 +39,12 @@ PARTS = r"""(()=>{
     foreL:P_(pm.armL.userData.fore),foreR:P_(pm.armR.userData.fore),handL:P_(pm.armL.userData.hand),handR:P_(pm.armR.userData.hand),
     legL:P_(L),legR:P_(R),shinL:P_(L.userData.shin),shinR:P_(R.userData.shin),
     footL:P_(L.userData.shin&&L.userData.shin.userData.foot),footR:P_(R.userData.shin&&R.userData.shin.userData.foot)};
+  // 2026-12-04：足のかかと・つま先（足首の骨の局所点。tests/p3f-nata-pose.cjs と同じ）、その下の地面の高さ、頭の正面の向き、描画の位置
+  const LP=(o,x,y,z)=>{ if(!o) return null; const w=new THREE.Vector3(x,y,z); o.localToWorld(w); return [+w.x.toFixed(3),+w.y.toFixed(3),+w.z.toFixed(3),+groundH(w.x,w.z).toFixed(3)]; };
+  for(const [k,n] of [['L','footL'],['R','footR']]){ const f=(k==='L'?L:R).getObjectByName(n); out['heel'+k]=LP(f,0,-.075,-.06); out['toe'+k]=LP(f,0,-.075,.14); }
+  { const hq=new THREE.Quaternion(); pm.head.getWorldQuaternion(hq); const f=new THREE.Vector3(0,0,1).applyQuaternion(hq); out.headFwd=[+f.x.toFixed(3),+f.y.toFixed(3),+f.z.toFixed(3)]; }
+  { const gp=new THREE.Vector3(); pm.g.getWorldPosition(gp); out.drawn=[+gp.x.toFixed(3),+gp.z.toFixed(3)]; }
+  if(window.__foe) out.foe=[+window.__foe.x.toFixed(3),+window.__foe.z.toFixed(3)];
   const a=P.atk; if(a){ const s=swingPts(a,a.t); out.blade={base:s[1].toArray().map(x=>+x.toFixed(3)),tip:s[2].toArray().map(x=>+x.toFixed(3))}; }
   out.P=[+P.x.toFixed(3),+P.z.toFixed(3),+P.facing.toFixed(3)]; out.ground=+groundH(P.x,P.z).toFixed(3);
   return out; })()"""
