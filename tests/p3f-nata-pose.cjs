@@ -1,5 +1,6 @@
 // 描画直前の骨と武器を、実際の classic の親子・r128・本編の姿勢適用順で測る。
 // node tests/p3f-nata-pose.cjs --frames で、各コマの世界座標を JSON で出す。
+// --compare 旧本体.html で、同じ計測器で試作OFFの全行とONの命中窓を旧版と照合する。
 // --soles を加えると、初期服のスキン付き靴の描画頂点で最低高も検査する。
 const fs = require('node:fs');
 const path = require('node:path');
@@ -63,6 +64,18 @@ const source = [
 const noop = () => {};
 const v = (x,y,z) => new three.Vector3(x,y,z);
 const dt = 1/60;
+// 高価な初期服の形は一度だけ生成し、各走行で新しい骨にバインドする。
+let skinTemplate;
+function attachSkin(pm,context){
+  skinTemplate??=vm.runInContext('(()=>{'+skinnedBody+'\nreturn player(CLASSIC_PLAYER_OPTS);})()',context);
+  const src=skinTemplate.skin;
+  pm.skin=new three.SkinnedMesh(src.geometry,src.material);
+  pm.root.add(pm.skin);
+  pm.root.updateMatrixWorld(true);
+  const bones=src.skeleton.bones.map(b=>pm.body.getObjectByName(b.name));
+  pm.skin.bind(new three.Skeleton(bones));
+  pm.parts=skinTemplate.parts;
+}
 function measure(on, step, {combo=false, kind='light', weapon='nata2', frameDt=dt,queueOffset=.01,soles=false}={}) {
   const P={weapon,facing:0,x:0,z:0,walk:0,readyK:1,stagger:0,st:100,full:100,dur:100,blob:true};
   const S={mode:'playing',time:0,hitstop:0,shake:0};
@@ -84,14 +97,16 @@ function measure(on, step, {combo=false, kind='light', weapon='nata2', frameDt=d
     held:{},keys:new Set(),mouse:{},f4SpeedMul:()=>1,carrySpeedMul:()=>1,f47Stats:()=>({speed:0}),
     resolve:noop,f7Update:noop,F11:{},F11D:{rawMax:.25,subDt:.05},updateSuzuki:noop,updateEnemies:noop,
     updateNPCs:noop,updateWorld:noop,updateEvent:noop,updateProgress:noop,stfUpdate:noop});
-  const {pm,mesh,sim,press,blade,hit,updateView}=vm.runInContext((soles?skinnedBody:bonesOnly)+'\n'+source+`
+  const {pm,mesh,sim,press,blade,hit,updateView}=vm.runInContext(bonesOnly+'\n'+source+`
     const pm=player(CLASSIC_PLAYER_OPTS), weaponPivot=new THREE.Group(), weaponMesh=new THREE.Group();
     pm.armR.userData.hand.add(weaponPivot);weaponPivot.add(weaponMesh);weaponMesh.scale.setScalar(f47WeaponScale(P.weapon));
     scene.add(pm.g);cam.yaw=0;cam.foe=camFoe();
     ({pm,mesh:weaponMesh,sim:f11Sim,updateView:updateCamera,press:tryAttack,blade:weaponWorld,hit:swingPts})`,context);
+  if(soles) attachSkin(pm,context);
   for(let i=0;i<36;i++){sim(dt);updateView(dt);}
   const wp = object => object.getWorldPosition(v()).toArray();
-  const rows=[];
+  const rows=[],bones=[];
+  pm.body.traverse(b=>{if(b.isBone) bones.push(b);});
   // 靴メッシュのうち実際の描画に含まれる頂点。初期服の左右は別々に生成される。
   let shoeVertices;
   if(soles){
@@ -119,11 +134,14 @@ function measure(on, step, {combo=false, kind='light', weapon='nata2', frameDt=d
       const p=v().fromArray(point).project(camera);
       return [(p.x+1)*480,(1-p.y)*270];
     };
-    const screen={head:project(wp(pm.head)),hand:project(wp(pm.armR.userData.hand)),tip:project(blade()[1].toArray())};
+    const [base, tip]=blade().map(p=>p.toArray());
+    const support=localPoint(mesh,0,.13,0); // 柄頭側の左手首の目標
+    const screen={head:project(wp(pm.head)),hand:project(wp(pm.armR.userData.hand)),tip:project(tip),
+      shoulder:project(wp(pm.armR)),elbowL:project(wp(pm.armL.userData.fore)),elbowR:project(wp(pm.armR.userData.fore))};
     // 背面カメラから、模型の刃元〜先の等間隔11点へ視線を通す。
     // 地形・HUD・敵は含めず、初期服の主人公自身が遮った点だけを数える。
     let visibleBlade;
-    if(soles&&[4,9,16].includes(rows.length-1)){
+    if(soles&&a?.id==='N1'&&[4,9,16].includes(rows.length-1)){
       const ray=new three.Raycaster(),[base,tip]=blade();
       visibleBlade=0;
       for(let i=0;i<=10;i++){
@@ -133,11 +151,12 @@ function measure(on, step, {combo=false, kind='light', weapon='nata2', frameDt=d
         if(!ray.intersectObject(pm.skin).length) visibleBlade++;
       }
     }
-    rows.push({soleY,visibleBlade,screen,frame:rows.length-1,id:a?.id??null,t,hitstop:S.hitstop,contact:[...contact],
+    const joints=Object.fromEntries(bones.map(b=>[b.name,[...wp(b),...b.getWorldQuaternion(new three.Quaternion()).toArray()]]));
+    rows.push({joints,soleY,visibleBlade,screen,a0:a?.a0,a1:a?.a1,frame:rows.length-1,id:a?.id??null,t,hitstop:S.hitstop,contact:[...contact],
       rootY:a?.rootY,fwdOff:a?.fwdOff,hipTurn:pm.body.rotation.y,chestTurn:pm.chest.rotation.y,player:[P.x,0,P.z],hand:wp(pm.armR.userData.hand),freeHand:wp(pm.armL.userData.hand),
-      grip:wp(mesh),tip:blade()[1].toArray(),curve:P.atk?hit(P.atk,t).slice(0,3).map(p=>p.toArray()):null,
+      grip:wp(mesh),support,base,tip,curve:P.atk?hit(P.atk,t).slice(0,3).map(p=>p.toArray()):null,
       body:wp(pm.body),hip:v().fromArray(wp(L)).lerp(v().fromArray(wp(R)),.5).toArray(),
-      chest:wp(pm.chest),head:wp(pm.head),shoulder:wp(pm.armR),elbow:wp(pm.armR.userData.fore),
+      chest:wp(pm.chest),head:wp(pm.head),shoulder:wp(pm.armR),elbow:wp(pm.armR.userData.fore),shoulderL:wp(pm.armL),elbowL:wp(pm.armL.userData.fore),
       kneeL:wp(L.userData.shin),kneeR:wp(R.userData.shin),ankle:wp(ankle),
       heel:localPoint(ankle,0,-.075,-.06),toe:localPoint(ankle,0,-.075,.14),
       heelR:localPoint(R.getObjectByName('footR'),0,-.075,-.06),toeR:localPoint(R.getObjectByName('footR'),0,-.075,.14)});
@@ -145,11 +164,11 @@ function measure(on, step, {combo=false, kind='light', weapon='nata2', frameDt=d
   sample();
   press(kind,0);
   assert(P.atk,'攻撃開始');
-  const queued=new Set();
+  const queued=new Set(), next=combo===true?{N1:'light',N2:'light'}:combo;
   for(let i=0;i<Math.ceil(3/frameDt)&&P.atk;i++){
     const a=P.atk;
-    if(combo&&['N1','N2'].includes(a.id)&&a.t>=a.chainT+queueOffset&&!queued.has(a.id)){
-      press('light',0);
+    if(next?.[a.id]&&a.t>=a.chainT+queueOffset&&!queued.has(a.id)){
+      press(next[a.id],0);
       queued.add(a.id);
     }
     sim(frameDt);updateView(frameDt);sample();
@@ -157,28 +176,48 @@ function measure(on, step, {combo=false, kind='light', weapon='nata2', frameDt=d
   assert(!P.atk,'攻撃終了');
   return JSON.parse(JSON.stringify(rows));
 }
-// 旧版の記録には新版のポーズの合格条件を適用しない。
+const sequences={
+  single:{}, heavy:{kind:'heavy'}, double:{combo:{N1:'light'}}, chain:{combo:true},
+  thrust:{combo:{N1:'heavy'}}, spin:{combo:{N1:'light',N2:'heavy'}}
+};
+const withSoles=process.argv.includes('--soles');
+const samples={};
+for(const [name,options] of Object.entries(sequences)){
+  for(const [mode,on] of [['off',false],['on',true]]){
+    samples[name+'_'+mode]=measure(on,true,{...options,soles:withSoles});
+  }
+}
+const {single_off:off,single_on:on,chain_on:chain,heavy_on:heavy,double_on:double}=samples;
+// 第86回の --reference / --frames の off, on, chain を残す。
+const results={off,on,chain,...samples};
 if(reference){
-  const results={off:measure(false,true),on:measure(true,true,{soles:process.argv.includes('--soles')}),
-    chain:measure(true,true,{combo:true})};
   console.log(JSON.stringify(results));
   return;
 }
-const off=measure(false,true), on=measure(true,true);
 const gap=(a,b)=>v().fromArray(a).distanceTo(v().fromArray(b));
-assert.deepEqual(measure(true,false),off);
-function sameCombat(before,after) {
+const at=(rows,id,t)=>rows.find(r=>r.id===id&&Math.abs(r.t-t)<.0001);
+function sameCombat(before,after){
   assert.equal(after.length,before.length);
   for(const [i,row] of after.entries()){
-    for(const key of ['id','t','hitstop','contact','rootY','fwdOff','player','curve'])
+    for(const key of ['id','t','a0','a1','hitstop','contact','rootY','fwdOff','player','curve'])
       assert.deepEqual(row[key],before[i][key],key+' f'+row.frame);
-    assert(row.hand.every(Number.isFinite));
-    if(row.id==='N1'&&row.t>=.08) assert(gap(row.tip,before[i].tip)<1e-10,'描画した刃の先');
+    assert(Object.values(row.joints).every(j=>j.every(Number.isFinite)), '最終骨 f'+row.frame);
+    if(row.id&&row.t>=row.a0&&row.t<=row.a1+.02){
+      for(const key of ['base','tip','grip']) assert(gap(row[key],before[i][key])<1e-9,key+' 命中窓 f'+row.frame);
+      assert(gap(row.base,row.curve[1])<1e-9,'刃元と判定線');
+      // WTIPの模型先端は判定線からローカルZに .08。刃の幅に伴う既存の差。
+      assert(Math.abs(gap(row.tip,row.curve[2])-.08*.64)<1e-9,'刃先と判定線');
+    }
+    if(i>0&&row.id&&before[i-1].t===row.t&&before[i-1].id===row.id){
+      assert.deepEqual(row.joints,after[i-1].joints,'止めの最終骨');
+      assert.deepEqual(row.tip,after[i-1].tip,'止めの刃');
+    }
   }
 }
-const chain=measure(true,true,{combo:true});
-sameCombat(off,on);
-sameCombat(measure(false,true,{combo:true}),chain);
+for(const [name,options] of Object.entries(sequences)){
+  sameCombat(samples[name+'_off'],samples[name+'_on']);
+  assert.deepEqual(measure(true,false,{...options,soles:withSoles}),samples[name+'_off'],'step無効 '+name);
+}
 assert.deepEqual(on[0],off[0]);
 assert.deepEqual(on.at(-1),off.at(-1));
 assert(on.at(-1).contact.length===1,'単発は1回命中');
@@ -203,16 +242,61 @@ for(const id of ['N2','N3']){
     assert(gap(delta,previous[key].map((n,j)=>n-previous.player[j]))<.04,key+' '+id);
   }
 }
-assert.deepEqual(measure(true,true,{kind:'heavy'}),measure(false,true,{kind:'heavy'}));
-assert.deepEqual(measure(true,true,{weapon:'axeStone'}),measure(true,false,{weapon:'axeStone'}));
-const results={off,on,chain,early};
-if(process.argv.includes('--soles')){
-  results.soles=measure(true,true,{soles:true}).map(({frame,t,soleY,visibleBlade})=>({frame,t,soleY,visibleBlade}));
-  const at=frame=>results.soles.find(r=>r.frame===frame).soleY;
-  assert(at(4)[0]>.06&&at(4)[1]<.015,'溜めで前の靴だけを浮かす');
-  assert(at(9).every(y=>Math.abs(y)<.015),'接触で両方の靴の最低点が地面の1.5cm以内');
-  assert(Math.abs(at(16)[0])<.015,'振り抜きの前足');
-  assert(results.soles.find(r=>r.frame===9).visibleBlade>=6,'接触で刃の半分以上の測定点に背面から視線が通る');
+for(const options of [{weapon:'axeStone'},{weapon:'axeStone',kind:'heavy'},{weapon:'club',kind:'heavy'}])
+  assert.deepEqual(measure(true,true,options),measure(true,false,options),'別系統 '+options.weapon);
+const height=(r,key)=>r[key][1];
+const raised=at(heavy,'NH0',.35),land=at(heavy,'NH0',29/60);
+assert.equal(heavy.at(-1).contact.length,1);
+assert(land.contact.length===1&&Math.abs(land.contact[0]-29/60)<1e-9);
+assert(raised.hand[1]>raised.head[1]+.25&&raised.freeHand[1]>raised.head[1]+.20,'頭上で両手が柄を支える');
+assert(Math.abs(raised.screen.elbowL[0]-raised.screen.elbowR[0])>15,'背面で両肘が分かれる');
+assert(raised.screen.shoulder[1]+50<land.screen.shoulder[1]&&height(raised,'hip')-height(land,'hip')>1,'振り下ろしの肩と腰の落差');
+for(const r of heavy.filter(r=>r.t>=.09&&r.t<=.58)) assert(gap(r.support,r.freeHand)<.008,'柄頭側の左手 f'+r.frame);
+for(const [name,id,until,count,hitAt] of [['thrust_on','NH1',.32,2,11/60],['spin_on','NH2',.42,3,13/60]]){
+  const rows=samples[name], contacts=rows.at(-1).contact;
+  assert.equal(contacts.length,count);
+  assert(Math.abs(contacts.at(-1)-hitAt)<1e-9);
+  for(const r of rows.filter(r=>r.id===id&&r.t>=.09&&r.t<=until)) assert(gap(r.support,r.freeHand)<.008,'連続強攻撃の左手 '+id);
+}
+for(const rows of [on,double,chain,heavy,samples.thrust_on,samples.spin_on]){
+  assert(gap(rows.at(-1).tip,rows.at(-2).tip)<.005,'手持ちへ戻る刃先');
+  assert(maxGrip(rows)<.008,'右の握り');
+}
+const turn=at(chain,'N2',10/60),cut=at(chain,'N3',8/60);
+assert.deepEqual(chain.at(-1).contact,[1/6,1/6,8/60]);
+const returnWind=at(chain,'N2',5/60), high=at(chain,'N3',.10);
+assert(turn.screen.head[0]-returnWind.screen.head[0]>35,'返しの左右の切り返し');
+assert(high.hip[1]-cut.hip[1]>.25&&cut.screen.head[1]-high.screen.head[1]>12,'袈裟の斜めの落差');
+for(const r of [land,turn,cut]){
+  for(const key of ['toe','heel','toeR','heelR']) assert(Math.abs(r[key][1])<.025,'着地 '+r.id+' '+key);
+}
+for(const [id,rows,t0,t1] of [['NH0',heavy,29/60,.55],['N2',double,.15,.20],['N3',chain,8/60,.15]]){
+  const first=at(rows,id,t0);
+  for(const r of rows.filter(r=>r.id===id&&r.t>=t0-1e-9&&r.t<=t1)){
+    assert(gap(first.ankle,r.ankle)<.012,'踏んだ足の滑り '+id);
+  }
+}
+results.early=early;
+if(withSoles){
+  results.soles=on.map(({frame,t,soleY,visibleBlade})=>({frame,t,soleY,visibleBlade}));
+  const atFrame=frame=>on.find(r=>r.frame===frame);
+  assert(atFrame(4).soleY[0]>.06&&atFrame(4).soleY[1]<.015,'初段、溜めで前の靴だけを浮かす');
+  for(const r of [atFrame(9),land,turn,cut,at(chain,'N3',17/60)])
+    assert(r.soleY.every(y=>Math.abs(y)<.015),'靴の描画頂点が地面の1.5cm以内 '+r.id+' f'+r.frame+' '+r.soleY);
+  assert(Math.abs(atFrame(16).soleY[0])<.015,'初段の振り抜きの前足');
+  assert(atFrame(9).visibleBlade>=6,'初段の接触で刃の半分以上の測定点に背面から視線が通る');
+}
+const compareArg=process.argv.indexOf('--compare');
+if(compareArg>=0){
+  const file=process.argv[compareArg+1];
+  assert(file,'--compare の後に旧本体のHTMLを指定してください');
+  const args=[__filename,'--reference',file];
+  if(withSoles) args.push('--soles');
+  const old=JSON.parse(require('node:child_process').execFileSync(process.execPath,args,{maxBuffer:64*1024*1024}));
+  for(const name of Object.keys(sequences)){
+    assert.deepEqual(samples[name+'_off'],old[name+'_off'],'変更前後の試作なし全行 '+name);
+    sameCombat(old[name+'_on'],samples[name+'_on']);
+  }
 }
 if(process.argv.includes('--frames')) console.log(JSON.stringify(results));
-else console.log('合格　鉈N1の毎コマの最終骨・描画刃・判定刃、握り、接触と止め、N2・N3の受け継ぎ、強攻撃・スイッチ'+(results.soles?'・靴の実頂点':''));
+else console.log('合格　鉈6入力列の毎コマの最終骨・描画刃と判定刃・時刻と命中数・止め・試作の切り替え。NH0の両手と着地、N2とN3の接触・受け継ぎ、通常手持ちへの復帰'+(withSoles?'・靴の描画頂点':''));
