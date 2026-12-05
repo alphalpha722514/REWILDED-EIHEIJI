@@ -111,6 +111,7 @@ function defensePreviewProtoLabel(){
   const b=$('combatProto'); if(b) b.textContent=COMBAT_PROTO.on?'サルの動き：比較試作（予兆が長い・空振りで隙）':'サルの動き：現行';
   const k=$('atkProto'); if(k) k.textContent=ATK_PROTO.on?'鉈の一撃：比較試作（音 案'+ATK_PROTO.snd+(ATK_PROTO.snd==='C'?'＝新しい推薦':'＝前の推薦')+'・火花・体の弾み・主要ポーズ・接地）':'鉈の一撃：現行';
   const mv=$('atkMove'); if(mv){ mv.disabled=!ATK_PROTO.on; mv.textContent=ATK_PROTO.move?'攻撃の前進：移動を伴う案（案B・比べる用）':'攻撃の前進：今の移動量（案A）'; }
+  const st=$('atkStance'); if(st){ st.disabled=!ATK_PROTO.on; st.textContent='戦闘の構え：案'+ATK_PROTO.stance+({A:'（機敏な警戒型・推薦）',B:'（力強い対峙型）',C:'（落ち着いたサバイバー型）'}[ATK_PROTO.stance]||''); }
   const r=$('combatRespawn'); if(r) r.disabled=!defensePreviewDuelN;
 }
 if($('combatProto')){
@@ -118,9 +119,11 @@ if($('combatProto')){
   ATK_PROTO.on=true; ATK_PROTO.snd='C';
   $('combatProto').onclick=()=>{ COMBAT_PROTO.on=!COMBAT_PROTO.on; COMBAT_PROTO.whiffs=0; defensePreviewProtoLabel(); };
   // 押すたびに：現行 → 試作（音 案C）→ 試作（音 案B）→ 現行（2026-12-03。案B と案C を同じ場面で聞き比べる）
-  $('atkProto').onclick=()=>{ if(!ATK_PROTO.on){ ATK_PROTO.on=true; ATK_PROTO.snd='C'; } else if(ATK_PROTO.snd==='C') ATK_PROTO.snd='B'; else { ATK_PROTO.on=false; ATK_PROTO.snd='C'; ATK_PROTO.move=false; } defensePreviewProtoLabel(); };
+  $('atkProto').onclick=()=>{ if(!ATK_PROTO.on){ ATK_PROTO.on=true; ATK_PROTO.snd='C'; } else if(ATK_PROTO.snd==='C') ATK_PROTO.snd='B'; else { ATK_PROTO.on=false; ATK_PROTO.snd='C'; ATK_PROTO.move=false; ATK_PROTO.stance='A'; } defensePreviewProtoLabel(); };
   // 2026-12-04：攻撃の前進（案A＝今の移動量／案B＝体の動きに合わせて前へ進む。比べる用。既定は案A）。比較試作が有効な時だけ
   if($('atkMove')) $('atkMove').onclick=()=>{ if(!ATK_PROTO.on) return; ATK_PROTO.move=!ATK_PROTO.move; defensePreviewProtoLabel(); };
+  // 2026-12-05：戦闘の構えの3案（A 機敏な警戒型＝推薦・B 力強い対峙型・C 落ち着いたサバイバー型）を比べる。比較試作が有効な時だけ
+  if($('atkStance')) $('atkStance').onclick=()=>{ if(!ATK_PROTO.on) return; ATK_PROTO.stance={A:'B',B:'C',C:'A'}[ATK_PROTO.stance]||'A'; defensePreviewProtoLabel(); };
   $('combatRespawn').onclick=()=>{ if(!defensePreviewDuelN) return; defensePreviewDuel(defensePreviewDuelN); P.hp=P.maxHp; toast('通常猿を出し直した（体力は満タン）'); };
   defensePreviewProtoLabel();
 }

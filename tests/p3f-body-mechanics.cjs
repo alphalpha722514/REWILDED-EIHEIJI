@@ -150,8 +150,34 @@ if(require.main===module) for(const hz of [60,30]){
     }
   }
 }
+// 敵の残る平地。攻撃ごとの終端が選んだ構えの支持位置に戻るかを世界座標で比べる。
+function guardRecovery(){
+  for(const stance of ['A','B','C']) for(const hz of [30,60]){
+    const options={glb:true,audit:true,frameDt:1/hz,prepare:({context})=>{context.ATK_PROTO.stance=stance;}};
+    for(const sequence of [{kind:'heavy'},{combo:{N1:'light'}}]){
+      const rows=measure(true,true,{...options,...sequence});
+      const first=rows[0],last=rows.at(-1),prev=rows.at(-2);
+      for(const foot of ['toe','toeR']){
+        const local=r=>V(r[foot]).sub(V(r.player));
+        assert(local(last).distanceTo(local(first))<.02,stance+' の支持位置へ復帰 '+foot);
+        assert(last[foot][1]<.021,stance+' の着地 '+foot);
+      }
+      for(const arm of ['elbow','elbowL']) assert(V(last[arm]).distanceTo(V(prev[arm]))<.008,'持ち直しの肘 '+arm);
+    }
+    if(hz===60){
+      const r=measure(true,true,options).find(r=>r.id==='N1'&&Math.abs(r.t-.05)<1e-8);
+      const chestAxis=new three.Line3(V(r.hip),V(r.shoulder).lerp(V(r.shoulderL),.5));
+      const fore=new three.Line3(V(r.elbow),V(r.hand)),p=new three.Vector3(),q=new three.Vector3();
+      for(let i=0;i<=32;i++){
+        fore.at(i/32,p);chestAxis.closestPointToPoint(p,true,q);
+        assert(p.distanceTo(q)>.18,'引きで前腕が胴を横切る '+stance);
+      }
+    }
+  }
+}
 if(require.main===module&&!report&&!verbose){
   for(const hz of [30,60]) transitions(hz);
+  guardRecovery();
   assert(layers().legShift<1e-10);
   console.log('合格　構え・初段の支持、接地、握りと命中を30/60 Hzで照合。待機・移動・回避の遷移と連携直後の速度方向を確認');
 }

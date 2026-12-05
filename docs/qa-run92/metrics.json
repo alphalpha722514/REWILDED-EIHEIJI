@@ -1,0 +1,859 @@
+{
+  "条件": "初期服、鉈Lv2、平地、正面1.9m、60 Hz。Nodeの最終骨をpose-capture形式に変換し、無変更のpose-metrics.pyで計算。各列に開始前の構えと終了後40コマを含む。刃はswingPtsの測定線。",
+  "作業元": {
+    "初段単発": {
+      "frames": 67,
+      "footL": {
+        "contact_runs": 2,
+        "max_drift_m": 0.002,
+        "sum_drift_m": 0.002,
+        "min_height_m": 0.016,
+        "max_height_m": 0.074
+      },
+      "footR": {
+        "contact_runs": 2,
+        "max_drift_m": 0.0,
+        "sum_drift_m": 0.0,
+        "min_height_m": 0.016,
+        "max_height_m": 0.098
+      },
+      "head": {
+        "max_abs_deg_from_facing": 3.6,
+        "max_step_deg": 2.8
+      },
+      "move": {
+        "player_moved_m": 0.35,
+        "max_drawn_offset_m": 0.0
+      },
+      "handR_max_step_m": 0.487,
+      "body": {
+        "hip_height_m": [
+          0.697,
+          0.755,
+          0.77
+        ],
+        "knee_bend_deg": [
+          30.1,
+          38.6,
+          64.5
+        ],
+        "com_margin_m": [
+          -0.026,
+          0.036
+        ],
+        "com_outside_frames": 2,
+        "airborne_frames": 0,
+        "xcom_margin_min_m": -2.083
+      },
+      "self_collision": {
+        "farmR-torso": {
+          "depth_m": 0.087,
+          "frame": 3,
+          "id": "N1",
+          "t": 0.05
+        },
+        "farmL-torso": {
+          "depth_m": 0.016,
+          "frame": 17,
+          "id": "N1",
+          "t": 0.21666666666666665
+        }
+      }
+    },
+    "通常2連": {
+      "frames": 83,
+      "footL": {
+        "contact_runs": 2,
+        "max_drift_m": 0.002,
+        "sum_drift_m": 0.002,
+        "min_height_m": 0.016,
+        "max_height_m": 0.096
+      },
+      "footR": {
+        "contact_runs": 3,
+        "max_drift_m": 0.001,
+        "sum_drift_m": 0.002,
+        "min_height_m": 0.016,
+        "max_height_m": 0.098
+      },
+      "head": {
+        "max_abs_deg_from_facing": 8.1,
+        "max_step_deg": 7.7
+      },
+      "move": {
+        "player_moved_m": 0.7,
+        "max_drawn_offset_m": 0.0
+      },
+      "handR_max_step_m": 0.487,
+      "body": {
+        "hip_height_m": [
+          0.675,
+          0.743,
+          0.77
+        ],
+        "knee_bend_deg": [
+          1.8,
+          40.3,
+          79.2
+        ],
+        "com_margin_m": [
+          -0.248,
+          0.031
+        ],
+        "com_outside_frames": 11,
+        "airborne_frames": 0,
+        "xcom_margin_min_m": -2.083
+      },
+      "self_collision": {
+        "farmR-torso": {
+          "depth_m": 0.156,
+          "frame": 34,
+          "id": "N2",
+          "t": 0.2333333333333333
+        }
+      }
+    },
+    "通常3連": {
+      "frames": 105,
+      "footL": {
+        "contact_runs": 5,
+        "max_drift_m": 0.002,
+        "sum_drift_m": 0.003,
+        "min_height_m": 0.016,
+        "max_height_m": 0.295
+      },
+      "footR": {
+        "contact_runs": 6,
+        "max_drift_m": 0.001,
+        "sum_drift_m": 0.003,
+        "min_height_m": 0.016,
+        "max_height_m": 0.361
+      },
+      "head": {
+        "max_abs_deg_from_facing": 8.1,
+        "max_step_deg": 7.7
+      },
+      "move": {
+        "player_moved_m": 1.291,
+        "max_drawn_offset_m": 0.0
+      },
+      "handR_max_step_m": 0.577,
+      "body": {
+        "hip_height_m": [
+          0.645,
+          0.751,
+          1.02
+        ],
+        "knee_bend_deg": [
+          1.8,
+          41.9,
+          82.0
+        ],
+        "com_margin_m": [
+          -0.248,
+          0.013
+        ],
+        "com_outside_frames": 26,
+        "airborne_frames": 13,
+        "xcom_margin_min_m": -4.444
+      },
+      "self_collision": {
+        "farmR-torso": {
+          "depth_m": 0.127,
+          "frame": 35,
+          "id": "N3",
+          "t": 0.05
+        },
+        "blade-torso": {
+          "depth_m": 0.121,
+          "frame": 37,
+          "id": "N3",
+          "t": 0.08333333333333333
+        },
+        "farmL-torso": {
+          "depth_m": 0.038,
+          "frame": 50,
+          "id": "N3",
+          "t": 0.2333333333333333
+        }
+      }
+    },
+    "単発強": {
+      "frames": 94,
+      "footL": {
+        "contact_runs": 2,
+        "max_drift_m": 0.002,
+        "sum_drift_m": 0.002,
+        "min_height_m": 0.016,
+        "max_height_m": 1.073
+      },
+      "footR": {
+        "contact_runs": 2,
+        "max_drift_m": 0.002,
+        "sum_drift_m": 0.002,
+        "min_height_m": 0.016,
+        "max_height_m": 1.056
+      },
+      "head": {
+        "max_abs_deg_from_facing": 2.0,
+        "max_step_deg": 2.0
+      },
+      "move": {
+        "player_moved_m": 0.583,
+        "max_drawn_offset_m": 0.0
+      },
+      "handR_max_step_m": 0.646,
+      "body": {
+        "hip_height_m": [
+          0.444,
+          0.856,
+          1.773
+        ],
+        "knee_bend_deg": [
+          1.8,
+          44.8,
+          90.1
+        ],
+        "com_margin_m": [
+          -0.409,
+          -0.049
+        ],
+        "com_outside_frames": 26,
+        "airborne_frames": 20,
+        "xcom_margin_min_m": -2.533
+      },
+      "self_collision": {
+        "farmL-head": {
+          "depth_m": 0.147,
+          "frame": 5,
+          "id": "NH0",
+          "t": 0.08333333333333333
+        },
+        "farmR-head": {
+          "depth_m": 0.11,
+          "frame": 24,
+          "id": "NH0",
+          "t": 0.39999999999999997
+        },
+        "farmL-torso": {
+          "depth_m": 0.11,
+          "frame": 29,
+          "id": "NH0",
+          "t": 0.4833333333333333
+        },
+        "uarmR-head": {
+          "depth_m": 0.096,
+          "frame": 24,
+          "id": "NH0",
+          "t": 0.39999999999999997
+        },
+        "uarmL-head": {
+          "depth_m": 0.082,
+          "frame": 27,
+          "id": "NH0",
+          "t": 0.44999999999999996
+        },
+        "farmL-farmR": {
+          "depth_m": 0.053,
+          "frame": 4,
+          "id": "NH0",
+          "t": 0.06666666666666667
+        }
+      }
+    },
+    "初段から突き": {
+      "frames": 94,
+      "footL": {
+        "contact_runs": 2,
+        "max_drift_m": 0.002,
+        "sum_drift_m": 0.003,
+        "min_height_m": 0.016,
+        "max_height_m": 0.212
+      },
+      "footR": {
+        "contact_runs": 3,
+        "max_drift_m": 0.001,
+        "sum_drift_m": 0.002,
+        "min_height_m": 0.016,
+        "max_height_m": 0.213
+      },
+      "head": {
+        "max_abs_deg_from_facing": 3.6,
+        "max_step_deg": 2.8
+      },
+      "move": {
+        "player_moved_m": 1.55,
+        "max_drawn_offset_m": 0.0
+      },
+      "handR_max_step_m": 0.608,
+      "body": {
+        "hip_height_m": [
+          0.507,
+          0.698,
+          0.77
+        ],
+        "knee_bend_deg": [
+          1.8,
+          38.2,
+          101.3
+        ],
+        "com_margin_m": [
+          -0.462,
+          0.003
+        ],
+        "com_outside_frames": 15,
+        "airborne_frames": 18,
+        "xcom_margin_min_m": -2.083
+      },
+      "self_collision": {
+        "farmR-head": {
+          "depth_m": 0.126,
+          "frame": 22,
+          "id": "NH1",
+          "t": 0.09999999999999999
+        },
+        "farmL-torso": {
+          "depth_m": 0.124,
+          "frame": 41,
+          "id": "NH1",
+          "t": 0.31666666666666665
+        },
+        "farmL-head": {
+          "depth_m": 0.124,
+          "frame": 21,
+          "id": "NH1",
+          "t": 0.08333333333333333
+        },
+        "farmR-torso": {
+          "depth_m": 0.087,
+          "frame": 3,
+          "id": "N1",
+          "t": 0.05
+        },
+        "farmL-farmR": {
+          "depth_m": 0.042,
+          "frame": 20,
+          "id": "NH1",
+          "t": 0.06666666666666667
+        },
+        "uarmL-head": {
+          "depth_m": 0.027,
+          "frame": 35,
+          "id": "NH1",
+          "t": 0.21666666666666665
+        }
+      }
+    },
+    "返しから回転斬り": {
+      "frames": 117,
+      "footL": {
+        "contact_runs": 3,
+        "max_drift_m": 0.002,
+        "sum_drift_m": 0.003,
+        "min_height_m": 0.016,
+        "max_height_m": 0.175
+      },
+      "footR": {
+        "contact_runs": 4,
+        "max_drift_m": 0.002,
+        "sum_drift_m": 0.003,
+        "min_height_m": 0.016,
+        "max_height_m": 0.163
+      },
+      "head": {
+        "max_abs_deg_from_facing": 169.7,
+        "max_step_deg": 40.5
+      },
+      "move": {
+        "player_moved_m": 0.904,
+        "max_drawn_offset_m": 0.0
+      },
+      "handR_max_step_m": 0.487,
+      "body": {
+        "hip_height_m": [
+          0.572,
+          0.707,
+          0.77
+        ],
+        "knee_bend_deg": [
+          1.8,
+          48.0,
+          114.5
+        ],
+        "com_margin_m": [
+          -0.352,
+          0.003
+        ],
+        "com_outside_frames": 31,
+        "airborne_frames": 5,
+        "xcom_margin_min_m": -4.002
+      },
+      "self_collision": {
+        "farmL-torso": {
+          "depth_m": 0.187,
+          "frame": 65,
+          "id": "NH2",
+          "t": 0.44999999999999996
+        },
+        "farmR-torso": {
+          "depth_m": 0.176,
+          "frame": 64,
+          "id": "NH2",
+          "t": 0.4333333333333333
+        },
+        "blade-head": {
+          "depth_m": 0.104,
+          "frame": 38,
+          "id": "NH2",
+          "t": 0.09999999999999999
+        },
+        "farmL-farmR": {
+          "depth_m": 0.071,
+          "frame": 54,
+          "id": "NH2",
+          "t": 0.26666666666666666
+        },
+        "farmL-head": {
+          "depth_m": 0.056,
+          "frame": 52,
+          "id": "NH2",
+          "t": 0.2333333333333333
+        },
+        "thighL-thighR": {
+          "depth_m": 0.053,
+          "frame": 57,
+          "id": "NH2",
+          "t": 0.31666666666666665
+        },
+        "farmR-head": {
+          "depth_m": 0.048,
+          "frame": 42,
+          "id": "NH2",
+          "t": 0.16666666666666666
+        },
+        "uarmR-head": {
+          "depth_m": 0.014,
+          "frame": 56,
+          "id": "NH2",
+          "t": 0.3
+        }
+      }
+    }
+  },
+  "第92回": {
+    "初段単発": {
+      "frames": 67,
+      "footL": {
+        "contact_runs": 2,
+        "max_drift_m": 0.001,
+        "sum_drift_m": 0.001,
+        "min_height_m": 0.016,
+        "max_height_m": 0.06
+      },
+      "footR": {
+        "contact_runs": 3,
+        "max_drift_m": 0.001,
+        "sum_drift_m": 0.001,
+        "min_height_m": 0.016,
+        "max_height_m": 0.127
+      },
+      "head": {
+        "max_abs_deg_from_facing": 3.1,
+        "max_step_deg": 1.8
+      },
+      "move": {
+        "player_moved_m": 0.35,
+        "max_drawn_offset_m": 0.0
+      },
+      "handR_max_step_m": 0.487,
+      "body": {
+        "hip_height_m": [
+          0.572,
+          0.71,
+          0.741
+        ],
+        "knee_bend_deg": [
+          18.2,
+          46.2,
+          95.9
+        ],
+        "com_margin_m": [
+          -0.16,
+          0.052
+        ],
+        "com_outside_frames": 9,
+        "airborne_frames": 0,
+        "xcom_margin_min_m": -3.389
+      },
+      "self_collision": {
+        "farmR-torso": {
+          "depth_m": 0.028,
+          "frame": 9,
+          "id": "N1",
+          "t": 0.15
+        }
+      }
+    },
+    "通常2連": {
+      "frames": 83,
+      "footL": {
+        "contact_runs": 3,
+        "max_drift_m": 0.001,
+        "sum_drift_m": 0.002,
+        "min_height_m": 0.016,
+        "max_height_m": 0.105
+      },
+      "footR": {
+        "contact_runs": 4,
+        "max_drift_m": 0.002,
+        "sum_drift_m": 0.003,
+        "min_height_m": 0.016,
+        "max_height_m": 0.127
+      },
+      "head": {
+        "max_abs_deg_from_facing": 8.2,
+        "max_step_deg": 7.5
+      },
+      "move": {
+        "player_moved_m": 0.7,
+        "max_drawn_offset_m": 0.0
+      },
+      "handR_max_step_m": 0.487,
+      "body": {
+        "hip_height_m": [
+          0.572,
+          0.705,
+          0.742
+        ],
+        "knee_bend_deg": [
+          1.8,
+          49.7,
+          95.9
+        ],
+        "com_margin_m": [
+          -0.247,
+          0.034
+        ],
+        "com_outside_frames": 18,
+        "airborne_frames": 0,
+        "xcom_margin_min_m": -3.389
+      },
+      "self_collision": {
+        "farmR-torso": {
+          "depth_m": 0.033,
+          "frame": 34,
+          "id": "N2",
+          "t": 0.2333333333333333
+        },
+        "farmL-farmR": {
+          "depth_m": 0.017,
+          "frame": 34,
+          "id": "N2",
+          "t": 0.2333333333333333
+        }
+      }
+    },
+    "通常3連": {
+      "frames": 105,
+      "footL": {
+        "contact_runs": 5,
+        "max_drift_m": 0.001,
+        "sum_drift_m": 0.003,
+        "min_height_m": 0.016,
+        "max_height_m": 0.295
+      },
+      "footR": {
+        "contact_runs": 6,
+        "max_drift_m": 0.001,
+        "sum_drift_m": 0.004,
+        "min_height_m": 0.016,
+        "max_height_m": 0.361
+      },
+      "head": {
+        "max_abs_deg_from_facing": 8.2,
+        "max_step_deg": 7.5
+      },
+      "move": {
+        "player_moved_m": 1.291,
+        "max_drawn_offset_m": 0.0
+      },
+      "handR_max_step_m": 0.577,
+      "body": {
+        "hip_height_m": [
+          0.572,
+          0.723,
+          1.02
+        ],
+        "knee_bend_deg": [
+          1.8,
+          46.6,
+          95.9
+        ],
+        "com_margin_m": [
+          -0.247,
+          0.026
+        ],
+        "com_outside_frames": 26,
+        "airborne_frames": 13,
+        "xcom_margin_min_m": -4.441
+      },
+      "self_collision": {
+        "blade-torso": {
+          "depth_m": 0.077,
+          "frame": 38,
+          "id": "N3",
+          "t": 0.09999999999999999
+        },
+        "farmL-torso": {
+          "depth_m": 0.038,
+          "frame": 50,
+          "id": "N3",
+          "t": 0.2333333333333333
+        },
+        "farmR-torso": {
+          "depth_m": 0.035,
+          "frame": 33,
+          "id": "N3",
+          "t": 0.016666666666666666
+        }
+      }
+    },
+    "単発強": {
+      "frames": 94,
+      "footL": {
+        "contact_runs": 3,
+        "max_drift_m": 0.002,
+        "sum_drift_m": 0.003,
+        "min_height_m": 0.016,
+        "max_height_m": 1.151
+      },
+      "footR": {
+        "contact_runs": 3,
+        "max_drift_m": 0.002,
+        "sum_drift_m": 0.002,
+        "min_height_m": 0.016,
+        "max_height_m": 1.12
+      },
+      "head": {
+        "max_abs_deg_from_facing": 2.0,
+        "max_step_deg": 1.5
+      },
+      "move": {
+        "player_moved_m": 0.583,
+        "max_drawn_offset_m": 0.0
+      },
+      "handR_max_step_m": 0.646,
+      "body": {
+        "hip_height_m": [
+          0.444,
+          0.854,
+          1.837
+        ],
+        "knee_bend_deg": [
+          1.8,
+          51.7,
+          97.7
+        ],
+        "com_margin_m": [
+          -0.386,
+          -0.022
+        ],
+        "com_outside_frames": 23,
+        "airborne_frames": 21,
+        "xcom_margin_min_m": -1.83
+      },
+      "self_collision": {
+        "farmL-farmR": {
+          "depth_m": 0.06,
+          "frame": 26,
+          "id": "NH0",
+          "t": 0.4333333333333333
+        },
+        "farmL-torso": {
+          "depth_m": 0.048,
+          "frame": 42,
+          "id": "NH0",
+          "t": 0.6000000000000002
+        },
+        "uarmR-head": {
+          "depth_m": 0.023,
+          "frame": 10,
+          "id": "NH0",
+          "t": 0.16666666666666666
+        }
+      }
+    },
+    "初段から突き": {
+      "frames": 94,
+      "footL": {
+        "contact_runs": 3,
+        "max_drift_m": 0.001,
+        "sum_drift_m": 0.002,
+        "min_height_m": 0.016,
+        "max_height_m": 0.205
+      },
+      "footR": {
+        "contact_runs": 3,
+        "max_drift_m": 0.001,
+        "sum_drift_m": 0.002,
+        "min_height_m": 0.016,
+        "max_height_m": 0.18
+      },
+      "head": {
+        "max_abs_deg_from_facing": 2.2,
+        "max_step_deg": 1.7
+      },
+      "move": {
+        "player_moved_m": 1.55,
+        "max_drawn_offset_m": 0.0
+      },
+      "handR_max_step_m": 0.608,
+      "body": {
+        "hip_height_m": [
+          0.507,
+          0.665,
+          0.741
+        ],
+        "knee_bend_deg": [
+          1.8,
+          46.0,
+          109.6
+        ],
+        "com_margin_m": [
+          -0.451,
+          0.001
+        ],
+        "com_outside_frames": 18,
+        "airborne_frames": 18,
+        "xcom_margin_min_m": -3.389
+      },
+      "self_collision": {
+        "farmR-head": {
+          "depth_m": 0.095,
+          "frame": 17,
+          "id": "NH1",
+          "t": 0.016666666666666666
+        },
+        "farmL-farmR": {
+          "depth_m": 0.064,
+          "frame": 21,
+          "id": "NH1",
+          "t": 0.08333333333333333
+        },
+        "farmL-torso": {
+          "depth_m": 0.062,
+          "frame": 33,
+          "id": "NH1",
+          "t": 0.18333333333333332
+        },
+        "farmR-torso": {
+          "depth_m": 0.042,
+          "frame": 18,
+          "id": "NH1",
+          "t": 0.03333333333333333
+        },
+        "uarmL-head": {
+          "depth_m": 0.011,
+          "frame": 35,
+          "id": "NH1",
+          "t": 0.21666666666666665
+        }
+      }
+    },
+    "返しから回転斬り": {
+      "frames": 117,
+      "footL": {
+        "contact_runs": 4,
+        "max_drift_m": 0.002,
+        "sum_drift_m": 0.004,
+        "min_height_m": 0.016,
+        "max_height_m": 0.175
+      },
+      "footR": {
+        "contact_runs": 5,
+        "max_drift_m": 0.002,
+        "sum_drift_m": 0.004,
+        "min_height_m": 0.016,
+        "max_height_m": 0.163
+      },
+      "head": {
+        "max_abs_deg_from_facing": 170.3,
+        "max_step_deg": 40.5
+      },
+      "move": {
+        "player_moved_m": 0.904,
+        "max_drawn_offset_m": 0.0
+      },
+      "handR_max_step_m": 0.487,
+      "body": {
+        "hip_height_m": [
+          0.572,
+          0.679,
+          0.741
+        ],
+        "knee_bend_deg": [
+          1.8,
+          49.2,
+          102.3
+        ],
+        "com_margin_m": [
+          -0.416,
+          -0.002
+        ],
+        "com_outside_frames": 37,
+        "airborne_frames": 12,
+        "xcom_margin_min_m": -4.07
+      },
+      "self_collision": {
+        "farmL-torso": {
+          "depth_m": 0.086,
+          "frame": 60,
+          "id": "NH2",
+          "t": 0.36666666666666664
+        },
+        "farmR-torso": {
+          "depth_m": 0.083,
+          "frame": 35,
+          "id": "NH2",
+          "t": 0.05
+        },
+        "farmL-farmR": {
+          "depth_m": 0.073,
+          "frame": 54,
+          "id": "NH2",
+          "t": 0.26666666666666666
+        },
+        "blade-torso": {
+          "depth_m": 0.066,
+          "frame": 66,
+          "id": "NH2",
+          "t": 0.4666666666666666
+        },
+        "thighL-thighR": {
+          "depth_m": 0.059,
+          "frame": 57,
+          "id": "NH2",
+          "t": 0.31666666666666665
+        },
+        "farmR-head": {
+          "depth_m": 0.056,
+          "frame": 41,
+          "id": "NH2",
+          "t": 0.15
+        },
+        "blade-head": {
+          "depth_m": 0.038,
+          "frame": 40,
+          "id": "NH2",
+          "t": 0.13333333333333333
+        },
+        "uarmR-head": {
+          "depth_m": 0.015,
+          "frame": 56,
+          "id": "NH2",
+          "t": 0.3
+        }
+      }
+    }
+  }
+}
