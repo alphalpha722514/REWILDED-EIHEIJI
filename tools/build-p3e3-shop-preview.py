@@ -29,8 +29,8 @@ BASE_REF = '2478d228fef698f3a29795945c9d21a01ac637a8'
 BASE_BLOB = 'e6ed471b40b9baadca5b2feb6b96cb8745872e38'
 WORLD_REF = '759c69bfb70c053f8c918ecf6541509b66f5fdef'
 WORLD_BLOB = '9f44e8069523aa6c9133a414ead53f51661a20d4'
-DEFENSE_REF = 'b6f587d'
-DEFENSE_BLOB = '1b01d21f2a608df7f1ec37113976711d47672509'
+DEFENSE_REF = '8b0dada9bd23db09db658c3b44517b6083c44a4b'
+DEFENSE_BLOB = '4f114f014fedaf5413110391b3611323e8ae0e89'
 VARIANTS = {
     'defense': (DEFENSE_REF, DEFENSE_BLOB, 'eiheiji_p3fdefense_', 'P3-F 上志比防衛戦 試遊版'),
     'defense-check': (DEFENSE_REF, DEFENSE_BLOB, 'eiheiji_p3fdefensecheck_', 'P3-F 上志比防衛戦 独立検証版'),
@@ -341,6 +341,7 @@ def build(src, variant='interior'):
       <button id="combatProto" type="button">サルの動き：現行</button>
       <button id="atkProto" type="button">鉈の一撃：現行</button>
       <button id="atkMove" type="button" disabled>攻撃の前進：今の移動量（案A）</button>
+      <button id="atkStance" type="button" disabled>戦闘の構え：案A（機敏な警戒型・推薦）</button>
       <button id="combatRespawn" type="button">通常猿を出し直す</button>
     </div>
 ''' + anchor)
