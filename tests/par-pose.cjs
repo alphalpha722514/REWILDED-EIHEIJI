@@ -152,14 +152,83 @@ for(const hz of [30,60]) for(const lead of [8,12,21,34]){
 }
 console.log('合格　歩きから直接押す8列、30/60 Hzで支持足を照合');
 
+// 第94回。平地の同じ入力で、立位・支持膝・遊脚を分けて最終姿勢を調べる。
+// 当たり判定を変えずに足が滑ったり腰が沈んだりする回帰は、攻撃時計だけでは拾えない。
+function postureCycle(hz){
+  measure(true,true,{glb:true,prepare:({context,P,pm,sim})=>{
+    enable({context});
+    const dt=1/hz,foe=context.enemies[0];
+    const phase=(seconds,mag,near)=>{
+      const rows=[];
+      context.inputWorld=()=>({x:0,z:1,mag});
+      for(let i=0;i<Math.round(seconds*hz);i++){
+        foe.z=P.z+(near?1.9:40);
+        sim(dt);
+        const feet=pm.legs.map(leg=>{
+          const shin=leg.userData.shin,foot=shin.children[0];
+          const pos=o=>o.getWorldPosition(new three.Vector3());
+          const hip=pos(leg),knee=pos(shin),ankle=pos(foot);
+          const bend=hip.clone().sub(knee).angleTo(knee.clone().sub(ankle))*180/Math.PI;
+          return {bend,hip:hip.y,toe:foot.localToWorld(new three.Vector3(0,-.075,.14)),
+            heel:foot.localToWorld(new three.Vector3(0,-.075,-.06))};
+        });
+        rows.push(feet);
+      }
+      return rows;
+    };
+    const stand=phase(2,0,false).at(-1);
+    assert(stand.every(f=>f.bend>=5&&f.bend<=15&&f.hip>.78),'立位の両膝と腰');
+    const walk=phase(1.5,.25,false);
+    const anchors=[],support=[];
+    let maxDrift=0;
+    for(const feet of walk){
+      assert(feet.some(f=>Math.min(f.toe.y,f.heel.y)<=.02),'歩行中の支持');
+      feet.forEach((f,i)=>{
+        if(Math.min(f.toe.y,f.heel.y)>.02){anchors[i]=null;return;}
+        anchors[i]??=f;
+        support.push(f.bend);
+        for(const end of ['toe','heel']){
+          const start=anchors[i][end],p=f[end];
+          maxDrift=Math.max(maxDrift,Math.hypot(p.x-start.x,p.z-start.z));
+        }
+      });
+    }
+    const mean=support.reduce((a,b)=>a+b,0)/support.length;
+    assert(mean>=5&&mean<=20&&maxDrift<=.04,'支持膝と連続接地区間のずれ');
+    const guard=phase(2,0,true).at(-1);
+    assert(guard.every(f=>f.bend>=20&&f.bend<=35),'歩きから警戒へ');
+    const held=phase(3,0,true);
+    assert(held.every(feet=>feet.every((f,i)=>f.toe.distanceTo(guard[i].toe)<.001)),'構えを保つ間の両足');
+    const exit=phase(1,.25,false);
+    assert(exit.some(feet=>feet.some(f=>f.toe.y>.09)),'構えからの最初の歩行');
+    assert(phase(1,0,false).at(-1).every(f=>f.bend>=5&&f.bend<=15),'止まって立位へ');
+    context.inputWorld=()=>({x:0,z:0,mag:0});
+  }});
+}
+for(const hz of [30,60]) postureCycle(hz);
+console.log('合格　平地30/60 Hz、立位・支持膝・接地4 cm以内、歩きから警戒・足を留めて再歩行・停止');
+
 // 初期服と正式鉈を測る重い検査。通常回帰のほかに --report で比較値を出す。
 if(process.argv.includes('--report')){
   const {inspect}=require('./p3f-body-mechanics.cjs');
   const point=a=>new three.Vector3().fromArray(a);
+  let referenceContact;
   for(const par of [false,true]){
     const rows=measure(true,true,{glb:true,audit:true,soles:true,probe:true,prepare:par?enable:null});
     const m=metrics(rows,flat),frames=inspect(rows,60),hits=rows.at(-1).contact;
     const impact=rows.find(r=>r.t===hits[0]),end=rows.at(-1),unique=rows.filter((r,i)=>!i||rows[i-1].t!==r.t);
+    const headFromHip=point(impact.head).sub(point(impact.hip));
+    const gaze=new three.Vector3(0,0,1).applyQuaternion(new three.Quaternion().fromArray(impact.joints.head,3));
+    const contactPose={
+      lean:headFromHip.angleTo(new three.Vector3(0,1,0))*180/Math.PI,
+      pitch:Math.asin(gaze.y)*180/Math.PI,
+      arm:point(impact.hand).distanceTo(point(impact.shoulder)),
+      bladeAhead:impact.metalTip[2]-impact.hip[2]
+    };
+    if(par){
+      assert(contactPose.lean>=referenceContact.lean&&contactPose.arm>=referenceContact.arm,'接触の傾きと腕の伸び');
+      assert(contactPose.bladeAhead>=referenceContact.bladeAhead&&Math.abs(contactPose.pitch)<15,'接触の刃先と目線');
+    }else referenceContact=contactPose;
     const cosines=[];
     for(let i=1;i<unique.length;i++){
       const a=unique[i-1],b=unique[i];
@@ -174,7 +243,7 @@ if(process.argv.includes('--report')){
     const crossings=rows.filter(r=>r.bladeCrossings.length).map(r=>[r.t,r.bladeCrossings]);
     console.log(JSON.stringify({par,hits,active:[impact.a0,impact.a1],travel:point(end.player).distanceTo(point(rows[0].player)),
       drift:[m.L.largest,m.R.largest],crossings,cosines,baseError:m.baseError,tipError:m.tipError,metalTipError:m.metalTipError,
-      visibleBlade:impact.visibleBlade,returnJump:m.final,
+      contactPose,visibleBlade:impact.visibleBlade,returnJump:m.final,
       frames:frames.filter((f,i)=>!i||f.t!==frames[i-1].t).map(f=>({t:f.t,support:f.support,hip:f.hip,com:f.com,margin:f.margin,toeL:f.toeL,toeR:f.toeR}))}));
     if(par){assert.equal(crossings.length,0);assert(cosines.every(c=>c>0));}
   }
