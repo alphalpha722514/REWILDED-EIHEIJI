@@ -112,6 +112,7 @@ function defensePreviewProtoLabel(){
   const k=$('atkProto'); if(k) k.textContent=ATK_PROTO.on?'鉈の一撃：比較試作（音 案'+ATK_PROTO.snd+(ATK_PROTO.snd==='C'?'＝新しい推薦':'＝前の推薦')+'・火花・体の弾み・主要ポーズ・接地）':'鉈の一撃：現行';
   const mv=$('atkMove'); if(mv){ mv.disabled=!ATK_PROTO.on; mv.textContent=ATK_PROTO.move?'攻撃の前進：移動を伴う案（案B・比べる用）':'攻撃の前進：今の移動量（案A）'; }
   const st=$('atkStance'); if(st){ st.disabled=!ATK_PROTO.on; st.textContent='戦闘の構え：案'+ATK_PROTO.stance+({A:'（機敏な警戒型・推薦）',B:'（力強い対峙型）',C:'（落ち着いたサバイバー型）'}[ATK_PROTO.stance]||''); }
+  const pr=$('parProto'); if(pr&&typeof PAR!=='undefined') pr.textContent=PAR.on?'PA-R 試作（立つ・歩く・止まる・構え・1段目・戻る）：有効':'PA-R 試作：無効（第92回までの動き）';
   const r=$('combatRespawn'); if(r) r.disabled=!defensePreviewDuelN;
 }
 if($('combatProto')){
@@ -125,6 +126,8 @@ if($('combatProto')){
   // 2026-12-05：戦闘の構えの3案（A 機敏な警戒型＝推薦・B 力強い対峙型・C 落ち着いたサバイバー型）を比べる。比較試作が有効な時だけ
   if($('atkStance')) $('atkStance').onclick=()=>{ if(!ATK_PROTO.on) return; ATK_PROTO.stance={A:'B',B:'C',C:'A'}[ATK_PROTO.stance]||'A'; defensePreviewProtoLabel(); };
   $('combatRespawn').onclick=()=>{ if(!defensePreviewDuelN) return; defensePreviewDuel(defensePreviewDuelN); P.hp=P.maxHp; toast('通常猿を出し直した（体力は満タン）'); };
+  // 2026-12-05：PA-R の最初の試作（鍛えた鉈 Lv2 の待機・歩き・止まる・構え・1段目・戻り）。独立検証版は開いた時から有効。押すと第92回までの動きと切り替わる
+  if(typeof PAR!=='undefined'&&$('parProto')){ PAR.on=true; $('parProto').onclick=()=>{ PAR.on=!PAR.on; defensePreviewProtoLabel(); }; }
   defensePreviewProtoLabel();
 }
 // 2026-12-05（独立検証版だけ）：ゲームの中の音を直接録る（画面の録画の音と比べて、録画の時に音が変わる原因を切り分ける）。

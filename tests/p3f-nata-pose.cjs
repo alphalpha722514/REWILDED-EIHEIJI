@@ -21,7 +21,8 @@ function section(begin, end, start = 0) {
 const study = fs.readFileSync(path.join(root, 'previews/boar-study/index.html'), 'utf8');
 const library = [...study.matchAll(/<script>([\s\S]*?)<\/script>/g)].find(m => m[1].includes('Three.js Authors'));
 const three = {};
-vm.runInNewContext(library[1], {exports: three, module: {exports: three}});
+const sharedMath=vm.runInNewContext('Math');
+vm.runInNewContext(library[1], {exports: three, module: {exports: three}, Math:sharedMath});
 assert.equal(three.REVISION, '128');
 const rig = html.indexOf('function makeHumanClassic(o)');
 const bonesOnly = [
@@ -39,6 +40,7 @@ const skinnedBody = [
   'function player(o){const m=makeHumanClassic(o);m.classic=m.rigid=true;m.restHip=0;return m;}'
 ].join('\n');
 const source = [
+  html.includes('function withFxRandom(fn)')?section('function withFxRandom(fn)', '\n'):'',
   section('const CLASSIC_PLAYER_OPTS=', '// v0.60'),
   section('const MV=o=>','// ---- スタミナ ----'),
   section('const FAM=', 'const FAM_NAME='),
@@ -105,7 +107,7 @@ function measure(on, step, {combo=false, kind='light', weapon='nata2', frameDt=d
   const camera=new three.PerspectiveCamera(64,960/540,.1,500);
   // 入力・攻撃時計・踏み込み・軌跡判定・止め・描画姿勢は本編。
   // 地形と障害物は条件ごとに指定する。音・粒子・HUD・敵AIは動かさない。
-  const context=vm.createContext({THREE:three,scene:new three.Scene(),P,S,enemies,
+  const context=vm.createContext({THREE:three,Math:sharedMath,scene:new three.Scene(),P,S,enemies,
     camera,P3A:{},bossE:null,camFoe:()=>enemies[0]||null,camObstruct:()=>1,camPitchSettings:{sens:0},
     CAM_PITCH_SENS:[{gain:1}],FX_RNG:()=>.5,vibrate52:noop,torches:[],NPCS:[],fadeables:[],fadeForest:noop,p3fSight:noop,
     toneTex:null,shadowBlob:noop,ATK_PROTO:{on,step,move,lock,ik},TAU:2*Math.PI,groundH:ground,dist:(x,z,u,w)=>Math.hypot(x-u,z-w),

@@ -1,0 +1,182 @@
+// r128 と classic の表示用15骨を本編から構築する。
+const assert=require('node:assert/strict');
+const vm=require('node:vm');
+const {measure,sequences,three}=require('./p3f-nata-pose.cjs');
+function release(){
+  measure(false,true,{prepare:({context})=>{
+    const pivot=vm.runInContext(`(()=>{
+      const s=parRig(pm);
+      parResetBase(s);s.base.body.rotation.x=.3;
+      const old=s.pelvis.clone().applyQuaternion(s.base.body.quaternion);
+      parPelvis(s);const corrected=old.clone().add(s.base.body.position);
+      return [pm.root.scale.y*(old.z-s.pelvis.z),corrected.distanceTo(s.pelvis)];
+    })()`,context);
+    assert(pivot[0]>.23&&pivot[1]<1e-12);
+    const frames=vm.runInContext(`(()=>{
+      const s=parRig(pm),frames=[];
+      for(let frame=0;frame<3;frame++){
+        parResetBase(s);
+        s.base.body.rotation.set(.3,.42,-.13);
+        parPelvis(s);
+        parBeginSolve(s);
+        if(frame===1){
+          nataLegIK(s.work.legR,new THREE.Vector3(.24,.07,.29),0,.04,1,true);
+          s.work.body.position.x+=.13;
+          s.work.handR.scale.set(.92,1.03,.98);
+        }
+        parDisplay(s);
+        pm.g.updateMatrixWorld(true);
+        frames.push(s.bones.map(({bone})=>[...bone.position.toArray(),...bone.quaternion.toArray(),...bone.scale.toArray(),...bone.matrixWorld.elements]));
+      }
+      return frames;
+    })()`,context);
+    assert.equal(frames[0].length,15);
+    assert.notDeepEqual(frames[0],frames[1]);
+    assert.deepEqual(frames[0],frames[2]);
+  }});
+  console.log('合格　補正1コマを外すと15骨の局所TRS・世界行列が完全一致');
+}
+release();
+
+// 作業開始時の021cc1a配布本体から同じ計測器・同じ出力順で得た全行のSHA-256。
+const {createHash}=require('node:crypto');
+const gold=[
+  [false,true,false,'4cb2e9f6cad06fceec6e37c2444d91aee3ddb2e6dcba512e05c580f41473d8d1'],
+  [true,true,false,'9b5fea6caf723798d6a567406efbb6da8005ca75c6296c67ae9001b8dd8305b2'],
+  [true,false,false,'4cb2e9f6cad06fceec6e37c2444d91aee3ddb2e6dcba512e05c580f41473d8d1'],
+  [true,true,true,'dde50614b1c5f356552a230891983936ac4c1638389ba75a1acea9f9c0e51774']
+];
+for(const [on,step,move,expected] of gold){
+  const hash=createHash('sha256');let count=0;
+  for(const hz of [30,60]) for(const options of Object.values(sequences)){
+    const rows=measure(on,step,{...options,glb:true,audit:true,move,frameDt:1/hz});
+    hash.update(JSON.stringify(rows));count+=rows.length;
+  }
+  assert.equal(count,490);assert.equal(hash.digest('hex'),expected);
+}
+console.log('合格　PAR無効の4設定×490行、旧本体の全項目と一致');
+
+const {flat,incline,metrics}=require('./p3f-nata-control.cjs');
+const enable=({context})=>vm.runInContext('PAR.on=true',context);
+for(const on of [false,true]) for(const hz of [30,60]) for(const ground of [flat,incline]){
+  for(const opponent of ['front','none']){
+    const options={frameDt:1/hz,ground,opponent,glb:true,audit:true};
+    const before=measure(on,true,options),after=measure(on,true,{...options,prepare:enable});
+    assert.equal(before.length,after.length);
+    for(let i=0;i<after.length;i++){
+      const row=after[i];for(const key of ['id','t','a0','a1','curve','rootY','fwdOff','hitstop','contact','player'])
+        assert.deepEqual(row[key],before[i][key],key+' '+i);
+      assert(Object.values(row.joints).flat().every(Number.isFinite));
+    }
+    assert.equal(after.at(-1).contact.length,opponent==='front'?1:0);
+    const m=metrics(after,ground);
+    assert(m.grip<.001,'握り');
+    if(ground===flat&&opponent==='front'){
+      assert(Math.abs(after.at(-1).contact[0]-1/6)<1e-8,'正面初段の命中時計');
+      assert(m.baseError<1e-8,'有効区間の刃元');
+    }
+  }
+}
+console.log('合格　Aと従来の判定・移動の全コマ、斜面と平地、30/60 Hz、命中と空振り');
+function sequence(par){
+  const samples=[];
+  measure(true,true,{prepare:({context,P,S,pm,sim})=>{
+    const foe=context.enemies[0];foe.z=40;P.readyK=0;
+    if(par)enable({context});
+    const hol=new three.Group();hol.rotation.set(-.5,0,-.1);
+    pm.body.add(hol);context.HOL={hip:hol};
+    const rest=hol.rotation.clone(),footHistory=[];
+    const tick=(kind,n,speed,near)=>{
+      context.inputWorld=()=>({x:0,z:1,mag:speed/6.2});
+      for(let i=0;i<n;i++){
+        foe.z=P.z+(near?1.9:40);
+        sim(1/60);pm.g.updateMatrixWorld(true);
+        samples.push([kind,P.x,P.z,P.facing]);
+        const feet=pm.legs.map(l=>l.userData.shin.children[0].localToWorld(new three.Vector3(0,-.075,.14)));
+        footHistory.push({kind,feet});
+      }
+    };
+    // 敵は遠く、描画用UUIDを含む一連の処理による戦闘乱数の消費を監視する。
+    const rng=vm.runInContext('Math',context),saved=rng.random;let calls=0;
+    rng.random=()=>{calls++;return .31;};
+    try{
+      tick('待機',60,0,false);tick('歩き',90,2.4,false);tick('停止',45,0,false);
+      tick('構え',60,0,true);
+      if(par){
+        const w=footHistory.filter(r=>r.kind==='歩き');
+        for(const i of [0,1]){
+          assert(w.some(r=>r.feet[i].y>.09));
+          assert(w.every(r=>r.feet.some(f=>f.y<.021)));
+          for(let j=1;j<w.length;j++){
+            const a=w[j-1].feet[i],b=w[j].feet[i];
+            if(a.y<.02&&b.y<.02)assert(Math.hypot(b.x-a.x,b.z-a.z)<.002,'歩行中の支持点');
+          }
+        }
+        assert(pm.par93.guard>.95);
+        assert.notDeepEqual(hol.rotation.toArray(),rest.toArray());
+      }
+      vm.runInContext("tryAttack('light',P.facing)",context);
+      assert(P.atk);
+      const targetZ=foe.z;
+      context.inputWorld=()=>({x:0,z:0,mag:0});
+      do{
+        foe.z=targetZ;sim(1/60);samples.push(['初段',P.x,P.z,P.atk?.t,S.hitstop]);
+      }while(P.atk);
+      tick('戻り',60,0,true);
+      tick('構えから歩き',45,2.4,true);
+      vm.runInContext('PAR.on=false',context);tick('解除',1,0,true);
+      assert.deepEqual(hol.rotation.toArray(),rest.toArray());
+      assert.equal(calls,0);
+    }finally{rng.random=saved;}
+    context.inputWorld=()=>({x:0,z:0,mag:0});
+  }});
+  return samples;
+}
+assert.deepEqual(sequence(true),sequence(false));
+console.log('合格　一続きの待機・歩行・停止・警戒・再歩行、実移動一致、戦闘乱数0回、鞘の追従と解除');
+
+// 歩きの途中から直接押す列。左足が浮いている場合と、右足がすでに前にある場合を含む。
+for(const hz of [30,60]) for(const lead of [8,12,21,34]){
+  measure(true,true,{prepare:({context,P,pm,sim})=>{
+    enable({context});
+    context.inputWorld=()=>({x:0,z:1,mag:2.4/6.2});
+    for(let i=0;i<lead;i++) sim(1/hz);
+    context.inputWorld=()=>({x:0,z:0,mag:0});context.enemies[0].z=P.z+1.9;
+    vm.runInContext("tryAttack('light',P.facing)",context);assert(P.atk);
+    do{
+      sim(1/hz);pm.g.updateMatrixWorld(true);
+      const toes=pm.legs.map(l=>l.userData.shin.children[0].localToWorld(new three.Vector3(0,-.075,.14)));
+      assert(toes.some(t=>t.y<.021),'歩きからの抜きで少なくとも一足が支持');
+    }while(P.atk);
+  }});
+}
+console.log('合格　歩きから直接押す8列、30/60 Hzで支持足を照合');
+
+// 初期服と正式鉈を測る重い検査。通常回帰のほかに --report で比較値を出す。
+if(process.argv.includes('--report')){
+  const {inspect}=require('./p3f-body-mechanics.cjs');
+  const point=a=>new three.Vector3().fromArray(a);
+  for(const par of [false,true]){
+    const rows=measure(true,true,{glb:true,audit:true,soles:true,probe:true,prepare:par?enable:null});
+    const m=metrics(rows,flat),frames=inspect(rows,60),hits=rows.at(-1).contact;
+    const impact=rows.find(r=>r.t===hits[0]),end=rows.at(-1),unique=rows.filter((r,i)=>!i||rows[i-1].t!==r.t);
+    const cosines=[];
+    for(let i=1;i<unique.length;i++){
+      const a=unique[i-1],b=unique[i];
+      if(!a.id||!b.id||a.t<a.a0||b.t>a.a1)continue;
+      const mid=r=>point(r.grip).lerp(point(r.metalTip),.5);
+      const delta=mid(b).sub(mid(a));
+      if(delta.length()/(b.t-a.t)>1.5){
+        const edge=new three.Vector3(0,0,1).applyQuaternion(new three.Quaternion().fromArray(a.gripQ));
+        cosines.push(delta.normalize().dot(edge));
+      }
+    }
+    const crossings=rows.filter(r=>r.bladeCrossings.length).map(r=>[r.t,r.bladeCrossings]);
+    console.log(JSON.stringify({par,hits,active:[impact.a0,impact.a1],travel:point(end.player).distanceTo(point(rows[0].player)),
+      drift:[m.L.largest,m.R.largest],crossings,cosines,baseError:m.baseError,tipError:m.tipError,metalTipError:m.metalTipError,
+      visibleBlade:impact.visibleBlade,returnJump:m.final,
+      frames:frames.filter((f,i)=>!i||f.t!==frames[i-1].t).map(f=>({t:f.t,support:f.support,hip:f.hip,com:f.com,margin:f.margin,toeL:f.toeL,toeR:f.toeR}))}));
+    if(par){assert.equal(crossings.length,0);assert(cosines.every(c=>c>0));}
+  }
+  console.log('合格　正式鉈と初期服の線分交差・振りの刃向き');
+}

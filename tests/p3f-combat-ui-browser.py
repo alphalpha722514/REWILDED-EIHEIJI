@@ -171,6 +171,12 @@ async def run(browser, route, w, h, touch, rotate=False):
         assert await ev("ATK_PROTO.on===false&&ATK_PROTO.stance==='A'&&$('atkStance').disabled===true")
         await press(k)
         ok(f'{tag} 戦闘の構えの切り替え：A→B→C→A・試作を切ると A に戻る')
+        # PA-R の最初の試作（2026-12-05）：開いた時から有効。押すと第92回までの動きと切り替わる
+        pb = pg.locator('#parProto')
+        assert await ev("PAR.on===true") and '有効' in await pb.inner_text()
+        await press(pb); assert await ev("PAR.on===false") and '無効' in await pb.inner_text()
+        await press(pb); assert await ev("PAR.on===true")
+        ok(f'{tag} PA-R 試作の切り替え：有効（既定）⇄無効')
         # 2026-12-05：ゲームの中の音を直接録る（開発用・独立検証版だけ・マイクなし）。PC の大きさだけで確かめる
         if tag == '1280x720':
             rb = pg.locator('#audioRec')
