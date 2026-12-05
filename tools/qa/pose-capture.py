@@ -3,6 +3,7 @@
 使い方：source tools/qa/setup.sh; python3 tools/qa/pose-capture.py <作業ツリー> <出力フォルダ> [off|on] [攻撃の並び]
 - off＝比較試作なし（現行）、on＝比較試作あり（ATK_PROTO.on）。
 - 攻撃の並び（POSE_SEQ、既定 "l"）：l＝通常攻撃（押し続けると連続技）、h＝強攻撃。例 "lll"（1〜3段目）、"h"。
+- 2026-12-05（PA-R）：並び par＝最初の試作の一続き（立つ 60コマ・敵は遠く → 前へ歩く 90コマ（スティック 0.25＝歩き） → 止まる 45コマ → 敵が正面 1.9m に来て構える 60コマ → 通常攻撃1回 → 戻る POSE_TAIL コマ（既定 60））。各コマの kind は i/w/p/g/l/r。
 - 2026-12-05：背面（POSE_VIEW=back）・タッチの画面（POSE_TOUCH=1）・攻撃の後の復帰（POSE_TAIL=コマ数）。
 - 2026-12-04（2）：構え（並び s）・平らな場所（POSE_SITE）・分析用の設定（POSE_FLAGS）・足首・推定の重心（com）。
 - 2026-12-04：かかと・つま先と地面の高さ（heelL/toeL/heelR/toeR：[x,y,z,地面]）・頭の正面（headFwd）・描画の位置（drawn）・敵（foe）も記録する。足の評価は tools/qa/pose-metrics.py。
@@ -104,8 +105,46 @@ async def main():
         await page.wait_for_timeout(1500)
         rows = []
         n = 0
+        if SEQ == 'par':  # PA-R の最初の試作：立つ → 歩く → 止まる → 構える → 1段目 → 戻る
+            async def frame(kind, a=None):
+                nonlocal n
+                if VIEW in ('side', 'front', 'oblique', 'back'):
+                    ox, oz = {'side': (1.0, 0.0), 'front': (0.0, 1.0), 'oblique': (0.7071, 0.7071), 'back': (0.0, -1.0)}[VIEW]
+                    await ev(page, "(()=>{ const fx=Math.sin(P.facing), fz=Math.cos(P.facing), gy=groundH(P.x,P.z); const rx=-fz, rz=fx; const ox=" + str(ox) + ", oz=" + str(oz) + ";"
+                                   " const cx=P.x+rx*4.2*ox+fx*(0.9+4.2*oz), cz=P.z+rz*4.2*ox+fz*(0.9+4.2*oz);"
+                                   " cam.override={p:new THREE.Vector3(cx,gy+1.25,cz),l:new THREE.Vector3(P.x+fx*0.6,gy+0.9,P.z+fz*0.6),fov:50}; return 0; })()")
+                await page.wait_for_timeout(90)
+                if os.environ.get('POSE_NOSHOT') != '1':
+                    await page.screenshot(path=str(OUT / f'{VIEW}-{n:03d}.png'))
+                rows.append({'frame': n, 'seq': 0, 'kind': kind, 'atk': a, 'parts': await ev(page, PARTS)}); n += 1
+            far = "(()=>{ const e=window.__foe; if(e){ e.x=P.x+Math.sin(P.facing)*40; e.z=P.z+Math.cos(P.facing)*40; } return 0; })()"
+            await ev(page, far + "; F11.hold=true; for(let i=0;i<120;i++) f11Sim(1/60); 0")  # 敵を遠くへ。待機に落ち着くまで進める
+            for _ in range(60):
+                await ev(page, "f11Sim(1/60); 0"); await frame('i')
+            await ev(page, "joy.id=99; joy.x=0; joy.y=-(+(window.__walkMag||0.25)); 0")  # スティックを半分ほど倒して歩く（キーは全速＝走る。POSE_FLAGS で window.__walkMag を変えられる）
+            for _ in range(90):
+                await ev(page, "f11Sim(1/60); 0"); await frame('w')
+            await ev(page, "joy.id=null; joy.x=0; joy.y=0; 0")
+            for _ in range(45):
+                await ev(page, "f11Sim(1/60); 0"); await frame('p')
+            await ev(page, "(()=>{ const e=window.__foe; e.x=P.x+Math.sin(P.facing)*1.9; e.z=P.z+Math.cos(P.facing)*1.9; e.rot=P.facing+Math.PI; return 0; })()")
+            for _ in range(60):
+                await ev(page, "f11Sim(1/60); 0"); await frame('g')
+            await ev(page, "P.st=100; tryAttack('light',P.facing); 0")
+            started = False
+            for _ in range(90):
+                await ev(page, "f11Sim(1/60); 0")
+                a = await ev(page, "P.atk?{id:P.atk.id,t:+P.atk.t.toFixed(4),a0:+P.atk.a0.toFixed(3),a1:+P.atk.a1.toFixed(3),dur:+P.atk.dur.toFixed(3),chain:+P.atk.chainT.toFixed(3)}:null")
+                if a: started = True
+                await frame('l', a)
+                if started and not a: break
+            for _ in range(int(os.environ.get('POSE_TAIL', '60'))):
+                await ev(page, "f11Sim(1/60); 0"); await frame('r')
+            SEQ_DONE = True
+        else:
+            SEQ_DONE = False
         # 押す時刻：通常攻撃は押し続け（held）、強攻撃は1回。1つの技が終わるまで進める
-        for k, kind in enumerate(SEQ):
+        for k, kind in enumerate('' if SEQ_DONE else SEQ):
             pre = 6 if k == 0 else 0
             for _ in range(pre):
                 await ev(page, "f11Sim(1/60); 0")
