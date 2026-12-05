@@ -11442,7 +11442,7 @@ function parRig(model){
   }
   return {bones,base,work,root,pelvis:model.legs[0].position.clone().lerp(model.legs[1].position,.5),
     target:new THREE.Object3D(),pivot:new THREE.Object3D(),carry:new THREE.Matrix4(),carryWorld:new THREE.Matrix4(),v:new THREE.Vector3(),q:new THREE.Quaternion(),
-    guard:0,pace:0,px:P.x,pz:P.z,feet:[],strike:null};
+    hipOffset:new THREE.Vector3(),lookEuler:new THREE.Euler(),parentQ:new THREE.Quaternion(),guard:0,pace:0,brake:0,px:P.x,pz:P.z,feet:[],strike:null};
 }
 function parResetBase(s){
   for(const {key,rest} of s.bones){
@@ -11491,14 +11491,21 @@ function parPlaceFoot(f,u,height,yaw){
   f.yaw=f.fromYaw+angDiff(f.fromYaw,yaw)*k;
 }
 function parWalkFeet(s,dt,distance){
-  const moving=distance>dt*.17&&dt>0,stepLength=.54;
+  const moving=distance>dt*.17&&dt>0,stepLength=.46;
   if(!s.feet.length) parFeetInit(s);
   if(!s.step){
-    let next=s.nextFoot??1;
+    let next=s.nextFoot;
+    if(moving&&next==null){
+      const across=s.v.subVectors(s.feet[1].toe,s.feet[0].toe);
+      next=across.x*s.dirX+across.z*s.dirZ<=0?1:0;
+    }
     if(!moving){
       const d=s.feet.map((f,i)=>f.toe.distanceTo(parRestToe(s,i,s.v)));
       next=d[0]>d[1]?0:1;
-      if(d[next]<.045&&Math.abs(angDiff(s.feet[next].yaw,P.facing))<.20) return;
+      if(d[next]<.045&&Math.abs(angDiff(s.feet[next].yaw,P.facing))<.20){
+        s.nextFoot=null;
+        return;
+      }
     }
     const f=s.feet[next];
     f.from.copy(f.toe); f.fromYaw=f.yaw;
@@ -11511,33 +11518,65 @@ function parWalkFeet(s,dt,distance){
   step.u=Math.min(1,step.u+(step.braking?dt/.20:distance/step.length));
   parRestToe(s,step.i,f.goal);
   if(!step.braking){
-    f.goal.z=P.z+Math.cos(P.facing)*.165-Math.sin(P.facing)*(step.i?1:-1)*.145;
-    f.goal.x=P.x+Math.sin(P.facing)*.165+Math.cos(P.facing)*(step.i?1:-1)*.145;
-    const lead=step.length*(1-step.u)+stepLength*.54;
+    f.goal.z=P.z+Math.cos(P.facing)*.14-Math.sin(P.facing)*(step.i?1:-1)*.145;
+    f.goal.x=P.x+Math.sin(P.facing)*.14+Math.cos(P.facing)*(step.i?1:-1)*.145;
+    const lead=step.length*(1-step.u)+stepLength*.50;
     f.goal.x+=s.dirX*lead; f.goal.z+=s.dirZ*lead;
     f.goal.y=groundH(f.goal.x,f.goal.z)+.016;
   }
   parPlaceFoot(f,step.u,step.braking?.048:.11,P.facing);
   if(step.u===1) s.step=null;
 }
+// 支持脚の長さから骨盤の高さを作る。遊脚が届く範囲も残して、着地の瞬間に腰を落とさない。
+function parSupportHeight(s,guard){
+  const b=s.base,scale=pm.root.scale.y;
+  let height=Infinity;
+  for(let i=0;i<2;i++){
+    const f=s.feet[i],leg=pm.legs[i],shin=leg.userData.shin;
+    const swing=s.step?.i===i?Math.sin(Math.PI*s.step.u):0;
+    const knee=lerp(8+3*s.pace,24,guard)*(1-swing)*Math.PI/180;
+    const upper=-shin.position.y,lower=-shin.children[0].position.y;
+    const reach2=upper*upper+lower*lower+2*upper*lower*Math.cos(knee);
+    // 接地点から足首へ。前後に傾いた靴の踵の高さも拾う。
+    const sx=Math.sin(f.yaw),cz=Math.cos(f.yaw),sole=.20*scale;
+    const pitch=Math.atan2(groundH(f.toe.x-sole*sx,f.toe.z-sole*cz)-groundH(f.toe.x,f.toe.z),sole);
+    const back=(.14*Math.cos(pitch)-.075*Math.sin(pitch))*scale;
+    const ankle=s.v.copy(f.toe);
+    ankle.x-=back*sx; ankle.z-=back*cz;
+    ankle.y+=(.075*Math.cos(pitch)+.14*Math.sin(pitch))*scale;
+    pm.g.worldToLocal(ankle).divideScalar(scale);
+    const hip=s.hipOffset.copy(leg.position).sub(s.pelvis).applyQuaternion(b.body.quaternion).add(s.pelvis);
+    const x=ankle.x-hip.x-b.body.position.x,z=ankle.z-hip.z-b.body.position.z;
+    height=Math.min(height,ankle.y-hip.y+Math.sqrt(Math.max(0,reach2-x*x-z*z)));
+  }
+  return height;
+}
 function parStanding(s){
   const b=s.base,t=S.time,w=s.pace,g=s.guard*(1-.72*w);
   const breath=Math.sin(t*1.67+.23*Math.sin(t*.71)),attention=Math.sin(.83*t+.57*Math.sin(.39*t));
   const load=s.step?(s.step.i===0?1:-1)*Math.sin(s.step.u*Math.PI):0;
   const opposition=clamp(((s.feet[1].toe.x-s.feet[0].toe.x)*Math.sin(P.facing)+
-    (s.feet[1].toe.z-s.feet[0].toe.z)*Math.cos(P.facing))/.52,-1,1)*w;
-  const shift=lerp(-.019,-.042,g)*(1-w)+.045*load+.007*attention;
-  b.body.position.add(s.v.set(shift,-.032-.044*g-.079*w+.015*load*load,.013+.032*g+.047*w));
-  b.body.rotation.set(.030+.040*g+.080*w,.095+.28*g-.14*opposition,.018-.060*load);
-  b.chest.rotation.set(.036+.067*g+.045*w+.009*breath,-.054-.16*g+.23*opposition,-.018+.035*load);
-  b.chest.position.y+=.0028*breath;
-  b.head.rotation.set(-.048-.065*g-.085*w,-.033-.195*g-.055*opposition+.037*attention*(1-g),.012+.024*load);
-  b.armL.rotation.set(-.055-.57*g-.49*opposition,.06+.19*g,-.055-.27*g-.014*breath);
-  b.foreL.rotation.set(-.19-.63*g-.15*w,-.09*g,.038*g);
-  b.armR.rotation.set(-.10-.43*g+.16*opposition,-.15-.14*g,.075+.20*g+.009*breath,'YXZ');
-  b.foreR.rotation.set(-.29-.56*g-.10*w,.10+.16*g,.025);
+    (s.feet[1].toe.z-s.feet[0].toe.z)*Math.cos(P.facing))/.41,-1,1)*w;
+  const watch=Math.sin(t*1.41+.65*Math.sin(.82*t));
+  const shift=lerp(-.032,-.036,g)*(1-w)+.045*load+.010*attention+.027*g*watch;
+  b.body.position.add(s.v.set(shift,0,.011+.018*g+.025*w));
+  // 両足が並んで荷重を渡す瞬間は、前後に開いた足首の中点へ骨盤を通す。
+  const mid=s.v.copy(s.feet[0].toe).lerp(s.feet[1].toe,.5);
+  const midZ=pm.g.worldToLocal(mid).z/pm.root.scale.y-.14;
+  b.body.position.z=lerp(b.body.position.z,midZ,(1-.3*g)*(1-load*load));
+  b.body.rotation.set(.030+.080*g+.080*w+.15*s.brake,.095+(.40+.07*watch)*g-.21*opposition,.002-.040*load+g*(.012*watch-.044));
+  b.body.position.y=parSupportHeight(s,g);
+  b.chest.rotation.set(.036+.045*g+.045*w+.49*s.brake+(.016+.022*g)*breath,-.054-(.23+.12*watch)*g+.44*opposition+.036*attention*(1-g)*(1-w),-.018+.035*load+g*(.046+.034*breath));
+  b.chest.position.y+=(.004+.006*g)*breath;
+  b.head.rotation.set(-.048-.114*g-.10*w-.55*s.brake,-.033-.19*g-.22*opposition+(.108-.046*g)*attention+.04*g*watch,.012+.024*load-.050*g);
+  b.armL.position.y-=.022*g;
+  b.armR.position.y-=.035*g;
+  b.armL.rotation.set(-.10-.12*(1-g)*(1-w)-g*(.875+.095*watch)-.94*opposition-.32*s.brake+.033*breath*(1-g),.06-.29*g,-.09-.525*g-.025*breath-.15*w-.11*opposition,'YXZ');
+  b.foreL.rotation.set(-.25-.22*(1-g)*(1-w)-(.56+.105*breath)*g-.32*w-.22*opposition,-.09*g,.038*g);
+  b.armR.rotation.set(-.10-(.38+.07*watch)*g+.46*opposition-.20*s.brake,-.15-.22*g,.075+(.83+.075*breath)*g+.012*breath+.10*w-.08*opposition,'YXZ');
+  b.foreR.rotation.set(-.29-(1.19+.08*watch)*g-.10*w,.10+.26*g,.025-.28*g);
   b.handR.rotation.set(.09-.12*g,-.09-.13*g,.045);
-  s.pivot.rotation.set(.16+.04*g,-.12*g,.055+.61*g);
+  s.pivot.rotation.set(-.05+.15*g,.09*g,.23+.705*g);
 }
 function parStridePose(s){
   // 基本姿勢の腿・膝は、作画したつま先までの前後幅と上下幅から平地の横姿を作る。
@@ -11558,10 +11597,13 @@ function parAnimate(dt,spd,near){
   pm.g.updateWorldMatrix(true,false);
   const dx=P.x-s.px,dz=P.z-s.pz,distNow=Math.hypot(dx,dz);
   s.px=P.x; s.pz=P.z;
-  if(distNow>.9){s.feet.length=0;s.step=null;s.strike=null;}
+  if(distNow>.9){s.feet.length=0;s.step=null;s.nextFoot=null;s.strike=null;}
   const distance=distNow>.9?0:distNow;
   if(distance){s.dirX=dx/distance;s.dirZ=dz/distance;}
-  s.pace=lerp(s.pace,P.atk?0:clamp(spd/1.85,0,1),1-Math.exp(-dt*11));
+  const speed=P.atk?0:clamp(spd/1.85,0,1);
+  s.pace=lerp(s.pace,speed,1-Math.exp(-dt*11));
+  // 足が減速してから胸と腕が追い付く。攻撃への切り替えでは初段自身の引きを使う。
+  s.brake=lerp(s.brake,P.atk?0:Math.max(0,s.pace-speed),1-Math.exp(-dt*16));
   s.guard=lerp(s.guard,(near||P.atk)?1:0,1-Math.exp(-dt*(near?6:3.7)));
   const a=P.atk,t=a?a.t*a.sp:0;
   if(a) parCutFeet(s,a,t);
@@ -11601,9 +11643,10 @@ const PAR_CUT=[
   [.048,[-.154,-.074,-.075],[.070,.34,.11],[-.07,-.46,.16],[-.80,-.37,-.94]],
   [.084,[-.102,-.112,.005],[.145,.39,.10],[.02,-.86,.11],[-.94,-.48,-.88]],
   [.117,[-.077,-.137,.085],[.225,.08,.05],[.16,.12,.11],[-.73,-.62,-.65]],
-  [.145,[-.028,-.165,.049],[.295,-.18,-.15],[.33,.02,-.24],[.39,-.50,-.47]],
-  [.167,[ .108,-.207,.092],[.32,-.35,-.28],[.50,-.22,-.39],[.31,-.71,-.78]],
-  [.210,[ .239,-.181,.219],[.26,-.49,-.24],[.41,-.59,-.36],[.50,-.58,-.90]],
+  [.145,[-.055,-.173,.038],[.42,-.02,-.28],[.20,.03,-.16],[.31,-.52,-.54]],
+  [.167,[ .131,-.164,.026],[.56,-.22,-.55],[.12,-.18,-.20],[.45,-.25,-.53]],
+  [.187,[ .161,-.169,.090],[.52,-.43,-.36],[.16,-.42,-.12],[.53,-.36,-.65]],
+  [.210,[ .234,-.166,.19],[.44,-.48,-.44],[.17,-.58,-.18],[.59,-.46,-.72]],
   [.246,[ .134,-.141,.154],[.19,-.44,-.16],[.31,-.53,-.28],[.20,-.47,-.83]],
   [.288,[-.113,-.082,.088],[.10,-.08,-.055],[.19,-.32,-.11],[-.26,-.43,-.71]],
   [.312,[-.137,-.075,.073],[.075,.16,.09],[.15,-.21,-.14],[-.45,-.39,-.73]]
@@ -11617,10 +11660,11 @@ const PAR_ARM_KEYS=[
   [0.0667,[-0.6294,-0.2867,-0.2748,0.6679],[-0.2285,-0.0667,-0.3608,0.9018]],
   [0.0750,[-0.6251,-0.2799,-0.4126,0.6005],[-0.1154,-0.0465,-0.3486,0.9290]],
   [0.0833,[-0.6020,-0.2697,-0.4710,0.5857],[-0.0681,-0.0383,-0.3602,0.9296]],
+  [0.0917,[-0.5062,-0.2067,-0.5159,0.6595],[0.2377,0.0240,-0.3602,0.9018]],
   [0.1000,[0.3276,0.1197,-0.6253,0.6981],[0.5192,0.0837,-0.3250,0.7860]],
   [0.1167,[0.5418,0.2294,-0.0099,0.8086],[0.0783,-0.0207,-0.5402,0.8377]],
   [0.1333,[0.4363,0.1708,-0.4603,0.7541],[-0.2051,-0.0687,-0.3965,0.8922]],
-  [0.1417,[0.2450,0.0837,-0.6579,0.7072],[-0.3080,-0.0778,-0.2217,0.9219]],
+  [0.1417,[0.3431,0.2470,-0.6295,0.6519],[-0.3076,-0.0778,-0.2224,0.9219]],
   [0.1500,[-0.3983,-0.1854,-0.5399,0.7180],[0.0239,-0.0240,-0.4249,0.9046]],
   [0.1583,[-0.5893,-0.2639,-0.4587,0.6105],[-0.0732,-0.0422,-0.4015,0.9119]],
   [0.1667,[-0.7385,-0.3226,-0.3110,0.5038],[-0.3191,-0.0955,-0.4488,0.8292]],
@@ -11679,7 +11723,7 @@ function parCutPose(s,t){
   b.head.rotation.z=lerp(b.head.rotation.z,-.55*(b.body.rotation.z+b.chest.rotation.z),action);
 }
 const PAR_STEPS=[
-  {foot:1,start:.016,end:.139,x:.267,z:.419,h:.126},
+  {foot:1,start:.016,end:.139,x:.32,z:.53,h:.126},
   {foot:0,start:.150,end:.246,x:-.19,z:.31,h:.105},
   {foot:1,start:.274,end:.339,x:.15,z:-.005,h:.074}
 ];
@@ -11742,6 +11786,21 @@ function parGrip(s,a,t){
   nataGripWrist(w.armR,entry*(1-back),target.quaternion,-1);
   w.handR.quaternion.slerp(s.base.handR.quaternion,release);
   nataGaze(a,.86*entry*(1-back),w.head);
+  // 胸が深く回る間も、目線は刃の先にいる相手の胸元へ。首の親の傾きまで解き戻す。
+  const look=THREE.MathUtils.smoothstep(t,.068,.142)*(1-THREE.MathUtils.smoothstep(t,.22,.33));
+  if(look>0){
+    const aim=a.aimAngle??P.facing,face=w.head.getWorldPosition(s.v);
+    const foe=cam.foe;
+    let x=P.x+1.9*Math.sin(aim),z=P.z+1.9*Math.cos(aim);
+    if(foe&&foe.state!=='dead'&&!foe.removed&&Math.abs(angDiff(aim,Math.atan2(foe.x-P.x,foe.z-P.z)))<.45){
+      x=foe.x; z=foe.z;
+    }
+    const yaw=aim+clamp(angDiff(aim,Math.atan2(x-face.x,z-face.z)),-.52,.52);
+    s.lookEuler.set(.13,yaw,-.07,'YXZ');
+    w.chest.getWorldQuaternion(s.parentQ).invert();
+    s.q.setFromEuler(s.lookEuler).premultiply(s.parentQ);
+    w.head.quaternion.slerp(s.q,look);
+  }
   s.weaponScale=lerp(1,pm.root.scale.x,release);
 }
 function parWeapon(s,a){
