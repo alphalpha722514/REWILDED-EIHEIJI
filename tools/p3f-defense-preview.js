@@ -127,3 +127,22 @@ if($('combatProto')){
   $('combatRespawn').onclick=()=>{ if(!defensePreviewDuelN) return; defensePreviewDuel(defensePreviewDuelN); P.hp=P.maxHp; toast('通常猿を出し直した（体力は満タン）'); };
   defensePreviewProtoLabel();
 }
+// 2026-12-05（独立検証版だけ）：ゲームの中の音を直接録る（画面の録画の音と比べて、録画の時に音が変わる原因を切り分ける）。
+// 録るのはゲームの音の最後の出口（効果音の master・BGM・環境音・車）だけ。マイクは使わない。録った音はこの端末に保存するだけで、どこへも送らない。
+const DPREC={rec:null,dest:null,chunks:[],url:null,t0:0};
+function defensePreviewRecInfo(){ const i=$('audioRecInfo'); if(!i||typeof AC==='undefined') return;
+  const d=AC&&AC.destination; i.textContent=AC?`音の状態 ${AC.state}・${AC.sampleRate}Hz・出力 ${d.channelCount}ch（最大 ${d.maxChannelCount}）・遅れ ${Math.round((AC.baseLatency||0)*1000)}/${Math.round((AC.outputLatency||0)*1000)}ms`:'音はまだ始まっていない（画面に触れると始まる）'; }
+if($('audioRec')){
+  $('audioRec').onclick=()=>{ audioInit(); const b=$('audioRec'), s=$('audioRecSave');
+    if(DPREC.rec){ DPREC.rec.stop(); return; }
+    if(!AC||typeof MediaRecorder==='undefined'){ toast('この端末ではゲームの中の録音ができない'); return; }
+    if(!DPREC.dest){ DPREC.dest=AC.createMediaStreamDestination(); for(const n of [master,AU.bgm,AU.amb,AU.car]) if(n) n.connect(DPREC.dest); }
+    const type=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
+    DPREC.chunks=[]; const r=new MediaRecorder(DPREC.dest.stream,type?{mimeType:type,audioBitsPerSecond:192000}:undefined);
+    r.ondataavailable=e=>{ if(e.data.size) DPREC.chunks.push(e.data); };
+    r.onstop=()=>{ const blob=new Blob(DPREC.chunks,{type:r.mimeType||type||'audio/mp4'}); if(DPREC.url) URL.revokeObjectURL(DPREC.url); DPREC.url=URL.createObjectURL(blob);
+      const ext=/webm/.test(blob.type)?'webm':'m4a'; s.href=DPREC.url; s.download=`game-audio-${Math.round((performance.now()-DPREC.t0)/1000)}s.${ext}`; s.hidden=false;
+      DPREC.rec=null; b.textContent='ゲームの音を録る（開発用）'; toast(`録った音：${(blob.size/1024).toFixed(0)}KB（${blob.type}）`); };
+    r.start(250); DPREC.rec=r; DPREC.t0=performance.now(); s.hidden=true; b.textContent='録音を止める'; defensePreviewRecInfo(); toast('ゲームの中の音を録っている（マイクは使わない）'); };
+  defensePreviewRecInfo();
+}

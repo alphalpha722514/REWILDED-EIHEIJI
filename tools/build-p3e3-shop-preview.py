@@ -344,6 +344,12 @@ def build(src, variant='interior'):
       <button id="atkStance" type="button" disabled>戦闘の構え：案A（機敏な警戒型・推薦）</button>
       <button id="combatRespawn" type="button">通常猿を出し直す</button>
     </div>
+    <div class="lbl">録画の音の確かめ（独立検証版だけ・マイクは使わない）</div>
+    <div class="btns" style="margin-bottom:6px;flex-wrap:wrap">
+      <button id="audioRec" type="button">ゲームの音を録る（開発用）</button>
+      <a id="audioRecSave" hidden style="color:#ffd76a;align-self:center">録った音を保存</a>
+    </div>
+    <p id="audioRecInfo" style="font-size:12px;opacity:.8;margin:0 0 10px"></p>
 ''' + anchor)
         # 共通の開始処理で通過する旧試遊地点の案内だけを外す。
         for line in (

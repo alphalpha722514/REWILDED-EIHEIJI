@@ -171,6 +171,17 @@ async def run(browser, route, w, h, touch, rotate=False):
         assert await ev("ATK_PROTO.on===false&&ATK_PROTO.stance==='A'&&$('atkStance').disabled===true")
         await press(k)
         ok(f'{tag} 戦闘の構えの切り替え：A→B→C→A・試作を切ると A に戻る')
+        # 2026-12-05：ゲームの中の音を直接録る（開発用・独立検証版だけ・マイクなし）。PC の大きさだけで確かめる
+        if tag == '1280x720':
+            rb = pg.locator('#audioRec')
+            await press(rb)
+            assert await ev("!!DPREC.rec&&DPREC.rec.state==='recording'&&$('audioRecSave').hidden")
+            await ev("sfx('swingP'); 0"); await pg.wait_for_timeout(700)
+            await press(rb); await pg.wait_for_timeout(400)
+            info = await ev("({n:DPREC.chunks.reduce((s,c)=>s+c.size,0),href:$('audioRecSave').href.slice(0,5),hidden:$('audioRecSave').hidden})")
+            assert info['n'] > 0 and info['href'] == 'blob:' and not info['hidden'], info
+            assert 'Hz' in await pg.locator('#audioRecInfo').inner_text()
+            ok(f'{tag} ゲームの中の音の録音：録る→止める→保存のリンク（{info["n"]}バイト・マイクを使わない）')
         ok(f'{tag} 鉈の比較試作の切り替え：{" → ".join(seq)}')
         await press(pg.locator('#btnResume'))
         await wait("S.mode==='playing'")
