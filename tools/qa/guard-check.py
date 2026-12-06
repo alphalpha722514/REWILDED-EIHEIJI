@@ -48,7 +48,8 @@ for pat, why in [(r'sk-[A-Za-z0-9]{20,}', 'API キー'), (r'gh[pousr]_[A-Za-z0-9
 for f in git('diff', '--name-only', BASE).split():
     p = ROOT / f
     if p.is_file() and p.suffix in ('.html', '.js', '.cjs', '.py', '.md') and '[redacted]' in p.read_text(encoding='utf-8', errors='ignore'):
-        if 'guard-check' not in f and not f.startswith('docs/'):
+        # 伏せ字を作る道具そのもの（codex-delegate.py は秘密を「[redacted]」に置き換える）は除く。生成物の伏せ字の検出は弱めない（2026-12-06）
+        if 'guard-check' not in f and f != 'tools/codex-delegate.py' and not f.startswith('docs/'):
             problems.append(f'{f} に [redacted] が入っている（生成物は作り方の道具で作り直す）')
 # 5. 新しい音などの素材は台帳に記録する
 for f in git('diff', '--name-only', '--diff-filter=A', BASE).split():

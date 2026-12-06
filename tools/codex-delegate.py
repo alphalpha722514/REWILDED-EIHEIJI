@@ -666,6 +666,7 @@ def run(args, binary, job, meta, config):
             result["unresolved"] = "sandbox-check に失敗したためモデル実行を中止"
             return 1
 
+        images = image_paths(getattr(args, "image", []) or [])
         samples = []
         # The CLI writes its raw answer to an owner-only regular file inside this run's folder.
         # It is read back without following links, redacted into answer.txt, and always removed.
@@ -678,8 +679,11 @@ def run(args, binary, job, meta, config):
             command.extend((
                 "exec", "--ephemeral", "--ignore-user-config",
                 "--skip-git-repo-check", "-C", str(work), "--json",
-                "-o", str(raw_answer), "-m", args.model, "-",
             ))
+            # 2026-12-06：参考画像を最初の指示に付ける（codex exec -i）。各画像の後に別の選択肢を続け、「-」（標準入力の指示）を画像と取り違えないようにする。
+            for image in images:
+                command.extend(("-i", str(image)))
+            command.extend(("-o", str(raw_answer), "-m", args.model, "-"))
             status, out, err = invoke(
                 command, cwd=work, timeout=args.timeout, input_data=prompt,
                 monitor=samples,
@@ -967,6 +971,19 @@ def reasoning_effort(value):
     return value
 
 
+def image_paths(values):
+    """--image で渡された画像（PNG・JPEG・WebP）を確かめて絶対パスにする（2026-12-06）。"""
+    out = []
+    for value in values:
+        path = Path(value).resolve()
+        if not path.is_file():
+            raise DelegateError(f"画像がない: {value}")
+        if path.suffix.lower() not in (".png", ".jpg", ".jpeg", ".webp"):
+            raise DelegateError(f"画像の形式が違う（png・jpg・webp）: {value}")
+        out.append(path)
+    return out
+
+
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--codex-bin", default="codex")
@@ -995,6 +1012,8 @@ def parse_args(argv=None):
                                  help="推論の強さ（" + "、".join(REASONING_EFFORTS) + "）")
             command.add_argument("--prompt", required=True)
             command.add_argument("--max-runs", type=int, default=4)
+            command.add_argument("--image", action="append", default=[],
+                                 help="最初の指示に付ける画像（codex exec -i）。何回でも指定できる")
         if action == "test":
             command.add_argument("--name", required=True)
             command.add_argument("--sandbox", action="store_true")

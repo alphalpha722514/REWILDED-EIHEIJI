@@ -3,6 +3,7 @@
 使い方：source tools/qa/setup.sh; python3 tools/qa/pose-capture.py <作業ツリー> <出力フォルダ> [off|on] [攻撃の並び]
 - off＝比較試作なし（現行）、on＝比較試作あり（ATK_PROTO.on）。
 - 攻撃の並び（POSE_SEQ、既定 "l"）：l＝通常攻撃（押し続けると連続技）、h＝強攻撃。例 "lll"（1〜3段目）、"h"。
+- 2026-12-06（PA-R 第95回の準備）：POSE_VIEW=hand（鉈を持つ手と柄の拡大）・sheath（鞘と腰の拡大。window.__sheathSide=-1 で反対の側から）・POSE_NOHUD=1（分析用に画面の部品を隠す）。
 - 2026-12-06（PA-R の監査）：POSE_MESH=1 で、各コマに表示モデルの面での貫通と浮き（tools/qa/mesh-check.js）を mesh として残す。
 - 2026-12-05（PA-R）：並び par＝最初の試作の一続き（立つ 60コマ・敵は遠く → 前へ歩く 90コマ（スティック 0.25＝歩き） → 止まる 45コマ → 敵が正面 1.9m に来て構える 60コマ → 通常攻撃1回 → 戻る POSE_TAIL コマ（既定 60））。各コマの kind は i/w/p/g/l/r。
 - 2026-12-05：背面（POSE_VIEW=back）・タッチの画面（POSE_TOUCH=1）・攻撃の後の復帰（POSE_TAIL=コマ数）。
@@ -63,6 +64,15 @@ PARTS = r"""(()=>{
   out.P=[+P.x.toFixed(3),+P.z.toFixed(3),+P.facing.toFixed(3)]; out.ground=+groundH(P.x,P.z).toFixed(3);
   return out; })()"""
 
+# 2026-12-06（PA-R）：拡大の視点。hand＝鉈を持つ手と柄（武器の模型の柄の近く）、sheath＝鞘と腰。どちらも主人公の斜め前の右から 0.8m。
+CLOSE = r"""(v)=>{ const fx=Math.sin(P.facing), fz=Math.cos(P.facing), t=new THREE.Vector3();
+  if(v==='hand'){ if(typeof weaponMesh!=='undefined'&&weaponMesh&&weaponMesh.visible){ weaponMesh.updateWorldMatrix(true,false); t.set(0,-0.25,0); weaponMesh.localToWorld(t); } else pm.armR.userData.hand.getWorldPosition(t); }
+  else { const h=(typeof HOL!=='undefined'&&HOL.hip)?HOL.hip:pm.body; h.getWorldPosition(t); t.y-=0.15; }
+  const side=v==='sheath'?Number(window.__sheathSide||1):1; const rx=-fz*side, rz=fx*side;
+  cam.override={p:new THREE.Vector3(t.x+rx*0.62+fx*0.5,t.y+0.18,t.z+rz*0.62+fz*0.5),l:t.clone(),fov:40}; return 0; }"""
+# 分析用：画面の部品（HUD・ボタン）を隠す（POSE_NOHUD=1）。ゲームの描画の canvas とその親は隠さない
+NOHUD = r"""(()=>{ const cv=renderer.domElement; for(const el of document.body.querySelectorAll('*')){ if(el===cv||el.contains(cv)||cv.contains(el)) continue; if(el.parentElement===document.body||el.parentElement&&el.parentElement.contains(cv)) el.style.visibility='hidden'; } return 0; })()"""
+
 
 async def main():
     three = Path(os.environ['THREE_JS']).read_bytes()
@@ -106,12 +116,16 @@ async def main():
             await ev(page, (Path(__file__).with_name('mesh-check.js')).read_text(encoding='utf-8') + "; 0")
         if os.environ.get('POSE_FLAGS'):  # 分析用：設定を変える式（例 "ATK_PROTO.lock=false"）。本編には出ない
             await ev(page, os.environ['POSE_FLAGS'] + "; 0")
+        if os.environ.get('POSE_NOHUD') == '1':
+            await ev(page, NOHUD)
         await page.wait_for_timeout(1500)
         rows = []
         n = 0
         if SEQ == 'par':  # PA-R の最初の試作：立つ → 歩く → 止まる → 構える → 1段目 → 戻る
             async def frame(kind, a=None):
                 nonlocal n
+                if VIEW in ('hand', 'sheath'):
+                    await ev(page, "(" + CLOSE + ")('" + VIEW + "')")
                 if VIEW in ('side', 'front', 'oblique', 'back'):
                     ox, oz = {'side': (1.0, 0.0), 'front': (0.0, 1.0), 'oblique': (0.7071, 0.7071), 'back': (0.0, -1.0)}[VIEW]
                     await ev(page, "(()=>{ const fx=Math.sin(P.facing), fz=Math.cos(P.facing), gy=groundH(P.x,P.z); const rx=-fz, rz=fx; const ox=" + str(ox) + ", oz=" + str(oz) + ";"
@@ -159,6 +173,8 @@ async def main():
                 await ev(page, "f11Sim(1/60); 0")
                 a = await ev(page, "P.atk?{id:P.atk.id,t:+P.atk.t.toFixed(4),a0:+P.atk.a0.toFixed(3),a1:+P.atk.a1.toFixed(3),dur:+P.atk.dur.toFixed(3),chain:+P.atk.chainT.toFixed(3)}:null")
                 if a: started = True
+                if VIEW in ('hand', 'sheath'):
+                    await ev(page, "(" + CLOSE + ")('" + VIEW + "')")
                 if VIEW in ('side', 'front', 'oblique', 'back'):  # 分析用：真横（右）・正面・斜め前（右前45°）・背面
                     ox, oz = {'side': (1.0, 0.0), 'front': (0.0, 1.0), 'oblique': (0.7071, 0.7071), 'back': (0.0, -1.0)}[VIEW]
                     await ev(page, "(()=>{ const fx=Math.sin(P.facing), fz=Math.cos(P.facing), gy=groundH(P.x,P.z); const rx=-fz, rz=fx; const ox=" + str(ox) + ", oz=" + str(oz) + ";"
