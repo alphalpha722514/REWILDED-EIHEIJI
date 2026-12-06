@@ -3276,7 +3276,8 @@ function f5QuarryPower(){ const t=f5QuarryTool(); return t?TOOLS[t].quarry*(prog
 function toolGain(id){ prog.f5.tools[id]=TOOLS[id].maxDur; }
 // 手に持つ物の見た目（作ったら使い回す）
 const WMESH={};
-function showWeapon(id){ if(!id||!WEAPONS[id]){ if(weaponMesh) weaponMesh.visible=false; F4.toolShown=false; return; } // 素手・不正IDは手に表示しない
+function showWeapon(id){ if(pm.par93&&id!=='nata2') parLeave(pm.par93);
+  if(!id||!WEAPONS[id]){ if(weaponMesh) weaponMesh.visible=false; F4.toolShown=false; return; } // 素手・不正IDは手に表示しない
   if(!WMESH[id]){ const m=makeWeapon(id); m.scale.setScalar(f47WeaponScale(id)); WMESH[id]=m; }
   if(weaponMesh!==WMESH[id]){ const par=(weaponMesh&&weaponMesh.parent)||weaponPivot; if(weaponMesh) par.remove(weaponMesh); weaponMesh=WMESH[id]; par.add(weaponMesh); weaponMesh.position.set(0,0,0); weaponMesh.rotation.set(0,0,0); }
   // 表示復帰はモデルの付け替え有無と独立させる。同じキャッシュモデルを再装備しても透明のままにならない。
@@ -8017,6 +8018,7 @@ function f60WearOf(g,model=pm){ const w={};
     else w[slot]=slot==='head'?(a.set==='raw'||a.set==='blue'?'circlet':'none'):'base'; } // v0.76：鱗の兜・輪は鉢巻だけしまい、髪は残す（髪の上にかぶる。2026-11-16 ユーザー「禿頭になってしまっているのを治して」） // 町民の作業着・引き継いだ旧式は初期の服のまま
   return w; }
 function f47ApplyVisual(model=pm,g=prog.gear||f47Fresh()){
+ if(model?.par93) parLeave(model.par93);
  if(model&&model.setWear){ if(model.saLazy) for(const slot of G47S){ const st=G47[g.equip[slot]]?.set; if(st==='blue'||st==='raw') saEnsure(model,st,slot); } model.setWear(f60WearOf(g,model)); for(const slot of G47S){ const set=G47[g.equip[slot]]?.set; for(const layer of model.layers[slot]) layer.visible=!!set&&layer.userData.variant===set; } return; } // 鱗の防具の板（v0.65）は服の上に重ねる。 v0.60 主人公：初期の服／脱いだら下着／ほかの防具は丸ごとの服。帽子のときは髪をしまう
  for(const slot of G47S){
   const a=G47[g.equip[slot]],variant=model.classic?a?.set:a?.set==='basic'?'work':a?.set;
@@ -10503,7 +10505,7 @@ function playerDie(reason){
   if(S.mode==='dead') return;
   if(!p3fBattle&&p3fFx) p3fStopFx();
   P.dead=true;
-  if(pm.par93) pm.par93.expired=true;
+  if(pm.par93) parLeave(pm.par93);
   if(pm.motion47?.feet) nataResetPose(pm.motion47);
   if(reason!=='p3fResume') stats.deaths++;
   const saveDefeat=!!p3fBattle||(reason==='p3fResume'&&p3fHasDefeatBackup);
@@ -11102,7 +11104,7 @@ function animatePlayer(dt,spd){
   const W=pm.motion47||(pm.motion47={ck:0,lf:0,ls:0});
   const fam=P.weapon?famOf(P.weapon):'unarmed';
   const enabled=ATK_PROTO.on&&ATK_PROTO.step&&pm.classic&&weaponMesh&&fam==='nata'&&!P.dead&&!P.dodge&&P.stagger<=0;
-  const parActive=PAR.on&&pm.classic&&P.weapon==='nata2'&&weaponMesh&&!ATK_PROTO.move&&!P.dead&&!P.dodge&&P.stagger<=0&&(P.atk?P.atk.id==='N1'&&!P.atk.chop:spd<=2.8);
+  const parActive=PAR.on&&!TRUCK.drive&&pm.classic&&P.weapon==='nata2'&&weaponMesh&&!ATK_PROTO.move&&!P.dead&&!P.dodge&&P.stagger<=0&&(P.atk?P.atk.id==='N1'&&!P.atk.chop:spd<=2.8);
   if(W.nataMove&&W.nataMove===P.atk&&P.weapon!==W.footWeapon) W.interruptedMove=P.atk;
   if(W.interruptedMove!==P.atk) W.interruptedMove=null;
   const nataAttack=enabled&&P.atk!==W.interruptedMove?P.atk:null;
@@ -11179,7 +11181,7 @@ function animatePlayer(dt,spd){
   const walkingOut=enabled&&!P.atk&&spd>=.01&&W.feet&&P.weapon===W.footWeapon;
   W.releaseTime=walkingOut?(W.releaseTime||0)+dt:0;
   const releasing=walkingOut&&W.releaseTime<.08;
-  if(pm.par93&&(!parActive||pm.par93.expired)) parLeave(pm.par93);
+  if(pm.par93&&!parActive) parLeave(pm.par93);
   if(W.feet){
     if(!parActive){
       for(const leg of pm.legs) leg.userData.shin.children[0].quaternion.identity();
@@ -11441,6 +11443,7 @@ function parRig(model){
     arm.userData.fore=work['fore'+s]; arm.userData.hand=work['hand'+s]; leg.userData.shin=work['shin'+s];
   }
   return {bones,base,work,root,pelvis:model.legs[0].position.clone().lerp(model.legs[1].position,.5),
+    pose:[],sample:[],walkPhase:0,pivotParent:weaponPivot.parent,pivotRest:weaponPivot.position.clone(),
     target:new THREE.Object3D(),pivot:new THREE.Object3D(),carry:new THREE.Matrix4(),carryWorld:new THREE.Matrix4(),v:new THREE.Vector3(),q:new THREE.Quaternion(),
     hipOffset:new THREE.Vector3(),lookEuler:new THREE.Euler(),parentQ:new THREE.Quaternion(),guard:0,pace:0,brake:0,px:P.x,pz:P.z,feet:[],strike:null};
 }
@@ -11469,8 +11472,9 @@ function parDisplay(s){
 function parLeave(s){
   parResetBase(s);
   for(const {bone,key} of s.bones) parCopy(bone,key);
-  if(s.holster) s.holster.rotation.copy(s.holsterRest);
-  weaponPivot.rotation.set(-.85,0,0);
+  if(s.holster){s.holster.position.copy(s.holsterPos);s.holster.rotation.copy(s.holsterRest);}
+  parMount(s,false);
+  unRig();
   pm.par93=null;
 }
 // つま先の支持点は世界座標。片足ずつ出し、進んだ実距離で歩幅を消費する。
@@ -11551,7 +11555,87 @@ function parSupportHeight(s,guard){
   }
   return height;
 }
-function parStanding(s){
+// 回転は度。各行は骨盤の左右・前後・高さ(m)、腰・胸・頭のXYZ、
+// 体の右の上腕XYZと肘X、体の左の上腕XYZと肘X、右脚と左脚の腿・膝・足首X。
+// 装備を持った肩と空いた肩を個別に描く。歩きの位相0は体の右足の接地。
+const PAR_IDLE=[
+  [-.018,.012,0.014,  2,-6,1,   1,8,-2,  -3,-3,1,    -4,4,-7,-22,     8,-5,7,-20,    -9,12,-3,   3,9,-12],
+  [-.038,.019,0.010, 3,-8,2,   2,11,-3, -5,1,0,     -9,3,-7,-26,    11,-3,7,-16,    -8,10,-2,   1,12,-13],
+  [-.006,.008,0.014,  2,-4,0,   0,5,-1,  -2,-7,2,     0,6,-8,-19,     3,-7,8,-26,    -8,12,-4,   2,10,-12]
+];
+const PAR_GUARD=[
+  [-.037,.005,-0.032, 6,-18,3,   5,10,-4, -9,6,0,    -14,9,-12,-48,  -24,-12,14,-64,   -26,28,-2,  4,25,-29],
+  [-.010,.015,-0.025, 6,-13,-1,  8,2,1,   -12,10,1,  -25,6,-10,-45,  -37,-11,13,-75,   -24,26,-2,  3,24,-27],
+  [-.052,-.005,-0.036, 7,-21,4,   2,13,-5, -7,6,-1,   -10,12,-14,-50, -13,-10,15,-55,   -27,31,-4,  5,27,-32]
+];
+const PAR_WALK=[
+  [-.010,.006,0.007, 4,7,1,  2,-13,-2, -5,5,0,    10,3,-7,-18, -20,-5,9,-27,   -25,13,13,  16,23,-29],
+  [-.027,.014,-0.004, 5,5,2,  2,-11,-3, -6,4,0,     9,4,-8,-16, -18,-6,9,-30,   -21,22,0,   8,35,-33],
+  [-.034,.020,0.021, 4,0,2,  2,-3,-2,  -5,3,0,     2,5,-8,-18,  -3,-6,8,-24,    -9,13,-4,  -32,63,-35],
+  [-.023,.017,0.028, 3,-4,1, 2,7,-1,   -5,-3,0,   -12,7,-8,-22, 10,-4,7,-17,     6,8,-14,  -32,43,-10],
+  [.010,.006,0.007,  4,-7,-1,2,13,2,   -5,-5,0,   -17,7,-8,-26, 15,-4,7,-16,    16,23,-29, -25,13,13],
+  [.027,.014,-0.004,  5,-5,-2,2,11,3,   -6,-4,0,   -14,6,-8,-27, 13,-5,7,-18,    8,35,-33, -21,22,0],
+  [.034,.020,0.021,  4,0,-2, 2,3,2,    -5,-3,0,    -3,5,-8,-22,  3,-5,8,-22,   -32,63,-35,  -9,13,-4],
+  [.023,.017,0.028,  3,4,-1, 2,-7,1,   -5,3,0,      7,4,-7,-18, -9,-4,9,-26,   -32,43,-10,     6,8,-14]
+];
+const PAR_STOP=[
+  [-.024,.043,-0.010, 6,-3,2,  5,5,-2, -8,-1,0,    -13,5,-9,-26,  -7,-4,9,-29,   -18,22,-4,  7,20,-27],
+  [-.016,.018,0.016, 3,-5,1,  2,7,-2, -4,-2,0,     -5,4,-7,-23,   4,-5,8,-23,   -10,14,-4,  3,11,-14]
+];
+const PAR_GRIP={position:[-.012,-.072,.008],rotation:[-.65,.16,-.48]};
+function parSample(out,keys,phase,loop){
+  const phaseKey=loop?(phase%1)*keys.length:clamp(phase,0,1)*(keys.length-1);
+  const i=Math.floor(phaseKey), a=keys[i], b=keys[(i+1)%keys.length];
+  const u=THREE.MathUtils.smoothstep(phaseKey-i,0,1);
+  for(let j=0;j<a.length;j++) out[j]=lerp(a[j],b[j],u);
+}
+function parLocomotion(s,dt,moving){
+  const pose=s.pose,tmp=s.sample;
+  if(s.step&&!s.step.braking) s.walkPhase=((s.step.i===1?0:.5)+s.step.u*.5)%1;
+  if(moving) s.stopTime=null;
+  else if(s.wasMoving){s.stopTime=0;s.stopFrom=pose.slice();}
+  s.wasMoving=moving;
+  parSample(pose,PAR_IDLE,S.time/3.6,true);
+  parSample(tmp,PAR_GUARD,S.time/2.85,true);
+  for(let j=0;j<pose.length;j++) pose[j]=lerp(pose[j],tmp[j],s.guard);
+  parSample(tmp,PAR_WALK,s.walkPhase,true);
+  for(let j=0;j<pose.length;j++) pose[j]=lerp(pose[j],tmp[j],s.pace);
+  if(s.stopTime!=null){
+    s.stopTime+=dt;
+    parSample(tmp,PAR_STOP,(s.stopTime-.09)/.20,false);
+    const enter=THREE.MathUtils.smoothstep(s.stopTime,0,.09);
+    const exit=THREE.MathUtils.smoothstep(s.stopTime,.29,.48);
+    for(let j=0;j<pose.length;j++) pose[j]=lerp(lerp(s.stopFrom[j],tmp[j],enter),pose[j],exit);
+    if(exit===1) s.stopTime=null;
+  }
+  parApplyKey(s,pose);
+}
+function parApplyKey(s,pose){
+  const b=s.base,rad=Math.PI/180;
+  b.body.position.add(s.v.set(pose[0],pose[2],pose[1]));
+  for(const [name,i] of [['body',3],['chest',6],['head',9],['armL',12],['armR',16]])
+    b[name].rotation.set(pose[i]*rad,pose[i+1]*rad,pose[i+2]*rad,'XYZ');
+  b.foreL.rotation.x=pose[15]*rad;b.foreR.rotation.x=pose[19]*rad;
+  for(const [i,side] of ['L','R'].entries()){
+    const j=20+3*i;
+    b['leg'+side].rotation.x=pose[j]*rad;b['shin'+side].rotation.x=pose[j+1]*rad;
+    b['foot'+side].rotation.x=pose[j+2]*rad;
+  }
+}
+function parMount(s,right){
+  const hand=right?pm.armL.userData.hand:s.pivotParent;
+  if(weaponPivot.parent!==hand) hand.add(weaponPivot);
+  if(right){
+    weaponPivot.position.fromArray(PAR_GRIP.position);
+    weaponPivot.rotation.set(...PAR_GRIP.rotation);
+  }else{
+    weaponPivot.position.copy(s.pivotRest);
+    weaponPivot.rotation.set(-.85,0,0);
+  }
+}
+
+// 第94回の初段が使う入りと戻りの姿勢。
+function parCutStance(s){
   const b=s.base,t=S.time,w=s.pace,g=s.guard*(1-.72*w);
   const breath=Math.sin(t*1.67+.23*Math.sin(t*.71)),attention=Math.sin(.83*t+.57*Math.sin(.39*t));
   const load=s.step?(s.step.i===0?1:-1)*Math.sin(s.step.u*Math.PI):0;
@@ -11606,36 +11690,45 @@ function parAnimate(dt,spd,near){
   s.brake=lerp(s.brake,P.atk?0:Math.max(0,s.pace-speed),1-Math.exp(-dt*16));
   s.guard=lerp(s.guard,(near||P.atk)?1:0,1-Math.exp(-dt*(near?6:3.7)));
   const a=P.atk,t=a?a.t*a.sp:0;
+  parMount(s,!a);
   if(a) parCutFeet(s,a,t);
   else {s.strike=null;parWalkFeet(s,dt,distance);}
   parResetBase(s);
-  parStanding(s);
   if(a){
+    parCutStance(s);
     parArmBase(s,t);
     parCutPose(s,t);
-  }
-  parStridePose(s);
+    parStridePose(s);
+  }else parLocomotion(s,dt,distance>dt*.17);
+  // キーの腰高を起点に、足が届かない分だけ下げる。
+  const lift=a?0:Math.min(0,parSupportHeight(s,s.guard*(1-s.pace))-s.base.body.position.y);
   parPelvis(s);
   pm.root.position.set(0,0,0);
   parBeginSolve(s);
+  if(!a){s.work.body.position.y+=lift;s.work.body.updateMatrixWorld(true);}
   if(a) parGrip(s,a,t);
   for(const [i,side] of ['L','R'].entries()){
-    const f=s.feet[i]; nataLegIK(s.work['leg'+side],f.toe,f.yaw,0,i?1:-1,true);
+    const f=s.feet[i],leg=s.work['leg'+side],shin=leg.userData.shin,foot=shin.children[0];
+    nataLegIK(leg,f.toe,f.yaw,0,i?1:-1,true);
+    if(!a&&s.step?.i===i&&!s.step.braking){
+      // 離地と接地の近くは世界の支持点へ。通過時はキーの膝と靴の返しを残す。
+      const w=THREE.MathUtils.smoothstep(s.step.u,.12,.44)*(1-THREE.MathUtils.smoothstep(s.step.u,.57,.88));
+      leg.quaternion.slerp(s.base['leg'+side].quaternion,w);
+      shin.quaternion.slerp(s.base['shin'+side].quaternion,w);
+      foot.quaternion.slerp(s.base['foot'+side].quaternion,w);
+    }
   }
   parDisplay(s);
   parWeapon(s,a);
-  if(typeof HOL!=='undefined'&&HOL.hip) parHolster(s,dt,HOL.hip);
+  if(typeof HOL!=='undefined'&&HOL.hip) parHolster(s,HOL.hip);
 }
-function parHolster(s,dt,hip){
-  if(s.holster!==hip){s.holster=hip;s.holsterRest=hip.rotation.clone();}
-  // 吊り点は腰に残す。最終姿勢の左大腿の向きに、革の吊り下げ分だけ遅れて沿わせる。
-  const axis=s.v.set(0,-1,0).applyQuaternion(s.work.legL.quaternion);
-  // 鞘自体が少し前方へ反る分を戻し、静止した腿の脇でも先が前へ突き出しすぎないようにする。
-  const pitch=clamp(Math.atan2(-axis.z,-axis.y)+.14-s.holsterRest.x,-.53,.87)*.70;
-  const roll=clamp(Math.atan2(axis.x,-axis.y)*.40,-.27,.19);
-  const k=1-Math.exp(-dt*19);
-  hip.rotation.x=lerp(hip.rotation.x,s.holsterRest.x+pitch,k);
-  hip.rotation.z=lerp(hip.rotation.z,s.holsterRest.z+roll,k);
+function parHolster(s,hip){
+  if(s.holster!==hip){
+    s.holster=hip;s.holsterRest=hip.rotation.clone();s.holsterPos=hip.position.clone();
+  }
+  // body の子なので帯と同じ座標系。鞘の口にはGLB自身の取り付けずれがある。
+  hip.position.set(.297,s.pelvis.y+.196,-.12);
+  hip.rotation.set(.40,.04,.18);
 }
 // キーの平行移動は骨盤の右・上・前（m）。腰が先に動き、接触後まで胸の回りを残す。
 const PAR_CUT=[
@@ -11804,8 +11897,8 @@ function parGrip(s,a,t){
   s.weaponScale=lerp(1,pm.root.scale.x,release);
 }
 function parWeapon(s,a){
-  weaponPivot.quaternion.copy(s.pivot.quaternion);
   if(!a){unRig();return;}
+  weaponPivot.quaternion.copy(s.pivot.quaternion);
   if(weaponMesh.parent!==weaponRig){
     weaponRig.add(weaponMesh); weaponMesh.position.set(0,0,0);weaponMesh.quaternion.identity();
   }
