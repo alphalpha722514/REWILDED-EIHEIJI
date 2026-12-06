@@ -249,3 +249,56 @@ if(process.argv.includes('--report')){
   }
   console.log('合格　正式鉈と初期服の線分交差・振りの刃向き');
 }
+
+// 第95回。装備の切替と敗北は次の描画を待たずに発生する。本編の入口で親と局所座標を調べる。
+measure(false,true,{prepare:({context,P,S,pm,sim})=>{
+  const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
+  const run=code=>vm.runInContext(code,context);
+  function load(start,end){
+    const i=html.indexOf(start),j=html.indexOf(end,i+start.length);
+    assert(i>=0&&j>i,start);
+    run(html.slice(i,j));
+  }
+  Object.assign(context,{F4:{},G47S:[],G47:{},prog:{arms:{nata2:1,axeStone:1},gear:{equip:{}}},
+    makeWeapon:()=>new three.Group(),p3fBattle:null,p3fFx:null,stats:{deaths:0,hunt:{}},
+    p3fState:()=>null,ev:{},bossActive:false,$:()=>({}),TRUCK_SEAT:{x:-.4,y:1.31,z:.6}});
+  pm.setWear=()=>{};context.f60WearOf=()=>({});
+  Object.assign(context.WEAPONS,{nata2:{},axeStone:{}});
+  load('const WMESH={};','// ---- 新しい武器');
+  load('function f47ApplyVisual(','function f47Equip(');
+  load('const SEAT_POSE=','// いま見せる形');
+  load('function playerDie(reason)','// 2026-12-02 総監督');
+  const hol=new three.Group();pm.body.add(hol);hol.position.set(-.25,.79,-.03);hol.rotation.set(-.5,0,-.1);
+  context.HOL={hip:hol};context.TRUCK.m=new three.Group();
+  const original=hol.position.toArray().concat(hol.quaternion.toArray());
+  const hand=run('weaponPivot'),weapon=run('WMESH.nata2=weaponMesh');
+  const tick=()=>sim(1/60);
+  function enter(){
+    run('PAR.on=true');tick();
+    assert.equal(hand.parent,pm.armL.userData.hand);
+    assert.equal(weapon.parent,hand);
+    assert(hol.position.x>0);
+  }
+  function restored(){
+    assert.equal(hand.parent,pm.armR.userData.hand);
+    assert.equal(hand.position.lengthSq(),0);
+    assert.deepEqual(hol.position.toArray().concat(hol.quaternion.toArray()),original);
+    assert.equal(pm.par93,null);
+  }
+  enter();run('PAR.on=false');tick();restored();
+  enter();P.weapon='axeStone';run('showWeapon(P.weapon)');restored();
+  assert.equal(run('weaponMesh.parent'),hand);tick();restored();
+  P.weapon='nata2';run('showWeapon(P.weapon)');enter();
+  run('f47ApplyVisual()');restored();
+  enter();context.TRUCK.drive=true;run('truckSeatPose()');restored();
+  assert.equal(hand.visible,false);context.TRUCK.drive=false;run('truckSeatOff()');
+  assert.equal(hand.visible,true);
+  enter();run('playerDie("health")');restored();assert(P.dead);
+  S.mode='playing';P.dead=false;
+  enter();run("tryAttack('light',P.facing)");tick();
+  assert.equal(hand.parent,pm.armR.userData.hand);
+  assert.equal(weapon.parent,run('weaponRig'));
+  while(P.atk) tick();
+  enter();run('PAR.on=false');tick();restored();
+}});
+console.log('合格　体の右手・左腰から試作解除、武器交換、防具更新、乗車、敗北で復元。初段は体の左手、復帰で右手');

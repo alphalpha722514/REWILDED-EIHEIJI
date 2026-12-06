@@ -131,7 +131,7 @@ function measure(on, step, {combo=false, kind='light', weapon='nata2', frameDt=d
     context.updateEnemies=vm.runInContext('(dt)=>{for(const e of enemies){if(e.state!=="dead"&&!e.removed){'+contactCode+'}}}',context);
   }
   const {pm,mesh,sim,press,blade,hit,updateView}=vm.runInContext(bonesOnly+'\n'+source+`
-    const pm=player(CLASSIC_PLAYER_OPTS), weaponPivot=new THREE.Group(), weaponMesh=new THREE.Group();
+    const pm=player(CLASSIC_PLAYER_OPTS), weaponPivot=new THREE.Group(); let weaponMesh=new THREE.Group();
     pm.armR.userData.hand.add(weaponPivot);weaponPivot.add(weaponMesh);weaponMesh.scale.setScalar(f47WeaponScale(P.weapon));
     scene.add(pm.g);cam.yaw=0;cam.foe=camFoe();
     ({pm,mesh:weaponMesh,sim:f11Sim,updateView:updateCamera,press:tryAttack,blade:weaponWorld,hit:swingPts})`,context);
