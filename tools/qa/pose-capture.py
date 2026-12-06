@@ -3,6 +3,7 @@
 使い方：source tools/qa/setup.sh; python3 tools/qa/pose-capture.py <作業ツリー> <出力フォルダ> [off|on] [攻撃の並び]
 - off＝比較試作なし（現行）、on＝比較試作あり（ATK_PROTO.on）。
 - 攻撃の並び（POSE_SEQ、既定 "l"）：l＝通常攻撃（押し続けると連続技）、h＝強攻撃。例 "lll"（1〜3段目）、"h"。
+- 2026-12-06（PA-R の監査）：POSE_MESH=1 で、各コマに表示モデルの面での貫通と浮き（tools/qa/mesh-check.js）を mesh として残す。
 - 2026-12-05（PA-R）：並び par＝最初の試作の一続き（立つ 60コマ・敵は遠く → 前へ歩く 90コマ（スティック 0.25＝歩き） → 止まる 45コマ → 敵が正面 1.9m に来て構える 60コマ → 通常攻撃1回 → 戻る POSE_TAIL コマ（既定 60））。各コマの kind は i/w/p/g/l/r。
 - 2026-12-05：背面（POSE_VIEW=back）・タッチの画面（POSE_TOUCH=1）・攻撃の後の復帰（POSE_TAIL=コマ数）。
 - 2026-12-04（2）：構え（並び s）・平らな場所（POSE_SITE）・分析用の設定（POSE_FLAGS）・足首・推定の重心（com）。
@@ -100,6 +101,9 @@ async def main():
             dx, dz = (float(v) for v in site.split(','))
             await ev(page, f"window.__site=[{dx},{dz}]; 0")
         await ev(page, SETUP)
+        MESH = os.environ.get('POSE_MESH') == '1'
+        if MESH:
+            await ev(page, (Path(__file__).with_name('mesh-check.js')).read_text(encoding='utf-8') + "; 0")
         if os.environ.get('POSE_FLAGS'):  # 分析用：設定を変える式（例 "ATK_PROTO.lock=false"）。本編には出ない
             await ev(page, os.environ['POSE_FLAGS'] + "; 0")
         await page.wait_for_timeout(1500)
@@ -116,7 +120,7 @@ async def main():
                 await page.wait_for_timeout(90)
                 if os.environ.get('POSE_NOSHOT') != '1':
                     await page.screenshot(path=str(OUT / f'{VIEW}-{n:03d}.png'))
-                rows.append({'frame': n, 'seq': 0, 'kind': kind, 'atk': a, 'parts': await ev(page, PARTS)}); n += 1
+                rows.append({'frame': n, 'seq': 0, 'kind': kind, 'atk': a, 'parts': await ev(page, PARTS), 'mesh': (await ev(page, 'window.__meshCheck()')) if MESH else None}); n += 1
             far = "(()=>{ const e=window.__foe; if(e){ e.x=P.x+Math.sin(P.facing)*40; e.z=P.z+Math.cos(P.facing)*40; } return 0; })()"
             await ev(page, far + "; F11.hold=true; for(let i=0;i<120;i++) f11Sim(1/60); 0")  # 敵を遠くへ。待機に落ち着くまで進める
             for _ in range(60):
@@ -163,7 +167,7 @@ async def main():
                 await page.wait_for_timeout(90)  # 描画を1回以上進めて、最終の画面を撮る
                 await page.screenshot(path=str(OUT / f'{VIEW}-{n:03d}.png'))
                 parts = await ev(page, PARTS)
-                rows.append({'frame': n, 'seq': k, 'kind': kind, 'atk': a, 'parts': parts})
+                rows.append({'frame': n, 'seq': k, 'kind': kind, 'atk': a, 'parts': parts, 'mesh': (await ev(page, 'window.__meshCheck()')) if MESH else None})
                 n += 1
                 if started and not a:
                     tail = int(os.environ.get('POSE_TAIL', '0'))  # 攻撃が終わった後も撮るコマ数（復帰の確かめ）

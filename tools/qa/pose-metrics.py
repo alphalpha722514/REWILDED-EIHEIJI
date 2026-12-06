@@ -102,6 +102,8 @@ def run(path):
                    'com_outside_frames': sum(1 for m in ok if m < 0), 'airborne_frames': sum(1 for m in marg if m is None),
                    'xcom_margin_min_m': round(min(xmarg), 3) if xmarg else None}
     out['self_collision'] = _collide(rows)
+    if any(r.get('mesh') for r in rows):
+        out['mesh'] = _mesh(rows)
     return out
 
 
@@ -154,6 +156,28 @@ def _collide(rows):
                 if key not in worst or depth > worst[key][0]:
                     worst[key] = (round(depth, 3), r['frame'], at.get('id'), at.get('t'))
     return {k: {'depth_m': v[0], 'frame': v[1], 'id': v[2], 't': v[3]} for k, v in sorted(worst.items(), key=lambda kv: -kv[1][0])}
+
+
+def _mesh(rows):
+    # 2026-12-06：表示モデルの面での貫通（tools/qa/mesh-check.js、pose-capture の POSE_MESH=1）。組ごとに最大の深さ・そのコマ・1cm を超えたコマの数。鞘は体からの離れの最大も。
+    worst = {}; over = {}; gap = None
+    for r in rows:
+        m = r.get('mesh') or {}
+        at = r.get('atk') or {}
+        for k, v in m.items():
+            if k == 'sheath_gap':
+                if gap is None or v > gap[0]:
+                    gap = (v, r['frame'], r.get('kind'))
+                continue
+            if v['d'] > 0.01:
+                over[k] = over.get(k, 0) + 1
+            if k not in worst or v['d'] > worst[k][0]:
+                worst[k] = (v['d'], r['frame'], r.get('kind'), at.get('id'), at.get('t'), v.get('at'))
+    out = {k: {'depth_m': w[0], 'frame': w[1], 'kind': w[2], 'id': w[3], 't': w[4], 'frames_over_1cm': over.get(k, 0), 'at': w[5]}
+           for k, w in sorted(worst.items(), key=lambda kv: -kv[1][0])}
+    if gap:
+        out['sheath_gap_max'] = {'m': gap[0], 'frame': gap[1], 'kind': gap[2]}
+    return out
 
 
 def _sole(h, t, half=0.05):
