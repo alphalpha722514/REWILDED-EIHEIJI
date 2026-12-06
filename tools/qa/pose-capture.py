@@ -67,9 +67,10 @@ PARTS = r"""(()=>{
 # 2026-12-06（PA-R）：拡大の視点。hand＝鉈を持つ手と柄（武器の模型の柄の近く）、sheath＝鞘と腰。どちらも主人公の斜め前の右から 0.8m。
 CLOSE = r"""(v)=>{ const fx=Math.sin(P.facing), fz=Math.cos(P.facing), t=new THREE.Vector3();
   if(v==='hand'){ if(typeof weaponMesh!=='undefined'&&weaponMesh&&weaponMesh.visible){ weaponMesh.updateWorldMatrix(true,false); t.set(0,-0.25,0); weaponMesh.localToWorld(t); } else pm.armR.userData.hand.getWorldPosition(t); }
-  else { const h=(typeof HOL!=='undefined'&&HOL.hip)?HOL.hip:pm.body; h.getWorldPosition(t); t.y-=0.15; }
-  const side=v==='sheath'?Number(window.__sheathSide||1):1; const rx=-fz*side, rz=fx*side;
-  cam.override={p:new THREE.Vector3(t.x+rx*0.62+fx*0.5,t.y+0.18,t.z+rz*0.62+fz*0.5),l:t.clone(),fov:40}; return 0; }"""
+  else { const h=(typeof HOL!=='undefined'&&HOL.sheath&&HOL.sheath.visible)?HOL.sheath:((typeof HOL!=='undefined'&&HOL.hip)?HOL.hip:pm.body); h.updateWorldMatrix(true,false); const bb=new THREE.Box3().setFromObject(h); if(!bb.isEmpty()){ bb.getCenter(t); window.__closeR=Math.max(0.8,bb.getSize(new THREE.Vector3()).length()*1.5); } else h.getWorldPosition(t); }
+  // 鞘は、体の中心から見て鞘のある側から撮る（2026-12-06：右手持ちで鞘が体の左へ移ったため）
+  let side=1; if(v==='sheath'){ const c=new THREE.Vector3(); pm.body.getWorldPosition(c); side=((t.x-c.x)*(-fz)+(t.z-c.z)*fx)>=0?1:-1; if(window.__sheathSide) side=Number(window.__sheathSide); } const rx=-fz*side, rz=fx*side;
+  const R=v==='sheath'?(window.__closeR||0.8)/0.8:1; cam.override={p:new THREE.Vector3(t.x+(rx*0.62+fx*0.5)*R,t.y+0.18*R,t.z+(rz*0.62+fz*0.5)*R),l:t.clone(),fov:40}; return 0; }"""
 # 分析用：画面の部品（HUD・ボタン）を隠す（POSE_NOHUD=1）。ゲームの描画の canvas とその親は隠さない
 NOHUD = r"""(()=>{ const cv=renderer.domElement; for(const el of document.body.querySelectorAll('*')){ if(el===cv||el.contains(cv)||cv.contains(el)) continue; if(el.parentElement===document.body||el.parentElement&&el.parentElement.contains(cv)) el.style.visibility='hidden'; } return 0; })()"""
 
