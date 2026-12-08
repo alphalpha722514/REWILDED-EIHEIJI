@@ -5,9 +5,9 @@
 //   深さは格子の中で外までの距離（格子の目の数×大きさ、目安）。意図した接触（肩の付け根から 12cm・手の中の柄 8cm）は除く。
 // 使い方：pose-capture.py が POSE_MESH=1 の時に読み込み、各コマで window.__meshCheck() を呼ぶ。
 (()=>{
-  const C=0.012;
+  const C=window.__meshC||0.012; // 格子の大きさ。浅い重なりを見る時は window.__meshC=0.006（2026-12-08）
   const BN={body:0,chest:1,head:2,armL:3,foreL:4,handL:5,armR:6,foreR:7,handR:8,legL:9,shinL:10,footL:11,legR:12,shinR:13,footR:14};
-  const VOL={torso:[0,1],head:[2],thighL:[9],shinL:[10],thighR:[12],shinR:[13]}; // 中身を作る部位（主な骨）
+  const VOL={torso:[0,1],head:[2],thighL:[9],shinL:[10],thighR:[12],shinR:[13],uarmL:[3],farmL:[4,5],uarmR:[6],farmR:[7,8]}; // 中身を作る部位（主な骨）。腕は 2026-12-08 から（腕どうし・刃と手）
   const QRY={upL:[3],loL:[4,5],upR:[6],loR:[7,8]};
   let S=null;
   const v=new THREE.Vector3(), M=new THREE.Matrix4(), Mi=new THREE.Matrix4(), Mb=new THREE.Matrix4();
@@ -46,11 +46,14 @@
   function toRest(p,b){ const sk=S.sk; Mb.multiplyMatrices(sk.skeleton.bones[b].matrixWorld,sk.skeleton.boneInverses[b]); M.multiplyMatrices(sk.matrixWorld,sk.bindMatrixInverse).multiply(Mb).multiply(sk.bindMatrix); Mi.copy(M).invert(); return v.set(p[0],p[1],p[2]).applyMatrix4(Mi); }
   function look(vol,r){ const xi=Math.round((r.x-vol.mn[0])/C), yi=Math.round((r.y-vol.mn[1])/C), zi=Math.round((r.z-vol.mn[2])/C); if(xi<0||yi<0||zi<0||xi>=vol.nx||yi>=vol.ny||zi>=vol.nz) return 0; return vol.dist[(xi*vol.ny+yi)*vol.nz+zi]*C; }
   function inside(name,p){ if(name==='torso'){ const r1=toRest(p,BN.chest); const d1=r1.y>=S.chestRestY?look(S.vols.torso,r1):0; const r0=toRest(p,BN.body); const d0=r0.y<S.chestRestY?look(S.vols.torso,r0):0; return Math.max(d0,d1); }
-    const b={head:BN.head,thighL:BN.legL,shinL:BN.shinL,thighR:BN.legR,shinR:BN.shinR}[name]; return look(S.vols[name],toRest(p,b)); }
+    const b={head:BN.head,thighL:BN.legL,shinL:BN.shinL,thighR:BN.legR,shinR:BN.shinR,uarmL:BN.armL,farmL:BN.foreL,uarmR:BN.armR,farmR:BN.foreR}[name]; return look(S.vols[name],toRest(p,b)); }
   function worst(name,pts,skip){ let w=0,at=null,cnt=0; for(const p of pts){ if(skip&&skip(p)) continue; const d=inside(name,p); if(d>0.01) cnt++; if(d>w){ w=d; at=p; } } return {d:+w.toFixed(3),n:cnt,at:at&&at.map(x=>+x.toFixed(3))}; }
   function worstAny(names,pts,skip){ let best={d:0,n:0,at:null}; for(const n of names){ const r=worst(n,pts,skip); if(r.d>best.d) best={...r,n:Math.max(best.n,r.n)}; else best.n=Math.max(best.n,r.n); } return best; }
   const tmp=new THREE.Vector3();
   function skinPts(list){ const sk=S.sk, out=[]; for(const i of list){ sk.boneTransform(i,tmp); tmp.applyMatrix4(sk.matrixWorld); out.push([tmp.x,tmp.y,tmp.z]); } return out; }
+  // 鉈の刃だけ（武器の模型の局所で y < -0.25：柄と口金を除く。ゲーム用の鉈は「握る所が原点・先端 −y」）
+  function bladePts(m){ const out=[]; if(!m||!m.visible) return out; m.updateMatrixWorld(true); const inv=new THREE.Matrix4().copy(m.matrixWorld).invert(), w=new THREE.Vector3();
+    m.traverse(o=>{ if(!o.isMesh||!o.visible) return; const P=o.geometry.attributes.position; const step=Math.max(1,Math.floor(P.count/1200)); for(let i=0;i<P.count;i+=step){ w.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld); tmp.copy(w).applyMatrix4(inv); if(tmp.y< -0.25) out.push([w.x,w.y,w.z]); } }); return out; }
   function meshPts(obj){ const out=[]; if(!obj||!obj.visible) return out; obj.updateMatrixWorld(true); obj.traverse(o=>{ if(!o.isMesh||!o.visible) return; const P=o.geometry.attributes.position; const step=Math.max(1,Math.floor(P.count/1200)); for(let i=0;i<P.count;i+=step){ tmp.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld); out.push([tmp.x,tmp.y,tmp.z]); } }); return out; }
   const wp=o=>{ o.getWorldPosition(tmp); return [tmp.x,tmp.y,tmp.z]; };
   const near=(a,b,r)=>(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2<r*r;
@@ -67,7 +70,13 @@
     const wpn=(typeof weaponMesh!=='undefined'&&weaponMesh)?meshPts(weaponMesh):[]; const inHand=p=>near(p,hdR,0.08)||near(p,hdL,0.08);
     out.weapon_torso=worst('torso',wpn,inHand); out.weapon_head=worst('head',wpn,inHand); out.weapon_legs=worstAny(['thighL','thighR','shinL','shinR'],wpn,inHand);
     const hol=(typeof HOL!=='undefined'&&HOL.hip&&HOL.hip.visible)?(HOL.sheath&&HOL.sheath.visible?HOL.sheath:HOL.hipBox):null; const sh=meshPts(hol);
+    // 2026-12-08：腕どうし（コードの L＝体の右、R＝体の左。前腕・手と、反対の腕）。肘どうしが触れる程度の 1 目は拾う
+    out.arms_cross=worstAny(['uarmR','farmR'],Q.loL); { const r=worstAny(['uarmL','farmL'],Q.loR); if(r.d>out.arms_cross.d) out.arms_cross=r; }
+    // 刃（柄と口金を除いた刃の部分）が、手・前腕・上腕に入る（刃と手の不適切な重なり）。柄が拳を通るのは意図した接触なので数えない
+    out.blade_arms=worstAny(['farmL','farmR','uarmL','uarmR'],(typeof weaponMesh!=='undefined'&&weaponMesh)?bladePts(weaponMesh):[]);
     if(sh.length){ out.sheath_legs=worstAny(['thighL','thighR','shinL','shinR'],sh);
+      // 鞘と腕・手（鞘の口に手が入る・腕が鞘を突き抜ける）
+      out.sheath_arms=worstAny(['farmL','farmR','uarmL','uarmR'],sh);
       // 鞘の離れの目安：鞘のいちばん上の点（吊るす所）から腰の中心へ水平に 1cm ずつ近づけ、胴か腿の中に入るまでの距離
       let top=sh[0]; for(const p of sh) if(p[1]>top[1]) top=p; const c=wp(pm.body); const L=Math.hypot(top[0]-c[0],top[2]-c[2])||1; let gap=0.3;
       for(let s=0;s<=30;s++){ const t=s*0.01, p=[top[0]-(top[0]-c[0])/L*t,top[1],top[2]-(top[2]-c[2])/L*t]; if(inside('torso',p)>0||inside('thighL',p)>0||inside('thighR',p)>0){ gap=t; break; } } out.sheath_gap=+gap.toFixed(3); }
