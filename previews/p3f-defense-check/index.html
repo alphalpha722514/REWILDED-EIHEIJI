@@ -11606,7 +11606,7 @@ const PAR_GUARD=[
 ];
 // 2026-12-08（第95回の最終仕上げ）：刃を前へ向け続けるのをやめ、人の歩きの腕の振りにする。鉈を持つ腕は前へ振る時に肘を曲げ、後ろでは伸ばす（振りの幅は前の約2倍）。
 // 鉈は手首で腕の振りをおおむね打ち消して、刃先を斜め前下（水平から約20〜40°下）に保ったまま腕と一緒にゆるく揺れる（PAR_WALK_STYLE）。空いた腕も同じ幅で反対に振る。
-// 歩きの曲線と、鉈を持つ手首（hang：歩く時の手首の曲げ rad、follow：腕の振りを手首で打ち消す割合（1＝鉈の向きが世界で変わらない）、lag：腕に遅れて鉈が揺れる量 rad）。
+// 歩きの曲線と、鉈を持つ手首（hang：立つ・歩く・止まる時の手首の曲げ rad、follow：腕の振りを手首で打ち消す割合（1＝鉈の向きが世界で変わらない）、lag：腕に遅れて鉈が揺れる量 rad）。
 const PAR_WALK_STYLE={smooth:true,hang:.9,follow:-1.0,lag:.04};
 const PAR_WALK=[
   [-.010,.006,0.007,4,7,1,2,-13,-2,-5,5,0,20,3,-9,-12,-22,-5,9,-30,-25,13,13,16,23,-29],
@@ -11669,9 +11669,10 @@ function parApplyKey(s,pose){
   b.foreL.rotation.x=pose[15]*rad;b.foreR.rotation.x=pose[19]*rad;
   // 2026-12-08：空いた手（体の左）は手首を少し曲げて内へ向ける。構えでは掌を相手へ向けない（「止まれ」に見えない）。
   const g=s.guard||0; b.handR.rotation.set(.25+.35*g,.15,.20+.25*g);
-  // 鉈を持つ手（体の右）の手首：普段・歩きは刃先を前下へ（力を抜いて提げる）、構えでは起こす。
+  // 鉈を持つ手（体の右）の手首：普段・歩きは刃先を斜め前下へ（力を抜いて提げる）、構えでは起こす。
   const ws=PAR_WALK_STYLE, wk=s.pace||0;
-  b.handL.rotation.set((lerp(.7,ws.hang,wk)+ws.follow*wk*pose[12]*rad-ws.lag*wk*Math.sin(2*Math.PI*(s.walkPhase||0)))*(1-g),0,0);
+  // 立つ・止まるも歩きと同じ手首の曲げにする（歩き出しと止まる時に鉈の向きが急に変わらない。2026-12-08 の独立審査の指摘）。
+  b.handL.rotation.set((ws.hang+ws.follow*wk*pose[12]*rad-ws.lag*wk*Math.sin(2*Math.PI*(s.walkPhase||0)))*(1-g),0,0);
   for(const [i,side] of ['L','R'].entries()){
     const j=20+3*i;
     b['leg'+side].rotation.x=pose[j]*rad;b['shin'+side].rotation.x=pose[j+1]*rad;
