@@ -57,7 +57,8 @@ for(const [on,step,move,expected] of gold){
 console.log('合格　PAR無効の4設定×490行、旧本体の全項目と一致');
 
 const {flat,incline,metrics}=require('./p3f-nata-control.cjs');
-const enable=({context})=>vm.runInContext('PAR.on=true',context);
+let lookScale=1; // 2026-12-08：PA-R の鉈の見た目の大きさ（PAR_LOOK.scale）。握りを中心に縮めるので、刃元は「握り＋大きさ×（判定の刃元−握り）」に乗る
+const enable=({context})=>{vm.runInContext('PAR.on=true',context);lookScale=vm.runInContext('PAR_LOOK.scale',context);};
 for(const on of [false,true]) for(const hz of [30,60]) for(const ground of [flat,incline]){
   for(const opponent of ['front','none']){
     const options={frameDt:1/hz,ground,opponent,glb:true,audit:true};
@@ -73,7 +74,10 @@ for(const on of [false,true]) for(const hz of [30,60]) for(const ground of [flat
     assert(m.grip<.001,'握り');
     if(ground===flat&&opponent==='front'){
       assert(Math.abs(after.at(-1).contact[0]-1/6)<1e-8,'正面初段の命中時計');
-      assert(m.baseError<1e-8,'有効区間の刃元');
+      const hits=after.slice(1).filter(r=>r.id&&r.t>=r.a0&&r.t<=r.a1+.02);
+      assert(hits.length>0&&lookScale>0&&lookScale<=1);
+      for(const r of hits){ const g=r.grip,c=r.curve[1],want=g.map((x,j)=>x+lookScale*(c[j]-x));
+        assert(Math.hypot(...r.base.map((x,j)=>x-want[j]))<1e-8,'有効区間の刃元（握りを中心に見た目の大きさで縮めた判定の刃元）'); }
     }
   }
 }

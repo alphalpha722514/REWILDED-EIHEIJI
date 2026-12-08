@@ -4,8 +4,11 @@
 - ブラウザーを1回開き、PA-R の状態（立つ・歩く・止まる・構える）を作って時計を止め、同じ姿を複数の視点で撮る。
   pose-capture.py は一続きを視点ごとに撮り直すので遅い。こちらは「表を直す→すぐ見る」ための道具。
 - 上書きの JS（任意）：PA-R の表（PAR_IDLE・PAR_GUARD・PAR_WALK・PAR_GRIP など。const の配列・物は中身を書き換える）や関数を、撮る前に差し替える。本編のファイルは変えない。
+- 状態 atk<コマ数>：構えから通常攻撃1段目を出して<コマ数>進めた所（atk10 が接触 0.167秒）。
 - STUDIO_STATES（既定 "idle,walk0,walk1,walk2,walk3,stop,guard0,guard1"）・STUDIO_VIEWS（既定 "game,front,side,back,oblique,hand,sheath"）。
 - STUDIO_MESHC：貫通の検査の格子の大きさ（既定 0.012m）。
+- STUDIO_WALKSTEP：walk<k> の間隔（コマ。既定 6）。歩きの1周（2歩）を8つに分けて見る時は 3。
+- STUDIO_PROBE：状態ごとに評価する JS の式（刃先の高さなど）。結果は studio.json の「<状態>:probe」。
 - 出すもの：<状態>-<視点>.png、各状態の並べた画像 sheet-<状態>.png、各状態の表示の面の貫通（mesh-check.js）を studio.json に。
 """
 import asyncio, json, os, sys
@@ -72,13 +75,17 @@ async def main():
             await ev(page, "joy.id=null; joy.x=0; joy.y=0; " + far + "; 0"); await step(150)
             if st.startswith('walk'):
                 k = int(st[4:] or 0)
-                await ev(page, "joy.id=99; joy.x=0; joy.y=-0.25; 0"); await step(60 + 6 * k)
+                await ev(page, "joy.id=99; joy.x=0; joy.y=-0.25; 0"); await step(60 + int(os.environ.get('STUDIO_WALKSTEP', '6')) * k)
             elif st == 'stop':
                 await ev(page, "joy.id=99; joy.x=0; joy.y=-0.25; 0"); await step(60)
                 await ev(page, "joy.id=null; joy.x=0; joy.y=0; 0"); await step(9)
             elif st.startswith('guard'):
                 k = int(st[5:] or 0)
                 await ev(page, near); await step(60 + 55 * k)
+            elif st.startswith('atk'):  # 構えてから通常攻撃1段目を出し、<コマ数>（1/60秒）進めた所。atk10＝接触（0.167秒）
+                k = int(st[3:] or 10)
+                await ev(page, near); await step(60)
+                await ev(page, "P.lastMv=null; P.lastMvEnd=-9; P.buffer=null; tryAttack('light',P.facing); 0"); await step(k)
             elif st.startswith('idle'):
                 k = int(st[4:] or 0)
                 await step(70 * k)
@@ -98,6 +105,8 @@ async def main():
                 await page.screenshot(path=str(f)); ims.append((v, f))
             await ev(page, "cam.override=null; 0")
             report[st] = await ev(page, 'window.__meshCheck()')
+            if os.environ.get('STUDIO_PROBE'):  # 状態ごとに測る式（例：刃先の高さ）。結果を studio.json の <状態>:probe に
+                report[st + ':probe'] = await ev(page, os.environ['STUDIO_PROBE'])
             # 並べた画像（体の部分を切り出す）
             tiles = []
             for v, f in ims:
