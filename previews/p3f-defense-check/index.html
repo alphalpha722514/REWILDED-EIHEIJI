@@ -11368,6 +11368,8 @@ function animatePlayer(dt,spd){
     trail2.visible=false; updateDebug(dt,P.atk); pm.g.visible=true;
     return;
   }
+  { // PA-R の試作が有効な間は、試作の外（走る・回避・強攻撃など）でも鍛えた鉈 Lv2 と鞘を同じ大きさで見せる（切り替えで大きさが跳ばない）。試作なし・ほかの武器は 1。
+    const k=PAR.on&&pm.classic&&P.weapon==='nata2'?PAR_LOOK.scale:1; weaponPivot.scale.setScalar(k); weaponRig.scale.setScalar(k); if(typeof HOL!=="undefined"&&HOL.hip) HOL.hip.scale.setScalar(k); }
   weaponPivot.rotation.x=P.atk||P.dodge?-0.85:lerp(0.55,-1.0,ck); // ふだんは鉈の先がだらんと下がり、構えると一気に上がる
   pm.root.position.y=Q.rootY;
   pm.body.rotation.set(Q.hipX,Q.hipY,Q.hipZ); pm.body.position.set(Q.side||0,pm.restHip+Q.yoff,Q.bodyFwd??Q.fwd); pm.body.scale.set(1,1,1);
@@ -11505,7 +11507,7 @@ function parDisplay(s){
 function parLeave(s){
   parResetBase(s);
   for(const {bone,key} of s.bones) parCopy(bone,key);
-  if(s.holster){s.holster.position.copy(s.holsterPos);s.holster.rotation.copy(s.holsterRest);}
+  if(s.holster){s.holster.position.copy(s.holsterPos);s.holster.rotation.copy(s.holsterRest);s.holster.scale.setScalar(1);}
   parMount(s,false);
   unRig();
   pm.par93=null;
@@ -11602,16 +11604,19 @@ const PAR_GUARD=[
   [-.010,.015,-0.025,6,-13,-1,8,2,1,-12,10,1,-25,6,-10,-45,6,-5,9,-30,-24,26,-2,3,24,-27],
   [-.052,-.005,-0.036,7,-21,4,2,13,-5,-7,6,-1,-10,12,-14,-50,6,-5,9,-30,-27,31,-4,5,27,-32]
 ];
-// 2026-12-08：鉈を持つ腕は、後ろへ振る時も肘を曲げて刃を前へ向け、体から少し外へ（股や腿の前を刃が横切らない）。
+// 2026-12-08（第95回の最終仕上げ）：刃を前へ向け続けるのをやめ、人の歩きの腕の振りにする。鉈を持つ腕は前へ振る時に肘を曲げ、後ろでは伸ばす（振りの幅は前の約2倍）。
+// 鉈は手首で腕の振りをおおむね打ち消して、刃先を斜め前下（水平から約20〜40°下）に保ったまま腕と一緒にゆるく揺れる（PAR_WALK_STYLE）。空いた腕も同じ幅で反対に振る。
+// 歩きの曲線と、鉈を持つ手首（hang：歩く時の手首の曲げ rad、follow：腕の振りを手首で打ち消す割合（1＝鉈の向きが世界で変わらない）、lag：腕に遅れて鉈が揺れる量 rad）。
+const PAR_WALK_STYLE={smooth:true,hang:.9,follow:-1.0,lag:.04};
 const PAR_WALK=[
-  [-.010,.006,0.007,4,7,1,2,-13,-2,-5,5,0,4,3,-15,-34,-20,-5,9,-27,-25,13,13,16,23,-29],
-  [-.027,.014,-0.004,5,5,2,2,-11,-3,-6,4,0,4,4,-15,-34,-18,-6,9,-30,-21,22,0,8,35,-33],
-  [-.034,.020,0.021,4,0,2,2,-3,-2,-5,3,0,0,5,-15,-32,-3,-6,8,-24,-9,13,-4,-32,63,-35],
-  [-.023,.017,0.028,3,-4,1,2,7,-1,-5,-3,0,-10,7,-15,-18,10,-4,7,-17,6,8,-14,-32,43,-10],
-  [.010,.006,0.007,4,-7,-1,2,13,2,-5,-5,0,-15,7,-15,-16,15,-4,7,-16,16,23,-29,-25,13,13],
-  [.027,.014,-0.004,5,-5,-2,2,11,3,-6,-4,0,-12,6,-15,-20,13,-5,7,-18,8,35,-33,-21,22,0],
-  [.034,.020,0.021,4,0,-2,2,3,2,-5,-3,0,-3,5,-15,-30,3,-5,8,-22,-32,63,-35,-9,13,-4],
-  [.023,.017,0.028,3,4,-1,2,-7,1,-5,3,0,3,4,-15,-34,-9,-4,9,-26,-32,43,-10,6,8,-14]
+  [-.010,.006,0.007,4,7,1,2,-13,-2,-5,5,0,20,3,-9,-12,-22,-5,9,-30,-25,13,13,16,23,-29],
+  [-.027,.014,-0.004,5,5,2,2,-11,-3,-6,4,0,16,3,-9,-14,-18,-6,9,-32,-21,22,0,8,35,-33],
+  [-.034,.020,0.021,4,0,2,2,-3,-2,-5,3,0,5,4,-10,-20,-5,-6,8,-25,-9,13,-4,-32,63,-35],
+  [-.023,.017,0.028,3,-4,1,2,7,-1,-5,-3,0,-10,5,-11,-30,10,-4,7,-16,6,8,-14,-32,43,-10],
+  [.010,.006,0.007,4,-7,-1,2,13,2,-5,-5,0,-22,6,-12,-36,20,-4,7,-14,16,23,-29,-25,13,13],
+  [.027,.014,-0.004,5,-5,-2,2,11,3,-6,-4,0,-18,5,-11,-30,16,-5,7,-17,8,35,-33,-21,22,0],
+  [.034,.020,0.021,4,0,-2,2,3,2,-5,-3,0,-6,4,-10,-22,5,-5,8,-23,-32,63,-35,-9,13,-4],
+  [.023,.017,0.028,3,4,-1,2,-7,1,-5,3,0,10,3,-9,-15,-10,-4,9,-28,-32,43,-10,6,8,-14]
 ];
 const PAR_STOP=[
   [-.024,.043,-0.010, 6,-3,2,  5,5,-2, -8,-1,0,    -13,5,-9,-26,  -7,-4,9,-29,   -18,22,-4,  7,20,-27],
@@ -11620,9 +11625,18 @@ const PAR_STOP=[
 // 2026-12-08（第95回の仕上げ）：柄が拳を斜めに横切るように握る（参考写真：柄は前腕の延長ではなく掌を通り、柄尻が小指の側に出る）。
 // 構えでは刃が拳から斜め上前へ伸びる。普段と歩きは手首を曲げて刃先を前下へ下げる（parApplyKey）。
 const PAR_GRIP={position:[.010,-.060,-.010],rotation:[-1.15,.16,-.48]};
-function parSample(out,keys,phase,loop){
+// 鉈と鞘の見た目の大きさ（PA-R の試作が有効で鍛えた鉈 Lv2 の時だけ。手で握る所と鞘の口を中心に縮める。判定・射程・性能は変えない）。
+// 2026-12-08（第95回の最終仕上げ、総監督の承認した比較試験）：100・90・85・80% を実際の表示で独立審査し、鞘が不合格でない最も小さい縮小の 90% にした。
+// 90% で命中の瞬間の見た目の刃先は判定の刃先とほぼ同じ所（前へ約1cm 手前）。鞘は後ろから見るとすねまで届く縦の筒に見える印象が残る（docs/par/final95.md）。
+const PAR_LOOK={scale:.9};
+function parSample(out,keys,phase,loop,smooth=false){
   const phaseKey=loop?(phase%1)*keys.length:clamp(phase,0,1)*(keys.length-1);
   const i=Math.floor(phaseKey), a=keys[i], b=keys[(i+1)%keys.length];
+  if(smooth&&loop){ // 繰り返す動き：キーごとに止まらず、なめらかな曲線（Catmull-Rom）でつなぐ
+    const n=keys.length, p0=keys[(i+n-1)%n], p3=keys[(i+2)%n], u=phaseKey-i, u2=u*u, u3=u2*u;
+    for(let j=0;j<a.length;j++) out[j]=.5*(2*a[j]+(b[j]-p0[j])*u+(2*p0[j]-5*a[j]+4*b[j]-p3[j])*u2+(3*a[j]-p0[j]-3*b[j]+p3[j])*u3);
+    return;
+  }
   const u=THREE.MathUtils.smoothstep(phaseKey-i,0,1);
   for(let j=0;j<a.length;j++) out[j]=lerp(a[j],b[j],u);
 }
@@ -11635,7 +11649,7 @@ function parLocomotion(s,dt,moving){
   parSample(pose,PAR_IDLE,S.time/3.6,true);
   parSample(tmp,PAR_GUARD,S.time/2.85,true);
   for(let j=0;j<pose.length;j++) pose[j]=lerp(pose[j],tmp[j],s.guard);
-  parSample(tmp,PAR_WALK,s.walkPhase,true);
+  parSample(tmp,PAR_WALK,s.walkPhase,true,PAR_WALK_STYLE.smooth);
   for(let j=0;j<pose.length;j++) pose[j]=lerp(pose[j],tmp[j],s.pace);
   if(s.stopTime!=null){
     s.stopTime+=dt;
@@ -11656,7 +11670,8 @@ function parApplyKey(s,pose){
   // 2026-12-08：空いた手（体の左）は手首を少し曲げて内へ向ける。構えでは掌を相手へ向けない（「止まれ」に見えない）。
   const g=s.guard||0; b.handR.rotation.set(.25+.35*g,.15,.20+.25*g);
   // 鉈を持つ手（体の右）の手首：普段・歩きは刃先を前下へ（力を抜いて提げる）、構えでは起こす。
-  b.handL.rotation.set(.7*(1-g),0,0);
+  const ws=PAR_WALK_STYLE, wk=s.pace||0;
+  b.handL.rotation.set((lerp(.7,ws.hang,wk)+ws.follow*wk*pose[12]*rad-ws.lag*wk*Math.sin(2*Math.PI*(s.walkPhase||0)))*(1-g),0,0);
   for(const [i,side] of ['L','R'].entries()){
     const j=20+3*i;
     b['leg'+side].rotation.x=pose[j]*rad;b['shin'+side].rotation.x=pose[j+1]*rad;
@@ -11666,6 +11681,7 @@ function parApplyKey(s,pose){
 function parMount(s,right){
   const hand=right?pm.armL.userData.hand:s.pivotParent;
   if(weaponPivot.parent!==hand) hand.add(weaponPivot);
+  weaponPivot.scale.setScalar(right?PAR_LOOK.scale:1);
   if(right){
     weaponPivot.position.fromArray(PAR_GRIP.position);
     weaponPivot.rotation.set(...PAR_GRIP.rotation);
@@ -11772,6 +11788,7 @@ function parHolster(s,hip){
   // 鞘の長さは鉈の刃（約0.7m）を収める長さのまま変えない（短く見せるには模型の判断が要る：docs/par/finish95.md）。
   hip.position.set(.27,s.pelvis.y+.20,-.13);
   hip.rotation.set(.50,.12,-.02);
+  hip.scale.setScalar(PAR_LOOK.scale);
 }
 // キーの平行移動は骨盤の右・上・前（m）。腰が先に動き、接触後まで胸の回りを残す。
 const PAR_CUT=[
@@ -11946,7 +11963,7 @@ function parWeapon(s,a){
     weaponRig.add(weaponMesh); weaponMesh.position.set(0,0,0);weaponMesh.quaternion.identity();
   }
   weaponRig.position.copy(s.target.position);weaponRig.quaternion.copy(s.target.quaternion);
-  weaponMesh.scale.setScalar(f47WeaponScale(P.weapon)*s.weaponScale);
+  weaponMesh.scale.setScalar(f47WeaponScale(P.weapon)*s.weaponScale); weaponRig.scale.setScalar(PAR_LOOK.scale);
 }
 function updateNPCs(dt){
   let yr=null;
