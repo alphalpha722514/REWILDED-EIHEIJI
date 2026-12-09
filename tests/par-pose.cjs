@@ -269,6 +269,7 @@ measure(false,true,{prepare:({context,P,S,pm,sim})=>{
   pm.setWear=()=>{};context.f60WearOf=()=>({});
   Object.assign(context.WEAPONS,{nata2:{},axeStone:{}});
   load('const WMESH={};','// ---- 新しい武器');
+  load('const INKC=','function inkInst(');
   load('function f47ApplyVisual(','function f47Equip(');
   load('const SEAT_POSE=','// いま見せる形');
   load('function playerDie(reason)','// 2026-12-02 総監督');
@@ -276,18 +277,27 @@ measure(false,true,{prepare:({context,P,S,pm,sim})=>{
   context.HOL={hip:hol};context.TRUCK.m=new three.Group();
   const original=hol.position.toArray().concat(hol.quaternion.toArray());
   const hand=run('weaponPivot'),weapon=run('WMESH.nata2=weaponMesh');
+  // 2026-12-09：手に持つ鉈の模型の代わり（鉈の見え方の写しが作られ、試作を外すと元に戻ることを確かめる）
+  const body=new three.Mesh(new three.BoxGeometry(.05,1.3,.2).translate(0,-.6,0),new three.MeshToonMaterial());weapon.add(body);
+  const look=()=>weapon.children.find(o=>o.userData.parLook);
+  const wantLook=run('PAR_NATA_LOOK.blade!==1||PAR_NATA_LOOK.handle!==1||PAR_NATA_LOOK.ink>0'),k=run('PAR_LOOK.scale');
   const tick=()=>sim(1/60);
   function enter(){
     run('PAR.on=true');tick();
     assert.equal(hand.parent,pm.armL.userData.hand);
     assert.equal(weapon.parent,hand);
-    assert(hol.position.x>0);
+    assert(hol.position.x>0||run('!!PAR_SHEATH.mount'));
+    // 見た目の大きさ（握りと鞘の口を中心に縮める）と鉈の見え方は、試作の間だけ
+    assert(Math.abs(hand.scale.x-k)<1e-12&&Math.abs(hol.scale.x-k)<1e-12);
+    if(wantLook){assert(look()&&look().visible&&!body.visible);if(run('PAR_NATA_LOOK.ink>0')) assert(look().children.some(o=>o.userData.isOutline));}else assert(!look()||!look().visible);
   }
   function restored(){
     assert.equal(hand.parent,pm.armR.userData.hand);
     assert.equal(hand.position.lengthSq(),0);
     assert.deepEqual(hol.position.toArray().concat(hol.quaternion.toArray()),original);
     assert.equal(pm.par93,null);
+    assert.equal(hand.scale.x,1);assert.equal(hol.scale.x,1);
+    assert(body.visible&&(!look()||!look().visible));
   }
   enter();run('PAR.on=false');tick();restored();
   enter();P.weapon='axeStone';run('showWeapon(P.weapon)');restored();
@@ -302,6 +312,7 @@ measure(false,true,{prepare:({context,P,S,pm,sim})=>{
   enter();run("tryAttack('light',P.facing)");tick();
   assert.equal(hand.parent,pm.armR.userData.hand);
   assert.equal(weapon.parent,run('weaponRig'));
+  assert(Math.abs(run('weaponRig.scale.x')-k)<1e-12);
   while(P.atk) tick();
   enter();run('PAR.on=false');tick();restored();
 }});
