@@ -11336,7 +11336,7 @@ function animatePlayer(dt,spd){
     return;
   }
   { // PA-R の試作が有効な間は、試作の外（走る・回避・強攻撃など）でも鍛えた鉈 Lv2 と鞘を同じ大きさで見せる（切り替えで大きさが跳ばない）。試作なし・ほかの武器は 1。
-    const k=PAR.on&&pm.classic&&P.weapon==='nata2'?PAR_LOOK.scale:1; weaponPivot.scale.setScalar(k); weaponRig.scale.setScalar(k); if(typeof HOL!=="undefined"&&HOL.hip) HOL.hip.scale.setScalar(k); }
+    const k=PAR.on&&pm.classic&&P.weapon==='nata2'?PAR_LOOK.scale:1; parNataLook(PAR.on&&pm.classic&&P.weapon==='nata2'); weaponPivot.scale.setScalar(k); weaponRig.scale.setScalar(k); if(typeof HOL!=="undefined"&&HOL.hip) HOL.hip.scale.setScalar(k); }
   weaponPivot.rotation.x=P.atk||P.dodge?-0.85:lerp(0.55,-1.0,ck); // ふだんは鉈の先がだらんと下がり、構えると一気に上がる
   pm.root.position.y=Q.rootY;
   pm.body.rotation.set(Q.hipX,Q.hipY,Q.hipZ); pm.body.position.set(Q.side||0,pm.restHip+Q.yoff,Q.bodyFwd??Q.fwd); pm.body.scale.set(1,1,1);
@@ -11476,6 +11476,7 @@ function parLeave(s){
   for(const {bone,key} of s.bones) parCopy(bone,key);
   if(s.holster){s.holster.position.copy(s.holsterPos);s.holster.rotation.copy(s.holsterRest);s.holster.scale.setScalar(1);}
   parMount(s,false);
+  parNataLook(false);
   unRig();
   pm.par93=null;
 }
@@ -11596,6 +11597,30 @@ const PAR_GRIP={position:[.010,-.060,-.010],rotation:[-1.15,.16,-.48]};
 // 2026-12-08（第95回の最終仕上げ、総監督の承認した比較試験）：100・90・85・80% を実際の表示で独立審査し、鞘が不合格でない最も小さい縮小の 90% にした。
 // 90% で命中の瞬間の見た目の刃先は判定の刃先とほぼ同じ所（前へ約1cm 手前）。鞘は後ろから見るとすねまで届く縦の筒に見える印象が残る（docs/par/final95.md）。
 const PAR_LOOK={scale:.9};
+// 2026-12-09（第95回の残存問題）：鞘の取り付け方（mount：null＝腰の横に縦に吊る。{pos:[体の左＋x, 骨盤からの高さ, 前＋z], dir:鞘の口から先への向き, back:鞘の平らな面の外向き}＝腰の後ろなど）。
+// 2026-12-09：縦に吊る・腰の後ろに横・後ろに斜め（約35°・約55°）を独立審査で比べ、最も問題の少ない「腰の後ろに斜め約55°」にした（口は背中の体の右寄りの帯、先は体の左の尻と腿の後ろへ）。
+// 鉈を収める長さ（90%）は変えない。縦に吊ると脚の横の長い棒、横や浅い斜めは体の左へ張り出した（docs/par/residual95.md）。
+const PAR_SHEATH={mount:{pos:[-.12,.20,-.19],dir:[Math.cos(.96),-Math.sin(.96),0],back:[0,0,-1]}};
+// 鉈の見え方（PA-R の試作が有効で鍛えた鉈 Lv2 を手に持つ時だけ）：刃と柄の明るさの倍率・鉈だけの墨の輪郭線（模型の単位）・手首の回し（rad、構えでは0）。
+// 2026-12-09：明るさ・輪郭線・刃の向きの4案を独立審査で比べ、刃を明るく（×1.45）・柄を少し暗く（×0.8）・鉈だけの細い墨の輪郭線（約1cm）にした。手首の回しは刃が真横を向いて針に見えたので入れない。
+const PAR_NATA_LOOK={blade:1.45,handle:.8,ink:.016,roll:0};
+// 手に持つ鉈の表示用の写し（元の模型は他の場面と共有するので変えない）。読み込み直しで元が替わったら作り直す。
+function parNataLook(on){
+  const w=typeof WMESH!=='undefined'&&WMESH.nata2; if(!w) return;
+  const L=PAR_NATA_LOOK, want=on&&(L.blade!==1||L.handle!==1||L.ink>0);
+  const src=w.children.find(o=>o.isMesh&&!o.userData.parLook);
+  let look=w.children.find(o=>o.userData.parLook);
+  if(look&&(!src||look.userData.src!==src.geometry)){ w.remove(look); look.geometry.dispose(); look=null; }
+  if(want&&src&&!look){
+    const g=src.geometry.clone(),p=g.attributes.position,col=new Float32Array(p.count*3);
+    for(let i=0;i<p.count;i++){ const y=p.getY(i),k=y<-.36?L.blade:y<-.30?(L.blade+L.handle)/2:L.handle; col[i*3]=col[i*3+1]=col[i*3+2]=k; } // 刃は握り（原点）から −y の側
+    g.setAttribute('color',new THREE.BufferAttribute(col,3)); g.userData.own=true;
+    const mt=src.material.clone(); mt.vertexColors=true;
+    look=new THREE.Mesh(g,mt); look.position.copy(src.position); look.quaternion.copy(src.quaternion); look.scale.copy(src.scale); look.castShadow=true;
+    look.userData.parLook=true; look.userData.src=src.geometry; if(L.ink>0&&typeof inkFor==='function') inkFor(look,L.ink); /* 描画の部品だけを読む Node の確かめでは輪郭線の関数が無い */ w.add(look);
+  }
+  if(look) look.visible=want; if(src) src.visible=!(want&&look);
+}
 function parSample(out,keys,phase,loop,smooth=false){
   const phaseKey=loop?(phase%1)*keys.length:clamp(phase,0,1)*(keys.length-1);
   const i=Math.floor(phaseKey), a=keys[i], b=keys[(i+1)%keys.length];
@@ -11639,7 +11664,7 @@ function parApplyKey(s,pose){
   // 鉈を持つ手（体の右）の手首：普段・歩きは刃先を斜め前下へ（力を抜いて提げる）、構えでは起こす。
   const ws=PAR_WALK_STYLE, wk=s.pace||0;
   // 立つ・止まるも歩きと同じ手首の曲げにする（歩き出しと止まる時に鉈の向きが急に変わらない。2026-12-08 の独立審査の指摘）。
-  b.handL.rotation.set((ws.hang+ws.follow*wk*pose[12]*rad-ws.lag*wk*Math.sin(2*Math.PI*(s.walkPhase||0)))*(1-g),0,0);
+  b.handL.rotation.set((ws.hang+ws.follow*wk*pose[12]*rad-ws.lag*wk*Math.sin(2*Math.PI*(s.walkPhase||0)))*(1-g),PAR_NATA_LOOK.roll*(1-g),0);
   for(const [i,side] of ['L','R'].entries()){
     const j=20+3*i;
     b['leg'+side].rotation.x=pose[j]*rad;b['shin'+side].rotation.x=pose[j+1]*rad;
@@ -11649,7 +11674,7 @@ function parApplyKey(s,pose){
 function parMount(s,right){
   const hand=right?pm.armL.userData.hand:s.pivotParent;
   if(weaponPivot.parent!==hand) hand.add(weaponPivot);
-  weaponPivot.scale.setScalar(right?PAR_LOOK.scale:1);
+  weaponPivot.scale.setScalar(right?PAR_LOOK.scale:1); parNataLook(true);
   if(right){
     weaponPivot.position.fromArray(PAR_GRIP.position);
     weaponPivot.rotation.set(...PAR_GRIP.rotation);
@@ -11754,8 +11779,15 @@ function parHolster(s,hip){
   // body の子なので帯と同じ座標系。鞘の口にはGLB自身の取り付けずれがある。
   // 2026-12-08（第95回の仕上げ、Claude Code）：鞘は帯の左の腰に口を付け、腿の後ろ寄りへ少し後ろ斜めに下げる（外へ張り出さない・後ろへ突き出さない）。
   // 鞘の長さは鉈の刃（約0.7m）を収める長さのまま変えない（短く見せるには模型の判断が要る：docs/par/finish95.md）。
-  hip.position.set(.27,s.pelvis.y+.20,-.13);
-  hip.rotation.set(.50,.12,-.02);
+  const m=PAR_SHEATH.mount;
+  if(m){ // 腰の後ろなど：鞘の口から先への向き（模型の −y）と、平らな面の外向き（模型の +z）から向きを決める
+    hip.position.set(m.pos[0],s.pelvis.y+m.pos[1],m.pos[2]);
+    const Y=s.v.set(...m.dir).normalize().negate().clone(), Zr=new THREE.Vector3(...m.back), Z=Zr.sub(Y.clone().multiplyScalar(Zr.dot(Y))).normalize();
+    hip.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(Y,Z),Y,Z));
+  }else{
+    hip.position.set(.27,s.pelvis.y+.20,-.13);
+    hip.rotation.set(.50,.12,-.02);
+  }
   hip.scale.setScalar(PAR_LOOK.scale);
 }
 // キーの平行移動は骨盤の右・上・前（m）。腰が先に動き、接触後まで胸の回りを残す。
