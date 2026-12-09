@@ -2,7 +2,7 @@
 """移動の一続き（歩き出し・方向転換・走り・止まる）を、ゲームの時計を止めて1コマずつ進めて記録する（2026-12-09、PA-R。QA 専用で本編に入れない）。
 使い方：source tools/qa/setup.sh; python3 tools/qa/move-capture.py <作業ツリー> <出力フォルダ> [上書きの JS ファイル]
 - MOVE_SEQ：入力の並び（JSON）。[[コマ数, スティックx, スティックy, 敵の近さ], …]。スティックはカメラから見た向き（y が負で前）。大きさ 0.25 で歩き、1.0 で走る。
-  敵の近さ：0＝遠く、1＝正面 1.9m（構え・戦闘中の移動）。既定は「立つ→歩く→右90°→後ろ180°→左45°→止まる」。
+  敵の近さ：0＝遠く、1＝正面 1.9m（構え）、2＝体の左 1.9m に置いて同じずれで付いて来る（戦闘中の移動）。既定は「立つ→歩く→右90°→後ろ180°→左45°→止まる」。
 - MOVE_VIEW：game（ゲームのカメラ、既定）・side・oblique・front（分析用）。
 - MOVE_SHOTS：画面を撮る間隔（コマ。0 で撮らない。既定 0）。MOVE_W・MOVE_H（既定 844×390）、MOVE_TOUCH=1 でタッチの画面、MOVE_DT（1コマの秒。既定 1/60、重い時の確かめは 1/20 など）。
 - 出すもの：move.json（各コマ：主人公の位置と向き・速さ・PA-R の有無・鉈を持つ手（体の右／左）・鞘の口と先・左右の足の世界座標と接地・踏み出し中の足・歩きの位相・両足の左右の並び）と shot-NNN.png。
@@ -81,9 +81,12 @@ async def main():
         for frames, jx, jy, foe in SEQ:
             for k in range(int(frames)):
                 if k == 0:
-                    await ev(page, near if foe else far)
+                    if foe == 2:  # 敵を主人公の横 1.9m に置き、その後も同じずれで付いて来させる（戦闘中の移動の確かめ）
+                        await ev(page, "(()=>{ const e=window.__foe; e.x=P.x+Math.cos(P.facing)*1.9; e.z=P.z-Math.sin(P.facing)*1.9; window.__foeOff=[e.x-P.x,e.z-P.z]; return 0; })()")
+                    else:
+                        await ev(page, "window.__foeOff=null; " + (near if foe else far))
                     await ev(page, f"joy.id={'99' if (jx or jy) else 'null'}; joy.x={jx}; joy.y={jy}; 0")
-                r = await ev(page, f"f11Sim({DT}); " + REC)
+                r = await ev(page, f"if(window.__foeOff){{ const e=window.__foe; e.x=P.x+window.__foeOff[0]; e.z=P.z+window.__foeOff[1]; }} f11Sim({DT}); " + REC)
                 if os.environ.get('MOVE_MESH') == '1':
                     r['mesh'] = {k2: v['d'] for k2, v in (await ev(page, 'window.__meshCheck()')).items() if isinstance(v, dict) and v.get('d', 0) > 0}
                 r['n'] = n; r['in'] = [jx, jy, foe]; rows.append(r)
