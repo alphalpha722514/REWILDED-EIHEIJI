@@ -11080,7 +11080,7 @@ function animatePlayer(dt,spd){
   const W=pm.motion47||(pm.motion47={ck:0,lf:0,ls:0});
   const fam=P.weapon?famOf(P.weapon):'unarmed';
   const enabled=ATK_PROTO.on&&ATK_PROTO.step&&pm.classic&&weaponMesh&&fam==='nata'&&!P.dead&&!P.dodge&&P.stagger<=0;
-  const parActive=PAR.on&&!TRUCK.drive&&pm.classic&&P.weapon==='nata2'&&weaponMesh&&!ATK_PROTO.move&&!P.dead&&!P.dodge&&P.stagger<=0&&(P.atk?P.atk.id==='N1'&&!P.atk.chop:spd<=2.8);
+  const parActive=PAR.on&&!TRUCK.drive&&pm.classic&&P.weapon==='nata2'&&weaponMesh&&!ATK_PROTO.move&&!P.dead&&!P.dodge&&P.stagger<=0&&(P.atk?P.atk.id==='N1'&&!P.atk.chop:(PAR_RUNCFG.on||spd<=2.8));
   if(W.nataMove&&W.nataMove===P.atk&&P.weapon!==W.footWeapon) W.interruptedMove=P.atk;
   if(W.interruptedMove!==P.atk) W.interruptedMove=null;
   const nataAttack=enabled&&P.atk!==W.interruptedMove?P.atk:null;
@@ -11456,6 +11456,7 @@ function parLeave(s){
   unRig();
   pm.par93=null;
 }
+const PAR_TURN={hurry:true}; // 方向転換で支持足の切り替えを早める（比べる時は false）
 // つま先の支持点は世界座標。片足ずつ出し、進んだ実距離で歩幅を消費する。
 function parRestToe(s,i,out){
   const g=s.guard;
@@ -11498,7 +11499,12 @@ function parWalkFeet(s,dt,distance){
   if(!moving&&!step.braking){
     f.from.copy(f.toe); f.fromYaw=f.yaw; step.u=0; step.braking=true;
   }
-  step.u=Math.min(1,step.u+(step.braking?dt/.20:distance/step.length));
+  // 2026-12-09（方向転換）：向きが急に変わると、接地している足が体の反対側へ回り込んで脚が交差する（右90° で最大13cm・約0.2秒）。
+  // 接地している足が反対側へ入りかけたら、いま運んでいる足を早めに着地させ、次にその足を正しい側へ踏み直す（支持足の切り替えを早める）。
+  const st=s.feet[1-step.i], side=(1-step.i)?1:-1;
+  const lat=((st.toe.x-P.x)*Math.cos(P.facing)-(st.toe.z-P.z)*Math.sin(P.facing))*side; // 体の外側が正
+  const hurry=PAR_TURN.hurry&&!step.braking&&moving&&(lat<.05||Math.abs(angDiff(st.yaw,P.facing))>1.0);
+  step.u=Math.min(1,step.u+(step.braking?dt/.20:distance/step.length)+(hurry?dt/.12:0));
   parRestToe(s,step.i,f.goal);
   if(!step.braking){
     f.goal.z=P.z+Math.cos(P.facing)*.14-Math.sin(P.facing)*(step.i?1:-1)*.145;
@@ -11508,15 +11514,62 @@ function parWalkFeet(s,dt,distance){
     f.goal.y=groundH(f.goal.x,f.goal.z)+.016;
   }
   parPlaceFoot(f,step.u,step.braking?.048:.11,P.facing);
+  if(PAR_TURN.hurry){ // 運ぶ足の通り道が支持足の反対側を横切る時は、中ほどで外へふくらませて脚の交差を避ける
+    const sx=Math.cos(P.facing),sz=-Math.sin(P.facing),sgn=step.i?1:-1; // 体の左向きの単位と、運ぶ足の側（体の左が＋）
+    const gap=((f.toe.x-st.toe.x)*sx+(f.toe.z-st.toe.z)*sz)*sgn, need=.12-gap;
+    if(need>0){ const k=need*Math.sin(Math.PI*step.u); f.toe.x+=sx*sgn*k; f.toe.z+=sz*sgn*k; }
+  }
   if(step.u===1) s.step=null;
+}
+// 2026-12-09（PA-09 通常走行）：走りの足。1周の位相で左右の足の支持と空中を決め、支持の間は世界に固定、空中の間は
+// 「着地の時に体がいる所の少し前・その足の側」へ運ぶ。歩きの足と相互に引き継ぐ（運んでいる足はそのまま運び続ける）。
+function parRunFeet(s,dt,distance,spd){
+  const C=PAR_RUNCFG,r=s.run;
+  if(!s.feet.length) parFeetInit(s);
+  const cad=C.cadA+C.cadB*spd,T=2/cad,stride=Math.max(.6,spd*T);
+  if(!r.feet){
+    r.feet=[0,1].map(i=>({stance:true,u:0,from:s.feet[i].toe.clone(),land:s.feet[i].toe.clone(),fromYaw:s.feet[i].yaw,goal:new THREE.Vector3()}));
+    const st=s.step;
+    if(st&&!st.braking){ const q=C.duty+st.u*(1-C.duty); r.phase=st.i===0?q:(q+.5)%1; r.feet[st.i].from.copy(s.feet[st.i].from); r.feet[st.i].fromYaw=s.feet[st.i].fromYaw; }
+    else r.phase=C.duty;
+    for(let i=0;i<2;i++) r.feet[i].stance=((r.phase+.5*i)%1)<C.duty&&!(st&&!st.braking&&st.i===i);
+    s.step=null; s.nextFoot=null;
+  }
+  r.phase=(r.phase+distance/stride)%1;
+  const fx=Math.sin(P.facing),fz=Math.cos(P.facing),dx=s.dirX??fx,dz=s.dirZ??fz;
+  for(let i=0;i<2;i++){
+    const F=r.feet[i],f=s.feet[i],q=(r.phase+.5*i)%1,stance=q<C.duty;
+    if(stance&&!F.stance){ F.land.copy(f.toe); F.land.y=groundH(F.land.x,F.land.z)+.016; }
+    if(!stance&&F.stance){ F.from.copy(f.toe); F.fromYaw=f.yaw; }
+    F.stance=stance;
+    if(stance){ f.toe.copy(F.land); F.u=0; continue; }
+    const u=(q-C.duty)/(1-C.duty),left=(1-q)*T,side=i?1:-1;
+    const ahead=spd*left+spd*C.duty*T*.5;
+    const gx=P.x+dx*ahead+fz*side*.10,gz=P.z+dz*ahead-fx*side*.10;
+    F.goal.set(gx,groundH(gx,gz)+.016,gz);
+    const k=u*u*(3-2*u);
+    f.toe.lerpVectors(F.from,F.goal,k);
+    f.toe.y+=C.lift*Math.sin(Math.PI*u);
+    f.yaw=F.fromYaw+angDiff(F.fromYaw,P.facing)*k; F.u=u;
+  }
+}
+// 走りから歩きへ：空中の足は、いまの位置から地面へ降ろす1歩として歩きの足に渡す。
+function parRunToWalk(s,moving){
+  const r=s.run; if(!r.feet) return;
+  let air=-1,hi=.03;
+  for(let i=0;i<2;i++){ const t=s.feet[i].toe,h=t.y-groundH(t.x,t.z); if(!r.feet[i].stance&&h>-1&&(air<0||h>hi)){ air=i; hi=h; } }
+  r.feet=null;
+  if(air>=0){ const f=s.feet[air]; f.from.copy(f.toe); f.fromYaw=f.yaw; s.step={i:air,u:.35,length:.46,braking:!moving}; s.nextFoot=1-air; }
+  else { s.step=null; s.nextFoot=null; }
 }
 // 支持脚の長さから骨盤の高さを作る。遊脚が届く範囲も残して、着地の瞬間に腰を落とさない。
 function parSupportHeight(s,guard){
   const b=s.base,scale=pm.root.scale.y;
   let height=Infinity;
   for(let i=0;i<2;i++){
+    if(s.run?.feet&&!s.run.feet[i].stance) continue; // 走りの空中の足は腰の高さを縛らない（着地の先の足で腰が落ちた）
     const f=s.feet[i],leg=pm.legs[i],shin=leg.userData.shin;
-    const swing=s.step?.i===i?Math.sin(Math.PI*s.step.u):0;
+    const swing=s.run?.feet?(s.run.feet[i].stance?0:Math.sin(Math.PI*s.run.feet[i].u)):(s.step?.i===i?Math.sin(Math.PI*s.step.u):0);
     const knee=lerp(8+3*s.pace,24,guard)*(1-swing)*Math.PI/180;
     const upper=-shin.position.y,lower=-shin.children[0].position.y;
     const reach2=upper*upper+lower*lower+2*upper*lower*Math.cos(knee);
@@ -11562,13 +11615,32 @@ const PAR_WALK=[
   [.034,.020,0.021,4,0,-2,2,3,2,-5,-3,0,-6,4,-10,-22,5,-5,8,-23,-32,63,-35,-9,13,-4],
   [.023,.017,0.028,3,4,-1,2,-7,1,-5,3,0,10,3,-9,-15,-10,-4,9,-28,-32,43,-10,6,8,-14]
 ];
+// 2026-12-09（PA-09 通常走行、Claude Code）：走りの主要ポーズ。位相0は体の右足（legs[0]）の接地、1周で左右1歩ずつ。
+// 接地（腰を受け止めて沈む）→ 支持の中ほど（いちばん低い）→ 蹴り出し → 空中（腰が高い）。体は前へ傾け、胸は腰と逆へひねる。
+// 空いた左腕は肘を深く曲げて大きく前後に振り、鉈を持つ右腕は鉈の重さで振りを小さく、肘を曲げて刃先を下へ。脚の列は運ぶ脚の膝の高い返し（接地の近くは世界の足の位置で解く）。
+const PAR_RUN=[
+  [-.008,.020,-0.012,10,8,1,6,-16,-2,-6,4,0,24,4,-10,-58,-42,-6,10,-92,-26,16,4,6,104,-14],
+  [-.016,.022,-0.040,12,6,2,6,-12,-3,-7,3,0,18,4,-10,-62,-32,-6,10,-88,-6,36,-4,-30,100,-6],
+  [-.008,.024,-0.010,13,2,1,6,-4,-2,-7,1,0,4,5,-11,-68,-8,-6,9,-80,20,22,-24,-54,70,0],
+  [.002,.024,0.022,12,-3,0,6,6,-1,-6,-2,0,-12,6,-11,-74,18,-6,9,-74,30,60,-28,-46,34,6],
+  [.008,.020,-0.012,10,-8,-1,6,16,2,-6,-4,0,-26,6,-12,-76,34,-6,9,-72,6,104,-14,-26,16,4],
+  [.016,.022,-0.040,12,-6,-2,6,12,3,-7,-3,0,-20,5,-11,-72,28,-6,9,-76,-30,100,-6,-6,36,-4],
+  [.008,.024,-0.010,13,-2,-1,6,4,2,-7,-1,0,-2,5,-11,-66,8,-6,10,-84,-54,70,0,20,22,-24],
+  [-.002,.024,0.022,12,3,0,6,-6,1,-6,2,0,14,4,-10,-60,-24,-6,10,-90,-46,34,6,30,60,-28]
+];
+// 走りの切り替え：走りの重み（速さから）、1歩の速さ（歩数/秒＝a＋b×速さ）、支持の割合（1周のうち片足が地面にある割合）、加速での前傾（度/(m/s²)）。
+// on:false で第92回までの走り（PA-R の外）に戻す（比べる用）。
+const PAR_RUNCFG={on:true,w0:2.4,w1:3.4,cadA:2.8,cadB:.40,duty:.27,lift:.16,lean:.45,leanMax:12,hang:1.25,follow:-.35};
 const PAR_STOP=[
   [-.024,.043,-0.010, 6,-3,2,  5,5,-2, -8,-1,0,    -13,5,-9,-26,  -7,-4,9,-29,   -18,22,-4,  7,20,-27],
   [-.016,.018,0.016, 3,-5,1,  2,7,-2, -4,-2,0,     -5,4,-7,-23,   4,-5,8,-23,   -10,14,-4,  3,11,-14]
 ];
 // 2026-12-08（第95回の仕上げ）：柄が拳を斜めに横切るように握る（参考写真：柄は前腕の延長ではなく掌を通り、柄尻が小指の側に出る）。
 // 構えでは刃が拳から斜め上前へ伸びる。普段と歩きは手首を曲げて刃先を前下へ下げる（parApplyKey）。
-const PAR_GRIP={position:[.010,-.060,-.010],rotation:[-1.15,.16,-.48]};
+// 2026-12-09（総監督の実機検収）：刃の上下が逆だった。模型の刃（切れる側）は +z、峰は柄の線（z≈0）にある（docs/par/move97.md）。
+// 手首で直さず、取り付けの向きを刃の長さの軸（模型の y）まわりに 180° 回して、峰を上・刃を下にする（flipEdge）。
+const PAR_GRIP={position:[.010,-.060,-.010],rotation:[-1.15,.16,-.48],flipEdge:true};
+const PAR_Q_FLIP=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI);
 // 鉈と鞘の見た目の大きさ（PA-R の試作が有効で鍛えた鉈 Lv2 の時だけ。手で握る所と鞘の口を中心に縮める。判定・射程・性能は変えない）。
 // 2026-12-08（第95回の最終仕上げ、総監督の承認した比較試験）：100・90・85・80% を実際の表示で独立審査し、鞘が不合格でない最も小さい縮小の 90% にした。
 // 90% で命中の瞬間の見た目の刃先は判定の刃先とほぼ同じ所（前へ約1cm 手前）。鞘は後ろから見るとすねまで届く縦の筒に見える印象が残る（docs/par/final95.md）。
@@ -11576,7 +11648,10 @@ const PAR_LOOK={scale:.9};
 // 2026-12-09（第95回の残存問題）：鞘の取り付け方（mount：null＝腰の横に縦に吊る。{pos:[体の左＋x, 骨盤からの高さ, 前＋z], dir:鞘の口から先への向き, back:鞘の平らな面の外向き}＝腰の後ろなど）。
 // 2026-12-09：縦に吊る・腰の後ろに横・後ろに斜め（約35°・約55°）を独立審査で比べ、最も問題の少ない「腰の後ろに斜め約55°」にした（口は背中の体の右寄りの帯、先は体の左の尻と腿の後ろへ）。
 // 鉈を収める長さ（90%）は変えない。縦に吊ると脚の横の長い棒、横や浅い斜めは体の左へ張り出した（docs/par/residual95.md）。
-const PAR_SHEATH={mount:{pos:[-.12,.20,-.19],dir:[Math.cos(.96),-Math.sin(.96),0],back:[0,0,-1]}};
+// 2026-12-09（総監督の実機検収）：鞘は腰の背中側へ真横。模型の口（留め紐と帯通しの付いた端）は模型の −y、閉じた先（金具）は原点側（docs/par/move97.md）。
+// 今までは口を下（縦吊り）・口を体の左（斜め）に付けていた。口を体の右（右手で抜く側）に、閉じた先を体の左へ。center は鞘の中ほどの位置。
+// 帯のすぐ上・背中から少し離す（帯の高さのままだと、歩きで後ろへ振った腕が鞘の両端に 2〜5cm 入った：体の右の腕が口、左の腕が先）。
+const PAR_SHEATH={mount:{center:[0,.19,-.31],dir:[1,0,0],back:[0,0,-1]}};
 // 鉈の見え方（PA-R の試作が有効で鍛えた鉈 Lv2 を手に持つ時だけ）：刃と柄の明るさの倍率・鉈だけの墨の輪郭線（模型の単位）・手首の回し（rad、構えでは0）。
 // 2026-12-09：明るさ・輪郭線・刃の向きの4案を独立審査で比べ、刃を明るく（×1.45）・柄を少し暗く（×0.8）・鉈だけの細い墨の輪郭線（約1cm）にした。手首の回しは刃が真横を向いて針に見えたので入れない。
 const PAR_NATA_LOOK={blade:1.45,handle:.8,ink:.016,roll:0};
@@ -11619,6 +11694,15 @@ function parLocomotion(s,dt,moving){
   for(let j=0;j<pose.length;j++) pose[j]=lerp(pose[j],tmp[j],s.guard);
   parSample(tmp,PAR_WALK,s.walkPhase,true,PAR_WALK_STYLE.smooth);
   for(let j=0;j<pose.length;j++) pose[j]=lerp(pose[j],tmp[j],s.pace);
+  const run=s.run;
+  if(run&&run.w>.001){
+    parSample(tmp,PAR_RUN,run.phase,true,true);
+    for(let j=0;j<pose.length;j++) pose[j]=lerp(pose[j],tmp[j],run.w);
+  }
+  if(run){ // 走り出しは前へ、急な減速は後ろへ体重を移す（腰と胸の前傾）
+    const lean=clamp(run.acc*PAR_RUNCFG.lean,-8,PAR_RUNCFG.leanMax)*Math.max(run.w,s.pace*.5);
+    pose[3]+=lean*.7; pose[6]+=lean*.3; pose[1]+=lean*.002;
+  }
   if(s.stopTime!=null){
     s.stopTime+=dt;
     parSample(tmp,PAR_STOP,(s.stopTime-.09)/.20,false);
@@ -11636,11 +11720,13 @@ function parApplyKey(s,pose){
     b[name].rotation.set(pose[i]*rad,pose[i+1]*rad,pose[i+2]*rad,'XYZ');
   b.foreL.rotation.x=pose[15]*rad;b.foreR.rotation.x=pose[19]*rad;
   // 2026-12-08：空いた手（体の左）は手首を少し曲げて内へ向ける。構えでは掌を相手へ向けない（「止まれ」に見えない）。
-  const g=s.guard||0; b.handR.rotation.set(.25+.35*g,.15,.20+.25*g);
+  const g=(s.guard||0)*(1-.9*(s.run?.w||0)); b.handR.rotation.set(.25+.35*g,.15,.20+.25*g);
   // 鉈を持つ手（体の右）の手首：普段・歩きは刃先を斜め前下へ（力を抜いて提げる）、構えでは起こす。
   const ws=PAR_WALK_STYLE, wk=s.pace||0;
   // 立つ・止まるも歩きと同じ手首の曲げにする（歩き出しと止まる時に鉈の向きが急に変わらない。2026-12-08 の独立審査の指摘）。
-  b.handL.rotation.set((ws.hang+ws.follow*wk*pose[12]*rad-ws.lag*wk*Math.sin(2*Math.PI*(s.walkPhase||0)))*(1-g),PAR_NATA_LOOK.roll*(1-g),0);
+  // 走りでは腕を大きく振るので、手首の打ち消しを弱め、刃先をより下へ（前へ突き出さない）
+  const rw=s.run?.w||0, hang=lerp(ws.hang,PAR_RUNCFG.hang,rw), follow=lerp(ws.follow,PAR_RUNCFG.follow,rw);
+  b.handL.rotation.set((hang+follow*wk*pose[12]*rad-ws.lag*wk*(1-rw)*Math.sin(2*Math.PI*(s.walkPhase||0)))*(1-g),PAR_NATA_LOOK.roll*(1-g),0);
   for(const [i,side] of ['L','R'].entries()){
     const j=20+3*i;
     b['leg'+side].rotation.x=pose[j]*rad;b['shin'+side].rotation.x=pose[j+1]*rad;
@@ -11654,6 +11740,7 @@ function parMount(s,right){
   if(right){
     weaponPivot.position.fromArray(PAR_GRIP.position);
     weaponPivot.rotation.set(...PAR_GRIP.rotation);
+    if(PAR_GRIP.flipEdge) weaponPivot.quaternion.multiply(PAR_Q_FLIP);
   }else{
     weaponPivot.position.copy(s.pivotRest);
     weaponPivot.rotation.set(-.85,0,0);
@@ -11712,13 +11799,22 @@ function parAnimate(dt,spd,near){
   if(distance){s.dirX=dx/distance;s.dirZ=dz/distance;}
   const speed=P.atk?0:clamp(spd/1.85,0,1);
   s.pace=lerp(s.pace,speed,1-Math.exp(-dt*11));
+  // 走りの重み（速さから）と、加速・減速（前傾・後傾に使う）
+  const run=s.run||(s.run={w:0,phase:0,feet:null,acc:0,v:spd});
+  const runT=!P.atk&&PAR_RUNCFG.on?THREE.MathUtils.smoothstep(spd,PAR_RUNCFG.w0,PAR_RUNCFG.w1):0;
+  run.w=lerp(run.w,runT,1-Math.exp(-dt*9));
+  if(dt>0){ run.acc=lerp(run.acc,(spd-run.v)/dt,1-Math.exp(-dt*10)); run.v=spd; }
   // 足が減速してから胸と腕が追い付く。攻撃への切り替えでは初段自身の引きを使う。
   s.brake=lerp(s.brake,P.atk?0:Math.max(0,s.pace-speed),1-Math.exp(-dt*16));
   s.guard=lerp(s.guard,(near||P.atk)?1:0,1-Math.exp(-dt*(near?6:3.7)));
   const a=P.atk,t=a?a.t*a.sp:0;
   parMount(s,!a);
-  if(a) parCutFeet(s,a,t);
-  else {s.strike=null;parWalkFeet(s,dt,distance);}
+  if(a){ if(run.feet) parRunToWalk(s,false); parCutFeet(s,a,t); }
+  else {
+    s.strike=null;
+    if(run.w>.5&&distance>0) parRunFeet(s,dt,distance,spd);
+    else { if(run.feet) parRunToWalk(s,distance>dt*.17); parWalkFeet(s,dt,distance); }
+  }
   parResetBase(s);
   if(a){
     parCutStance(s);
@@ -11727,7 +11823,8 @@ function parAnimate(dt,spd,near){
     parStridePose(s);
   }else parLocomotion(s,dt,distance>dt*.17);
   // キーの腰高を起点に、足が届かない分だけ下げる。
-  const lift=a?0:Math.min(0,parSupportHeight(s,s.guard*(1-s.pace))-s.base.body.position.y);
+  // 走りでは腰を下げすぎない（支持足が後ろへ遠い蹴り出しの終わりは、つま先が先に地面を離れる）
+  const lift=a?0:Math.max(-.05-.5*(1-run.w),Math.min(0,parSupportHeight(s,s.guard*(1-s.pace))-s.base.body.position.y));
   parPelvis(s);
   pm.root.position.set(0,0,0);
   parBeginSolve(s);
@@ -11736,7 +11833,13 @@ function parAnimate(dt,spd,near){
   for(const [i,side] of ['L','R'].entries()){
     const f=s.feet[i],leg=s.work['leg'+side],shin=leg.userData.shin,foot=shin.children[0];
     nataLegIK(leg,f.toe,f.yaw,0,i?1:-1,true);
-    if(!a&&s.step?.i===i&&!s.step.braking){
+    const rf=!a&&run.feet?run.feet[i]:null;
+    if(rf&&!rf.stance){ // 走りの空中の足：通過の時はキーの膝の高い返しを使う
+      const w=THREE.MathUtils.smoothstep(rf.u,.08,.32)*(1-THREE.MathUtils.smoothstep(rf.u,.55,.85));
+      leg.quaternion.slerp(s.base['leg'+side].quaternion,w);
+      shin.quaternion.slerp(s.base['shin'+side].quaternion,w);
+      foot.quaternion.slerp(s.base['foot'+side].quaternion,w);
+    }else if(!a&&!rf&&s.step?.i===i&&!s.step.braking){
       // 離地と接地の近くは世界の支持点へ。通過時はキーの膝と靴の返しを残す。
       const w=THREE.MathUtils.smoothstep(s.step.u,.12,.44)*(1-THREE.MathUtils.smoothstep(s.step.u,.57,.88));
       leg.quaternion.slerp(s.base['leg'+side].quaternion,w);
@@ -11756,10 +11859,11 @@ function parHolster(s,hip){
   // 2026-12-08（第95回の仕上げ、Claude Code）：鞘は帯の左の腰に口を付け、腿の後ろ寄りへ少し後ろ斜めに下げる（外へ張り出さない・後ろへ突き出さない）。
   // 鞘の長さは鉈の刃（約0.7m）を収める長さのまま変えない（短く見せるには模型の判断が要る：docs/par/finish95.md）。
   const m=PAR_SHEATH.mount;
-  if(m){ // 腰の後ろなど：鞘の口から先への向き（模型の −y）と、平らな面の外向き（模型の +z）から向きを決める
-    hip.position.set(m.pos[0],s.pelvis.y+m.pos[1],m.pos[2]);
-    const Y=s.v.set(...m.dir).normalize().negate().clone(), Zr=new THREE.Vector3(...m.back), Z=Zr.sub(Y.clone().multiplyScalar(Zr.dot(Y))).normalize();
+  if(m){ // 腰の後ろなど：口から閉じた先への向き（模型の +y）と、平らな面の外向き（模型の +z）から向きを決め、鞘の中ほどを center に置く
+    const Y=new THREE.Vector3(...m.dir).normalize(), Zr=new THREE.Vector3(...m.back), Z=Zr.sub(Y.clone().multiplyScalar(Zr.dot(Y))).normalize();
     hip.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(Y,Z),Y,Z));
+    const k=PAR_LOOK.scale, mid=s.v.set(0,-.47*k,.12*k).applyQuaternion(hip.quaternion); // 模型の中ほど（WGLB_X.sheath の p と長さ 0.70 から）
+    hip.position.set(m.center[0]-mid.x,s.pelvis.y+m.center[1]-mid.y,m.center[2]-mid.z);
   }else{
     hip.position.set(.27,s.pelvis.y+.20,-.13);
     hip.rotation.set(.50,.12,-.02);
