@@ -11459,7 +11459,7 @@ function parLeave(s){
 const PAR_TURN={hurry:true};
 // 2026-12-10（第2回実機検収：小股で歩数が多い）：1歩の長さを速さから決める（移動速度＝1歩の長さ×毎秒の歩数）。今までは 0.46m 固定で、2.5m/s では毎分約300歩だった。
 // walk：a＋b×速さ（m）を min〜max に収める。guard：警戒歩行の歩幅の倍率。
-const PAR_GAIT={walkA:.30,walkB:.15,walkMin:.40,walkMax:.66,guard:.78}; // 2.48m/s で 0.66m・毎分約225歩（前は 0.50m・約300歩） // 方向転換で支持足の切り替えを早める（比べる時は false）
+const PAR_GAIT={walkA:.30,walkB:.15,walkMin:.40,walkMax:.66,guard:1,guardLift:.07}; // 警戒歩行は歩幅を縮めず（縮めると小刻みになった）、足を低く運ぶ // 2.48m/s で 0.66m・毎分約225歩（前は 0.50m・約300歩） // 方向転換で支持足の切り替えを早める（比べる時は false）
 // つま先の支持点は世界座標。片足ずつ出し、進んだ実距離で歩幅を消費する。
 function parRestToe(s,i,out){
   const g=s.guard;
@@ -11489,7 +11489,7 @@ function parWalkFeet(s,dt,distance){
     if(!moving){
       const d=s.feet.map((f,i)=>f.toe.distanceTo(parRestToe(s,i,s.v)));
       next=d[0]>d[1]?0:1;
-      if(d[next]<.045&&Math.abs(angDiff(s.feet[next].yaw,P.facing))<.20){
+      if(d[next]<.03&&Math.abs(angDiff(s.feet[next].yaw,P.facing))<.20){
         s.nextFoot=null;
         return;
       }
@@ -11507,16 +11507,17 @@ function parWalkFeet(s,dt,distance){
   const st=s.feet[1-step.i], side=(1-step.i)?1:-1;
   const lat=((st.toe.x-P.x)*Math.cos(P.facing)-(st.toe.z-P.z)*Math.sin(P.facing))*side; // 体の外側が正
   const hurry=PAR_TURN.hurry&&!step.braking&&moving&&(lat<.05||Math.abs(angDiff(st.yaw,P.facing))>1.0);
-  step.u=Math.min(1,step.u+(step.braking?dt/.20:distance/step.length)+(hurry?dt/.12:0));
-  parRestToe(s,step.i,f.goal);
-  if(!step.braking){
+  step.u=Math.min(1,step.u+(step.braking?dt/((s.stopRun||0)>0?.15:.20):distance/step.length)+(hurry?dt/.12:0));
+  // 2026-12-10：着地の手前（u≥0.8）では着地点を体の位置から計算し直さない（歩幅を広げたら、着地の直前に地面すれすれで足が 3cm 滑った）
+  if(!(step.u>=.8&&!step.braking&&step.goalSet)) parRestToe(s,step.i,f.goal);
+  if(!step.braking&&!(step.u>=.8&&step.goalSet)){ step.goalSet=true;
     f.goal.z=P.z+Math.cos(P.facing)*.14-Math.sin(P.facing)*(step.i?1:-1)*.145;
     f.goal.x=P.x+Math.sin(P.facing)*.14+Math.cos(P.facing)*(step.i?1:-1)*.145;
     const lead=step.length*(1-step.u)+stepLength*.50;
     f.goal.x+=s.dirX*lead; f.goal.z+=s.dirZ*lead;
     f.goal.y=groundH(f.goal.x,f.goal.z)+.016;
   }
-  parPlaceFoot(f,step.u,step.braking?.048:.11,P.facing);
+  parPlaceFoot(f,step.u,step.braking?.048:lerp(.11,PAR_GAIT.guardLift,s.guard),P.facing);
   if(PAR_TURN.hurry){ // 運ぶ足の通り道が支持足の反対側を横切る時は、中ほどで外へふくらませて脚の交差を避ける
     const sx=Math.cos(P.facing),sz=-Math.sin(P.facing),sgn=step.i?1:-1; // 体の左向きの単位と、運ぶ足の側（体の左が＋）
     const gap=((f.toe.x-st.toe.x)*sx+(f.toe.z-st.toe.z)*sz)*sgn, need=.12-gap;
@@ -11637,16 +11638,16 @@ const PAR_RUN=[
 // 1周期が短く、空中が1回 約0.1秒で読み取れなかった（空中は最終の模型でもあった）。運ぶ脚の膝を深く返し（腰が低い時に足先が地面をこすった）、空中で腰を少し高く、支持の中ほどで沈める。
 const PAR_RUNCFG={on:true,w0:2.4,w1:3.4,cadA:2.6,cadB:.12,duty:.21,lift:.22,lean:.45,leanMax:12,hang:1.4,follow:-.35,drop:.10,width:.10}; // 鉈を持つ腕は前への振りを小さく（前へ振ると鉈が胸の高さで水平に突き出た）
 // 2026-12-09（警戒歩行・戦闘走行）：敵が近い時の移動。合格した構え（PAR_GUARD）の上体・腕を土台に、歩きの脚と少しの体重移動を足す（通常歩行に構えを重ねるのではなく、別の主要ポーズの列）。
-// 腰を少し落として膝に余裕、胸と頭は相手へ、鉈は構えの高さで小さく揺れ、空いた腕は構えの位置で軽く振る。歩幅は構えの重みで短くする。
+// 2026-12-10（第2回実機検収：小刻みで不自然）：腰を歩きより約6cm 低く、膝を深く、上下動を小さく、足を低く運ぶ。歩幅は通常の歩きと同じ（短くしない）。胸と頭は相手へ、鉈は構えの高さ、空いた腕は構えの位置で軽く振る。
 const PAR_CWALK=[
-  [-0.007,-0.02,-0.028,7,-3,0.5,10,-2.55,1,-12,13.9,1,-21.4,6,-10,-46.2,-3.9,-5,9,-36,-25,22,13,16,32,-29],
-  [-0.019,-0.02,-0.034,7,-4,1,10,-1.85,1,-12,13.3,1,-22.12,6,-10,-46.4,-2.1,-5,9,-36.4,-21,31,0,8,44,-33],
-  [-0.024,-0.02,-0.019,7,-6.5,1,10,0.95,1,-12,10.9,1,-24.1,6,-10,-47,3.75,-5,9,-35,-9,22,-4,-32,72,-35],
-  [-0.016,-0.02,-0.015,7,-8.5,0.5,10,4.45,1,-12,7.9,1,-26.8,6,-10,-48,10.5,-5,9,-33.2,6,17,-14,-32,52,-10],
-  [0.007,-0.02,-0.028,7,-10,-0.5,10,6.55,1,-12,6.1,1,-28.96,6,-10,-48.6,15,-5,9,-32.8,16,32,-29,-25,22,13],
-  [0.019,-0.02,-0.034,7,-9,-1,10,5.85,1,-12,6.7,1,-28.24,6,-10,-48,13.2,-5,9,-33.4,8,44,-33,-21,31,0],
-  [0.024,-0.02,-0.019,7,-6.5,-1,10,3.05,1,-12,9.1,1,-26.08,6,-10,-47.2,8.25,-5,9,-34.6,-32,72,-35,-9,22,-4],
-  [0.016,-0.02,-0.015,7,-4.5,-0.5,10,-0.45,1,-12,12.1,1,-23.2,6,-10,-46.5,1.5,-5,9,-35.6,-32,52,-10,6,17,-14]
+  [-0.007,-0.02,-0.062,11,-3,0.5,10,-2.55,1,-12,13.9,1,-21.4,6,-10,-46.2,-3.9,-5,9,-36,-31,31,9,10,41,-33],
+  [-0.019,-0.02,-0.067,11,-4,1,10,-1.85,1,-12,13.3,1,-22.12,6,-10,-46.4,-2.1,-5,9,-36.4,-27,40,-4,2,53,-37],
+  [-0.024,-0.02,-0.057,11,-6.5,1,10,0.95,1,-12,10.9,1,-24.1,6,-10,-47,3.75,-5,9,-35,-15,31,-8,-38,81,-39],
+  [-0.016,-0.02,-0.054,11,-8.5,0.5,10,4.45,1,-12,7.9,1,-26.8,6,-10,-48,10.5,-5,9,-33.2,0,26,-18,-38,61,-14],
+  [0.007,-0.02,-0.062,11,-10,-0.5,10,6.55,1,-12,6.1,1,-28.96,6,-10,-48.6,15,-5,9,-32.8,10,41,-33,-31,31,9],
+  [0.019,-0.02,-0.067,11,-9,-1,10,5.85,1,-12,6.7,1,-28.24,6,-10,-48,13.2,-5,9,-33.4,2,53,-37,-27,40,-4],
+  [0.024,-0.02,-0.057,11,-6.5,-1,10,3.05,1,-12,9.1,1,-26.08,6,-10,-47.2,8.25,-5,9,-34.6,-38,81,-39,-15,31,-8],
+  [0.016,-0.02,-0.054,11,-4.5,-0.5,10,-0.45,1,-12,12.1,1,-23.2,6,-10,-46.5,1.5,-5,9,-35.6,-38,61,-14,0,26,-18]
 ];
 // 戦闘走行：走りの脚と腰はそのまま（同じ人物の走り）、鉈を持つ腕は振りを半分にして刃先を下へ（肘を曲げて胸の前に寄せると刃が前へ水平に突き出た）。頭は少し前を保つ。止まると構えへ戻る。
 const PAR_CRUN=[
@@ -11835,6 +11836,8 @@ function parAnimate(dt,spd,near){
   const run=s.run||(s.run={w:0,phase:0,feet:null,acc:0,v:spd});
   const runT=!P.atk&&PAR_RUNCFG.on?THREE.MathUtils.smoothstep(spd,PAR_RUNCFG.w0,PAR_RUNCFG.w1):0;
   run.w=lerp(run.w,runT,1-Math.exp(-dt*9));
+  // 走りから止まる間は、腰の下げを走りと同じ幅までに抑える（大股の足に合わせて腰が膝の高さまで沈んだ）
+  s.stopRun=Math.max(run.w>.3?1:0,(s.stopRun||0)-dt*1.2);
   if(dt>0){ run.acc=lerp(run.acc,(spd-run.v)/dt,1-Math.exp(-dt*10)); run.v=spd; }
   // 足が減速してから胸と腕が追い付く。攻撃への切り替えでは初段自身の引きを使う。
   s.brake=lerp(s.brake,P.atk?0:Math.max(0,s.pace-speed),1-Math.exp(-dt*16));
@@ -11856,7 +11859,7 @@ function parAnimate(dt,spd,near){
   }else parLocomotion(s,dt,distance>dt*.17);
   // キーの腰高を起点に、足が届かない分だけ下げる。
   // 走りでは腰を下げすぎない（支持足が後ろへ遠い蹴り出しの終わりは、つま先が先に地面を離れる）
-  const lift=a?0:Math.max(-PAR_RUNCFG.drop-.5*(1-run.w),Math.min(0,parSupportHeight(s,s.guard*(1-s.pace))-s.base.body.position.y));
+  const lift=a?0:Math.max(-PAR_RUNCFG.drop-.5*(1-run.w)*(1-(s.stopRun||0)),Math.min(0,parSupportHeight(s,s.guard*(1-s.pace))-s.base.body.position.y));
   parPelvis(s);
   pm.root.position.set(0,0,0);
   parBeginSolve(s);

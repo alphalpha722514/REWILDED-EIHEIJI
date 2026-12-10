@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """歩き・走りの接地と空中の測定（2026-12-10、PA-R。QA 専用）。
 使い方：python3 tools/qa/gait-metrics.py <move.json（MOVE_DETAIL=1 で撮ったもの）> [開始の秒] [終わりの秒] [許容 m（既定 0.02）]
+- 40ms 以下の接地の途切れは同じ接地とつなぐ（着地の踵とつま先の入れ替わりで一瞬許容を越えるのを、空中と誤らない）。
 - 接地：足裏の実際の点（踵・つま先）のどちらかが、その点の下の地面から「許容」以内。踵だけ・つま先だけの接地も接地と数える（空中と誤らない）。
 - 最終の姿勢（画面の模型）と基本姿勢（キーの表と骨盤の直しだけ、IK と腰の下げの前）の両方で数える。足の固定（Foot Lock、作り上の支持）も別に数える。
 - 出すもの：実際の移動の速さ・1周期（同じ足の接地から次の接地まで）・1歩の長さ・毎分の歩数・各足の接地時間と周期比・両足接地・両足が浮いている時間（ms と周期比）・
@@ -35,7 +36,12 @@ def intervals(flags):
         if c and st is None: st = i
         if not c and st is not None: out.append((st, i)); st = None
     if st is not None: out.append((st, len(flags)))
-    return out
+    # 40ms 以下の短い途切れ（着地の時の踵とつま先の入れ替わりで許容を一瞬越えるなど）は同じ接地とつなぐ。走りの空中（100ms 以上）はつながない
+    m = []
+    for a, b in out:
+        if m and (a - m[-1][1]) * dt <= 0.04 + 1e-9: m[-1] = (m[-1][0], b)
+        else: m.append((a, b))
+    return m
 
 
 res = {'file': path.split('/')[-2], 'frames': len(rows), 'dt_ms': round(dt * 1000, 1), 'tol_m': TOL}
