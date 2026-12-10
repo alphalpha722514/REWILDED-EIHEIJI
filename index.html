@@ -11459,7 +11459,7 @@ function parLeave(s){
 const PAR_TURN={hurry:true};
 // 2026-12-10（第2回実機検収：小股で歩数が多い）：1歩の長さを速さから決める（移動速度＝1歩の長さ×毎秒の歩数）。今までは 0.46m 固定で、2.5m/s では毎分約300歩だった。
 // walk：a＋b×速さ（m）を min〜max に収める。guard：警戒歩行の歩幅の倍率。
-const PAR_GAIT={walkA:.30,walkB:.15,walkMin:.40,walkMax:.66,guard:1,guardLift:.07}; // 警戒歩行は歩幅を縮めず（縮めると小刻みになった）、足を低く運ぶ // 2.48m/s で 0.66m・毎分約225歩（前は 0.50m・約300歩） // 方向転換で支持足の切り替えを早める（比べる時は false）
+const PAR_GAIT={walkA:.30,walkB:.15,walkMin:.40,walkMax:.66,guard:.82,guardLift:.07}; // 警戒歩行は歩幅を少しだけ縮め（0.78 では小刻み。0.85 以上は歩きの途中から出す1段目（第94回の作り）で後ろ足のつま先が浮き、tests/par-pose.cjs が通らない）、足を低く運ぶ // 2.48m/s で 0.66m・毎分約225歩（前は 0.50m・約300歩） // 方向転換で支持足の切り替えを早める（比べる時は false）
 // つま先の支持点は世界座標。片足ずつ出し、進んだ実距離で歩幅を消費する。
 function parRestToe(s,i,out){
   const g=s.guard;
