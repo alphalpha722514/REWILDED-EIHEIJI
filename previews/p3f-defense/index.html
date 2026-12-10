@@ -10942,6 +10942,7 @@ function updatePlayer(dt){
   } else {
     spd=(keys.has('shift')?1.65:6.2)*(P.full<=0?0.85:1)*mag*ml*f4SpeedMul()*carrySpeedMul()*(1+f47Stats().speed+(f78Wpn()?.speed||0)); // v0.78：変異鱗の武器で速く
     if(P.vegT>0) spd*=1+VEG_SPEED_BONUS*Math.min(P.vegT,dt)/dt;
+    if(typeof PAR_SPEED!=='undefined'&&PAR_SPEED.on) spd=parSpeedTest(spd); // 2026-12-11：試遊版の比較だけ（既定は無効。正式な速さは変えない）
     const drive=1-Math.exp(-dt*(ml?18:24));
     P.lvx48=lerp(P.lvx48||0,mx*spd,drive);P.lvz48=lerp(P.lvz48||0,mz*spd,drive);
     if(!ml&&Math.hypot(P.lvx48,P.lvz48)<.04){P.lvx48=0;P.lvz48=0;}
@@ -11480,10 +11481,18 @@ function parLeave(s){
   unRig();
   pm.par93=null;
 }
+// 2026-12-11（移動速度の適合性の比較、試遊版だけ）：歩きの帯の速さを倍率で下げる。walk＝通常の歩き、cwalk＝既存の戦闘の状態（P.readyK：攻撃・回避・よろけ・
+// 8.5m 以内の敵で上がる今までの状態）での歩き。走り（約4.6m/s 以上）は変えない。on:false（既定）で今の速さ。新しく敵の接近で減速する仕組みは足さない。
+const PAR_SPEED={on:false,walk:1,cwalk:1};
+function parSpeedTest(spd){
+  if(!PAR.on||P.weapon!=='nata2'||TRUCK.drive) return spd;
+  const band=1-THREE.MathUtils.smoothstep(spd,3.0,4.6), k=lerp(PAR_SPEED.walk,PAR_SPEED.cwalk,clamp(P.readyK||0,0,1));
+  return spd*lerp(1,k,band);
+}
 const PAR_TURN={hurry:true};
 // 2026-12-10（第2回実機検収：小股で歩数が多い）：1歩の長さを速さから決める（移動速度＝1歩の長さ×毎秒の歩数）。今までは 0.46m 固定で、2.5m/s では毎分約300歩だった。
 // walk：a＋b×速さ（m）を min〜max に収める。guard：警戒歩行の歩幅の倍率。
-const PAR_GAIT={walkA:.30,walkB:.15,walkMin:.40,walkMax:.66,guard:.82,guardLift:.07}; // 警戒歩行は歩幅を少しだけ縮め（0.78 では小刻み。0.85 以上は歩きの途中から出す1段目（第94回の作り）で後ろ足のつま先が浮き、tests/par-pose.cjs が通らない）、足を低く運ぶ // 2.48m/s で 0.66m・毎分約225歩（前は 0.50m・約300歩） // 方向転換で支持足の切り替えを早める（比べる時は false）
+const PAR_GAIT={walkA:.30,walkB:.15,walkMin:.40,walkMax:.66,guard:.82,guardLift:.09}; // 警戒歩行は歩幅を少しだけ縮め（0.78 では小刻み。0.85 以上は歩きの途中から出す1段目（第94回の作り）で後ろ足のつま先が浮き、tests/par-pose.cjs が通らない）、足を低く運ぶ // 2.48m/s で 0.66m・毎分約225歩（前は 0.50m・約300歩） // 方向転換で支持足の切り替えを早める（比べる時は false）
 // つま先の支持点は世界座標。片足ずつ出し、進んだ実距離で歩幅を消費する。
 function parRestToe(s,i,out){
   const g=s.guard;
@@ -11664,14 +11673,14 @@ const PAR_RUNCFG={on:true,w0:2.4,w1:3.4,cadA:2.6,cadB:.12,duty:.21,lift:.22,lean
 // 2026-12-09（警戒歩行・戦闘走行）：敵が近い時の移動。合格した構え（PAR_GUARD）の上体・腕を土台に、歩きの脚と少しの体重移動を足す（通常歩行に構えを重ねるのではなく、別の主要ポーズの列）。
 // 2026-12-10（第2回実機検収：小刻みで不自然）：腰を歩きより約6cm 低く、膝を深く、上下動を小さく、足を低く運ぶ。歩幅は通常の歩きと同じ（短くしない）。胸と頭は相手へ、鉈は構えの高さ、空いた腕は構えの位置で軽く振る。
 const PAR_CWALK=[
-  [-0.007,-0.02,-0.062,11,-3,0.5,10,-2.55,1,-12,13.9,1,-21.4,6,-10,-46.2,-3.9,-5,9,-36,-31,31,9,10,41,-33],
-  [-0.019,-0.02,-0.067,11,-4,1,10,-1.85,1,-12,13.3,1,-22.12,6,-10,-46.4,-2.1,-5,9,-36.4,-27,40,-4,2,53,-37],
-  [-0.024,-0.02,-0.057,11,-6.5,1,10,0.95,1,-12,10.9,1,-24.1,6,-10,-47,3.75,-5,9,-35,-15,31,-8,-38,81,-39],
-  [-0.016,-0.02,-0.054,11,-8.5,0.5,10,4.45,1,-12,7.9,1,-26.8,6,-10,-48,10.5,-5,9,-33.2,0,26,-18,-38,61,-14],
-  [0.007,-0.02,-0.062,11,-10,-0.5,10,6.55,1,-12,6.1,1,-28.96,6,-10,-48.6,15,-5,9,-32.8,10,41,-33,-31,31,9],
-  [0.019,-0.02,-0.067,11,-9,-1,10,5.85,1,-12,6.7,1,-28.24,6,-10,-48,13.2,-5,9,-33.4,2,53,-37,-27,40,-4],
-  [0.024,-0.02,-0.057,11,-6.5,-1,10,3.05,1,-12,9.1,1,-26.08,6,-10,-47.2,8.25,-5,9,-34.6,-38,81,-39,-15,31,-8],
-  [0.016,-0.02,-0.054,11,-4.5,-0.5,10,-0.45,1,-12,12.1,1,-23.2,6,-10,-46.5,1.5,-5,9,-35.6,-38,61,-14,0,26,-18]
+  [-0.007,-0.02,-0.062,11,-3,0.5,10,-2.55,1,-12,13.9,1,-21.4,6,-10,-46.2,-3.9,-5,9,-36,-31,31,9,4,57,-33],
+  [-0.019,-0.02,-0.067,11,-4,1,10,-1.85,1,-12,13.3,1,-22.12,6,-10,-46.4,-2.1,-5,9,-36.4,-27,40,-4,-4,69,-37],
+  [-0.024,-0.02,-0.057,11,-6.5,1,10,0.95,1,-12,10.9,1,-24.1,6,-10,-47,3.75,-5,9,-35,-15,31,-8,-44,97,-39],
+  [-0.016,-0.02,-0.054,11,-8.5,0.5,10,4.45,1,-12,7.9,1,-26.8,6,-10,-48,10.5,-5,9,-33.2,0,26,-18,-44,77,-14],
+  [0.007,-0.02,-0.062,11,-10,-0.5,10,6.55,1,-12,6.1,1,-28.96,6,-10,-48.6,15,-5,9,-32.8,4,57,-33,-31,31,9],
+  [0.019,-0.02,-0.067,11,-9,-1,10,5.85,1,-12,6.7,1,-28.24,6,-10,-48,13.2,-5,9,-33.4,-4,69,-37,-27,40,-4],
+  [0.024,-0.02,-0.057,11,-6.5,-1,10,3.05,1,-12,9.1,1,-26.08,6,-10,-47.2,8.25,-5,9,-34.6,-44,97,-39,-15,31,-8],
+  [0.016,-0.02,-0.054,11,-4.5,-0.5,10,-0.45,1,-12,12.1,1,-23.2,6,-10,-46.5,1.5,-5,9,-35.6,-44,77,-14,0,26,-18]
 ];
 // 戦闘走行：走りの脚と腰はそのまま（同じ人物の走り。2026-12-10 に通常走行の脚の表を直した時に写し直した：古い脚のままで空中の足先が地面をこすった）、鉈を持つ腕は振りを半分にして刃先を下へ（肘を曲げて胸の前に寄せると刃が前へ水平に突き出た）。頭は少し前を保つ。止まると構えへ戻る。
 const PAR_CRUN=[
@@ -11749,6 +11758,8 @@ function parLocomotion(s,dt,moving){
   parSample(tmp,PAR_WALK,s.walkPhase,true,PAR_WALK_STYLE.smooth);
   if(s.guard>.001){ parSample(tmp2,PAR_CWALK,s.walkPhase,true,true); for(let j=0;j<tmp.length;j++) tmp[j]=lerp(tmp[j],tmp2[j],s.guard); }
   for(let j=0;j<pose.length;j++) pose[j]=lerp(pose[j],tmp[j],s.pace);
+  // 2026-12-11：踏み出している間の脚は、遅い歩きでも歩きの表どおりに膝を返す（速さの重みで膝の返しまで小さくなり、遅い警戒歩行で足先が地面をこすった）
+  if(s.step&&!s.step.braking) for(let j=20;j<26;j++) pose[j]=lerp(pose[j],tmp[j],Math.max(s.pace,.85));
   const run=s.run;
   if(run&&run.w>.001){
     parSample(tmp,PAR_RUN,run.phase,true,true);
@@ -21535,6 +21546,8 @@ async function worldPreviewStart(lv=2,prepare,after){
   return true;
 }
 
+// 2026-12-11：移動の速さの比較の改善案（試遊版だけ）。候補の比較と独立審査で決めた値
+var PAR_SPEED_REC={walk:.607,walkMps:1.5,cwalk:.5};
 // 試遊で用意するのは開始時の所持品・進行・現在地。戦闘と会話は本編の処理で進む。
 // 施設の確認の状態では、見張りの報告（襲撃の開始）を出さない。試遊版だけの変更で、本編は変えない。
 let defensePreviewFacility=false;
@@ -21650,6 +21663,7 @@ function defensePreviewProtoLabel(){
   const mv=$('atkMove'); if(mv){ mv.disabled=!ATK_PROTO.on; mv.textContent=ATK_PROTO.move?'攻撃の前進：移動を伴う案（案B・比べる用）':'攻撃の前進：今の移動量（案A）'; }
   const st=$('atkStance'); if(st){ st.disabled=!ATK_PROTO.on; st.textContent='戦闘の構え：案'+ATK_PROTO.stance+({A:'（機敏な警戒型・推薦）',B:'（力強い対峙型）',C:'（落ち着いたサバイバー型）'}[ATK_PROTO.stance]||''); }
   const pr=$('parProto'); if(pr&&typeof PAR!=='undefined') pr.textContent=PAR.on?'PA-R 試作（立つ・歩く・止まる・構え・1段目・戻る）：有効':'PA-R 試作：無効（第92回までの動き）';
+  const sp=$('parSpeed'); if(sp&&typeof PAR_SPEED!=='undefined'){ sp.disabled=!PAR.on; sp.textContent=PAR_SPEED.on?`移動の速さ：改善案（歩き 約${PAR_SPEED_REC.walkMps}m/s・警戒歩行 ${Math.round(PAR_SPEED_REC.cwalk*100)}%。走りは同じ）`:'移動の速さ：現行（歩き 約2.5m/s・警戒歩行 同じ）'; }
   const r=$('combatRespawn'); if(r) r.disabled=!defensePreviewDuelN;
 }
 if($('combatProto')){
@@ -21665,6 +21679,8 @@ if($('combatProto')){
   $('combatRespawn').onclick=()=>{ if(!defensePreviewDuelN) return; defensePreviewDuel(defensePreviewDuelN); P.hp=P.maxHp; toast('通常猿を出し直した（体力は満タン）'); };
   // 2026-12-05：PA-R の最初の試作（鍛えた鉈 Lv2 の待機・歩き・止まる・構え・1段目・戻り）。独立検証版は開いた時から有効。押すと第92回までの動きと切り替わる
   if(typeof PAR!=='undefined'&&$('parProto')){ PAR.on=true; $('parProto').onclick=()=>{ PAR.on=!PAR.on; defensePreviewProtoLabel(); }; }
+  // 2026-12-11：移動の速さの比較（試遊版だけ。正式な速さは総監督の承認まで変えない）。押すと 現行 ⇄ 改善案。走り・戦闘走行は同じ速さ
+  if(typeof PAR_SPEED!=='undefined'&&$('parSpeed')){ $('parSpeed').onclick=()=>{ if(!PAR.on) return; PAR_SPEED.on=!PAR_SPEED.on; if(PAR_SPEED.on){ PAR_SPEED.walk=PAR_SPEED_REC.walk; PAR_SPEED.cwalk=PAR_SPEED_REC.cwalk; } defensePreviewProtoLabel(); }; }
   defensePreviewProtoLabel();
 }
 // 2026-12-05（独立検証版だけ）：ゲームの中の音を直接録る（画面の録画の音と比べて、録画の時に音が変わる原因を切り分ける）。
