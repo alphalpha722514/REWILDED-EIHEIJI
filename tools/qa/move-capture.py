@@ -3,6 +3,8 @@
 使い方：source tools/qa/setup.sh; python3 tools/qa/move-capture.py <作業ツリー> <出力フォルダ> [上書きの JS ファイル]
 - MOVE_SEQ：入力の並び（JSON）。[[コマ数, スティックx, スティックy, 敵の近さ], …]。スティックはカメラから見た向き（y が負で前）。大きさ 0.25 で歩き、1.0 で走る。
   敵の近さ：0＝遠く、1＝正面 1.9m（構え）、2＝体の左 1.9m に置いて同じずれで付いて来る（戦闘中の移動）。既定は「立つ→歩く→右90°→後ろ180°→左45°→止まる」。
+- MOVE_DETAIL=1：足裏の実際の点（踵・つま先）と地面の高さ・膝・足首・股関節・腰の高さを、最終の姿勢と基本姿勢（IK と腰の下げの前）の両方で、足の固定の状態・武器の位置と向きも記録する（2026-12-10）。
+- MOVE_SITE：始める場所のずらし（既定 "6,-22"。平らな直線は "18,-25"：向きの方向 12m で地面の高さの差 0.9cm）。
 - MOVE_VIEW：game（ゲームのカメラ、既定）・side・oblique・front（分析用）。
 - MOVE_SHOTS：画面を撮る間隔（コマ。0 で撮らない。既定 0）。MOVE_W・MOVE_H（既定 844×390）、MOVE_TOUCH=1 でタッチの画面、MOVE_DT（1コマの秒。既定 1/60、重い時の確かめは 1/20 など）。
 - 出すもの：move.json（各コマ：主人公の位置と向き・速さ・PA-R の有無・鉈を持つ手（体の右／左）・鞘の口と先・左右の足の世界座標と接地・踏み出し中の足・歩きの位相・両足の左右の並び）と shot-NNN.png。
@@ -23,6 +25,25 @@ SHOTS = int(os.environ.get('MOVE_SHOTS', '0'))
 MW, MH = int(os.environ.get('MOVE_W', '844')), int(os.environ.get('MOVE_H', '390'))
 DT = float(eval(os.environ.get('MOVE_DT', '1/60')))
 VIEW = os.environ.get('MOVE_VIEW', 'game')
+
+DETAIL = r"""(()=>{ const s=pm.par93; if(!s) return null;
+  // 足裏の実際の点（足の骨の座標。足裏の模型のいちばん低い面 y=-0.087、前後 -0.082〜0.191 から：踵 z=-0.07、つま先 z=0.17）
+  const HEEL=[0,-.087,-.07], TOE=[0,-.087,.17];
+  const pt=(o,a)=>{ const v=o.localToWorld(new THREE.Vector3(...a)); return [+v.x.toFixed(4),+v.y.toFixed(4),+v.z.toFixed(4),+groundH(v.x,v.z).toFixed(4)]; };
+  pm.g.updateWorldMatrix(true,true);
+  const fin={}; for(const sd of ['L','R']){ const leg=pm.legs[sd==='L'?0:1], shin=leg.userData.shin, foot=shin.children[0];
+    fin[sd]={heel:pt(foot,HEEL),toe:pt(foot,TOE),knee:pt(shin,[0,0,0]),ankle:pt(foot,[0,0,0]),hip:pt(leg,[0,0,0])}; }
+  // 基本姿勢（キーの表と骨盤の直しだけ。足の位置への IK・腰の下げを入れる前）を、作業用の骨の写しで組み直して測る
+  if(!window.__bt||window.__bt.s!==s){ const c=s.root.clone(true), m=new Map(); const a1=[],a2=[]; s.root.traverse(o=>a1.push(o)); c.traverse(o=>a2.push(o)); a1.forEach((o,i)=>m.set(o,a2[i])); window.__bt={s,c,m}; }
+  const B=window.__bt; B.c.position.copy(s.root.position); B.c.quaternion.copy(s.root.quaternion); B.c.scale.copy(s.root.scale);
+  for(const {node,key} of s.bones){ const n=B.m.get(node); n.position.copy(key.position); n.quaternion.copy(key.quaternion); n.scale.copy(key.scale); }
+  B.c.updateMatrixWorld(true);
+  const base={}; for(const sd of ['L','R']){ const foot=B.m.get(s.work['foot'+sd]); base[sd]={heel:pt(foot,HEEL),toe:pt(foot,TOE)}; }
+  const pel=pm.body.getWorldPosition(new THREE.Vector3()), bpel=B.m.get(s.work.body).getWorldPosition(new THREE.Vector3());
+  const wq=weaponMesh.getWorldQuaternion(new THREE.Quaternion()), wp=weaponMesh.getWorldPosition(new THREE.Vector3());
+  const lock=s.run&&s.run.feet?s.run.feet.map(F=>F.stance?1:0):[s.step&&s.step.i===0&&!s.step.braking?0:1, s.step&&s.step.i===1&&!s.step.braking?0:1];
+  return {fin,base,pelvis:[+pel.y.toFixed(4),+bpel.y.toFixed(4)],weapon:{p:wp.toArray().map(v=>+v.toFixed(3)),q:wq.toArray().map(v=>+v.toFixed(3))},lock,duty:typeof PAR_RUNCFG!=='undefined'?PAR_RUNCFG.duty:null};
+})()"""
 
 REC = r"""(()=>{ const s=pm.par93, fx=Math.sin(P.facing), fz=Math.cos(P.facing), gy=groundH(P.x,P.z);
   const rel=v=>[+((v.x-P.x)*fx+(v.z-P.z)*fz).toFixed(3), +(-(v.x-P.x)*fz+(v.z-P.z)*fx).toFixed(3), +(v.y-gy).toFixed(3)];
@@ -67,7 +88,7 @@ async def main():
         await ev(page, "$('shopCheckCase').value='duel1'; 0")
         await page.locator('#btnNew').click()
         await page.wait_for_function("window.__ev(\"S.mode==='playing'&&REG.cur==='kamishihi'&&!REG.busy&&defensePreviewDuelN===1\")")
-        await ev(page, "window.__proto=true; window.__move=false; window.__site=[6,-22]; 0")
+        await ev(page, "window.__proto=true; window.__move=false; window.__site=[" + os.environ.get("MOVE_SITE", "6,-22") + "]; 0")
         await ev(page, SETUP)
         await ev(page, (Path(__file__).with_name('mesh-check.js')).read_text(encoding='utf-8') + "; 0")
         if OVR:
@@ -89,6 +110,8 @@ async def main():
                 r = await ev(page, f"if(window.__foeOff){{ const e=window.__foe; e.x=P.x+window.__foeOff[0]; e.z=P.z+window.__foeOff[1]; }} f11Sim({DT}); " + REC)
                 if os.environ.get('MOVE_MESH') == '1':
                     r['mesh'] = {k2: v['d'] for k2, v in (await ev(page, 'window.__meshCheck()')).items() if isinstance(v, dict) and v.get('d', 0) > 0}
+                if os.environ.get('MOVE_DETAIL') == '1':
+                    r['d'] = await ev(page, DETAIL)
                 r['n'] = n; r['in'] = [jx, jy, foe]; rows.append(r)
                 if SHOTS and n % SHOTS == 0:
                     if VIEW != 'game':  # 分析用：主人公の真横（体の右）・斜め前から追う

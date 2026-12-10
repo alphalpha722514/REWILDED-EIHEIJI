@@ -11456,7 +11456,10 @@ function parLeave(s){
   unRig();
   pm.par93=null;
 }
-const PAR_TURN={hurry:true}; // 方向転換で支持足の切り替えを早める（比べる時は false）
+const PAR_TURN={hurry:true};
+// 2026-12-10（第2回実機検収：小股で歩数が多い）：1歩の長さを速さから決める（移動速度＝1歩の長さ×毎秒の歩数）。今までは 0.46m 固定で、2.5m/s では毎分約300歩だった。
+// walk：a＋b×速さ（m）を min〜max に収める。guard：警戒歩行の歩幅の倍率。
+const PAR_GAIT={walkA:.30,walkB:.15,walkMin:.40,walkMax:.66,guard:.78}; // 2.48m/s で 0.66m・毎分約225歩（前は 0.50m・約300歩） // 方向転換で支持足の切り替えを早める（比べる時は false）
 // つま先の支持点は世界座標。片足ずつ出し、進んだ実距離で歩幅を消費する。
 function parRestToe(s,i,out){
   const g=s.guard;
@@ -11475,7 +11478,7 @@ function parPlaceFoot(f,u,height,yaw){
   f.yaw=f.fromYaw+angDiff(f.fromYaw,yaw)*k;
 }
 function parWalkFeet(s,dt,distance){
-  const moving=distance>dt*.17&&dt>0,stepLength=.46;
+  const G=PAR_GAIT,moving=distance>dt*.17&&dt>0,stepLength=clamp(G.walkA+G.walkB*(s.spd||0),G.walkMin,G.walkMax);
   if(!s.feet.length) parFeetInit(s);
   if(!s.step){
     let next=s.nextFoot;
@@ -11493,7 +11496,7 @@ function parWalkFeet(s,dt,distance){
     }
     const f=s.feet[next];
     f.from.copy(f.toe); f.fromYaw=f.yaw;
-    s.step={i:next,u:0,length:(s.pace<.35?stepLength*.50:stepLength)*(1-.22*s.guard),braking:!moving}; s.nextFoot=1-next; // 警戒歩行は歩幅を短く
+    s.step={i:next,u:0,length:(s.pace<.35?stepLength*.50:stepLength)*lerp(1,PAR_GAIT.guard,s.guard),braking:!moving}; s.nextFoot=1-next; // 警戒歩行は歩幅を短く
   }
   const step=s.step,f=s.feet[step.i];
   if(!moving&&!step.braking){
@@ -11545,7 +11548,7 @@ function parRunFeet(s,dt,distance,spd){
     if(stance){ f.toe.copy(F.land); F.u=0; continue; }
     const u=(q-C.duty)/(1-C.duty),left=(1-q)*T,side=i?1:-1;
     const ahead=spd*left+spd*C.duty*T*.5;
-    const gx=P.x+dx*ahead+fz*side*.10,gz=P.z+dz*ahead-fx*side*.10;
+    const gx=P.x+dx*ahead+fz*side*C.width,gz=P.z+dz*ahead-fx*side*C.width;
     F.goal.set(gx,groundH(gx,gz)+.016,gz);
     const k=u*u*(3-2*u);
     f.toe.lerpVectors(F.from,F.goal,k);
@@ -11619,18 +11622,20 @@ const PAR_WALK=[
 // 接地（腰を受け止めて沈む）→ 支持の中ほど（いちばん低い）→ 蹴り出し → 空中（腰が高い）。体は前へ傾け、胸は腰と逆へひねる。
 // 空いた左腕は肘を深く曲げて大きく前後に振り、鉈を持つ右腕は鉈の重さで振りを小さく、肘を曲げて刃先を下へ。脚の列は運ぶ脚の膝の高い返し（接地の近くは世界の足の位置で解く）。
 const PAR_RUN=[
-  [-.008,.020,-0.012,10,8,1,6,-16,-2,-6,4,0,24,4,-10,-58,-42,-6,10,-92,-26,16,4,6,104,-14],
-  [-.016,.022,-0.040,12,6,2,6,-12,-3,-7,3,0,18,4,-10,-62,-32,-6,10,-88,-6,36,-4,-30,100,-6],
-  [-.008,.024,-0.010,13,2,1,6,-4,-2,-7,1,0,4,5,-11,-68,-8,-6,9,-80,20,22,-24,-54,70,0],
-  [.002,.024,0.022,12,-3,0,6,6,-1,-6,-2,0,-12,6,-11,-74,18,-6,9,-74,30,60,-28,-46,34,6],
-  [.008,.020,-0.012,10,-8,-1,6,16,2,-6,-4,0,-26,6,-12,-76,34,-6,9,-72,6,104,-14,-26,16,4],
-  [.016,.022,-0.040,12,-6,-2,6,12,3,-7,-3,0,-20,5,-11,-72,28,-6,9,-76,-30,100,-6,-6,36,-4],
-  [.008,.024,-0.010,13,-2,-1,6,4,2,-7,-1,0,-2,5,-11,-66,8,-6,10,-84,-54,70,0,20,22,-24],
-  [-.002,.024,0.022,12,3,0,6,-6,1,-6,2,0,14,4,-10,-60,-24,-6,10,-90,-46,34,6,30,60,-28]
+  [-0.008,0.02,-0.012,10,8,1,6,-16,-2,-6,4,0,22,4,-11,-56,-42,-6,10,-92,-26,16,4,8,118,-16],
+  [-0.016,0.022,-0.046,12,6,2,6,-12,-3,-7,3,0,16,4,-11,-58,-32,-6,10,-88,-6,36,-4,-36,114,-8],
+  [-0.008,0.024,-0.01,13,2,1,6,-4,-2,-7,1,0,6,5,-12,-60,-8,-6,9,-80,20,22,-24,-60,90,-2],
+  [0.002,0.024,0.034,12,-3,0,6,6,-1,-6,-2,0,-4,6,-12,-62,18,-6,9,-74,34,72,-30,-46,50,6],
+  [0.008,0.02,-0.012,10,-8,-1,6,16,2,-6,-4,0,-10,6,-13,-62,34,-6,9,-72,8,118,-16,-26,16,4],
+  [0.016,0.022,-0.046,12,-6,-2,6,12,3,-7,-3,0,-8,5,-12,-62,28,-6,9,-76,-36,114,-8,-6,36,-4],
+  [0.008,0.024,-0.01,13,-2,-1,6,4,2,-7,-1,0,0,5,-12,-60,8,-6,10,-84,-60,90,-2,20,22,-24],
+  [-0.002,0.024,0.034,12,3,0,6,-6,1,-6,2,0,12,4,-11,-56,-24,-6,10,-90,-46,50,6,34,72,-30]
 ];
 // 走りの切り替え：走りの重み（速さから）、1歩の速さ（歩数/秒＝a＋b×速さ）、支持の割合（1周のうち片足が地面にある割合）、加速での前傾（度/(m/s²)）。
 // on:false で第92回までの走り（PA-R の外）に戻す（比べる用）。
-const PAR_RUNCFG={on:true,w0:2.4,w1:3.4,cadA:2.8,cadB:.40,duty:.27,lift:.16,lean:.45,leanMax:12,hang:1.25,follow:-.35};
+// 2026-12-10（第2回実機検収：躍動感が足りない）：1周期 約0.38秒（毎分約320歩）→ 約0.6秒（毎分約200歩）、1歩 1.17m → 約1.86m、支持 27% → 21%。
+// 1周期が短く、空中が1回 約0.1秒で読み取れなかった（空中は最終の模型でもあった）。運ぶ脚の膝を深く返し（腰が低い時に足先が地面をこすった）、空中で腰を少し高く、支持の中ほどで沈める。
+const PAR_RUNCFG={on:true,w0:2.4,w1:3.4,cadA:2.6,cadB:.12,duty:.21,lift:.22,lean:.45,leanMax:12,hang:1.4,follow:-.35,drop:.10,width:.10}; // 鉈を持つ腕は前への振りを小さく（前へ振ると鉈が胸の高さで水平に突き出た）
 // 2026-12-09（警戒歩行・戦闘走行）：敵が近い時の移動。合格した構え（PAR_GUARD）の上体・腕を土台に、歩きの脚と少しの体重移動を足す（通常歩行に構えを重ねるのではなく、別の主要ポーズの列）。
 // 腰を少し落として膝に余裕、胸と頭は相手へ、鉈は構えの高さで小さく揺れ、空いた腕は構えの位置で軽く振る。歩幅は構えの重みで短くする。
 const PAR_CWALK=[
@@ -11645,14 +11650,14 @@ const PAR_CWALK=[
 ];
 // 戦闘走行：走りの脚と腰はそのまま（同じ人物の走り）、鉈を持つ腕は振りを半分にして刃先を下へ（肘を曲げて胸の前に寄せると刃が前へ水平に突き出た）。頭は少し前を保つ。止まると構えへ戻る。
 const PAR_CRUN=[
-  [-0.008,0.02,-0.012,8,8,1,6,-16,-2,-6,2,0,12,4,-12,-64,-42,-6,10,-92,-26,16,4,6,104,-14],
-  [-0.016,0.022,-0.04,10,6,2,6,-12,-3,-7,1.5,0,9,4,-12,-68,-32,-6,10,-88,-6,36,-4,-30,100,-6],
-  [-0.008,0.024,-0.01,11,2,1,6,-4,-2,-7,0.5,0,2,5,-13,-74,-8,-6,9,-80,20,22,-24,-54,70,0],
-  [0.002,0.024,0.022,10,-3,0,6,6,-1,-6,-1,0,-6,6,-13,-80,18,-6,9,-74,30,60,-28,-46,34,6],
-  [0.008,0.02,-0.012,8,-8,-1,6,16,2,-6,-2,0,-13,6,-14,-82,34,-6,9,-72,6,104,-14,-26,16,4],
-  [0.016,0.022,-0.04,10,-6,-2,6,12,3,-7,-1.5,0,-10,5,-13,-78,28,-6,9,-76,-30,100,-6,-6,36,-4],
-  [0.008,0.024,-0.01,11,-2,-1,6,4,2,-7,-0.5,0,-1,5,-13,-72,8,-6,10,-84,-54,70,0,20,22,-24],
-  [-0.002,0.024,0.022,10,3,0,6,-6,1,-6,1,0,7,4,-12,-66,-24,-6,10,-90,-46,34,6,30,60,-28]
+  [-0.008,0.02,-0.012,8,8,1,6,-16,-2,-6,2,0,11,4,-12,-62,-42,-6,10,-92,-26,16,4,6,104,-14],
+  [-0.016,0.022,-0.04,10,6,2,6,-12,-3,-7,1.5,0,8,4,-12,-64,-32,-6,10,-88,-6,36,-4,-30,100,-6],
+  [-0.008,0.024,-0.01,11,2,1,6,-4,-2,-7,0.5,0,3,5,-13,-66,-8,-6,9,-80,20,22,-24,-54,70,0],
+  [0.002,0.024,0.022,10,-3,0,6,6,-1,-6,-1,0,-2,6,-13,-68,18,-6,9,-74,30,60,-28,-46,34,6],
+  [0.008,0.02,-0.012,8,-8,-1,6,16,2,-6,-2,0,-5,6,-14,-68,34,-6,9,-72,6,104,-14,-26,16,4],
+  [0.016,0.022,-0.04,10,-6,-2,6,12,3,-7,-1.5,0,-4,5,-13,-68,28,-6,9,-76,-30,100,-6,-6,36,-4],
+  [0.008,0.024,-0.01,11,-2,-1,6,4,2,-7,-0.5,0,0,5,-13,-66,8,-6,10,-84,-54,70,0,20,22,-24],
+  [-0.002,0.024,0.022,10,3,0,6,-6,1,-6,1,0,6,4,-12,-62,-24,-6,10,-90,-46,34,6,30,60,-28]
 ];
 const PAR_STOP=[
   [-.024,.043,-0.010, 6,-3,2,  5,5,-2, -8,-1,0,    -13,5,-9,-26,  -7,-4,9,-29,   -18,22,-4,  7,20,-27],
@@ -11824,7 +11829,7 @@ function parAnimate(dt,spd,near){
   if(distNow>.9){s.feet.length=0;s.step=null;s.nextFoot=null;s.strike=null;}
   const distance=distNow>.9?0:distNow;
   if(distance){s.dirX=dx/distance;s.dirZ=dz/distance;}
-  const speed=P.atk?0:clamp(spd/1.85,0,1);
+  const speed=P.atk?0:clamp(spd/1.85,0,1); s.spd=P.atk?0:spd;
   s.pace=lerp(s.pace,speed,1-Math.exp(-dt*11));
   // 走りの重み（速さから）と、加速・減速（前傾・後傾に使う）
   const run=s.run||(s.run={w:0,phase:0,feet:null,acc:0,v:spd});
@@ -11851,7 +11856,7 @@ function parAnimate(dt,spd,near){
   }else parLocomotion(s,dt,distance>dt*.17);
   // キーの腰高を起点に、足が届かない分だけ下げる。
   // 走りでは腰を下げすぎない（支持足が後ろへ遠い蹴り出しの終わりは、つま先が先に地面を離れる）
-  const lift=a?0:Math.max(-.05-.5*(1-run.w),Math.min(0,parSupportHeight(s,s.guard*(1-s.pace))-s.base.body.position.y));
+  const lift=a?0:Math.max(-PAR_RUNCFG.drop-.5*(1-run.w),Math.min(0,parSupportHeight(s,s.guard*(1-s.pace))-s.base.body.position.y));
   parPelvis(s);
   pm.root.position.set(0,0,0);
   parBeginSolve(s);
@@ -11887,9 +11892,10 @@ function parHolster(s,hip){
   // 鞘の長さは鉈の刃（約0.7m）を収める長さのまま変えない（短く見せるには模型の判断が要る：docs/par/finish95.md）。
   const m=PAR_SHEATH.mount;
   if(m){ // 腰の後ろなど：口から閉じた先への向き（模型の +y）と、平らな面の外向き（模型の +z）から向きを決め、鞘の中ほどを center に置く
-    const Y=new THREE.Vector3(...m.dir).normalize(), Zr=new THREE.Vector3(...m.back), Z=Zr.sub(Y.clone().multiplyScalar(Zr.dot(Y))).normalize();
-    hip.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(Y,Z),Y,Z));
-    const k=PAR_LOOK.scale, mid=s.v.set(0,-.47*k,.12*k).applyQuaternion(hip.quaternion); // 模型の中ほど（WGLB_X.sheath の p と長さ 0.70 から）
+    // 2026-12-10（第2回実機検収）：鞘の胴の断面は模型の x が薄く（約0.13m）z が広い（約0.23m）。広い面（法線＝模型の x）を背中に沿わせる（今までは模型の z を背中から外へ向け、細い面が背中を向いていた）。
+    const Y=new THREE.Vector3(...m.dir).normalize(), Xr=new THREE.Vector3(...m.back), X=Xr.sub(Y.clone().multiplyScalar(Xr.dot(Y))).normalize();
+    hip.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,new THREE.Vector3().crossVectors(X,Y)));
+    const k=PAR_LOOK.scale, mid=s.v.set(0,-.47*k,.12*k).applyQuaternion(hip.quaternion); // 模型の中ほど（WGLB_X.sheath の p と長さ 0.70・胴の断面の中心から）
     hip.position.set(m.center[0]-mid.x,s.pelvis.y+m.center[1]-mid.y,m.center[2]-mid.z);
   }else{
     hip.position.set(.27,s.pelvis.y+.20,-.13);
