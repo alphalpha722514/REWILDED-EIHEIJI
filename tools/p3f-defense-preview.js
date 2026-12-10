@@ -1,3 +1,5 @@
+// 2026-12-11：移動の速さの比較の改善案（試遊版だけ）。候補の比較と独立審査で決めた値
+var PAR_SPEED_REC={walk:.607,walkMps:1.5,cwalk:.5};
 // 試遊で用意するのは開始時の所持品・進行・現在地。戦闘と会話は本編の処理で進む。
 // 施設の確認の状態では、見張りの報告（襲撃の開始）を出さない。試遊版だけの変更で、本編は変えない。
 let defensePreviewFacility=false;
@@ -113,6 +115,7 @@ function defensePreviewProtoLabel(){
   const mv=$('atkMove'); if(mv){ mv.disabled=!ATK_PROTO.on; mv.textContent=ATK_PROTO.move?'攻撃の前進：移動を伴う案（案B・比べる用）':'攻撃の前進：今の移動量（案A）'; }
   const st=$('atkStance'); if(st){ st.disabled=!ATK_PROTO.on; st.textContent='戦闘の構え：案'+ATK_PROTO.stance+({A:'（機敏な警戒型・推薦）',B:'（力強い対峙型）',C:'（落ち着いたサバイバー型）'}[ATK_PROTO.stance]||''); }
   const pr=$('parProto'); if(pr&&typeof PAR!=='undefined') pr.textContent=PAR.on?'PA-R 試作（立つ・歩く・止まる・構え・1段目・戻る）：有効':'PA-R 試作：無効（第92回までの動き）';
+  const sp=$('parSpeed'); if(sp&&typeof PAR_SPEED!=='undefined'){ sp.disabled=!PAR.on; sp.textContent=PAR_SPEED.on?`移動の速さ：改善案（歩き 約${PAR_SPEED_REC.walkMps}m/s・警戒歩行 ${Math.round(PAR_SPEED_REC.cwalk*100)}%。走りは同じ）`:'移動の速さ：現行（歩き 約2.5m/s・警戒歩行 同じ）'; }
   const r=$('combatRespawn'); if(r) r.disabled=!defensePreviewDuelN;
 }
 if($('combatProto')){
@@ -128,6 +131,8 @@ if($('combatProto')){
   $('combatRespawn').onclick=()=>{ if(!defensePreviewDuelN) return; defensePreviewDuel(defensePreviewDuelN); P.hp=P.maxHp; toast('通常猿を出し直した（体力は満タン）'); };
   // 2026-12-05：PA-R の最初の試作（鍛えた鉈 Lv2 の待機・歩き・止まる・構え・1段目・戻り）。独立検証版は開いた時から有効。押すと第92回までの動きと切り替わる
   if(typeof PAR!=='undefined'&&$('parProto')){ PAR.on=true; $('parProto').onclick=()=>{ PAR.on=!PAR.on; defensePreviewProtoLabel(); }; }
+  // 2026-12-11：移動の速さの比較（試遊版だけ。正式な速さは総監督の承認まで変えない）。押すと 現行 ⇄ 改善案。走り・戦闘走行は同じ速さ
+  if(typeof PAR_SPEED!=='undefined'&&$('parSpeed')){ $('parSpeed').onclick=()=>{ if(!PAR.on) return; PAR_SPEED.on=!PAR_SPEED.on; if(PAR_SPEED.on){ PAR_SPEED.walk=PAR_SPEED_REC.walk; PAR_SPEED.cwalk=PAR_SPEED_REC.cwalk; } defensePreviewProtoLabel(); }; }
   defensePreviewProtoLabel();
 }
 // 2026-12-05（独立検証版だけ）：ゲームの中の音を直接録る（画面の録画の音と比べて、録画の時に音が変わる原因を切り分ける）。

@@ -339,6 +339,7 @@ def build(src, variant='interior'):
             src = replace(src, anchor, '''    <div class="lbl">戦闘の比較（独立検証版だけ）</div>
     <div class="btns" style="margin-bottom:10px;flex-wrap:wrap">
       <button id="parProto" type="button">PA-R 試作：無効（第92回までの動き）</button>
+      <button id="parSpeed" type="button">移動の速さ：現行</button>
       <button id="combatProto" type="button">サルの動き：現行</button>
       <button id="atkProto" type="button">鉈の一撃：現行</button>
       <button id="atkMove" type="button" disabled>攻撃の前進：今の移動量（案A）</button>
