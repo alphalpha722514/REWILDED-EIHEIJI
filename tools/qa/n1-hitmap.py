@@ -20,7 +20,7 @@ const log=window.__hlog=[]; if(!window.__hhook){ window.__hhook=1; const _d=dama
 function place(e,deg,dist){ const f=P.facing+deg*Math.PI/180*-1; // ＋＝体の右（体の右は向きから時計回り＝角度を引く）
   e.x=P.x+Math.sin(f)*dist; e.z=P.z+Math.cos(f)*dist; e.rot=Math.atan2(P.x-e.x,P.z-e.z); }
 const H={
- cfg(c){ PAR_N1FX.trail=PAR_N1FX.ease=(c!=='A'); PAR_HITPHASE.on=(c==='C'); },
+ cfg(c){ PAR_N1FX.trail=PAR_N1FX.ease=(c==='B'||c==='C'); PAR_HITPHASE.on=(c==='C'); if(typeof PAR_BODY97!=='undefined') PAR_BODY97.on=(c==='D'); }, // 2026-12-11：D＝全身動作の再建試験（見た目だけ）
  // 敵の並び：[[種類,角度,距離],…]。1回の1段目を押し、終わるまで進める
  one(list){ joy.id=null; if(P.weapon) P.dur=Math.max(P.dur,50); /* 耐久が尽きるとダメージ×0.4（試験の繰り返しで尽きないように） */ P.atk=null; P.buffer=null; P.dodge=null; P.st=STAM.max; P.lvx48=0; P.lvz48=0; P.lastMv=null; P.lastMvEnd=-9; S.hitstop=0;
    P.x=base[0]; P.z=base[1]; P.facing=Math.PI*.5; setCam(P.facing);
@@ -77,7 +77,7 @@ async def main():
         R['delay'] = await ev(page, "PAR_HITPHASE.delay")
         dirs = [-90, -60, -45, -30, -15, 0, 15, 30, 45, 60, 90]
         dists = [1.0, 1.5, 1.9, 2.2, 2.4, 2.6, 2.8, 3.0]
-        for c in ['A', 'B', 'C']:
+        for c in os.environ.get('HM_VERS', 'A,B,C').split(','):  # 2026-12-11：HM_VERS=A,D で全身動作の再建試験と比べる
             await ev(page, f"__hm.cfg('{c}'); 0")
             r = {'tipAtHit': await ev(page, "__hm.tipAt(0.1667)")}
             m = {}
@@ -98,7 +98,7 @@ async def main():
     OUTJ.write_text(json.dumps(R, ensure_ascii=False, indent=0), encoding='utf-8')
     # 差の集計
     def key(r): return (tuple(sorted((h['tag'], h['atkT'], h['elapsed']) for h in r['hits'])), r['count'])
-    for a, b in (('A', 'B'), ('A', 'C')):
+    for a, b in [('A', v) for v in R if v != 'A' and isinstance(R[v], dict) and 'cases' in R[v]]:  # 2026-12-11：比べた版（HM_VERS）のどれも A と比べる
         diff = [k for k in R[a]['cases'] if key(R[a]['cases'][k]) != key(R[b]['cases'][k])]
         print(f'{a} と {b} の違い：{len(diff)}／{len(R[a]["cases"])} 件', diff[:40])
 
