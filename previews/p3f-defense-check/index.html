@@ -1029,7 +1029,7 @@ img.ld{background:rgba(255,255,255,.05);border-radius:10px;}
     <div class="lbl">戦闘の比較（独立検証版だけ）</div>
     <div class="btns" style="margin-bottom:10px;flex-wrap:wrap">
       <button id="parProto" type="button">PA-R 試作：無効（第92回までの動き）</button>
-      <button id="parSpeed" type="button">移動の速さ：現行</button>
+      <button id="parSpeed" type="button">移動の速さ：採用</button>
       <button id="combatProto" type="button">サルの動き：現行</button>
       <button id="atkProto" type="button">鉈の一撃：現行</button>
       <button id="atkMove" type="button" disabled>攻撃の前進：今の移動量（案A）</button>
@@ -10976,7 +10976,7 @@ function updatePlayer(dt){
   } else {
     spd=(keys.has('shift')?1.65:6.2)*(P.full<=0?0.85:1)*mag*ml*f4SpeedMul()*carrySpeedMul()*(1+f47Stats().speed+(f78Wpn()?.speed||0)); // v0.78：変異鱗の武器で速く
     if(P.vegT>0) spd*=1+VEG_SPEED_BONUS*Math.min(P.vegT,dt)/dt;
-    if(typeof PAR_SPEED!=='undefined'&&PAR_SPEED.on) spd=parSpeedTest(spd); // 2026-12-11：試遊版の比較だけ（既定は無効。正式な速さは変えない）
+    if(typeof PAR_SPEED!=='undefined'&&PAR_SPEED.on) spd=parSpeedTest(spd); // 2026-12-11：PA-R の採用の歩きの速さ（PA-R が有効な時だけ。無効時は従来のまま）
     const drive=1-Math.exp(-dt*(ml?18:24));
     P.lvx48=lerp(P.lvx48||0,mx*spd,drive);P.lvz48=lerp(P.lvz48||0,mz*spd,drive);
     if(!ml&&Math.hypot(P.lvx48,P.lvz48)<.04){P.lvx48=0;P.lvz48=0;}
@@ -11515,9 +11515,11 @@ function parLeave(s){
   unRig();
   pm.par93=null;
 }
-// 2026-12-11（移動速度の適合性の比較、試遊版だけ）：歩きの帯の速さを倍率で下げる。walk＝通常の歩き、cwalk＝既存の戦闘の状態（P.readyK：攻撃・回避・よろけ・
-// 8.5m 以内の敵で上がる今までの状態）での歩き。走り（約4.6m/s 以上）は変えない。on:false（既定）で今の速さ。新しく敵の接近で減速する仕組みは足さない。
-const PAR_SPEED={on:false,walk:1,cwalk:1};
+// 2026-12-11（移動速度の適合性の比較）：歩きの帯の速さを倍率で下げる。walk＝通常の歩き、cwalk＝既存の戦闘の状態（P.readyK：攻撃・回避・よろけ・
+// 8.5m 以内の敵で上がる今までの状態）での歩き。倍率はどちらも従来の速さ（スティック 0.25 で 2.48m/s）に対する割合。走り（約4.6m/s 以上）は変えない。新しく敵の接近で減速する仕組みは足さない。
+// 2026-12-11（PC 実機検収で総監督が改善案を選んだ）：PA-R の採用設定。通常の歩き 約1.51m/s（0.607）・警戒歩行 約1.24m/s（従来の 50%）。
+// parSpeedTest は PA-R が無効（PAR.on=false。本編の既定）の時は何もしないので、PA-R 無効時は従来の速さのまま。on:false で従来の速さ（試遊版の比較用）。
+const PAR_SPEED={on:true,walk:.607,cwalk:.5};
 function parSpeedTest(spd){
   if(!PAR.on||P.weapon!=='nata2'||TRUCK.drive) return spd;
   const band=1-THREE.MathUtils.smoothstep(spd,3.0,4.6), k=lerp(PAR_SPEED.walk,PAR_SPEED.cwalk,clamp(P.readyK||0,0,1));
@@ -11896,7 +11898,7 @@ function parAnimate(dt,spd,near){
   pm.g.updateWorldMatrix(true,false);
   const dx=P.x-s.px,dz=P.z-s.pz,distNow=Math.hypot(dx,dz);
   s.px=P.x; s.pz=P.z;
-  if(distNow>.9){s.feet.length=0;s.step=null;s.nextFoot=null;s.strike=null;}
+  if(distNow>.9){s.feet.length=0;s.step=null;s.nextFoot=null;s.strike=null;if(s.run) s.run.feet=null;} // 2026-12-11：瞬間移動では走りの足も捨てる（走りの途中で位置が跳ぶと parRunToWalk が消えた足を読んで毎コマ止まった）
   const distance=distNow>.9?0:distNow;
   if(distance){s.dirX=dx/distance;s.dirZ=dz/distance;}
   const speed=P.atk?0:clamp(spd/1.85,0,1); s.spd=P.atk?0:spd;
@@ -21580,8 +21582,7 @@ async function worldPreviewStart(lv=2,prepare,after){
   return true;
 }
 
-// 2026-12-11：移動の速さの比較の改善案（試遊版だけ）。候補の比較と独立審査で決めた値
-var PAR_SPEED_REC={walk:.607,walkMps:1.5,cwalk:.5};
+// 2026-12-11：移動の速さ（PC 実機検収で採用。値は本編の PAR_SPEED。押すと従来の速さと比べられる）
 // 試遊で用意するのは開始時の所持品・進行・現在地。戦闘と会話は本編の処理で進む。
 // 施設の確認の状態では、見張りの報告（襲撃の開始）を出さない。試遊版だけの変更で、本編は変えない。
 let defensePreviewFacility=false;
@@ -21697,7 +21698,7 @@ function defensePreviewProtoLabel(){
   const mv=$('atkMove'); if(mv){ mv.disabled=!ATK_PROTO.on; mv.textContent=ATK_PROTO.move?'攻撃の前進：移動を伴う案（案B・比べる用）':'攻撃の前進：今の移動量（案A）'; }
   const st=$('atkStance'); if(st){ st.disabled=!ATK_PROTO.on; st.textContent='戦闘の構え：案'+ATK_PROTO.stance+({A:'（機敏な警戒型・推薦）',B:'（力強い対峙型）',C:'（落ち着いたサバイバー型）'}[ATK_PROTO.stance]||''); }
   const pr=$('parProto'); if(pr&&typeof PAR!=='undefined') pr.textContent=PAR.on?'PA-R 試作（立つ・歩く・止まる・構え・1段目・戻る）：有効':'PA-R 試作：無効（第92回までの動き）';
-  const sp=$('parSpeed'); if(sp&&typeof PAR_SPEED!=='undefined'){ sp.disabled=!PAR.on; sp.textContent=PAR_SPEED.on?`移動の速さ：改善案（歩き 約${PAR_SPEED_REC.walkMps}m/s・警戒歩行 ${Math.round(PAR_SPEED_REC.cwalk*100)}%。走りは同じ）`:'移動の速さ：現行（歩き 約2.5m/s・警戒歩行 同じ）'; }
+  const sp=$('parSpeed'); if(sp&&typeof PAR_SPEED!=='undefined'){ sp.disabled=!PAR.on; sp.textContent=PAR_SPEED.on?'移動の速さ：採用（歩き 約1.51m/s・警戒歩行 約1.24m/s。走りは同じ）':'移動の速さ：従来（歩き・警戒歩行 約2.48m/s。比べる用）'; }
   const r=$('combatRespawn'); if(r) r.disabled=!defensePreviewDuelN;
 }
 if($('combatProto')){
@@ -21713,8 +21714,8 @@ if($('combatProto')){
   $('combatRespawn').onclick=()=>{ if(!defensePreviewDuelN) return; defensePreviewDuel(defensePreviewDuelN); P.hp=P.maxHp; toast('通常猿を出し直した（体力は満タン）'); };
   // 2026-12-05：PA-R の最初の試作（鍛えた鉈 Lv2 の待機・歩き・止まる・構え・1段目・戻り）。独立検証版は開いた時から有効。押すと第92回までの動きと切り替わる
   if(typeof PAR!=='undefined'&&$('parProto')){ PAR.on=true; $('parProto').onclick=()=>{ PAR.on=!PAR.on; defensePreviewProtoLabel(); }; }
-  // 2026-12-11：移動の速さの比較（試遊版だけ。正式な速さは総監督の承認まで変えない）。押すと 現行 ⇄ 改善案。走り・戦闘走行は同じ速さ
-  if(typeof PAR_SPEED!=='undefined'&&$('parSpeed')){ $('parSpeed').onclick=()=>{ if(!PAR.on) return; PAR_SPEED.on=!PAR_SPEED.on; if(PAR_SPEED.on){ PAR_SPEED.walk=PAR_SPEED_REC.walk; PAR_SPEED.cwalk=PAR_SPEED_REC.cwalk; } defensePreviewProtoLabel(); }; }
+  // 2026-12-11：移動の速さ。開いた時は採用の速さ（PC 実機検収で総監督が選んだ改善案）。押すと 採用 ⇄ 従来。走り・戦闘走行は同じ速さ
+  if(typeof PAR_SPEED!=='undefined'&&$('parSpeed')){ $('parSpeed').onclick=()=>{ if(!PAR.on) return; PAR_SPEED.on=!PAR_SPEED.on; defensePreviewProtoLabel(); }; }
   defensePreviewProtoLabel();
 }
 // 2026-12-05（独立検証版だけ）：ゲームの中の音を直接録る（画面の録画の音と比べて、録画の時に音が変わる原因を切り分ける）。
