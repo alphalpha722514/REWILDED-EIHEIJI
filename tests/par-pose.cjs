@@ -82,11 +82,13 @@ for(const on of [false,true]) for(const hz of [30,60]) for(const ground of [flat
   }
 }
 console.log('合格　Aと従来の判定・移動の全コマ、斜面と平地、30/60 Hz、命中と空振り');
-function sequence(par){
+// 2026-12-11：PA-R の歩きの速さ（PAR_SPEED）を採用設定にした。speedOn=false が従来の速さ（旧設定の期待値：PA-R の有無で移動が全コマ一致）、
+// speedOn=true が採用の速さ（改善設定の期待値：歩き 0.607 倍・警戒歩行 0.5 倍、ほかは同じ。下で別に確かめる）。
+function sequence(par,speedOn=false){
   const samples=[];
   measure(true,true,{prepare:({context,P,S,pm,sim})=>{
     const foe=context.enemies[0];foe.z=40;P.readyK=0;
-    if(par)enable({context});
+    if(par){enable({context});vm.runInContext('PAR_SPEED.on='+(speedOn?'true':'false'),context);}
     const hol=new three.Group();hol.rotation.set(-.5,0,-.1);
     pm.body.add(hol);context.HOL={hip:hol};
     const rest=hol.rotation.clone(),footHistory=[];
@@ -136,8 +138,25 @@ function sequence(par){
   }});
   return samples;
 }
-assert.deepEqual(sequence(true),sequence(false));
-console.log('合格　一続きの待機・歩行・停止・警戒・再歩行、実移動一致、戦闘乱数0回、鞘の追従と解除');
+// 旧設定の期待値：従来の速さ（PAR_SPEED.on=false）では、PA-R の有無で移動が全コマ一致（基準は今までと同じ）
+const seqOff=sequence(false);
+assert.deepEqual(sequence(true,false),seqOff);
+console.log('合格　（従来の速さ）一続きの待機・歩行・停止・警戒・再歩行、実移動一致、戦闘乱数0回、鞘の追従と解除');
+// 改善設定の期待値：採用の速さ（PAR_SPEED.on=true、PA-R の既定）。足の支持・戦闘乱数・鞘は sequence の中で同じ基準で確かめる。
+// 移動は、歩き（敵が遠い）が従来の 0.607 倍・構えからの歩き（敵が 1.9m）が 0.5 倍の速さで、向き・攻撃の時計・ヒットストップ・攻撃の間の移動は従来と同じ
+{
+  const seqOn=sequence(true,true);
+  assert.deepEqual(seqOn.map(r=>r[0]),seqOff.map(r=>r[0]),'並びの種類とコマ数');
+  const speed=(seq,kind,last)=>{ const w=seq.map((r,i)=>[r,i]).filter(([r])=>r[0]===kind).slice(-last); const a=w[0][0],b=w.at(-1)[0]; return Math.hypot(b[1]-a[1],b[2]-a[2])/((w.length-1)/60); };
+  const rw=speed(seqOn,'歩き',30)/speed(seqOff,'歩き',30), rc=speed(seqOn,'構えから歩き',15)/speed(seqOff,'構えから歩き',15);
+  assert(Math.abs(rw-.607)<.01,'歩きの速さの比 '+rw);
+  assert(Math.abs(rc-.5)<.02,'構えからの歩きの速さの比 '+rc);
+  for(let i=0;i<seqOn.length;i++) if(seqOn[i][0]!=='初段') assert(Math.abs(seqOn[i][3]-seqOff[i][3])<1e-9,'向き '+i);
+  const atk=seq=>{ const w=seq.filter(r=>r[0]==='初段'); return w.map(r=>[r[1]-w[0][1],r[2]-w[0][2],r[3],r[4]]); };
+  const ao=atk(seqOn),af=atk(seqOff); assert.equal(ao.length,af.length,'初段のコマ数');
+  for(let i=0;i<ao.length;i++){ assert(Math.hypot(ao[i][0]-af[i][0],ao[i][1]-af[i][1])<1e-9,'初段の移動 '+i); assert.equal(ao[i][2],af[i][2],'初段の時計 '+i); assert.equal(ao[i][3],af[i][3],'ヒットストップ '+i); }
+  console.log(`合格　（採用の速さ）同じ一続きで、歩きの速さの比 ${rw.toFixed(3)}（期待 0.607）・構えからの歩き ${rc.toFixed(3)}（期待 0.5）、向き・初段の移動と時計・ヒットストップは従来と同じ、足の支持・戦闘乱数0回・鞘`);
+}
 
 // 歩きの途中から直接押す列。左足が浮いている場合と、右足がすでに前にある場合を含む。
 for(const hz of [30,60]) for(const lead of [8,12,21,34]){
