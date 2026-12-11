@@ -11872,7 +11872,7 @@ function parStridePose(s){
 }
 // 2026-12-11（第96回の最終改善比較）：B＝PAR_N1FX（斬撃の流線を見える刃の右→左に沿って新しい端を明るく・攻撃の始まりのなめらかな入り KI-10）。命中は変えない。
 // C＝PAR_HITPHASE（命中の曲線と見える動きを同じだけ遅らせ、命中の時に刃が体の右前にある比較試験。既定は無効・正式採用しない。性能の差は docs/par/compare96.md）
-const PAR_N1FX={trail:true,ease:true};
+const PAR_N1FX={trail:false,ease:false}; // 2026-12-11：独立審査で B が A（現行）より下になった（流線が過大・攻撃の始まりの跳びが次のコマへ移った）ので、既定は A。B は比較用
 const PAR_HITPHASE={on:false,delay:.0075};
 function parHitT(a,t){ return (PAR_HITPHASE.on&&a&&a.id==='N1'&&PAR.on&&P.weapon==='nata2')?Math.max(0,t-PAR_HITPHASE.delay):t; }
 // 第96回。列は parApplyKey と同じ全身26値、その後に体の右手首のXYZ、右前腕のY（度）。
