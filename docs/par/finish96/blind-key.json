@@ -1,0 +1,46 @@
+{
+ "pc-60-crun-5": {
+  "fin": "B",
+  "codex96": "A"
+ },
+ "pc-60-cwalk-2": {
+  "fin": "A",
+  "codex96": "B"
+ },
+ "pc-60-guard-0": {
+  "fin": "B",
+  "codex96": "A"
+ },
+ "pc-60-idle-0": {
+  "fin": "A",
+  "codex96": "B"
+ },
+ "pc-60-run-4": {
+  "fin": "A",
+  "codex96": "B"
+ },
+ "pc-60-walk-3": {
+  "fin": "B",
+  "codex96": "A"
+ },
+ "portrait-60-guard-0": {
+  "fin": "A",
+  "codex96": "B"
+ },
+ "portrait-60-walk-3": {
+  "fin": "B",
+  "codex96": "A"
+ },
+ "landscape-60-guard-0": {
+  "fin": "A",
+  "codex96": "B"
+ },
+ "landscape-60-run-4": {
+  "fin": "A",
+  "codex96": "B"
+ },
+ "side-par": {
+  "fin": "A",
+  "codex96": "B"
+ }
+}
