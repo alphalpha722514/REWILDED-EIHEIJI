@@ -15,6 +15,10 @@
   function buildVol(geo,tris,bones){
     const P=geo.attributes.position.array, set=new Set(bones), T=[];
     for(const [a,b,c] of tris){ if(set.has(domBone(geo,a))&&set.has(domBone(geo,b))&&set.has(domBone(geo,c))) T.push([a,b,c]); }
+    return buildVolTris(P,T);
+  }
+  // 2026-12-11（第96回の準備）：骨の無い模型（鞘）にも使えるように、点の列と三角形から中身の格子を作る所を分けた（中身の決め方は同じ）
+  function buildVolTris(P,T){
     let mn=[9e9,9e9,9e9], mx=[-9e9,-9e9,-9e9]; for(const t of T) for(const i of t) for(let k=0;k<3;k++){ mn[k]=Math.min(mn[k],P[i*3+k]); mx[k]=Math.max(mx[k],P[i*3+k]); }
     mn=mn.map(x=>x-C); const nx=Math.ceil((mx[0]-mn[0])/C)+2, ny=Math.ceil((mx[1]-mn[1])/C)+2, nz=Math.ceil((mx[2]-mn[2])/C)+2;
     const occ=new Uint8Array(nx*ny*nz), lo=new Float32Array(ny*nz).fill(9e9), hi=new Float32Array(ny*nz).fill(-9e9);
@@ -56,6 +60,14 @@
     m.traverse(o=>{ if(!o.isMesh||!o.visible) return; const P=o.geometry.attributes.position; const step=Math.max(1,Math.floor(P.count/1200)); for(let i=0;i<P.count;i+=step){ w.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld); tmp.copy(w).applyMatrix4(inv); if(tmp.y< -0.25) out.push([w.x,w.y,w.z]); } }); return out; }
   function meshPts(obj){ const out=[]; if(!obj||!obj.visible) return out; obj.updateMatrixWorld(true); obj.traverse(o=>{ if(!o.isMesh||!o.visible) return; const P=o.geometry.attributes.position; const step=Math.max(1,Math.floor(P.count/1200)); for(let i=0;i<P.count;i+=step){ tmp.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld); out.push([tmp.x,tmp.y,tmp.z]); } }); return out; }
   const wp=o=>{ o.getWorldPosition(tmp); return [tmp.x,tmp.y,tmp.z]; };
+  // 鞘の中身の格子（鞘の根の局所で、子の模型の三角形をまとめて作る。鞘は形が変わらないので1回だけ）
+  const SV=new Map();
+  function sheathVol(root){ if(!root) return null; if(SV.has(root.uuid)) return SV.get(root.uuid); root.updateMatrixWorld(true); const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(), Mo=new THREE.Matrix4(), q=new THREE.Vector3(); const P=[], T=[];
+    root.traverse(o=>{ if(!o.isMesh||!o.geometry||!o.geometry.attributes.position) return; Mo.multiplyMatrices(inv,o.matrixWorld); const A=o.geometry.attributes.position, base=P.length/3; for(let i=0;i<A.count;i++){ q.fromBufferAttribute(A,i).applyMatrix4(Mo); P.push(q.x,q.y,q.z); }
+      const I=o.geometry.index; if(I){ for(let i=0;i+2<I.count;i+=3) T.push([base+I.getX(i),base+I.getX(i+1),base+I.getX(i+2)]); } else { for(let i=0;i+2<A.count;i+=3) T.push([base+i,base+i+1,base+i+2]); } });
+    const vol=T.length?buildVolTris(P,T):null; SV.set(root.uuid,vol); return vol; }
+  function worstIn(vol,root,pts){ root.updateMatrixWorld(true); const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(), q=new THREE.Vector3(); let w=0,at=null,cnt=0;
+    for(const p of pts){ q.set(p[0],p[1],p[2]).applyMatrix4(inv); const d=look(vol,q); if(d>0.01) cnt++; if(d>w){ w=d; at=p; } } return {d:+w.toFixed(3),n:cnt,at:at&&at.map(x=>+x.toFixed(3))}; }
   const near=(a,b,r)=>(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2<r*r;
   window.__meshCheck=()=>{
     if(!S) setup();
@@ -80,6 +92,8 @@
       // 鞘の離れの目安：鞘のいちばん上の点（吊るす所）から腰の中心へ水平に 1cm ずつ近づけ、胴か腿の中に入るまでの距離
       let top=sh[0]; for(const p of sh) if(p[1]>top[1]) top=p; const c=wp(pm.body); const L=Math.hypot(top[0]-c[0],top[2]-c[2])||1; let gap=0.3;
       for(let s=0;s<=30;s++){ const t=s*0.01, p=[top[0]-(top[0]-c[0])/L*t,top[1],top[2]-(top[2]-c[2])/L*t]; if(inside('torso',p)>0||inside('thighL',p)>0||inside('thighR',p)>0){ gap=t; break; } } out.sheath_gap=+gap.toFixed(3); }
+    // 2026-12-11（第96回の準備）：鞘と胴（鞘が背中に入る。取り付けの接触は 1 目以内）と、手に持つ鉈と鞘（刃や柄が鞘の中身に入る）
+    if(sh.length){ out.sheath_torso=worst('torso',sh); const sv=sheathVol(hol); if(sv){ out.weapon_sheath=worstIn(sv,hol,wpn); } }
     return out;
   };
   window.__meshCheckInfo=()=>{ if(!S) setup(); const o={}; for(const [k,vv] of Object.entries(S.vols)) o[k]={tris:vv.tris,grid:[vv.nx,vv.ny,vv.nz]}; o.chestRestY=+S.chestRestY.toFixed(3); for(const k in S.qv) o['q_'+k]=S.qv[k].length; return o; };
