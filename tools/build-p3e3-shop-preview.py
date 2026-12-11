@@ -340,6 +340,7 @@ def build(src, variant='interior'):
     <div class="btns" style="margin-bottom:10px;flex-wrap:wrap">
       <button id="parProto" type="button">PA-R 試作：無効（第92回までの動き）</button>
       <button id="parSpeed" type="button">移動の速さ：採用</button>
+      <button id="hitViz" type="button">判定と刃の軌道：表示しない</button>
       <button id="combatProto" type="button">サルの動き：現行</button>
       <button id="atkProto" type="button">鉈の一撃：現行</button>
       <button id="atkMove" type="button" disabled>攻撃の前進：今の移動量（案A）</button>

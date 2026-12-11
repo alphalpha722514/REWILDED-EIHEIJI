@@ -132,6 +132,23 @@ if($('combatProto')){
   if(typeof PAR!=='undefined'&&$('parProto')){ PAR.on=true; $('parProto').onclick=()=>{ PAR.on=!PAR.on; defensePreviewProtoLabel(); }; }
   // 2026-12-11：移動の速さ。開いた時は採用の速さ（PC 実機検収で総監督が選んだ改善案）。押すと 採用 ⇄ 従来。走り・戦闘走行は同じ速さ
   if(typeof PAR_SPEED!=='undefined'&&$('parSpeed')){ $('parSpeed').onclick=()=>{ if(!PAR.on) return; PAR_SPEED.on=!PAR_SPEED.on; defensePreviewProtoLabel(); }; }
+  // 2026-12-11（第96回の検証・分析用）：命中の判定（swingPts の刃先＝赤、刃元〜刃先の線＝薄い赤）と、見える鉈の刃先（青）の軌道を重ねて描く。
+  // 命中の処理は読むだけで変えない。既定は表示しない。攻撃ごとに描き直し、次の攻撃まで残す。
+  if($('hitViz')){ const HV={on:false,g:null,n:0,last:null};
+    const mk=c=>{ const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(3*96),3)); geo.setDrawRange(0,0);
+      const l=new THREE.Line(geo,new THREE.LineBasicMaterial({color:c,depthTest:false,transparent:true,opacity:.95})); l.frustumCulled=false; l.renderOrder=999; HV.g.add(l); return l; };
+    const label=()=>{ $('hitViz').textContent=HV.on?'判定と刃の軌道：表示（赤＝判定の刃先・青＝見える刃先）':'判定と刃の軌道：表示しない'; };
+    const vb=new THREE.Vector3(), vt=new THREE.Vector3();
+    const tick=()=>{ requestAnimationFrame(tick); if(!HV.on||!HV.g) return; const a=P.atk; if(!a) return;
+      if(a!==HV.last){ HV.last=a; HV.n=0; }
+      if(HV.n>=96) return; const s=swingPts(a,a.t);
+      HV.hit.geometry.attributes.position.setXYZ(HV.n,s[2].x,s[2].y,s[2].z);
+      if(typeof parN1Trail==='function'&&weaponMesh&&weaponMesh.visible){ parN1Trail(vb,vt); } else { vt.copy(s[2]); }
+      HV.vis.geometry.attributes.position.setXYZ(HV.n,vt.x,vt.y,vt.z);
+      const q=HV.seg.geometry.attributes.position; q.setXYZ(0,s[1].x,s[1].y,s[1].z); q.setXYZ(1,s[2].x,s[2].y,s[2].z);
+      HV.n++; for(const l of [HV.hit,HV.vis]){ l.geometry.setDrawRange(0,HV.n); l.geometry.attributes.position.needsUpdate=true; } HV.seg.geometry.setDrawRange(0,2); q.needsUpdate=true; };
+    $('hitViz').onclick=()=>{ HV.on=!HV.on; if(HV.on&&!HV.g){ HV.g=new THREE.Group(); scene.add(HV.g); HV.hit=mk(0xff2020); HV.vis=mk(0x2090ff); HV.seg=mk(0xff9a9a); requestAnimationFrame(tick); } if(HV.g) HV.g.visible=HV.on; label(); };
+    label(); }
   defensePreviewProtoLabel();
 }
 // 2026-12-05（独立検証版だけ）：ゲームの中の音を直接録る（画面の録画の音と比べて、録画の時に音が変わる原因を切り分ける）。
