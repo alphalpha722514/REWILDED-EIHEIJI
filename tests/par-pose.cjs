@@ -57,8 +57,8 @@ for(const [on,step,move,expected] of gold){
 console.log('合格　PAR無効の4設定×490行、旧本体の全項目と一致');
 
 const {flat,incline,metrics}=require('./p3f-nata-control.cjs');
-let lookScale=1; // 2026-12-08：PA-R の鉈の見た目の大きさ（PAR_LOOK.scale）。握りを中心に縮めるので、刃元は「握り＋大きさ×（判定の刃元−握り）」に乗る
-const enable=({context})=>{vm.runInContext('PAR.on=true',context);lookScale=vm.runInContext('PAR_LOOK.scale',context);};
+let gripOffset,lookScale=1; // 2026-12-08：PA-R の鉈の見た目の大きさ（PAR_LOOK.scale）。握りを中心に縮めるので、刃元は「握り＋大きさ×（判定の刃元−握り）」に乗る
+const enable=({context})=>{vm.runInContext('PAR.on=true',context);lookScale=vm.runInContext('PAR_LOOK.scale',context);gripOffset=vm.runInContext('new THREE.Vector3(...PAR_GRIP.position).multiply(pm.armL.userData.hand.getWorldScale(new THREE.Vector3())).toArray()',context);};
 for(const on of [false,true]) for(const hz of [30,60]) for(const ground of [flat,incline]){
   for(const opponent of ['front','none']){
     const options={frameDt:1/hz,ground,opponent,glb:true,audit:true};
@@ -71,12 +71,18 @@ for(const on of [false,true]) for(const hz of [30,60]) for(const ground of [flat
     }
     assert.equal(after.at(-1).contact.length,opponent==='front'?1:0);
     const m=metrics(after,ground);
-    assert(m.grip<.001,'握り');
+    if(on){
+      for(const r of after.filter(r=>r.id)){
+        const hand=r.joints.handL;
+        const mounted=new three.Vector3().fromArray(gripOffset).applyQuaternion(new three.Quaternion().fromArray(hand,3)).add(new three.Vector3().fromArray(hand));
+        assert(mounted.distanceTo(new three.Vector3().fromArray(r.grip))<1e-8,'体の右手の握りを全コマで保持');
+      }
+    }else assert(m.grip<.001,'旧初段の握り');
     if(ground===flat&&opponent==='front'){
       assert(Math.abs(after.at(-1).contact[0]-1/6)<1e-8,'正面初段の命中時計');
       const hits=after.slice(1).filter(r=>r.id&&r.t>=r.a0&&r.t<=r.a1+.02);
       assert(hits.length>0&&lookScale>0&&lookScale<=1);
-      for(const r of hits){ const g=r.grip,c=r.curve[1],want=g.map((x,j)=>x+lookScale*(c[j]-x));
+      if(!on) for(const r of hits){ const g=r.grip,c=r.curve[1],want=g.map((x,j)=>x+lookScale*(c[j]-x));
         assert(Math.hypot(...r.base.map((x,j)=>x-want[j]))<1e-8,'有効区間の刃元（握りを中心に見た目の大きさで縮めた判定の刃元）'); }
     }
   }
@@ -236,8 +242,12 @@ if(process.argv.includes('--report')){
   const {inspect}=require('./p3f-body-mechanics.cjs');
   const point=a=>new three.Vector3().fromArray(a);
   let referenceContact;
-  for(const par of [false,true]){
-    const rows=measure(true,true,{glb:true,audit:true,soles:true,probe:true,prepare:par?enable:null});
+  for(const mode of ['reference','legacy','rightHand']){
+    const par=mode!=='reference',rightHand=mode==='rightHand';
+    const rows=measure(true,true,{glb:true,audit:true,soles:true,probe:true,prepare:par?env=>{
+      enable(env);
+      if(!rightHand) env.context.ATK_PROTO.snd='B';
+    }:null});
     const m=metrics(rows,flat),frames=inspect(rows,60),hits=rows.at(-1).contact;
     const impact=rows.find(r=>r.t===hits[0]),end=rows.at(-1),unique=rows.filter((r,i)=>!i||rows[i-1].t!==r.t);
     const headFromHip=point(impact.head).sub(point(impact.hip));
@@ -245,10 +255,18 @@ if(process.argv.includes('--report')){
     const contactPose={
       lean:headFromHip.angleTo(new three.Vector3(0,1,0))*180/Math.PI,
       pitch:Math.asin(gaze.y)*180/Math.PI,
-      arm:point(impact.hand).distanceTo(point(impact.shoulder)),
+      arm:point(rightHand?impact.freeHand:impact.hand).distanceTo(point(rightHand?impact.shoulderL:impact.shoulder)),
       bladeAhead:impact.metalTip[2]-impact.hip[2]
     };
-    if(par){
+    if(rightHand){
+      const wind=unique.find(r=>r.t>=.08),finish=unique.find(r=>r.t>=.22),land=unique.find(r=>r.t>=.144);
+      assert(wind.metalTip[0]<wind.hip[0]&&finish.metalTip[0]>finish.hip[0],'体の右から左へ振り抜く');
+      assert(impact.hip[2]>wind.hip[2]&&impact.hip[1]<wind.hip[1],'踏み込む足に腰を送る');
+      assert(land.t<hits[0]&&land.toeR[1]<.021,'命中前に体の左足で接地');
+      for(const r of unique.filter(r=>r.t>=land.t&&r.t<=.30))
+        assert(point(r.toeR).distanceTo(point(land.toeR))<.001,'振り抜きまで同じ地面を踏む');
+      assert(Math.abs(contactPose.pitch)<15,'命中時の目線');
+    }else if(par){
       assert(contactPose.lean>=referenceContact.lean&&contactPose.arm>=referenceContact.arm,'接触の傾きと腕の伸び');
       assert(contactPose.bladeAhead>=referenceContact.bladeAhead&&Math.abs(contactPose.pitch)<15,'接触の刃先と目線');
     }else referenceContact=contactPose;
@@ -264,13 +282,14 @@ if(process.argv.includes('--report')){
       }
     }
     const crossings=rows.filter(r=>r.bladeCrossings.length).map(r=>[r.t,r.bladeCrossings]);
-    console.log(JSON.stringify({par,hits,active:[impact.a0,impact.a1],travel:point(end.player).distanceTo(point(rows[0].player)),
+    console.log(JSON.stringify({mode,hits,active:[impact.a0,impact.a1],travel:point(end.player).distanceTo(point(rows[0].player)),
       drift:[m.L.largest,m.R.largest],crossings,cosines,baseError:m.baseError,tipError:m.tipError,metalTipError:m.metalTipError,
       contactPose,visibleBlade:impact.visibleBlade,returnJump:m.final,
       frames:frames.filter((f,i)=>!i||f.t!==frames[i-1].t).map(f=>({t:f.t,support:f.support,hip:f.hip,com:f.com,margin:f.margin,toeL:f.toeL,toeR:f.toeR}))}));
-    if(par){assert.equal(crossings.length,0);assert(cosines.every(c=>c>0));}
+    if(par) assert.equal(crossings.length,0);
+    if(mode==='legacy') assert(cosines.every(c=>c>0));
   }
-  console.log('合格　正式鉈と初期服の線分交差・振りの刃向き');
+  console.log('合格　正式鉈と初期服の線分交差、旧試作の刃向き、新初段の支持と振り抜き');
 }
 
 // 第95回。装備の切替と敗北は次の描画を待たずに発生する。本編の入口で親と局所座標を調べる。
@@ -335,4 +354,27 @@ measure(false,true,{prepare:({context,P,S,pm,sim})=>{
   while(P.atk) tick();
   enter();run('PAR.on=false');tick();restored();
 }});
-console.log('合格　体の右手・左腰から試作解除、武器交換、防具更新、乗車、敗北で復元。初段は体の左手、復帰で右手');
+console.log('合格　装備・敗北等の表示復元。ATK_PROTO 無効の旧初段は体の左手、復帰で右手');
+
+// 第96回。初段だけが右手保持。予約が発火したコマで旧2段目への出口を通る。
+measure(true,true,{prepare:({context,P,pm,sim})=>{
+  enable({context});
+  const run=code=>vm.runInContext(code,context),pivot=run('weaponPivot'),blade=run('weaponMesh');
+  for(let i=0;i<60;i++)sim(1/60);
+  run("tryAttack('light',0)");
+  let i=0;
+  while(P.atk?.id==='N1'&&i<30){
+    if(i===3) run("tryAttack('light',0)");
+    sim(1/60);i++;
+    if(P.atk?.id==='N1'){
+      assert.equal(pivot.parent,pm.armL.userData.hand);
+      assert.equal(blade.parent,pivot);
+    }
+  }
+  assert.equal(i,10);assert.equal(P.atk?.id,'N2');
+  assert.equal(pivot.parent,pm.armR.userData.hand);
+  assert.equal(blade.parent,run('weaponRig'));
+  while(P.atk)sim(1/60);
+  P.lastMv=null;
+}});
+console.log('合格　体の右手のまま初段。早押し10コマ目で旧2段目へ接続（KI-02）');

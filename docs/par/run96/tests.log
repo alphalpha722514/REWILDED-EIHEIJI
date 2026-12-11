@@ -1,0 +1,21 @@
+[qa] 2026-12-11T02:22:01Z 開始 commit= tests=par-pose p3f-body-mechanics p3f-nata-control p3f-nata-pose classic-body combat-aim chapter2-save death-penalty p3f-combat-feedback
+[qa] 2026-12-11T02:22:01Z START par-pose
+[qa] 2026-12-11T02:22:03Z END par-pose 合格 exit=0 2s ok=0 fail=0 pass_lines=9
+[qa] 2026-12-11T02:22:03Z START p3f-body-mechanics
+[qa] 2026-12-11T02:22:04Z END p3f-body-mechanics 合格 exit=0 1s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-11T02:22:04Z START p3f-nata-control
+[qa] 2026-12-11T02:22:06Z END p3f-nata-control 合格 exit=0 2s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-11T02:22:06Z START p3f-nata-pose
+[qa] 2026-12-11T02:22:06Z END p3f-nata-pose 合格 exit=0 0s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-11T02:22:06Z START classic-body
+[qa] 2026-12-11T02:22:07Z END classic-body 合格 exit=0 1s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-11T02:22:07Z START combat-aim
+[qa] 2026-12-11T02:22:07Z END combat-aim 合格 exit=0 0s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-11T02:22:07Z START chapter2-save
+[qa] 2026-12-11T02:22:07Z END chapter2-save 合格 exit=0 0s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-11T02:22:07Z START death-penalty
+[qa] 2026-12-11T02:22:07Z END death-penalty 合格 exit=0 0s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-11T02:22:07Z START p3f-combat-feedback
+[qa] 2026-12-11T02:22:07Z END p3f-combat-feedback 合格 exit=0 0s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-11T02:22:07Z 終了
+合格　案Bで6入力列・平地と斜面・30/60 Hzの移動と命中、壁・柵・設備前の停止
