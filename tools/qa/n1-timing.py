@@ -75,6 +75,7 @@ async def main():
         await ev(page, "window.__proto=true; window.__move=false; window.__site=[18,-25]; 0")
         await ev(page, SETUP)
         await ev(page, HELP)
+        if os.environ.get('N1C_CFG'): await ev(page, os.environ['N1C_CFG'] + '; 0')
         R = {'config': await ev(page, "({par:PAR.on,speed:PAR_SPEED.on,atkProto:ATK_PROTO.on,snd:ATK_PROTO.snd,weapon:P.weapon,range:equippedWeapon()&&equippedWeapon().range,dmg:equippedWeapon()&&equippedWeapon().dmg})")}
         R['single'] = await ev(page, "__n1.one(1.9)")
         R['whiff'] = await ev(page, "__n1.one(6)")

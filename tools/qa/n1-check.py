@@ -88,6 +88,7 @@ async def main():
         await ev(page, (Path(__file__).with_name('mesh-check.js')).read_text(encoding='utf-8') + "; 0")
         await ev(page, HELP)
         if os.environ.get('N1C_TOUCH') == '1': await ev(page, 'touchMode=true; 0')
+        if os.environ.get('N1C_CFG'): await ev(page, os.environ['N1C_CFG'] + '; 0')  # 例：PAR_HITPHASE.on=true（比較の版を選ぶ）
         # 歩き・走りの1周期（秒）：歩き 約0.66秒・走り 約0.46秒（第98回の測り）。8か所にずらす
         cyc = {'walk': 0.66, 'cwalk': 0.66, 'run': 0.46, 'crun': 0.46}
         for hz in HZS:

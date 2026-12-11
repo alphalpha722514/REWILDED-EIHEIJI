@@ -132,6 +132,9 @@ if($('combatProto')){
   if(typeof PAR!=='undefined'&&$('parProto')){ PAR.on=true; $('parProto').onclick=()=>{ PAR.on=!PAR.on; defensePreviewProtoLabel(); }; }
   // 2026-12-11：移動の速さ。開いた時は採用の速さ（PC 実機検収で総監督が選んだ改善案）。押すと 採用 ⇄ 従来。走り・戦闘走行は同じ速さ
   if(typeof PAR_SPEED!=='undefined'&&$('parSpeed')){ $('parSpeed').onclick=()=>{ if(!PAR.on) return; PAR_SPEED.on=!PAR_SPEED.on; defensePreviewProtoLabel(); }; }
+  // 2026-12-11（第96回の最終改善比較）：1段目の比較 B（推薦：斬撃の流線と攻撃の始まりのなめらかさ。命中は現行と同じ）→ A（852ae33 の現行）→ C（B＋命中の曲線の位相の比較試験。命中の性能が少し違う。正式ではない）
+  if($('n1Cmp')&&typeof PAR_N1FX!=='undefined'){ const lab=()=>{ const c=PAR_HITPHASE.on?'C':(PAR_N1FX.trail?'B':'A'); $('n1Cmp').textContent={A:'1段目の比較：A（現行 852ae33）',B:'1段目の比較：B（推薦：流線・始まりのなめらかさ。命中は現行と同じ）',C:'1段目の比較：C（比較試験：命中の位相を遅らせる。命中の性能が少し違う）'}[c]; };
+    $('n1Cmp').onclick=()=>{ const c=PAR_HITPHASE.on?'C':(PAR_N1FX.trail?'B':'A'); const n={B:'A',A:'C',C:'B'}[c]; PAR_N1FX.trail=PAR_N1FX.ease=(n!=='A'); PAR_HITPHASE.on=(n==='C'); lab(); }; lab(); }
   // 2026-12-11（第96回の検証・分析用）：命中の判定（swingPts の刃先＝赤、刃元〜刃先の線＝薄い赤）と、見える鉈の刃先（青）の軌道を重ねて描く。
   // 命中の処理は読むだけで変えない。既定は表示しない。攻撃ごとに描き直し、次の攻撃まで残す。
   if($('hitViz')){ const HV={on:false,g:null,n:0,last:null};

@@ -4300,7 +4300,7 @@ function aimArm(arm,target){
 const _h0=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];
 function sweepHits(a,t0,t1,cb){ const steps=Math.max(2,Math.ceil((t1-t0)/0.008)); const thick=SHAPE_T[a.mv.shape]||0.25;
   const near=[]; for(const e of enemies){ if(e.state==='dead'||e.removed||a.hit.has(e.id)) continue; if(dist(P.x,P.z,e.x,e.z)>6+e.r) continue; near.push(e); } if(!near.length) return;
-  for(let i=0;i<=steps;i++){ const t=t0+(t1-t0)*i/steps; const s=swingPts(a,t,_h0); let bx=s[1].x,by=s[1].y,bz=s[1].z; const tx=s[2].x,ty=s[2].y,tz=s[2].z;
+  for(let i=0;i<=steps;i++){ const t=t0+(t1-t0)*i/steps; const s=swingPts(a,parHitT(a,t),_h0); let bx=s[1].x,by=s[1].y,bz=s[1].z; const tx=s[2].x,ty=s[2].y,tz=s[2].z;
     if(a.mv.shape==='thrust'){ bx+=(tx-bx)*0.3; by+=(ty-by)*0.3; bz+=(tz-bz)*0.3; } // 槍は穂先側の7割（v0.58：旧は半分）
     for(const e of near){ if(a.hit.has(e.id)) continue; const dx=tx-bx, dz=tz-bz, L2=dx*dx+dz*dz||1e-6; const u=clamp(((e.x-bx)*dx+(e.z-bz)*dz)/L2,0,1);
       const px=bx+dx*u, pz=bz+dz*u, py=by+(ty-by)*u; const d=Math.hypot(e.x-px,e.z-pz); if(d>e.r+thick) continue;
@@ -8239,7 +8239,9 @@ function parN1Trail(base,tip){
 function slashTick(atk,dt,heldBlade=false){
   slashInit();
   let did=false;
-  if(atk&&!atk.chop&&P.weapon){ const [ph]=phaseAt(atk,atk.t); if(ph===1){ // v0.45：素手は流線を出さない
+  const comet=heldBlade&&PAR_N1FX.trail; SLASH.comet=comet; // B：見える刃の右→左の弧。新しい端を明るく、当たる区間の少し後（0.035秒）まで。止まっている間（ヒットストップ）は同じ点を足さない
+  if(atk&&!atk.chop&&P.weapon){ const [ph]=phaseAt(atk,atk.t); const rec=comet?(atk.t>=atk.a0&&atk.t<=atk.a1+.035):ph===1; if(rec&&comet&&SLASH.cnt){ const last=SLASH.pts[(SLASH.head-1+SLASH.n)%SLASH.n]; parN1Trail(_mB,_mT); if(_mT.distanceTo(last.t)<.01) { SLASH.mat.opacity=1; did=true; } }
+  if(rec&&!did){ // v0.45：素手は流線を出さない
     const s=SLASH.pts[SLASH.head];
     if(heldBlade) parN1Trail(s.b,s.t);
     else {swingPts(atk,atk.t,SLASH.out); s.b.copy(SLASH.out[1]); s.t.copy(SLASH.out[2]);}
@@ -8252,7 +8254,7 @@ function slashTick(atk,dt,heldBlade=false){
   const pos=SLASH.geo.attributes.position.array, col=SLASH.geo.attributes.color.array;
   const get=i=>SLASH.pts[(SLASH.head-SLASH.cnt+i+SLASH.n*2)%SLASH.n];
   const R=SLASH.cnt*2-1; let r=0;
-  const row=(b,t,c)=>{ const f=r/(R-1), br=Math.pow(Math.sin(Math.min(1,Math.max(0,f))*Math.PI),0.55), g0=br*(0.25+0.75*f);
+  const row=(b,t,c)=>{ const f=r/(R-1), br=SLASH.comet?Math.pow(Math.min(1,Math.max(0,f)),0.7):Math.pow(Math.sin(Math.min(1,Math.max(0,f))*Math.PI),0.55), g0=br*(0.25+0.75*f);
     pos[r*6]=b.x; pos[r*6+1]=b.y; pos[r*6+2]=b.z; pos[r*6+3]=t.x; pos[r*6+4]=t.y; pos[r*6+5]=t.z;
     col[r*6]=c[0]*g0; col[r*6+1]=c[1]*g0; col[r*6+2]=c[2]*g0; col[r*6+3]=c[0]*g0; col[r*6+4]=c[1]*g0; col[r*6+5]=c[2]*g0; r++; };
   for(let i=0;i<SLASH.cnt;i++){ const s=get(i);
@@ -11868,6 +11870,11 @@ function parStridePose(s){
     shin.rotation.x=bend; foot.rotation.x=-leg.rotation.x-bend-b.body.rotation.x;
   }
 }
+// 2026-12-11（第96回の最終改善比較）：B＝PAR_N1FX（斬撃の流線を見える刃の右→左に沿って新しい端を明るく・攻撃の始まりのなめらかな入り KI-10）。命中は変えない。
+// C＝PAR_HITPHASE（命中の曲線と見える動きを同じだけ遅らせ、命中の時に刃が体の右前にある比較試験。既定は無効・正式採用しない。性能の差は docs/par/compare96.md）
+const PAR_N1FX={trail:true,ease:true};
+const PAR_HITPHASE={on:false,delay:.0075};
+function parHitT(a,t){ return (PAR_HITPHASE.on&&a&&a.id==='N1'&&PAR.on&&P.weapon==='nata2')?Math.max(0,t-PAR_HITPHASE.delay):t; }
 // 第96回。列は parApplyKey と同じ全身26値、その後に体の右手首のXYZ、右前腕のY（度）。
 // 2026-12-11 の仕上げ（Claude）：命中と振り抜き（0.12〜0.23秒）の胸・腕・手首・腰の回り（Y）を直し、見える刃先が判定の曲線（体の右後ろ→正面→体の左を腰の高さで通る横薙ぎ）を
 // 0.117〜0.183秒で約0.2m 以内でなぞるようにした（命中 0.1667秒に刃先が正面）。脚・骨盤の前後と高さ・体の傾き（X・Z）は第96回のまま。振り抜き（0.2秒〜）は体の左前で止める。
@@ -11926,6 +11933,7 @@ function parN1Feet(s,a,t,teleported){
   }
 }
 function parN1Pose(s,t){
+  if(PAR_HITPHASE.on) t=Math.max(0,t-PAR_HITPHASE.delay); // C：見える動きも命中の曲線と同じだけ遅らせる
   let i=0;
   while(i<PAR_N1_KEYS.length&&t>PAR_N1_KEYS[i][0]) i++;
   const prev=PAR_N1_KEYS[i-1],next=PAR_N1_KEYS[i];
@@ -11933,7 +11941,8 @@ function parN1Pose(s,t){
   const end=s.cutEnd||(s.cutEnd=[]);
   if(!next){parSample(end,PAR_GUARD,S.time/2.85,true);end[26]=end[27]=end[28]=end[29]=0;}
   const to=next?next[1]:end;
-  const u=clamp((t-(prev?.[0]||0))/((next?.[0]||.36)-(prev?.[0]||0)),0,1);
+  let u=clamp((t-(prev?.[0]||0))/((next?.[0]||.36)-(prev?.[0]||0)),0,1);
+  if(!prev&&PAR_N1FX.ease) u*=u; // B（KI-10）：押す前の姿勢から最初のキーへは、止まった所から加速して入る（最初のコマで腕が跳ばない。最初のキーの時刻は同じ）
   const pose=s.pose;
   for(let j=0;j<30;j++) pose[j]=lerp(from[j],to[j],u);
   parApplyKey(s,pose);
