@@ -8275,12 +8275,32 @@ function slashInit(){
   SLASH.geo=g; SLASH.mesh=new THREE.Mesh(g,SLASH.mat); SLASH.mesh.frustumCulled=false; SLASH.mesh.visible=false; scene.add(SLASH.mesh);
 }
 function crMid(o,p0,p1,p2,p3){ return o.set(0,0,0).addScaledVector(p1,9).addScaledVector(p2,9).addScaledVector(p0,-1).addScaledVector(p3,-1).multiplyScalar(1/16); }
-function slashTick(atk,dt){
+// 表示用の流線。鉈の口金直後の刃と鋼の先端の実頂点を、模型ごとに一度だけ選ぶ。
+function parN1Trail(base,tip){
+  const steel=weaponMesh.userData.wglb==='nata2'&&weaponMesh.children.find(o=>o.isMesh&&o.visible);
+  if(!steel){const ends=weaponWorld();base.copy(ends[0]);tip.copy(ends[1]);return;}
+  const geo=steel.geometry,pos=geo.attributes.position;
+  let edge=geo.userData.parSteelEdge;
+  if(!edge){
+    let heel=-1,end=0;
+    for(let i=0;i<pos.count;i++){
+      if(pos.getY(i)<pos.getY(end)) end=i;
+      if(Math.abs(pos.getY(i)+.39)<.015&&(heel<0||pos.getZ(i)>pos.getZ(heel))) heel=i;
+    }
+    edge=geo.userData.parSteelEdge=[heel,end];
+  }
+  if(edge[0]<0){const ends=weaponWorld();base.copy(ends[0]);tip.copy(ends[1]);return;}
+  steel.updateWorldMatrix(true,false);
+  base.fromBufferAttribute(pos,edge[0]).applyMatrix4(steel.matrixWorld);
+  tip.fromBufferAttribute(pos,edge[1]).applyMatrix4(steel.matrixWorld);
+}
+function slashTick(atk,dt,heldBlade=false){
   slashInit();
   let did=false;
   if(atk&&!atk.chop&&P.weapon){ const [ph]=phaseAt(atk,atk.t); if(ph===1){ // v0.45：素手は流線を出さない
     const s=SLASH.pts[SLASH.head];
-    swingPts(atk,atk.t,SLASH.out); s.b.copy(SLASH.out[1]); s.t.copy(SLASH.out[2]);
+    if(heldBlade) parN1Trail(s.b,s.t);
+    else {swingPts(atk,atk.t,SLASH.out); s.b.copy(SLASH.out[1]); s.t.copy(SLASH.out[2]);}
     s.c=atk.kind==='heavy'?[1,0.8,0.42]:[1,0.95,0.8];
     SLASH.head=(SLASH.head+1)%SLASH.n; SLASH.cnt=Math.min(SLASH.cnt+1,SLASH.n);
     SLASH.mat.opacity=1; did=true; } }
@@ -11169,7 +11189,8 @@ function animatePlayer(dt,spd){
   const T=S.time,foe=cam.foe&&cam.foe.state!=='dead'&&dist(P.x,P.z,cam.foe.x,cam.foe.z)<9;
   const want=P.atk||P.dodge||foe?1:0;W.ck=lerp(W.ck,want,1-Math.exp(-dt*10));
   const ck=W.ck,fl=0;P.walk+=dt*spd*2.15;const amp=Math.min(1,spd/5.5),idle=1-amp,w=P.walk,sw=Math.sin(w)*amp;
-  slashTick(P.atk,dt);
+  const keyCut=parActive&&P.atk&&enabled&&ATK_PROTO.snd!=='B'&&ATK_PROTO.stance!=='B';
+  if(!keyCut) slashTick(P.atk,dt);
   const F={rootY:Math.abs(Math.sin(w))*0.025*amp,fwd:0,yoff:0,sq:1,
    hipX:0.035*amp,hipY:Math.sin(w)*.045*amp,hipZ:0,
    chX:.045+.05*amp+Math.sin(T*2)*.003*idle,chY:-Math.sin(w)*.065*amp,chZ:0,
@@ -11366,7 +11387,8 @@ function animatePlayer(dt,spd){
   }else{pm.root.position.x=0;cam.footPulse48=0;}
   if(parActive){
     if(P.atk){P.atk.rootY=Q.rootY; P.atk.fwdOff=Q.fwd;}
-    parAnimate(dt,spd,P.readyK>.5);
+    parAnimate(dt,spd,P.readyK>.5,keyCut);
+    if(keyCut) slashTick(P.atk,dt,true);
     trail2.visible=false; updateDebug(dt,P.atk); pm.g.visible=true;
     return;
   }
@@ -11636,9 +11658,9 @@ function parRunToWalk(s,moving){
   else { s.step=null; s.nextFoot=null; }
 }
 // 支持脚の長さから骨盤の高さを作る。遊脚が届く範囲も残して、着地の瞬間に腰を落とさない。
-function parSupportHeight(s,guard){
+function parSupportHeight(s,guard,fitCut=false,centerZ=s.base.body.position.z){
   const b=s.base,scale=pm.root.scale.y;
-  let height=Infinity;
+  let height=Infinity,minZ=-Infinity,maxZ=Infinity;
   for(let i=0;i<2;i++){
     if(s.run?.feet&&!s.run.feet[i].stance) continue; // 走りの空中の足は腰の高さを縛らない（着地の先の足で腰が落ちた）
     const f=s.feet[i],leg=pm.legs[i],shin=leg.userData.shin;
@@ -11655,8 +11677,20 @@ function parSupportHeight(s,guard){
     ankle.y+=(.075*Math.cos(pitch)+.14*Math.sin(pitch))*scale;
     pm.g.worldToLocal(ankle).divideScalar(scale);
     const hip=s.hipOffset.copy(leg.position).sub(s.pelvis).applyQuaternion(b.body.quaternion).add(s.pelvis);
-    const x=ankle.x-hip.x-b.body.position.x,z=ankle.z-hip.z-b.body.position.z;
+    const x=ankle.x-hip.x-b.body.position.x,z=ankle.z-hip.z-centerZ;
+    if(fitCut){
+      // 現在の足首と股関節から、膝を曲げた高さで届く骨盤の前後の区間を求める。
+      const vertical=Math.max(0,hip.y+b.body.position.y-.045-ankle.y);
+      const span=Math.sqrt(Math.max(0,reach2-vertical*vertical-x*x));
+      minZ=Math.max(minZ,ankle.z-hip.z-span);
+      maxZ=Math.min(maxZ,ankle.z-hip.z+span);
+    }
     height=Math.min(height,ankle.y-hip.y+Math.sqrt(Math.max(0,reach2-x*x-z*z)));
+  }
+  if(fitCut){
+    const z=minZ<=maxZ?clamp(centerZ,minZ,maxZ):(minZ+maxZ)*.5;
+    s.cutShiftZ=z-centerZ;
+    if(s.cutShiftZ) return parSupportHeight(s,guard,false,z);
   }
   return height;
 }
@@ -11892,7 +11926,72 @@ function parStridePose(s){
     shin.rotation.x=bend; foot.rotation.x=-leg.rotation.x-bend-b.body.rotation.x;
   }
 }
-function parAnimate(dt,spd,near){
+// 第96回。列は parApplyKey と同じ全身26値、その後に体の右手首のXYZ、右前腕のY（度）。
+// 時刻はN1の技時計。体の右は -x。腰が先に返り、胸、肘、握りが順に追う。
+const PAR_N1_KEYS=[
+  [0.045,[-0.1,-0.025,-0.065,   6,-26,5,   1,-12,-1,   -7,34,-2,   -33,-15,-42,-73,   -12,2,14,-34,   -20,35,-15,   -30,45,-15,   -4,-12,-6,-45]],
+  [0.08,[-0.115,-0.015,-0.1,   9,-26,6,   0,-28,1,   -7,50,-5,   -41,-28,-75,-88,   -18,4,24,-39,   -24,42,-18,   -40,65,-25,   11,-18,-5,-59]],
+  [0.12,[-0.052,0.066,-0.11,   16,5,3,   4,-30,1,   -14,23,-4,   -63,-33,-73,-53,   -8,0,17,-42,   -13,32,-19,   -46,64,-18,   27,-10,1,-40]],
+  [0.16,[0.044,0.135,-0.135,   28,23,-3,   9,-14,1,   -35,-9,3,   -83,-19,-35,-23,   8,1,18,-45,   -8,28,-20,   -47,58,-11,   26,20,12,44]],
+  [0.192,[0.078,0.15,-0.15,   29,30,-6,   10,5,2,   -37,-32,3,   -85,6,-18,-14,   18,3,19,-38,   -5,22,-17,   -51,66,-15,   19,25,13,60]],
+  [0.23,[0.104,0.116,-0.136,   20,27,-5,   8,19,3,   -28,-43,1,   -68,36,-8,-25,   23,3,19,-34,   -7,26,-19,   -48,66,-18,   36,26,16,43]],
+  [0.275,[0.055,0.055,-0.105,   10,12,-2,   6,20,2,   -14,-30,0,   -42,20,-18,-37,   14,2,15,-34,   -12,34,-22,   -40,54,-14,   44,20,15,16]],
+  [0.315,[0.012,0.024,-0.086,   8,-6,1,   5,16,0,   -12,-9,0,   -29,15,-16,-45,   6,0,12,-32,   -20,33,-13,   -23,38,-15,   30,6,8,2]]
+];
+function parN1Feet(s,a,t,teleported){
+  if(!s.feet.length) parFeetInit(s);
+  const right=s.feet[0],left=s.feet[1];
+  if(s.strike!==a||!s.entryPose){
+    s.strike=a;s.step=null;s.nextFoot=null;s.stopTime=null;s.wasMoving=false;
+    s.entryPose=(s.pose.length?s.pose:PAR_GUARD[0]).slice(0,26);
+    const e=s.base.handL.rotation;
+    s.entryPose.push(...[e.x,e.y,e.z,s.base.foreL.rotation.y].map(v=>v*180/Math.PI));
+    for(const [i,f] of s.feet.entries()){
+      const seen=pm.motion47.feet?.[i];
+      if(seen && s.pose.length && !teleported){f.toe.copy(seen.toe);f.yaw=seen.yaw;}
+      f.from.copy(f.toe);f.fromYaw=f.yaw;
+    }
+    // 空中からは体の右足で先に受ける。右足が地上なら元の支持点をそのまま保つ。
+    const local=pm.g.worldToLocal(s.v.copy(right.toe));
+    const airborne=right.toe.y>groundH(right.toe.x,right.toe.z)+.022;
+    if(airborne) nataSoleTarget(clamp(local.x,-.32,-.14),clamp(local.z,-.26,.32),right.goal);
+    else right.goal.copy(right.toe);
+    right.goal.y=groundH(right.goal.x,right.goal.z)+.016;
+    // 20/30/60 Hz のいずれも、浮いていた支持足が着いた姿を1回表示してから蹴り出す。
+    s.launch=airborne?.068:.025;
+    const ahead=pm.g.worldToLocal(s.v.copy(left.toe)).z;
+    // 大股の走りの後端からも1歩で運べる範囲を使う。既に前の足は位置を生かす。
+    const landing=clamp(clamp(ahead+.76,.53,.83),ahead+.35,ahead+.79);
+    nataSoleTarget(.26,landing,left.goal);
+    s.gather=false;
+  }
+  if(!s.gather) parPlaceFoot(right,clamp(t/.045,0,1),0,P.facing);
+  parPlaceFoot(left,clamp((t-s.launch)/(.144-s.launch),0,1),.16,P.facing);
+  if(t>=.218){
+    if(!s.gather){
+      right.from.copy(right.toe);right.fromYaw=right.yaw;
+      parRestToe(s,0,right.goal);s.gather=true;
+    }
+    parPlaceFoot(right,clamp((t-.218)/.108,0,1),.085,P.facing);
+  }
+}
+function parN1Pose(s,t){
+  let i=0;
+  while(i<PAR_N1_KEYS.length&&t>PAR_N1_KEYS[i][0]) i++;
+  const prev=PAR_N1_KEYS[i-1],next=PAR_N1_KEYS[i];
+  const from=prev?prev[1]:s.entryPose;
+  const end=s.cutEnd||(s.cutEnd=[]);
+  if(!next){parSample(end,PAR_GUARD,S.time/2.85,true);end[26]=end[27]=end[28]=end[29]=0;}
+  const to=next?next[1]:end;
+  const u=clamp((t-(prev?.[0]||0))/((next?.[0]||.36)-(prev?.[0]||0)),0,1);
+  const pose=s.pose;
+  for(let j=0;j<30;j++) pose[j]=lerp(from[j],to[j],u);
+  parApplyKey(s,pose);
+  s.base.foreL.rotation.y=pose[29]*D2R;
+  s.base.handL.rotation.set(pose[26]*D2R,pose[27]*D2R,pose[28]*D2R);
+  pose.length=26;
+}
+function parAnimate(dt,spd,near,keyCut){
   // r128 の Object3D は作成時の UUID に乱数を使う。作業用15節点も演出用の列で作る。
   const s=pm.par93||(pm.par93=withFxRandom(()=>parRig(pm)));
   pm.g.updateWorldMatrix(true,false);
@@ -11914,15 +12013,16 @@ function parAnimate(dt,spd,near){
   s.brake=lerp(s.brake,P.atk?0:Math.max(0,s.pace-speed),1-Math.exp(-dt*16));
   s.guard=lerp(s.guard,(near||P.atk)?1:0,1-Math.exp(-dt*(near?6:3.7)));
   const a=P.atk,t=a?a.t*a.sp:0;
-  parMount(s,!a);
-  if(a){ if(run.feet) parRunToWalk(s,false); parCutFeet(s,a,t); }
+  parMount(s,!a||keyCut);
+  if(a){ if(run.feet) parRunToWalk(s,false); if(keyCut) parN1Feet(s,a,t,distNow>.9); else parCutFeet(s,a,t); }
   else {
-    s.strike=null;
+    s.strike=null;s.entryPose=null;
     if(run.w>.5&&distance>0) parRunFeet(s,dt,distance,spd);
     else { if(run.feet) parRunToWalk(s,distance>dt*.17); parWalkFeet(s,dt,distance); }
   }
   parResetBase(s);
-  if(a){
+  if(keyCut) parN1Pose(s,t);
+  else if(a){
     parCutStance(s);
     parArmBase(s,t);
     parCutPose(s,t);
@@ -11930,12 +12030,13 @@ function parAnimate(dt,spd,near){
   }else parLocomotion(s,dt,distance>dt*.17);
   // キーの腰高を起点に、足が届かない分だけ下げる。
   // 走りでは腰を下げすぎない（支持足が後ろへ遠い蹴り出しの終わりは、つま先が先に地面を離れる）
-  const lift=a?0:Math.max(-PAR_RUNCFG.drop-.5*(1-run.w)*(1-(s.stopRun||0)),Math.min(0,parSupportHeight(s,s.guard*(1-s.pace))-s.base.body.position.y));
+  const lift=keyCut?Math.min(0,parSupportHeight(s,1,true)-s.base.body.position.y):a?0:Math.max(-PAR_RUNCFG.drop-.5*(1-run.w)*(1-(s.stopRun||0)),Math.min(0,parSupportHeight(s,s.guard*(1-s.pace))-s.base.body.position.y));
   parPelvis(s);
   pm.root.position.set(0,0,0);
   parBeginSolve(s);
-  if(!a){s.work.body.position.y+=lift;s.work.body.updateMatrixWorld(true);}
-  if(a) parGrip(s,a,t);
+  if(keyCut) s.work.body.position.z+=s.cutShiftZ;
+  if(!a||keyCut){s.work.body.position.y+=lift;s.work.body.updateMatrixWorld(true);}
+  if(a&&!keyCut) parGrip(s,a,t);
   for(const [i,side] of ['L','R'].entries()){
     const f=s.feet[i],leg=s.work['leg'+side],shin=leg.userData.shin,foot=shin.children[0];
     nataLegIK(leg,f.toe,f.yaw,0,i?1:-1,true);
@@ -11954,7 +12055,7 @@ function parAnimate(dt,spd,near){
     }
   }
   parDisplay(s);
-  parWeapon(s,a);
+  parWeapon(s,keyCut?null:a);
   if(typeof HOL!=='undefined'&&HOL.hip) parHolster(s,HOL.hip);
 }
 function parHolster(s,hip){
@@ -12069,7 +12170,8 @@ const PAR_STEPS=[
 ];
 function parCutFeet(s,a,t){
   if(!s.feet.length) parFeetInit(s);
-  if(s.strike!==a){
+  if(s.strike!==a||s.entryPose){
+    s.entryPose=null;
     s.strike=a;s.step=null;s.cutStep=0;s.inStep=false;
     const left=s.feet[0],floor=groundH(left.toe.x,left.toe.z)+.016;
     s.landLeft=left.toe.y>floor+.008;

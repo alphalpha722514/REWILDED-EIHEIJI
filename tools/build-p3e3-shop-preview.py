@@ -29,8 +29,8 @@ BASE_REF = '2478d228fef698f3a29795945c9d21a01ac637a8'
 BASE_BLOB = 'e6ed471b40b9baadca5b2feb6b96cb8745872e38'
 WORLD_REF = '759c69bfb70c053f8c918ecf6541509b66f5fdef'
 WORLD_BLOB = '9f44e8069523aa6c9133a414ead53f51661a20d4'
-DEFENSE_REF = '9ef06ab2a8ac55a2749ed0b00b71acb6ab181abb'
-DEFENSE_BLOB = '97d94fc1d9e5bbb730e17473c3d03ce9cdcd0a18'
+DEFENSE_REF = 'bc558501f159abe52dee7e71e81f9446e2e3052f'
+DEFENSE_BLOB = '5c6f21a22b0ed434708c298f1c4d7093fe2888f6'
 VARIANTS = {
     'defense': (DEFENSE_REF, DEFENSE_BLOB, 'eiheiji_p3fdefense_', 'P3-F 上志比防衛戦 試遊版'),
     'defense-check': (DEFENSE_REF, DEFENSE_BLOB, 'eiheiji_p3fdefensecheck_', 'P3-F 上志比防衛戦 独立検証版'),
