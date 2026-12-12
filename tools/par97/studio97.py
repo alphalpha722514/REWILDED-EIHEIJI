@@ -123,6 +123,8 @@ async def main():
                         d = await ev("Math.hypot(window.__foe.x-P.x,window.__foe.z-P.z)")
                         if d < 2.4:
                             break
+                if os.environ.get('S97_MISS'):  # 2026-12-12：空振り（敵を遠くへ。頭は前を見る）
+                    await ev("(()=>{ const e=window.__foe; e.x=P.x+Math.sin(P.facing)*40; e.z=P.z+Math.cos(P.facing)*40; return 0; })()"); await step(2)
                 await ev("window.__m97origin(); 0")
                 await ev(cam_js(view));
                 await ev("P.lastMv=null; P.lastMvEnd=-9; P.buffer=null; tryAttack('light',P.facing); 0")

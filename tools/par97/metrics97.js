@@ -41,6 +41,9 @@
     out.P=loc(new THREE.Vector3(P.x,o.y,P.z)); out.facing=R3(angDiff(o.f,P.facing)*180/Math.PI);
     if(P.atk){ out.atk={id:P.atk.id,t:R3(P.atk.t*P.atk.sp)}; const s=swingPts(P.atk,P.atk.t); out.hitRoot=loc(s[1]); out.hitTip=loc(s[2]); }
     out.hitstop=R3(S.hitstop||0);
+    // 2026-12-12（E+ の監査）：流線（SLASH）の表示・不透明度・点の数・いちばん新しい点、刃先の画面上の位置（0〜1）
+    try{ if(typeof SLASH!=='undefined'&&SLASH.mesh){ const h=SLASH.pts[(SLASH.head-1+SLASH.n)%SLASH.n]; out.slash={vis:SLASH.mesh.visible,op:R3(SLASH.mat.opacity),cnt:SLASH.cnt,newest:h?loc(h.t):null,oldest:SLASH.cnt?loc(SLASH.pts[(SLASH.head-SLASH.cnt+SLASH.n*2)%SLASH.n].t):null}; } }catch(e){}
+    if(bl){ const c=window.__camObj||camera; const v2=bl.tip.clone().project(c); out.tipScreen=[R3((v2.x+1)/2),R3((1-v2.y)/2)]; }
     return out;
   };
   return 0;
