@@ -87,7 +87,7 @@ async def main():
             frames = []
             hide_foe = view in ('front', 'oblique', 'lside') or bool(os.environ.get('S97_HIDEFOE'))
             if SCENE == 'proto':
-                await ev((HERE / 'body97.js').read_text(encoding='utf-8') + '; 0')
+                await ev((HERE / os.environ.get('S97_BODY', 'body97.js')).read_text(encoding='utf-8') + '; 0')  # 2026-12-12：S97_BODY=bodyE.js で E の試作
                 if os.environ.get('S97_CFG'):
                     await ev(os.environ['S97_CFG'] + '; 0')
                 await ev(near); await step(90)
@@ -96,15 +96,19 @@ async def main():
                 await ev("window.__m97origin(); B97.begin(); 0")
                 n = int(os.environ.get('S97_FRAMES', '0')) or await ev("Math.round(B97.cfg.T*60)+1")
                 await ev(cam_js(view)); await page.wait_for_timeout(300)
-                for i in range(n):
-                    await ev(f"B97.frame({i}/60); 0")
+                taus = [float(x) for x in os.environ['S97_TAUS'].split(',')] if os.environ.get('S97_TAUS') else [i / 60 for i in range(n)]  # 2026-12-12：主要ポーズだけ撮る時の時刻の列
+                for i, tau in enumerate(taus):
+                    if os.environ.get('S97_TAUS') and i == 0 and tau > 0:
+                        for k in range(int(tau * 60)):  # 頭のばねを 0 から積分するため、前の時刻を通しておく
+                            await ev(f"B97.frame({k}/60); 0")
+                    await ev(f"B97.frame({tau}); 0")
                     await page.wait_for_timeout(60)
                     f = OUT / view / f'{i:03d}.png'; f.parent.mkdir(exist_ok=True)
                     await page.screenshot(path=str(f))
                     m = await ev("window.__m97()")
                     if os.environ.get('S97_MESH'):
                         m['mesh'] = await ev('window.__meshCheck()')
-                    m['tau'] = round(i / 60, 4); frames.append(m)
+                    m['tau'] = round(tau, 4); frames.append(m)
                 await ev("B97.end(); 0")
             else:
                 await ev(near); await step(90)
