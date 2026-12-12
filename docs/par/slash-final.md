@@ -156,7 +156,15 @@ D の4層（支持の計画・部位ごとの曲線・IK・頭の注意）の「
 - **KI-13**（流線）：F2 で、停止の間に残る・頭と顔に重なる（頭の画面の円の中の明るさ 0）は直った。残り：①刃が1コマに約 150°回る 0.183秒のコマで、普段の後ろのカメラでは弧の大部分が頭の後ろで隠れ、刃の近くは短く薄い（独立審査では「1コマ遅れて見える」）②比較試作の破片を除いても、`damageEnemy` の前からの破片（サルが打たれた時の6個）がサルの顔に重なり、0.35〜0.65秒残る。同じ原因への直しは2回まで行ったので止めた。
 - **新規 KI-14**（F1 の空いた手）：独立審査の指摘「振りかぶりで両腕が対称に上がる」「残心で腕が伸び切った棒に見える」を直した版は、攻撃の後に空いた上腕が胴へ 3.6cm 入り、2回直しても消えなかった。F1 は審査の前の版のまま。
 
+## 13. 回帰（最終 `eba69d7`。画面のない Chromium の SwiftShader と Node。実機ではない）
+- ON（採用の既定＝`PAR.on=true`）：**22本すべて合格**（`par-pose`・`p3f-body-mechanics`・`p3f-nata-control`・`p3f-nata-pose`・`classic-body`・`combat-aim`・`chapter2-save`・`death-penalty`・`p3f-combat-feedback`・`chapter2-defense`・`p3e3-shop-preview-build`・`p3f-preview`・`p3f-balance`・`p3f-defense`・`p3e3-ui-animation`・`p3e3-ui-integrated`・`p3f-combat-ui-browser`（67）・`p3f-preview-browser`・`p3f-defense-browser`・`wardrobe-browser`・`par-speed-browser`（54）・`par-default-browser`（20））＋`node tests/p3f-nata-control.cjs --move` 合格。
+- OFF（本編の既定を前の `PAR.on=false` に戻した作業用の木。コミットしていない）：**20本すべて合格**＋`--move` 合格。
+- 最後に `p3f-combat-ui-browser` を単独で1回：合格。
+- 1回目の一括（`48ee40e`）は、Node の計測器が `index.html` の一部だけを読むため F2 の `SLF` が未定義で4本が失敗した。`typeof` で守って（`d628620`）、上の結果は直した後の最初の一括。基準は緩めていない。
+- KI-01：ON の 390×844 の回転の場面で「試作のカメラなし」の側が 2.65m、OFF で 2.738m 跳んだ（判定の外の側で合格）。単独の1回では 0.258m。未解決のまま（合格するまでの再実行はしていない）。
+- 未検証：PC・iPhone の実機、試聴、動画での審査（審査は静止画だけ）。
+
 ## 14. 試遊（作業ブランチ `wip/pa-r`。main への統合・正式公開はしていない）
-- 独立検証版（1段目の比較：A → F0 → F1 → F2。開発者用の欄は閉じている）：https://raw.githack.com/alphalpha722514/REWILDED-EIHEIJI/48ee40e7afd7e1ad9586ad9ec095a81e97992303/previews/p3f-defense-check/index.html
-- 通常の試遊版（PA-R の移動が既定）：https://raw.githack.com/alphalpha722514/REWILDED-EIHEIJI/48ee40e7afd7e1ad9586ad9ec095a81e97992303/previews/p3f-defense/index.html
-- 固定の URL（コミット `48ee40e` の中身。後のコミットで変わらない）。
+- 独立検証版（1段目の比較：A → F0 → F1 → F2。開発者用の欄は閉じている）：https://raw.githack.com/alphalpha722514/REWILDED-EIHEIJI/eba69d78af38770982071c35cf83af08b86e5225/previews/p3f-defense-check/index.html
+- 通常の試遊版（PA-R の移動が既定）：https://raw.githack.com/alphalpha722514/REWILDED-EIHEIJI/eba69d78af38770982071c35cf83af08b86e5225/previews/p3f-defense/index.html
+- 固定の URL（コミット `eba69d7` の中身。後のコミットで変わらない）。
