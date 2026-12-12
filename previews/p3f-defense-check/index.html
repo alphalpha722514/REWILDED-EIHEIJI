@@ -1032,7 +1032,6 @@ img.ld{background:rgba(255,255,255,.05);border-radius:10px;}
       <button id="parSpeed" type="button">移動の速さ：採用</button>
       <button id="hitViz" type="button">判定と刃の軌道：表示しない</button>
       <button id="n1Cmp" type="button">1段目の比較：A</button>
-      <button id="hitE" type="button">1段目の判定：現行（横薙ぎ）</button>
       <button id="combatProto" type="button">サルの動き：現行</button>
       <button id="atkProto" type="button">鉈の一撃：現行</button>
       <button id="atkMove" type="button" disabled>攻撃の前進：今の移動量（案A）</button>
@@ -22082,12 +22081,12 @@ if($('combatProto')){
   if(typeof PAR_SPEED!=='undefined'&&$('parSpeed')){ $('parSpeed').onclick=()=>{ if(!PAR.on) return; PAR_SPEED.on=!PAR_SPEED.on; defensePreviewProtoLabel(); }; }
   // 2026-12-11（第96回の最終改善比較）：1段目の比較。開いた時は A（852ae33 の現行。独立審査で B より上）。押すと A → B（斬撃の流線と攻撃の始まりのなめらかさ。命中は現行と同じ）→ C（B＋命中の曲線の位相の比較試験。命中の性能が少し違う。正式ではない）
   // 2026-12-11（全身動作の再建試験）：D＝PAR_BODY97（支持の計画・部位ごとの曲線・腕の IK・頭の注意の4層で作る1段目。命中は現行と同じ。構えからの攻撃だけ。走りからは現行の作り）。
-  // 2026-12-12（PA-R E）：E＝PAR_BODYE（右手・右足の斜め斬撃。見た目だけ。構えからだけ）。判定の仮設計（斜めの通り道 PAR_HITE）は別のボタン。
-  if($('n1Cmp')&&typeof PAR_N1FX!=='undefined'){ const has97=typeof PAR_BODY97!=='undefined', hasE=typeof PAR_BODYE!=='undefined'; const cur=()=>hasE&&PAR_BODYE.on?'E':has97&&PAR_BODY97.on?'D':PAR_HITPHASE.on?'C':(PAR_N1FX.trail?'B':'A');
-    const lab=()=>{ $('n1Cmp').textContent={A:'1段目の比較：A（現行 852ae33）',B:'1段目の比較：B（流線・始まりのなめらかさ。命中は現行と同じ）',C:'1段目の比較：C（比較試験：命中の位相を遅らせる。命中の性能が少し違う）',D:'1段目の比較：D（全身動作の再建試験。命中は現行と同じ・構えからだけ）',E:'1段目の比較：E（右手・右足の斜め斬撃。見た目だけ・構えからだけ）'}[cur()]; };
-    $('n1Cmp').onclick=()=>{ const n={A:'B',B:'C',C:has97?'D':'A',D:hasE?'E':'A',E:'A'}[cur()]; PAR_N1FX.trail=PAR_N1FX.ease=(n==='B'||n==='C'); PAR_HITPHASE.on=(n==='C'); if(has97) PAR_BODY97.on=(n==='D'); if(hasE) PAR_BODYE.on=(n==='E'); lab(); }; lab(); }
-  if($('hitE')&&typeof PAR_HITE!=='undefined'){ const lab=()=>{ $('hitE').textContent=PAR_HITE.on?'1段目の判定：仮設計 B（E の見える刃の通り道。命中の性能が変わる・検証用）':'1段目の判定：現行（横薙ぎ）'; };
-    $('hitE').onclick=()=>{ PAR_HITE.on=!PAR_HITE.on; lab(); }; lab(); }
+  // 2026-12-12（PA-R E）：E＝PAR_BODYE（右手・右足の斜め斬撃。見た目だけ。構えからだけ）、EB＝E＋判定の仮設計 B（E の見える刃の通り道を判定に使う PAR_HITE。命中の性能が変わる・検証用）。
+  // 判定の切り替えは別のボタンにしない（ボタンを足すと一時停止の画面の並びが変わり、tests/p3f-combat-ui-browser.py の横画面の止めるが効かなくなった：docs/par/slash98.md §12）。
+  if($('n1Cmp')&&typeof PAR_N1FX!=='undefined'){ const has97=typeof PAR_BODY97!=='undefined', hasE=typeof PAR_BODYE!=='undefined'&&typeof PAR_HITE!=='undefined';
+    const cur=()=>hasE&&PAR_BODYE.on?(PAR_HITE.on?'EB':'E'):has97&&PAR_BODY97.on?'D':PAR_HITPHASE.on?'C':(PAR_N1FX.trail?'B':'A');
+    const lab=()=>{ $('n1Cmp').textContent={A:'1段目の比較：A（現行 852ae33）',B:'1段目の比較：B（流線・始まりのなめらかさ。命中は現行と同じ）',C:'1段目の比較：C（比較試験：命中の位相を遅らせる。命中の性能が少し違う）',D:'1段目の比較：D（全身動作の再建試験。命中は現行と同じ・構えからだけ）',E:'1段目の比較：E（右手・右足の斜め斬撃。見た目だけ・命中は現行と同じ・構えからだけ）',EB:'1段目の比較：E＋判定 B（E の刃の通り道で当たる。命中の性能が変わる・検証用）'}[cur()]; };
+    $('n1Cmp').onclick=()=>{ const n={A:'B',B:'C',C:has97?'D':'A',D:hasE?'E':'A',E:'EB',EB:'A'}[cur()]; PAR_N1FX.trail=PAR_N1FX.ease=(n==='B'||n==='C'); PAR_HITPHASE.on=(n==='C'); if(has97) PAR_BODY97.on=(n==='D'); if(hasE){ PAR_BODYE.on=(n==='E'||n==='EB'); PAR_HITE.on=(n==='EB'); } lab(); }; lab(); }
   // 2026-12-11（第96回の検証・分析用）：命中の判定（swingPts の刃先＝赤、刃元〜刃先の線＝薄い赤）と、見える鉈の刃先（青）の軌道を重ねて描く。
   // 命中の処理は読むだけで変えない。既定は表示しない。攻撃ごとに描き直し、次の攻撃まで残す。
   if($('hitViz')){ const HV={on:false,g:null,n:0,last:null};
