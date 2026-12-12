@@ -157,6 +157,9 @@ function measure(on, step, {combo=false, kind='light', weapon='nata2', frameDt=d
     vm.runInContext('const originalPose=animatePlayer; animatePlayer=(dt,spd)=>timedPose(originalPose,dt,spd)',context);
   }
   if(soles) attachSkin(pm,context);
+  // 2026-12-12：本編の既定が PA-R 有効になった（docs/par/adoption.md）。この計測器の基準は今までどおり PA-R 無効の旧仕様（試作の鉈の比較）で、
+  // PA-R を測る時は prepare で有効にする（tests/par-pose.cjs の enable）。期待値は変えていない。
+  vm.runInContext('if(typeof PAR!=="undefined") PAR.on=false',context);
   if(prepare) prepare({context,P,S,pm,sim});
   for(let i=0;i<36;i++){sim(dt);updateView(dt);}
   const wp = object => object.getWorldPosition(v()).toArray();

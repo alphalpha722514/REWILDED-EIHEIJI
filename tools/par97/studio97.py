@@ -8,7 +8,7 @@
 環境変数：
   S97_VIEWS（既定 "game"。game・side・front・back・oblique をカンマで。視点ごとに別の実行の中で撮り直す）
   S97_W・S97_H（既定 960×540）、S97_NOFX=1（流線・火花・判定線を隠す。既定 1）、S97_MESH=1（貫通の検査を毎コマ）
-  S97_CFG（試作の設定の JS。例 "B97.cfg.head=0"）、S97_FRAMES（コマ数の上書き）
+  S97_CFG（試作の設定の JS。例 "B97.cfg.head=0"）、S97_FRAMES（コマ数の上書き）、S97_HZ（現行の記録の1コマ＝1/HZ 秒。既定 60）
 出すもの：<視点>/NNN.png、series.json（毎コマの __m97()）、<視点>.mp4（30fps・等速）、<視点>-slow.mp4（1/4）。
 """
 import asyncio, json, os, sys, subprocess
@@ -82,7 +82,9 @@ async def main():
             if os.environ.get('S97_NOFX', '1') == '1':  # 体の動きだけを見る：流線・判定線・火花を出さない
                 await ev("(()=>{ slashInit(); SLASH.mesh.layers.set(31); return 0; })()")
             await ev(NOHUD)
+            HZ = int(os.environ.get('S97_HZ', '60'))  # 2026-12-12：現行の記録（ref-*）だけ、1コマの時間を 1/HZ 秒に（20/30Hz での演出の確かめ）
             step = lambda n: ev(f"for(let i=0;i<{n};i++) f11Sim(1/60); 0")
+            stepHz = lambda n: ev(f"for(let i=0;i<{n};i++) f11Sim(1/{HZ}); 0")
             near = "(()=>{ const e=window.__foe; e.x=P.x+Math.sin(P.facing)*1.9; e.z=P.z+Math.cos(P.facing)*1.9; e.rot=P.facing+Math.PI; return 0; })()"
             frames = []
             hide_foe = view in ('front', 'oblique', 'lside') or bool(os.environ.get('S97_HIDEFOE'))
@@ -133,14 +135,14 @@ async def main():
                 n = int(os.environ.get('S97_FRAMES', '0')) or 48
                 for i in range(n):
                     if i:
-                        await step(1)
+                        await stepHz(1)
                     await page.wait_for_timeout(60)
                     f = OUT / view / f'{i:03d}.png'; f.parent.mkdir(exist_ok=True)
                     await page.screenshot(path=str(f))
                     m = await ev("window.__m97()")
                     if os.environ.get('S97_MESH'):
                         m['mesh'] = await ev('window.__meshCheck()')
-                    m['tau'] = round(i / 60, 4); frames.append(m)
+                    m['tau'] = round(i / HZ, 4); frames.append(m)
             series_all[view] = frames
             await ctx.close()
         await browser.close()

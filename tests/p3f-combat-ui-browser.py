@@ -143,6 +143,11 @@ async def run(browser, route, w, h, touch, rotate=False):
             await wait("S.mode==='paused'")
             ok(f'{tag} 止める：Esc で止まる')
         # 比較試作の切り替え（2026-12-05 から独立検証版は推薦版＝案C で始まる）：案C→案B→現行→案C
+        # 2026-12-12：採用済み・保留中・診断の切り替えは「開発者用」の閉じた欄（details#devCmp）へ移した。既定で閉じていることを確かめてから開く
+        dv = await ev("({open:$('devCmp').open,n1:$('n1Cmp').checkVisibility(),atk:$('atkProto').checkVisibility()})")  # 閉じた details の中身は content-visibility で隠れる（getClientRects では数えられる）
+        assert dv == {'open': False, 'n1': True, 'atk': False}, dv
+        await press(pg.locator('#devCmp > summary'))
+        assert await ev("$('devCmp').open===true")
         k = pg.locator('#atkProto')
         assert '案C' in await k.inner_text() and await ev("ATK_PROTO.on===true&&ATK_PROTO.snd==='C'")
         seq = []
@@ -189,6 +194,8 @@ async def run(browser, route, w, h, touch, rotate=False):
             assert 'Hz' in await pg.locator('#audioRecInfo').inner_text()
             ok(f'{tag} ゲームの中の音の録音：録る→止める→保存のリンク（{info["n"]}バイト・マイクを使わない）')
         ok(f'{tag} 鉈の比較試作の切り替え：{" → ".join(seq)}')
+        await press(pg.locator('#devCmp > summary'))
+        assert await ev("$('devCmp').open===false")
         await press(pg.locator('#btnResume'))
         await wait("S.mode==='playing'")
         if rotate:

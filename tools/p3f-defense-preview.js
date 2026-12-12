@@ -105,7 +105,7 @@ function defensePreviewDuel(n,at=defensePreviewDuelAt){
     const e=spawnEnemy('monkey',spot.x,spot.z,'duel',{aggro:true});
     setState(e,'kite'); e.atkT=1.2+i*0.8;
   }
-  defensePreviewDuelN=n;
+  defensePreviewDuelN=n; if(typeof defensePreviewProtoLabel==='function') defensePreviewProtoLabel(); // 2026-12-12：出し直しのボタンを、決闘が始まった時に押せるようにする（前は別の切り替えを押すまで押せなかった）
 }
 let defensePreviewDuelN=0;
 function defensePreviewProtoLabel(){
@@ -113,8 +113,8 @@ function defensePreviewProtoLabel(){
   const k=$('atkProto'); if(k) k.textContent=ATK_PROTO.on?'鉈の一撃：比較試作（音 案'+ATK_PROTO.snd+(ATK_PROTO.snd==='C'?'＝新しい推薦':'＝前の推薦')+'・火花・体の弾み・主要ポーズ・接地）':'鉈の一撃：現行';
   const mv=$('atkMove'); if(mv){ mv.disabled=!ATK_PROTO.on; mv.textContent=ATK_PROTO.move?'攻撃の前進：移動を伴う案（案B・比べる用）':'攻撃の前進：今の移動量（案A）'; }
   const st=$('atkStance'); if(st){ st.disabled=!ATK_PROTO.on; st.textContent='戦闘の構え：案'+ATK_PROTO.stance+({A:'（機敏な警戒型・推薦）',B:'（力強い対峙型）',C:'（落ち着いたサバイバー型）'}[ATK_PROTO.stance]||''); }
-  const pr=$('parProto'); if(pr&&typeof PAR!=='undefined') pr.textContent=PAR.on?'PA-R 試作（立つ・歩く・止まる・構え・1段目・戻る）：有効':'PA-R 試作：無効（第92回までの動き）';
-  const sp=$('parSpeed'); if(sp&&typeof PAR_SPEED!=='undefined'){ sp.disabled=!PAR.on; sp.textContent=PAR_SPEED.on?'移動の速さ：採用（歩き 約1.51m/s・警戒歩行 約1.24m/s。走りは同じ）':'移動の速さ：従来（歩き・警戒歩行 約2.48m/s。比べる用）'; }
+  const pr=$('parProto'); if(pr&&typeof PAR!=='undefined') pr.textContent=PAR.on?'PA-R の動き：採用・有効（既定。2026-12-11 の検収で合格）':'PA-R の動き：無効＝旧仕様（第92回までの動き・比べる用）';
+  const sp=$('parSpeed'); if(sp&&typeof PAR_SPEED!=='undefined'){ sp.disabled=!PAR.on; sp.textContent=PAR_SPEED.on?'移動の速さ：採用（既定。歩き 約1.51m/s・警戒歩行 約1.24m/s。走りは同じ）':'移動の速さ：従来＝旧仕様（歩き・警戒歩行 約2.48m/s。比べる用）'; }
   const r=$('combatRespawn'); if(r) r.disabled=!defensePreviewDuelN;
 }
 if($('combatProto')){
@@ -129,6 +129,7 @@ if($('combatProto')){
   if($('atkStance')) $('atkStance').onclick=()=>{ if(!ATK_PROTO.on) return; ATK_PROTO.stance={A:'B',B:'C',C:'A'}[ATK_PROTO.stance]||'A'; defensePreviewProtoLabel(); };
   $('combatRespawn').onclick=()=>{ if(!defensePreviewDuelN) return; defensePreviewDuel(defensePreviewDuelN); P.hp=P.maxHp; toast('通常猿を出し直した（体力は満タン）'); };
   // 2026-12-05：PA-R の最初の試作（鍛えた鉈 Lv2 の待機・歩き・止まる・構え・1段目・戻り）。独立検証版は開いた時から有効。押すと第92回までの動きと切り替わる
+  // 2026-12-12：PA-R は本編の既定になった（index.html の PAR.on=true）。ここでは念のため既定へそろえるだけ。比べる切り替えは開発者用の欄（閉じた details）へ移した。保存しないので、読み直すと既定に戻る
   if(typeof PAR!=='undefined'&&$('parProto')){ PAR.on=true; $('parProto').onclick=()=>{ PAR.on=!PAR.on; defensePreviewProtoLabel(); }; }
   // 2026-12-11：移動の速さ。開いた時は採用の速さ（PC 実機検収で総監督が選んだ改善案）。押すと 採用 ⇄ 従来。走り・戦闘走行は同じ速さ
   if(typeof PAR_SPEED!=='undefined'&&$('parSpeed')){ $('parSpeed').onclick=()=>{ if(!PAR.on) return; PAR_SPEED.on=!PAR_SPEED.on; defensePreviewProtoLabel(); }; }
@@ -136,10 +137,18 @@ if($('combatProto')){
   // 2026-12-11（全身動作の再建試験）：D＝PAR_BODY97（支持の計画・部位ごとの曲線・腕の IK・頭の注意の4層で作る1段目。命中は現行と同じ。構えからの攻撃だけ。走りからは現行の作り）。
   // 2026-12-12（PA-R E）：E＝PAR_BODYE（右手・右足の斜め斬撃。見た目だけ。構えからだけ）、EB＝E＋判定の仮設計 B（E の見える刃の通り道を判定に使う PAR_HITE。命中の性能が変わる・検証用）。
   // 判定の切り替えは別のボタンにしない（ボタンを足すと一時停止の画面の並びが変わり、tests/p3f-combat-ui-browser.py の横画面の止めるが効かなくなった：docs/par/slash98.md §12）。
+  // 2026-12-12（E-Final）：「1段目の比較」は今の検証対象だけ（A → F0＝E1 → F1＝E1＋空いた手の演技 → F2＝F1＋斬撃・命中の演出・音の時刻 → A）。命中の判定はどれも A と同じ。
+  // 前の候補（B・C・D・E・E＋判定B・E1＋判定B・E2・E2＋判定B）は開発者用の閉じた欄の「1段目の前の候補」で選ぶ（ボタンを一時停止の画面の表に足すと KI-12 が出たので、閉じた欄の中に置く）。
   if($('n1Cmp')&&typeof PAR_N1FX!=='undefined'){ const has97=typeof PAR_BODY97!=='undefined', hasE=typeof PAR_BODYE!=='undefined'&&typeof PAR_HITE!=='undefined';
-    const cur=()=>hasE&&PAR_BODYE.on?((PAR_BODYE.v>=1?(PAR_BODYE.fx?'E2':'E1'):'E')+(PAR_HITE.on?'B':'')).replace(/^EB$/,'EB'):has97&&PAR_BODY97.on?'D':PAR_HITPHASE.on?'C':(PAR_N1FX.trail?'B':'A');
-    const lab=()=>{ $('n1Cmp').textContent={A:'1段目の比較：A（現行 852ae33）',B:'1段目の比較：B（流線・始まりのなめらかさ。命中は現行と同じ）',C:'1段目の比較：C（比較試験：命中の位相を遅らせる。命中の性能が少し違う）',D:'1段目の比較：D（全身動作の再建試験。命中は現行と同じ・構えからだけ）',E:'1段目の比較：E（右手・右足の斜め斬撃。見た目だけ・命中は現行と同じ・構えからだけ）',EB:'1段目の比較：E＋判定 B（E の刃の通り道で当たる。命中の性能が変わる・検証用）',E1:'1段目の比較：E1（E+：勢いの速度配分。見た目だけ）',E1B:'1段目の比較：E1＋判定 B（検証用）',E2:'1段目の比較：E2（E1＋刃に合わせた流線・風切り音の時刻・踏み込みの音）',E2B:'1段目の比較：E2＋判定 B（検証用）'}[cur()]; };
-    $('n1Cmp').onclick=()=>{ const n={A:'B',B:'C',C:has97?'D':'A',D:hasE?'E':'A',E:'EB',EB:'E1',E1:'E1B',E1B:'E2',E2:'E2B',E2B:'A'}[cur()]; PAR_N1FX.trail=PAR_N1FX.ease=(n==='B'||n==='C'); PAR_HITPHASE.on=(n==='C'); if(has97) PAR_BODY97.on=(n==='D'); if(hasE){ PAR_BODYE.on=n[0]==='E'; PAR_BODYE.v=(n.startsWith('E1')||n.startsWith('E2'))?1:0; PAR_BODYE.fx=n.startsWith('E2'); PAR_HITE.on=n.length>1&&n.endsWith('B'); } lab(); }; lab(); }
+    const cur=()=>{ if(hasE&&PAR_BODYE.on){ if(PAR_BODYE.v>=2) return PAR_BODYE.fx2?'F2':'F1'; const k=(PAR_BODYE.v>=1?(PAR_BODYE.fx?'E2':'E1'):'E')+(PAR_HITE.on?'B':''); return k==='E1'?'F0':k; }
+      return has97&&PAR_BODY97.on?'D':PAR_HITPHASE.on?'C':(PAR_N1FX.trail?'B':'A'); };
+    const NAME={A:'A（現行 852ae33）',F0:'F0＝E1（勢いの速度配分。見た目だけ）',F1:'F1（F0＋空いた手＝体の左の腕の演技。見た目だけ）',F2:'F2（F1＋斬撃の演出の作り直し・命中の印・風切りと踏み込みの音の時刻。命中の判定は同じ）',
+      B:'B（流線・始まりのなめらかさ）',C:'C（比較試験：命中の位相を遅らせる。命中の性能が少し違う）',D:'D（全身動作の再建試験）',E:'E（右手・右足の斜め斬撃）',EB:'E＋判定 B（命中の性能が変わる・検証用）',E1B:'E1＋判定 B（検証用）',E2:'E2（E1＋前の流線・音の時刻）',E2B:'E2＋判定 B（検証用）'};
+    const set=n=>{ PAR_N1FX.trail=PAR_N1FX.ease=(n==='B'||n==='C'); PAR_HITPHASE.on=(n==='C'); if(has97) PAR_BODY97.on=(n==='D'); if(hasE){ PAR_BODYE.on=n[0]==='E'||n[0]==='F'; PAR_BODYE.v=n[0]==='F'?(n==='F0'?1:2):(n.startsWith('E1')||n.startsWith('E2'))?1:0; PAR_BODYE.fx=n.startsWith('E2'); PAR_BODYE.fx2=(n==='F2'); PAR_HITE.on=n[0]==='E'&&n.length>1&&n.endsWith('B'); } };
+    const lab=()=>{ const c=cur(); $('n1Cmp').textContent='1段目の比較：'+(NAME[c]||c); const o=$('n1Old'); if(o) o.textContent='1段目の前の候補：'+(['A','F0','F1','F2'].includes(c)?'選んでいない':NAME[c]); };
+    $('n1Cmp').onclick=()=>{ const n={A:'F0',F0:'F1',F1:'F2',F2:'A'}[cur()]||'A'; set(n); lab(); };
+    if($('n1Old')) $('n1Old').onclick=()=>{ const L=['B','C',has97?'D':null,hasE?'E':null,hasE?'EB':null,hasE?'E1B':null,hasE?'E2':null,hasE?'E2B':null].filter(Boolean), c=cur(), i=L.indexOf(c); set(i<0?L[0]:(i+1<L.length?L[i+1]:'A')); lab(); };
+    lab(); }
   // 2026-12-11（第96回の検証・分析用）：命中の判定（swingPts の刃先＝赤、刃元〜刃先の線＝薄い赤）と、見える鉈の刃先（青）の軌道を重ねて描く。
   // 命中の処理は読むだけで変えない。既定は表示しない。攻撃ごとに描き直し、次の攻撃まで残す。
   if($('hitViz')){ const HV={on:false,g:null,n:0,last:null};

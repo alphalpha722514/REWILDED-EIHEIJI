@@ -42,6 +42,9 @@
     if(P.atk){ out.atk={id:P.atk.id,t:R3(P.atk.t*P.atk.sp)}; const s=swingPts(P.atk,P.atk.t); out.hitRoot=loc(s[1]); out.hitTip=loc(s[2]); }
     out.hitstop=R3(S.hitstop||0);
     // 2026-12-12（E+ の監査）：流線（SLASH）の表示・不透明度・点の数・いちばん新しい点、刃先の画面上の位置（0〜1）
+    try{ if(typeof SLF!=='undefined'){ const tip=new THREE.Vector3(),bs=new THREE.Vector3(); if(typeof parN1Trail==='function'&&weaponMesh) parN1Trail(bs,tip); const n=SLF.smp[SLF.smp.length-1]; let cover=0;
+      if(SLF.mesh&&SLF.mesh.visible){ const hd=slashF2Head(), A=SLF.geo.attributes.rgba.array, Pp=SLF.geo.attributes.position.array, v=new THREE.Vector3(); let tot=0,inn=0; for(let i=0;i<SLF.N*2;i++){ const a=A[i*4+3]; if(a<.02) continue; v.set(Pp[i*3],Pp[i*3+1],Pp[i*3+2]).project(camera); tot+=a; if(Math.hypot(v.x-hd.x,v.y-hd.y)<hd.r) inn+=a; } cover=tot?inn/tot:0; }
+      out.slf={vis:!!(SLF.mesh&&SLF.mesh.visible),a:R3(SLF.a),cut:R3(SLF.cut),n:SLF.smp.length,hit:SLF.hit,acc:R3(SLF.accT),lag:n?R3(n.t.distanceTo(tip)):null,headCover:R3(cover),accVis:!!(SLF.acc&&SLF.acc.g.visible),accScr:SLF.acc&&SLF.acc.p?(v=>[R3(v.x),R3(v.y)])(SLF.acc.p.clone().project(camera)):null,accOp:SLF.acc?R3(SLF.acc.a.material.opacity):null,accSc:SLF.acc?R3(SLF.acc.g.scale.x):null,head:SLF.mesh?(h=>[R3(h.x),R3(h.y),R3(h.r)])(slashF2Head()):null}; } }catch(e){ out.slfErr=String(e); }
     try{ if(typeof SLASH!=='undefined'&&SLASH.mesh){ const h=SLASH.pts[(SLASH.head-1+SLASH.n)%SLASH.n]; out.slash={vis:SLASH.mesh.visible,op:R3(SLASH.mat.opacity),cnt:SLASH.cnt,newest:h?loc(h.t):null,oldest:SLASH.cnt?loc(SLASH.pts[(SLASH.head-SLASH.cnt+SLASH.n*2)%SLASH.n].t):null}; } }catch(e){}
     if(bl){ const c=window.__camObj||camera; const v2=bl.tip.clone().project(c); out.tipScreen=[R3((v2.x+1)/2),R3((1-v2.y)/2)]; }
     return out;

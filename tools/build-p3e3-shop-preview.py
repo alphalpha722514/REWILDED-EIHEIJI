@@ -336,24 +336,29 @@ def build(src, variant='interior'):
             </select>'''
             src = replace(src, '<div class="tact">', '<div class="tact">' + selector)
             anchor = '    <p id="pauseInfo"'
-            src = replace(src, anchor, '''    <div class="lbl">戦闘の比較（独立検証版だけ）</div>
+            src = replace(src, anchor, '''    <div class="lbl">いま比べるもの（独立検証版だけ）</div>
     <div class="btns" style="margin-bottom:10px;flex-wrap:wrap">
-      <button id="parProto" type="button">PA-R 試作：無効（第92回までの動き）</button>
-      <button id="parSpeed" type="button">移動の速さ：採用</button>
-      <button id="hitViz" type="button">判定と刃の軌道：表示しない</button>
       <button id="n1Cmp" type="button">1段目の比較：A</button>
+      <button id="combatRespawn" type="button">通常猿を出し直す</button>
+    </div>
+    <details id="devCmp" style="margin-bottom:10px"><summary class="lbl" style="cursor:pointer">開発者用（採用済みの旧仕様との比較・保留中・診断。ふだんは閉じたまま）</summary>
+    <div class="btns" style="margin:6px 0 10px;flex-wrap:wrap">
+      <button id="n1Old" type="button">1段目の前の候補：選んでいない</button>
+      <button id="parProto" type="button">PA-R の動き：採用（既定）</button>
+      <button id="parSpeed" type="button">移動の速さ：採用（既定）</button>
+      <button id="hitViz" type="button">判定と刃の軌道：表示しない</button>
       <button id="combatProto" type="button">サルの動き：現行</button>
       <button id="atkProto" type="button">鉈の一撃：現行</button>
       <button id="atkMove" type="button" disabled>攻撃の前進：今の移動量（案A）</button>
       <button id="atkStance" type="button" disabled>戦闘の構え：案A（機敏な警戒型・推薦）</button>
-      <button id="combatRespawn" type="button">通常猿を出し直す</button>
     </div>
-    <div class="lbl">録画の音の確かめ（独立検証版だけ・マイクは使わない）</div>
+    <div class="lbl">録画の音の確かめ（マイクは使わない）</div>
     <div class="btns" style="margin-bottom:6px;flex-wrap:wrap">
       <button id="audioRec" type="button">ゲームの音を録る（開発用）</button>
       <a id="audioRecSave" hidden style="color:#ffd76a;align-self:center">録った音を保存</a>
     </div>
     <p id="audioRecInfo" style="font-size:12px;opacity:.8;margin:0 0 10px"></p>
+    </details>
 ''' + anchor)
         # 共通の開始処理で通過する旧試遊地点の案内だけを外す。
         for line in (

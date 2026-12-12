@@ -131,6 +131,7 @@ async def scenario(browser, route, width, height, touch):
                     await press(page.locator('#tbPause'))
                 else:
                     await page.keyboard.press('Escape')
+                await press(page.locator('#devCmp > summary'))  # 2026-12-12：比較の切り替えは開発者用の閉じた欄へ移した
                 toggle = page.locator('#combatProto')
                 assert '現行' in await toggle.inner_text()
                 await press(toggle)
