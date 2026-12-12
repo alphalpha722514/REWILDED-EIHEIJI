@@ -3604,7 +3604,8 @@ function takeBuffer(){ const b=P.buffer; P.buffer=null; return b&&S.time-b.t<=BU
 function atkProtoHit(e,hx,hy,hz,heavy=false){ return withFxRandom(()=>atkProtoHit0(e,hx,hy,hz,heavy)); }
 function atkProtoHit0(e,hx,hy,hz,heavy=false){
   sfx(heavy?'heavyHitP':'hitP');
-  if(hx!=null){
+  const f2=!heavy&&P.atk&&P.atk.id==='N1'&&PAR.on&&PAR_BODYE.on&&PAR_BODYE.fx2&&PAR_BODYE.v>=2; // 2026-12-12（F2）：破片は出さず、命中の印（slashF2Hit）に置き換える。音・体の弾みはそのまま
+  if(hx!=null&&!f2){
     const height=hy-groundH(hx,hz); // 刃の命中点は世界座標。粒子には地面からの高さを渡す。
     spawnParticles(hx,height,hz,5,0xfff2c8,5.5); spawnParticles(hx,height,hz,4,0xd0b090,3.5);
   }
@@ -8293,10 +8294,18 @@ function slashF2Init(){
 }
 const _sf={v:new THREE.Vector3(),w:new THREE.Vector3(),q:new THREE.Quaternion(),h:new THREE.Vector3(),c:new THREE.Vector3(),p:new THREE.Vector3()};
 // 手首を中心に、刃の根元と刃先を2つの記録の間で回して補う
+// 2026-12-12 独立審査の後：1コマに 90°より大きく回った時は、最短の回り方ではなく、斬撃の面の法線（P98_K.swingN、攻撃を始めた向き）のまわりに
+// 斬撃の向き（右上→前→左下）へ回す（1/60秒に刃が 1.6m 動くコマで、最短の回り方が頭の後ろを通り、刃の近くの弧が1コマ欠けた）
 function slashF2Lerp(A,B,u,ob,ot){
   _sf.h.lerpVectors(A.h,B.h,u);
+  const f=SLF.f??P.facing, n0=P98_K.swingN, ax=new THREE.Vector3(n0[0]*Math.cos(f)+n0[2]*Math.sin(f),n0[1],-n0[0]*Math.sin(f)+n0[2]*Math.cos(f)).normalize();
   for(const [k,o] of [['b',ob],['t',ot]]){ const a=_sf.v.copy(A[k]).sub(A.h), b=_sf.w.copy(B[k]).sub(B.h), la=a.length(), lb=b.length();
-    _sf.q.setFromUnitVectors(a.normalize(),b.normalize()); const q=new THREE.Quaternion().slerp(_sf.q,u); o.copy(a).applyQuaternion(q).multiplyScalar(la+(lb-la)*u).add(_sf.h); }
+    const an=a.clone().normalize(), bn=b.clone().normalize();
+    if(an.dot(bn)>0){ _sf.q.setFromUnitVectors(an,bn); const q=new THREE.Quaternion().slerp(_sf.q,u); o.copy(an).applyQuaternion(q).multiplyScalar(la+(lb-la)*u).add(_sf.h); continue; }
+    const pa=an.clone().addScaledVector(ax,-an.dot(ax)), pb=bn.clone().addScaledVector(ax,-bn.dot(ax));
+    let th=Math.atan2(new THREE.Vector3().crossVectors(pa,pb).dot(ax),pa.dot(pb)); if(th<0) th+=Math.PI*2; // 斬撃の向き（法線のまわりに＋）
+    const z=an.dot(ax)+(bn.dot(ax)-an.dot(ax))*u, r=pa.clone().normalize().applyAxisAngle(ax,th*u).multiplyScalar(Math.sqrt(Math.max(0,1-z*z))); // 法線の向きの成分は直線でつなぐ
+    o.copy(r).addScaledVector(ax,z).normalize().multiplyScalar(la+(lb-la)*u).add(_sf.h); }
 }
 function slashF2Head(){ // 主人公の頭の画面の円（中心と半径、画面の割合）
   const h=pm.head.getWorldPosition(_sf.c); h.y+=.08*pm.root.scale.y; const c=h.clone().project(camera);
@@ -8305,7 +8314,7 @@ function slashF2Head(){ // 主人公の頭の画面の円（中心と半径、�
 function slashF2(atk,dt,real=false){
   slashF2Init();
   if(atk&&atk.id==='N1'&&!real){
-    if(atk!==SLF.atk){ SLF.atk=atk; SLF.smp.length=0; SLF.hit=false; SLF.cut=0; SLF.a=0; }
+    if(atk!==SLF.atk){ SLF.atk=atk; SLF.smp.length=0; SLF.hit=false; SLF.cut=0; SLF.a=0; SLF.f=P.facing; }
     if(atk.t>=.115&&atk.t<=.215){
       const b=new THREE.Vector3(), t=new THREE.Vector3(); parN1Trail(b,t); const h=pm.armL.userData.hand.getWorldPosition(new THREE.Vector3());
       const last=SLF.smp[SLF.smp.length-1];
@@ -12120,7 +12129,7 @@ const PAR_BODYE={on:false,v:0,fx:false,fx2:false,pole:0,poleTbl:null}; // 2026-1
 // 振りかぶりで斜め左前へ伸ばして的を指す（胸を右へひねった張りを見せる）→ 斬撃の直前から肘で後ろへ引き込む（胸が左へ回る力に見える。胸より少し先に動き出す）→ 振り抜きで左後ろへ開いて釣り合いを取る（行き過ぎてから戻る）→ 残心の間もゆっくり下がる → 構えへ戻る。
 // 肘の向き（pole、同じ P の座標）・手首の曲げ（手の塊の向き。指の骨は無い）も同じ時計。目標は臨界減衰のばねで追う（重なりと追従。揺れ戻しは出ない）。
 const P99F_ARM={
-  wr:[[.045,[.27,-.32,.22]],[.090,[.32,-.09,.41]],[.115,[.33,-.05,.42]],[.133,[.32,-.16,.22]],[.153,[.30,-.28,0]],[.180,[.44,-.18,-.12]],[.215,[.47,-.14,-.15]],[.26,[.46,-.17,-.15]],[.34,[.45,-.21,-.17]],[.44,[.39,-.32,-.11]],[.52,[.30,-.44,-.01]]], // 残心：左手は高めで後ろに残す（腰の左へ下げると、左へ振り抜いた鉈の腕と 4.8〜7.2cm 重なった：2026-12-12 の n1-check）
+  wr:[[.045,[.27,-.32,.22]],[.090,[.32,-.09,.41]],[.115,[.33,-.05,.42]],[.133,[.32,-.16,.22]],[.153,[.30,-.28,0]],[.180,[.44,-.18,-.12]],[.215,[.47,-.14,-.15]],[.26,[.46,-.17,-.15]],[.34,[.45,-.21,-.17]],[.44,[.39,-.32,-.11]],[.52,[.30,-.44,-.01]]], // 残心：左手は高めで後ろに残す（腰の左へ下げると、左へ振り抜いた鉈の腕と 4.8〜7.2cm 重なった）。2026-12-12 独立審査の指摘（振りかぶりが対称・残心が伸びた棒）を直した版は攻撃の後に上腕が胴へ 3.6cm 入り、2回直しても消えなかったので戻した（docs/par/slash-final.md §8）
   pole:[[0,[.45,-1,-.30]],[.09,[.60,-1,0]],[.12,[.55,-1,0]],[.155,[.30,-.50,-1]],[.22,[.50,-.60,-.70]],[.36,[.45,-.85,-.50]],[.62,[.45,-1,-.30]]],
   flex:[[0,0],[.09,-.50],[.118,-.42],[.150,.45],[.185,.55],[.26,.30],[.40,.10],[.62,0]],
   w:[[0,0],[.025,1],[.50,1],[.62,0]], wn:110
