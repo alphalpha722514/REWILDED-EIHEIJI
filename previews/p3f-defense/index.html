@@ -5451,7 +5451,7 @@ function f11Lod(px,pz){ if(!f11Has('B')) return;
 // 1コマぶんのゲームを進める。0.05秒より長いコマは小分けにして進める（最大0.25秒＝毎秒4コマまで実時間どおり）
 function f11Sim(raw){ raw=Math.min(raw,F11D.rawMax); const n=Math.max(1,Math.ceil(raw/F11D.subDt-1e-9)); const step=raw/n; F11.sub=n; if(n>F11.subMax) F11.subMax=n;
   for(let k=0;k<n&&S.mode==='playing';k++){ let dt=step;
-    if(S.hitstop>0){ S.hitstop-=step; dt=0; if(SLF.mesh) slashF2Hold(step); } else if(S.slowmo>0){ S.slowmo-=step; dt*=0.35; }
+    if(S.hitstop>0){ S.hitstop-=step; dt=0; if(typeof SLF!=='undefined'&&SLF.mesh) slashF2Hold(step); } else if(S.slowmo>0){ S.slowmo-=step; dt*=0.35; }
     if(dt>0){ S.time+=dt; if(bossCinema52()){ tickCinema52(dt); continue; } if(stfCutOn()){ stfCutTick(dt); continue; } updatePlayer(dt); updateSuzuki(dt); updateEnemies(dt); updateNPCs(dt); updateWorld(dt); updateEvent(dt); updateProgress(dt); stfUpdate(dt); } } }
 // 獣を消したときの片付け：その獣だけが使っていた形・材質・画像を GPU から外す（ほかで使っている物は残す）
 function f11Dispose(objs){ const geo=new Set(), mats=new Set(), tex=new Set(), skel=new Set(); // 骨の動きを入れる画像（スキニング）も外す
@@ -8395,7 +8395,7 @@ function slashTick(atk,dt,heldBlade=false){
   // 点は攻撃の時計で 0.06秒より古いものを捨てる（短く鋭い残像）。止まっている振りかぶり・ヒットストップの間は同じ所に点を足さない。新しい端を明るく、消えるのは速く。
   const e2=heldBlade&&atk&&atk.id==='N1'&&PAR_BODYE.on&&PAR_BODYE.fx&&PAR_BODYE.v>=1;
   const f2=heldBlade&&atk&&atk.id==='N1'&&PAR_BODYE.on&&PAR_BODYE.fx2&&PAR_BODYE.v>=2;
-  if(f2){ slashF2(atk,dt); return; } if(SLF.mesh&&(SLF.mesh.visible||SLF.accT>0)) slashF2(null,dt); // F2 の後片付け（攻撃の終わり・ほかの技へ移った時）
+  if(f2){ slashF2(atk,dt); return; } if(typeof SLF!=='undefined'&&SLF.mesh&&(SLF.mesh.visible||SLF.accT>0)) slashF2(null,dt); // F2 の後片付け（攻撃の終わり・ほかの技へ移った時）
   if(e2){ slashE2(atk,dt); return; }
   const comet=heldBlade&&PAR_N1FX.trail; SLASH.comet=comet; SLASH.lin=false; // B：見える刃の右→左の弧。新しい端を明るく、当たる区間の少し後（0.035秒）まで。止まっている間（ヒットストップ）は同じ点を足さない
   if(atk&&!atk.chop&&P.weapon){ const [ph]=phaseAt(atk,atk.t); const rec=comet?(atk.t>=atk.a0&&atk.t<=atk.a1+.035):ph===1; if(rec&&comet&&SLASH.cnt){ const last=SLASH.pts[(SLASH.head-1+SLASH.n)%SLASH.n]; parN1Trail(_mB,_mT); if(_mT.distanceTo(last.t)<.01) { SLASH.mat.opacity=1; did=true; } }
@@ -11095,7 +11095,7 @@ function updatePlayer(dt){
         damageEnemy(e,weaponDmg(a.kind)*a.mul*(a.mv.multi&&a.wi===a.mv.multi.length-1?a.mv.lastMul:1)*(close?0.6:1),a.kind,P.facing,{mv:a.mv,weapon:P.weapon});
         S.hitstop=Math.max(S.hitstop,a.kind==='heavy'?0.09:0.05); S.shake=Math.max(S.shake,a.kind==='heavy'?0.3:0.12);
         if(ATK_PROTO.on&&P.weapon){ atkProtoHit(e,hx,hy,hz,a.kind==='heavy'); } else sfx(a.kind==='heavy'?'heavyHit':'hit');
-        if(a.id==='N1'&&PAR.on&&PAR_BODYE.on&&PAR_BODYE.fx2&&PAR_BODYE.v>=2&&P.weapon==='nata2'&&!SLF.hit) slashF2Hit(e,new THREE.Vector3(Math.cos(P.facing),-.55,-Math.sin(P.facing)).normalize()); }); }); // F2：命中の印（見た目だけ。1回の振りで1回） // 2026-12-04：強攻撃も試作の命中（音・火花・弾み）へ
+        if(a.id==='N1'&&PAR.on&&PAR_BODYE.on&&PAR_BODYE.fx2&&PAR_BODYE.v>=2&&P.weapon==='nata2'&&typeof SLF!=='undefined'&&!SLF.hit) slashF2Hit(e,new THREE.Vector3(Math.cos(P.facing),-.55,-Math.sin(P.facing)).normalize()); }); }); // F2：命中の印（見た目だけ。1回の振りで1回） // 2026-12-04：強攻撃も試作の命中（音・火花・弾み）へ
     if(a.chop&&!a.chopDone&&a.t>=a.a0){ a.chopDone=true; f4Hit(a.chop,a.kind); }
     if(a.landed&&!a.durDone&&P.weapon){ a.durDone=true; /* v0.45：素手は耐久を消費しない */ const before=P.dur; P.dur=Math.max(0,P.dur-p3cWear(P.weapon)); /* v0.85：鍛え直した武器は長もち */ if(before>0&&P.dur===0){ toast('武器が刃こぼれした！ 作業台で手入れを（木材1）',true); } }
     if(P.buffer&&!a.chop&&a.t>=a.chainT&&a.t<a.dur){ const b=takeBuffer(); if(b) startAttack(b.k,b.aim); }
