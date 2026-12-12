@@ -3966,11 +3966,16 @@ function nataChainBlend(m,entry,a){
 // **既定は無効**。独立検証版の切り替えだけで使い、本編の性能は変えない（docs/par/slash98.md）。
 const PAR_HITE={on:false,ext:0};
 const P98_HITPATH=[[0,-0.473,0.98,0.44,-0.739,1.173,0.958],[0.017,-0.462,1.028,0.382,-0.736,1.231,0.891],[0.033,-0.394,1.227,0.229,-0.664,1.444,0.735],[0.05,-0.413,1.395,0.041,-0.749,1.907,0.076],[0.067,-0.431,1.428,-0.059,-0.711,1.926,-0.281],[0.083,-0.452,1.446,-0.072,-0.655,1.973,-0.309],[0.1,-0.464,1.467,-0.061,-0.626,2.011,-0.293],[0.117,-0.439,1.506,-0.004,-0.602,2.052,-0.231],[0.133,-0.424,1.525,0.074,-0.738,2.015,-0.118],[0.15,-0.456,1.464,0.309,-0.917,1.776,0.566],[0.167,-0.211,1.256,0.63,-0.2,1.266,1.243],[0.183,0.068,1.034,0.696,0.463,0.771,1.085],[0.2,0.328,0.857,0.61,0.8,0.465,0.605],[0.217,0.469,0.827,0.339,0.809,0.474,-0.03],[0.233,0.451,0.852,0.116,0.537,0.552,-0.411],[0.25,0.428,0.857,0.055,0.405,0.563,-0.483],[0.267,0.415,0.856,0.031,0.34,0.559,-0.501],[0.283,0.408,0.854,0.021,0.311,0.551,-0.504],[0.3,0.407,0.851,0.021,0.312,0.54,-0.499],[0.317,0.408,0.846,0.033,0.332,0.527,-0.486],[0.333,0.409,0.841,0.055,0.369,0.511,-0.46],[0.35,0.413,0.835,0.094,0.432,0.488,-0.411]];
+const P99_HITPATH=[[0,-0.473,0.98,0.44,-0.74,1.173,0.958],[0.0167,-0.467,1.02,0.384,-0.746,1.223,0.891],[0.0333,-0.394,1.228,0.228,-0.664,1.446,0.734],[0.05,-0.427,1.415,-0.046,-0.734,1.904,-0.253],[0.0667,-0.456,1.46,-0.074,-0.621,1.999,-0.318],[0.0833,-0.452,1.491,-0.065,-0.558,2.039,-0.318],[0.1,-0.429,1.51,-0.041,-0.51,2.061,-0.297],[0.1167,-0.399,1.523,-0.024,-0.477,2.075,-0.279],[0.1333,-0.373,1.406,-0.057,-0.455,1.957,-0.313],[0.15,-0.392,1.364,-0.003,-0.66,1.842,-0.277],[0.1667,-0.282,1.213,0.58,-0.363,1.268,1.185],[0.1833,0.403,0.812,0.53,0.844,0.416,0.373],[0.2,0.44,0.854,0.084,0.468,0.561,-0.455],[0.2167,0.415,0.844,0.044,0.345,0.541,-0.485],[0.2333,0.406,0.834,0.027,0.317,0.518,-0.491],[0.25,0.402,0.826,0.019,0.308,0.5,-0.493],[0.2667,0.399,0.818,0.015,0.303,0.482,-0.489],[0.2833,0.397,0.81,0.014,0.302,0.464,-0.483],[0.3,0.395,0.803,0.015,0.306,0.447,-0.475],[0.3167,0.393,0.797,0.021,0.31,0.429,-0.463],[0.3333,0.391,0.791,0.03,0.321,0.413,-0.447],[0.35,0.39,0.787,0.046,0.342,0.397,-0.425]];
 function p98HitPts(a,t,out){
-  const T=P98_HITPATH; let i=0; while(i<T.length-2&&t>T[i+1][0]) i++;
+  const T=(PAR_BODYE.on&&PAR_BODYE.v>=1)?P99_HITPATH:P98_HITPATH; // E1：E1 をゲームの中で構えから振った時の見える刃の通り道（体の写像で刃の位置も少し変わるので、E の表を時間だけ写すのではなく撮り直した）
+  let i=0; while(i<T.length-2&&t>T[i+1][0]) i++;
   const A=T[i],B=T[i+1],u=clamp((t-A[0])/Math.max(1e-6,B[0]-A[0]),0,1), v=k=>A[k]+(B[k]-A[k])*u;
   const f=P.facing, sf=Math.sin(f), cf=Math.cos(f), gy=groundH(P.x,P.z), W=(x,y,z,o)=>o.set(P.x+x*cf+z*sf, gy+y, P.z-x*sf+z*cf);
-  W(v(1),v(2),v(3),out[0]); out[1].copy(out[0]); W(v(4),v(5),v(6),out[2]);
+  // 刃の根元は直線で、刃の向き（根元→先）は球面上でつなぐ（刃は手を中心に回る。1/60秒の表の間を直線でつなぐと、速い斬撃で弧の内側を通り、届く距離が縮んだ：2026-12-12）
+  const dA=_p97.v.set(A[4]-A[1],A[5]-A[2],A[6]-A[3]), lA=dA.length(), dB=new THREE.Vector3(B[4]-B[1],B[5]-B[2],B[6]-B[3]), lB=dB.length();
+  const q=new THREE.Quaternion().setFromUnitVectors(dA.clone().normalize(),dB.clone().normalize()), dU=dA.clone().normalize().applyQuaternion(new THREE.Quaternion().slerp(q,u)).multiplyScalar(lA+(lB-lA)*u);
+  W(v(1),v(2),v(3),out[0]); out[1].copy(out[0]); W(v(1)+dU.x,v(2)+dU.y,v(3)+dU.z,out[2]);
   out[3].copy(out[2]).sub(out[1]).normalize(); if(PAR_HITE.ext) out[2].addScaledVector(out[3],PAR_HITE.ext);
   return out;
 }
@@ -8273,10 +8278,29 @@ function parN1Trail(base,tip){
   base.fromBufferAttribute(pos,edge[0]).applyMatrix4(steel.matrixWorld);
   tip.fromBufferAttribute(pos,edge[1]).applyMatrix4(steel.matrixWorld);
 }
+function slashE2(atk,dt){
+  let did=false; SLASH.comet=true; SLASH.lin=true; if(atk.t<atk.a0-.02) SLASH.e2has=false;
+  if(atk.t>=atk.a0-.02&&atk.t<=atk.a1+.05){
+    parN1Trail(_mB,_mT);
+    const last=SLASH.cnt?SLASH.pts[(SLASH.head-1+SLASH.n)%SLASH.n]:null, prev=SLASH.e2prev||(SLASH.e2prev=new THREE.Vector3()), mv=SLASH.e2has?_mT.distanceTo(prev):0; prev.copy(_mT); SLASH.e2has=true;
+    // 2026-12-12 独立審査の後：刃先が1コマに 0.2m 以上動く斬撃の間だけ点を足す（溜めの跡が頭に残った。溜めは 0.06〜0.12m／コマ、接触の直前は 0.24m）
+    if(mv>=.2&&(!last||_mT.distanceTo(last.t)>=.035)){ const s=SLASH.pts[SLASH.head]; s.b.copy(_mB); s.t.copy(_mT); s.tm=atk.t; s.c=[1,0.97,0.88];
+      SLASH.head=(SLASH.head+1)%SLASH.n; SLASH.cnt=Math.min(SLASH.cnt+1,SLASH.n); did=true; }
+    while(SLASH.cnt>1&&atk.t-SLASH.pts[(SLASH.head-SLASH.cnt+SLASH.n*2)%SLASH.n].tm>.045) SLASH.cnt--;
+    if(did||SLASH.cnt>1) SLASH.mat.opacity=1;
+  }
+  if(!did) SLASH.mat.opacity=Math.max(0,SLASH.mat.opacity-dt*(atk.t>atk.a1+.05?9:0));
+  if(SLASH.mat.opacity<=0.02) SLASH.cnt=0;
+  slashDraw();
+}
 function slashTick(atk,dt,heldBlade=false){
   slashInit();
   let did=false;
-  const comet=heldBlade&&PAR_N1FX.trail; SLASH.comet=comet; // B：見える刃の右→左の弧。新しい端を明るく、当たる区間の少し後（0.035秒）まで。止まっている間（ヒットストップ）は同じ点を足さない
+  // 2026-12-12（E2）：右手・右足の斜め斬撃 E+ の流線。見える刃が速く動く間（1コマに 3.5cm 以上）だけ点を足し、命中の区間＋0.05秒まで。
+  // 点は攻撃の時計で 0.06秒より古いものを捨てる（短く鋭い残像）。止まっている振りかぶり・ヒットストップの間は同じ所に点を足さない。新しい端を明るく、消えるのは速く。
+  const e2=heldBlade&&atk&&atk.id==='N1'&&PAR_BODYE.on&&PAR_BODYE.fx&&PAR_BODYE.v>=1;
+  if(e2){ slashE2(atk,dt); return; }
+  const comet=heldBlade&&PAR_N1FX.trail; SLASH.comet=comet; SLASH.lin=false; // B：見える刃の右→左の弧。新しい端を明るく、当たる区間の少し後（0.035秒）まで。止まっている間（ヒットストップ）は同じ点を足さない
   if(atk&&!atk.chop&&P.weapon){ const [ph]=phaseAt(atk,atk.t); const rec=comet?(atk.t>=atk.a0&&atk.t<=atk.a1+.035):ph===1; if(rec&&comet&&SLASH.cnt){ const last=SLASH.pts[(SLASH.head-1+SLASH.n)%SLASH.n]; parN1Trail(_mB,_mT); if(_mT.distanceTo(last.t)<.01) { SLASH.mat.opacity=1; did=true; } }
   if(rec&&!did){ // v0.45：素手は流線を出さない
     const s=SLASH.pts[SLASH.head];
@@ -8286,16 +8310,19 @@ function slashTick(atk,dt,heldBlade=false){
     SLASH.head=(SLASH.head+1)%SLASH.n; SLASH.cnt=Math.min(SLASH.cnt+1,SLASH.n);
     SLASH.mat.opacity=1; did=true; } }
   if(!did){ SLASH.mat.opacity=Math.max(0,SLASH.mat.opacity-dt*3.5); if(SLASH.mat.opacity<=0.02) SLASH.cnt=0; }
+  slashDraw();
+}
+function slashDraw(){
   SLASH.mesh.visible=SLASH.mat.opacity>0.02&&SLASH.cnt>1;
   if(!SLASH.mesh.visible) return;
   const pos=SLASH.geo.attributes.position.array, col=SLASH.geo.attributes.color.array;
   const get=i=>SLASH.pts[(SLASH.head-SLASH.cnt+i+SLASH.n*2)%SLASH.n];
-  const R=SLASH.cnt*2-1; let r=0;
+  const R=SLASH.lin?SLASH.cnt:SLASH.cnt*2-1; let r=0; // E2 は点の間を曲線でつながない（大きく離れた点の間で地面の近くへ膨らんだ）
   const row=(b,t,c)=>{ const f=r/(R-1), br=SLASH.comet?Math.pow(Math.min(1,Math.max(0,f)),0.7):Math.pow(Math.sin(Math.min(1,Math.max(0,f))*Math.PI),0.55), g0=br*(0.25+0.75*f);
     pos[r*6]=b.x; pos[r*6+1]=b.y; pos[r*6+2]=b.z; pos[r*6+3]=t.x; pos[r*6+4]=t.y; pos[r*6+5]=t.z;
     col[r*6]=c[0]*g0; col[r*6+1]=c[1]*g0; col[r*6+2]=c[2]*g0; col[r*6+3]=c[0]*g0; col[r*6+4]=c[1]*g0; col[r*6+5]=c[2]*g0; r++; };
   for(let i=0;i<SLASH.cnt;i++){ const s=get(i);
-    if(i>0){ const p=get(i-1), p0=get(Math.max(0,i-2)), p3=get(Math.min(SLASH.cnt-1,i+1));
+    if(i>0&&!SLASH.lin){ const p=get(i-1), p0=get(Math.max(0,i-2)), p3=get(Math.min(SLASH.cnt-1,i+1));
       crMid(_mB,p0.b,p.b,s.b,p3.b); crMid(_mT,p0.t,p.t,s.t,p3.t); row(_mB,_mT,s.c); }
     row(s.b,s.t,s.c); }
   SLASH.geo.attributes.position.needsUpdate=true; SLASH.geo.attributes.color.needsUpdate=true;
@@ -8773,6 +8800,7 @@ function sfx(k,dest=master){
     case 'heavySwingP': { const v=NATA_SND[ATK_PROTO.snd]; if(v?.heavySwing) v.heavySwing(); else noise(0.16,0.08,1600); } break; // 比較試作：強攻撃の振る音（案に無ければ今の音）
     case 'heavyHitP': { const v=NATA_SND[ATK_PROTO.snd]; if(v?.heavyHit) nataHitSound(true); else { tone(120,0.16,'square',0.09,-60); noise(0.14,0.13,900); } } break; // 比較試作：強攻撃の命中音
     case 'swing': noise(0.09,0.05,2500); break;
+    case 'stompE': toneE(110,48,0.11,'sine',0.11,0.002); noiseF(0.06,0.07,'lowpass',420,140,0.8,0.002); break; // 2026-12-12（E2）：右足の踏み込みの着地（短く低い足音。今ある音の作り方の組み合わせ）
     case 'heavySwing': noise(0.16,0.08,1600); break;
     case 'hit': tone(200,0.08,'square',0.07,-90); noise(0.07,0.09,1400); break;
     case 'heavyHit': tone(120,0.16,'square',0.09,-60); noise(0.14,0.13,900); break;
@@ -9044,7 +9072,7 @@ function startAttack(kind,aimSnapshot=null){
   // 見切り反撃は対象へ向けた角度を優先し、直後の通常エイムで上書きしない。
   P.facing=counterFacing==null?attackAimNow(aimSnapshot):counterFacing; P.atk.aimAngle=P.facing; P.buffer=null; if(P.weapon) f4AttachChop(P.atk); // 攻撃方向を開始時に固定。素手は伐採・採石に向かわせない
   if(ATK_PROTO.move&&ATK_PROTO.on&&ATK_PROTO.step&&pm.classic&&weaponMesh&&fam==='nata'&&NATA_TRAVEL[id]&&!P.atk.chop) P.atk.moveWeapon=P.weapon;
-  if(mv.kind==='heavy'){ heavyRing.visible=true; } else if(ATK_PROTO.on&&P.weapon) P.atk.swingAt=P.atk.a0; else sfx('swing'); // 2026-12-04：振る音の山（鳴り始めから約45ms）を刃先がいちばん速い所（1段目は 0.15〜0.18秒）へ合わせる
+  if(mv.kind==='heavy'){ heavyRing.visible=true; } else if(ATK_PROTO.on&&P.weapon) P.atk.swingAt=(P.atk.id==='N1'&&PAR.on&&P.weapon==='nata2'&&PAR_BODYE.on&&PAR_BODYE.fx&&PAR_BODYE.v>=1)?.14:P.atk.a0; else sfx('swing'); // 2026-12-12（E2）：E+ の刃が加速する 0.14秒に風切り音を合わせる（音の山は鳴り始めから約45ms＝刃先がいちばん速い 0.17〜0.19秒） // 2026-12-04：振る音の山（鳴り始めから約45ms）を刃先がいちばん速い所（1段目は 0.15〜0.18秒）へ合わせる
   return true;
 }
 // v0.58：攻撃の向き（2026-11-12 ユーザー指摘「連続攻撃の向きを WASD で直せない」）
@@ -12020,7 +12048,21 @@ const P97_K={
 };
 // 2026-12-12（PA-R E：右手・右足の斜め斬撃。Claude）：制作方式 D の4層のまま、主要ポーズと値を E 専用に作った比較試作（docs/par/slash98.md。試作の元 tools/par97/bodyE.js）。
 // 体の右足（前足）で大きく踏み込み、鉈を右肩の上に高く立てた振りかぶりから、体の左下・後ろへ抜ける斜めの斬撃。**既定は無効**（on:false）。見た目だけで、命中は変えない（判定の仮設計は PAR_HITE）。
-const PAR_BODYE={on:false};
+const PAR_BODYE={on:false,v:0,fx:false,pole:0,poleTbl:null}; // v:1＝E1（E+：部位ごとの時間の写像と振り抜きの行き過ぎ）、fx：E2（E1＋刃に合わせた短い流線・風切り音の時刻・踏み込みの音）。2026-12-12
+// E1（E+）：E の主要ポーズと形（キー）はそのままに、「キーのどの時刻を、攻撃の時計のいつ見せるか」を部位ごとに写す（Timing と Spacing を分ける）。
+// 腕と鉈（A）：振りかぶりへ素早く入り（0.07秒で E の 0.10）、溜めはゆっくり（0.07〜0.145秒で E の 0.10〜0.13）、斬撃は一気に（0.145〜0.20秒で E の 0.13〜0.24。刃が正面を通る E の 0.167 は攻撃の時計の 0.167 のまま＝命中の時刻と同じ）、
+// 決めはゆっくり流れながら保ち（0.20〜0.36秒で E の 0.24〜0.34。止めない）、構えへ戻る（0.36〜0.62秒）。体（B：骨盤・胸・足・頭）は腕より先に進む（右足の着地 E の 0.15 を攻撃の時計の 0.13 に）。
+// 始まりの2コマは E と同じ速さで動き出し（押した直後の跳びを作らない）、そこから振りかぶりへ加速する
+const P99_WARP={A:[[0,0],[.033,.033],[.075,.10],[.145,.13],[.167,.167],[.20,.24],[.32,.34],[.62,.62],[3,3]],B:[[0,0],[.033,.04],[.06,.10],[.13,.15],[.165,.20],[.20,.24],[.32,.34],[.62,.62],[3,3]]}; // 2026-12-12 独立審査の後：決めの保ちを 0.20〜0.36→0.20〜0.32 に
+// 単調な3次の曲線（Fritsch–Carlson）：写像が逆戻りしない
+function p99Warp(P,t){
+  const n=P.length; if(t<=P[0][0]) return P[0][1]; if(t>=P[n-1][0]) return P[n-1][1];
+  let i=0; while(t>P[i+1][0]) i++;
+  const d=k=>(P[k+1][1]-P[k][1])/(P[k+1][0]-P[k][0]);
+  const m=k=>{ if(k===0) return d(0); if(k===n-1) return d(n-2); const a=d(k-1),b=d(k); return a*b<=0?0:2/(1/a+1/b); };
+  const h=P[i+1][0]-P[i][0], u=(t-P[i][0])/h, u2=u*u, u3=u2*u;
+  return (2*u3-3*u2+1)*P[i][1]+(u3-2*u2+u)*h*m(i)+(-2*u3+3*u2)*P[i+1][1]+(u3-u2)*h*m(i+1);
+}
 const P98_PLAN={
   // 体の右足（feet[0]）：踏み込み（離地→着地、前へ D＋lunge）→ 構えの位置へ少し戻る
   R:{lift:[.055,.150],lunge:.17,dx:-.02,h:.11,settle:[.46,.60],sh:.012},
@@ -12048,7 +12090,18 @@ const P98_K={
   swingN:[.68,.70,.20],    // 斜めの振りの面の法線。刃の縁＝法線×刃の向き（右上→左下へ進む側）
   armW:[[0,0],[.03,1],[.50,1],[.62,0]],
   pole:[[0,[-.70,-.40,-.55]],[.10,[-.90,.20,-.25]],[.167,[-.50,-.60,.20]],[.24,[0,-.80,.50]],[.45,[-.55,-.65,-.40]],[.60,[-.70,-.40,-.55]]]
-};
+};// E1 の行き過ぎ：刃（方位）と胸（左への回り）が決めを少し行き過ぎてから戻る（振り抜きの勢い）。斬撃で胸を一瞬前へ（打ち込み）。ほかは E のまま
+const P99_K=Object.assign({},P98_K,{
+  bladeAz:[[.04,-120],[.10,-150],[.13,-130],[.167,-8],[.20,55],[.24,140],[.27,156],[.34,148],[.42,70],[.50,15]],
+  bladeEl:[[.04,55],[.10,70],[.13,65],[.167,5],[.20,-45],[.24,-58],[.27,-63],[.34,-67],[.42,-50],[.50,-30]],
+  // 残心：決めの間（E の 0.27〜0.34＝攻撃の時計の 約0.24〜0.36秒）も手首がゆっくり下がり落ち着く（止まらない）
+  hand:[[.04,[-.40,1.20,.06]],[.10,[-.52,1.30,-.04]],[.13,[-.48,1.32,.12]],[.15,[-.42,1.26,.34]],[.167,[-.22,1.10,.54]],[.20,[.14,.82,.58]],[.24,[.48,.72,.34]],[.34,[.53,.63,.27]],[.42,[.20,.80,.50]],[.50,[-.16,.92,.50]]],
+  chYaw:[[0,0],[.04,-8],[.11,-28],[.14,-20],[.17,4],[.21,26],[.25,31],[.34,21],[.46,8],[.60,0]],
+  // 残心の間に骨盤が少し上がり始める（決めの形のまま体が落ち着く。止まって見えない）
+  pelY:[[0,0],[.05,-.04],[.10,-.02],[.16,-.10],[.22,-.14],[.27,-.135],[.34,-.11],[.40,-.075],[.55,-.02],[.65,0]],
+  chPit:[[0,0],[.06,-3],[.11,-4],[.15,4],[.18,9],[.22,6],[.26,4],[.34,3],[.46,2],[.60,0]]
+});
+
 // キーを端の速さ0・キーの間の速さが連続する3次の曲線でつなぐ（キーで止まらない）
 function p97Curve(keys,t){
   const n=keys.length; if(t<=keys[0][0]) return keys[0][1]; if(t>=keys[n-1][0]) return keys[n-1][1];
@@ -12086,7 +12139,7 @@ function p97ToW(b,v){ return new THREE.Vector3(P.x+v.x*b.cf+v.z*b.sf, groundH(P.
 function p97ToP(b,w){ const dx=w.x-P.x, dz=w.z-P.z; return new THREE.Vector3(dx*b.cf-dz*b.sf, w.y-groundH(P.x,P.z), dx*b.sf+dz*b.cf); }
 // 攻撃の始まり：表示している今の姿勢（前のコマ）から、手首・鉈の向き・足を測る
 function p97Begin(s,a){
-  const E=PAR_BODYE.on, b={E,K:E?P98_K:P97_K,end:E?.62:.58,swing:E?[.03,.06,.48,.62]:[.035,.07,.42,.58],pitchW:E?.3:PAR_BODY97.pitchW,a,t:0,tail:false,O:{x:P.x,z:P.z,f:P.facing},sf:Math.sin(P.facing),cf:Math.cos(P.facing),hs:null};
+  const E=PAR_BODYE.on, E1=E&&PAR_BODYE.v>=1, b={E,E1,fx:E1&&PAR_BODYE.fx,wA:E1?P99_WARP.A:null,wB:E1?P99_WARP.B:null,K:E1?P99_K:E?P98_K:P97_K,end:E?.62:.58,swing:E?[.03,.06,.48,.62]:[.035,.07,.42,.58],pitchW:E?.3:PAR_BODY97.pitchW,a,t:0,tail:false,O:{x:P.x,z:P.z,f:P.facing},sf:Math.sin(P.facing),cf:Math.cos(P.facing),hs:null};
   b.entry=(s.pose.length?s.pose:PAR_GUARD[0]).slice(0,26);
   b.feet0=s.feet.map(f=>({toe:f.toe.clone(),yaw:f.yaw}));
   pm.g.updateMatrixWorld(true);
@@ -12099,6 +12152,7 @@ function p97Begin(s,a){
   s.b97=b; return b;
 }
 function p97Feet(s,b,t){
+  if(b.wB) t=p99Warp(b.wB,t);
   if(b.E) return p98Feet(s,b,t);
   const pl=P97_PLAN, fw=new THREE.Vector3(b.sf,0,b.cf), lf=new THREE.Vector3(b.cf,0,-b.sf), R=s.feet[0], L=s.feet[1], r0=b.feet0[0], l0=b.feet0[1];
   // 構えの足の位置（P に対して）：始めの位置から始めの P を引いて、今の P に足す
@@ -12128,7 +12182,7 @@ function p98Feet(s,b,t){
   const moved=(P.x-b.O.x)*b.sf+(P.z-b.O.z)*b.cf, ahead=Math.max(0,.35-moved);
   const u1=clamp((t-pl.R.lift[0])/(pl.R.lift[1]-pl.R.lift[0]),0,1), u2=clamp((t-pl.R.settle[0])/(pl.R.settle[1]-pl.R.settle[0]),0,1);
   if(u1<1&&!b.land[0]) b.rLand=rest(r0).addScaledVector(fw,ahead+pl.R.lunge).addScaledVector(lf,pl.R.dx);
-  if(u1>=1&&!b.land[0]) b.land[0]=b.rLand.clone();
+  if(u1>=1&&!b.land[0]){ b.land[0]=b.rLand.clone(); if(b.fx) sfx('stompE'); } // E2：右足の着地の音
   const rLand=b.land[0]||b.rLand;
   if(u2<=0){ put(R,r0.toe,rLand,u1,0,r0.yaw); R.toe.y+=pl.R.h*Math.sin(Math.PI*Math.pow(u1,.75)); }
   else put(R,rLand,rest(r0),u2,pl.R.sh,r0.yaw);
@@ -12139,6 +12193,7 @@ function p98Feet(s,b,t){
   L.roll=pl.L.roll*ease(p)*(1-ease(u3));
 }
 function p97Pose(s,b,t){
+  if(b.wB) t=p99Warp(b.wB,t);
   const K=b.K, sc=pm.root.scale.y, pose=b.entry.slice();
   const moved=(P.x-b.O.x)*b.sf+(P.z-b.O.z)*b.cf;
   pose[0]+=p97Curve(K.pelX,t)/sc; pose[1]+=(p97Curve(K.pelZ,t)-moved)/sc; pose[2]+=p97Curve(K.pelY,t)/sc;
@@ -12149,6 +12204,8 @@ function p97Pose(s,b,t){
   s.pose=b.entry.slice(); // 次の攻撃・歩きへの入りは、攻撃を始めた時の姿勢（キーの差分を重ねない）
 }
 function p97Arm(s,b,t){
+  const tClock=t; // 攻撃の時計（KI-11 の表はこの時刻で引く）
+  if(b.wA) t=p99Warp(b.wA,t);
   const K=b.K, w=s.work, arm=w.armL, fore=w.foreL, hand=w.handL;
   const wgt=p97Curve(K.armW,t); if(wgt<=0||!b.axes||!b.h2m) return;
   const tgt=p97ToW(b,p97VCurve([[0,b.wrist0.toArray()],...K.hand,[b.end,b.wrist0.toArray()]],t,new THREE.Vector3()));
@@ -12161,6 +12218,9 @@ function p97Arm(s,b,t){
   const u1=fore.position.clone(), u2=hand.position.clone(), l1=u1.length()*sc, l2=u2.length()*sc;
   const to=tgt.clone().sub(S), d=clamp(to.length(),Math.abs(l1-l2)+1e-3,l1+l2-1e-3), dir=to.normalize();
   const pole=p97VCurve(K.pole,t,new THREE.Vector3()).normalize().applyQuaternion(w.chest.getWorldQuaternion(new THREE.Quaternion()));
+  // 2026-12-12（KI-11 の試験）：肘の向きを、肩→手首の軸のまわりに回す（手首と鉈の位置・向きは変わらない）。PAR_BODYE.pole（度、全時刻で同じ。探す道具用）か、
+  // PAR_BODYE.poleTbl（[[攻撃の時計,度],…]：実際の模型の表示の面の貫通が最も小さい角度を時刻ごとに探して作った表）。E1 の時だけ。
+  if(b.E1&&(PAR_BODYE.pole||PAR_BODYE.poleTbl)){ const deg=PAR_BODYE.pole||p97Curve(PAR_BODYE.poleTbl,tClock); if(deg){ const ax=tgt.clone().sub(arm.getWorldPosition(new THREE.Vector3())).normalize(); pole.applyAxisAngle(ax,deg*D2R); } }
   const perp=pole.clone().sub(dir.clone().multiplyScalar(pole.dot(dir))).normalize();
   const aa=(l1*l1-l2*l2+d*d)/(2*d), hh=Math.sqrt(Math.max(0,l1*l1-aa*aa));
   const E=S.clone().addScaledVector(dir,aa).addScaledVector(perp,hh), Wp=S.clone().addScaledVector(dir,d);
@@ -12176,6 +12236,7 @@ function p97Arm(s,b,t){
   arm.updateMatrixWorld(true);
 }
 function p97Head(s,b,t){
+  if(b.wB) t=p99Warp(b.wB,t);
   const C=PAR_BODY97, K=b.K, head=s.work.head;
   const hp=head.getWorldPosition(new THREE.Vector3()).add(_p97.v.set(0,.30*pm.root.scale.y,0));
   const foe=cam.foe&&cam.foe.state!=='dead'&&!cam.foe.removed&&Math.abs(angDiff(b.O.f,Math.atan2(cam.foe.x-P.x,cam.foe.z-P.z)))<.6?cam.foe:null;
@@ -12184,7 +12245,8 @@ function p97Head(s,b,t){
   // 胸の回りに少し引かれ、臨界減衰のばねで遅れて追う（0 から一定の刻みで積分：同じ時刻なら同じ値）
   if(!b.hs||t<b.hs.t-1e-9) b.hs={t:0,y:0,v:0,p:0,pv:0};
   const H=b.hs, Wn=C.headW;
-  const sm=THREE.MathUtils.smoothstep, nod=b.E?x=>(3*sm(x,.13,.20)*(1-sm(x,.34,.50))-4*sm(x,0,.08)*(1-sm(x,.10,.15)))*D2R // E：振りかぶりで少し顎を上げ、斬撃で少し引く（決めで頭を起こしたまま的を見る）
+  const sm=THREE.MathUtils.smoothstep, nod=b.E1?x=>(2*sm(x,.20,.26)*(1-sm(x,.34,.50))-4*sm(x,0,.08)*(1-sm(x,.10,.15)))*D2R // E1：振りかぶりと斬撃で頭を前へ下げない（首が縮んで見えた）
+    :b.E?x=>(3*sm(x,.13,.20)*(1-sm(x,.34,.50))-4*sm(x,0,.08)*(1-sm(x,.10,.15)))*D2R // E：振りかぶりで少し顎を上げ、斬撃で少し引く（決めで頭を起こしたまま的を見る）
     :x=>(5*sm(x,.11,.17)*(1-sm(x,.24,.40))-2*sm(x,0,.08)*(1-sm(x,.08,.13)))*D2R;
   while(H.t<t-1e-9){ const h=Math.min(1/480,t-H.t), g=C.headFollow*(p97Curve(K.pelYaw,H.t)+p97Curve(K.chYaw,H.t))*D2R;
     H.v+=(Wn*Wn*(g-H.y)-2*Wn*H.v)*h; H.y+=H.v*h; H.pv+=(Wn*Wn*(nod(H.t)-H.p)-2*Wn*H.pv)*h; H.p+=H.pv*h; H.t+=h; }
@@ -22048,9 +22110,9 @@ if($('combatProto')){
   // 2026-12-12（PA-R E）：E＝PAR_BODYE（右手・右足の斜め斬撃。見た目だけ。構えからだけ）、EB＝E＋判定の仮設計 B（E の見える刃の通り道を判定に使う PAR_HITE。命中の性能が変わる・検証用）。
   // 判定の切り替えは別のボタンにしない（ボタンを足すと一時停止の画面の並びが変わり、tests/p3f-combat-ui-browser.py の横画面の止めるが効かなくなった：docs/par/slash98.md §12）。
   if($('n1Cmp')&&typeof PAR_N1FX!=='undefined'){ const has97=typeof PAR_BODY97!=='undefined', hasE=typeof PAR_BODYE!=='undefined'&&typeof PAR_HITE!=='undefined';
-    const cur=()=>hasE&&PAR_BODYE.on?(PAR_HITE.on?'EB':'E'):has97&&PAR_BODY97.on?'D':PAR_HITPHASE.on?'C':(PAR_N1FX.trail?'B':'A');
-    const lab=()=>{ $('n1Cmp').textContent={A:'1段目の比較：A（現行 852ae33）',B:'1段目の比較：B（流線・始まりのなめらかさ。命中は現行と同じ）',C:'1段目の比較：C（比較試験：命中の位相を遅らせる。命中の性能が少し違う）',D:'1段目の比較：D（全身動作の再建試験。命中は現行と同じ・構えからだけ）',E:'1段目の比較：E（右手・右足の斜め斬撃。見た目だけ・命中は現行と同じ・構えからだけ）',EB:'1段目の比較：E＋判定 B（E の刃の通り道で当たる。命中の性能が変わる・検証用）'}[cur()]; };
-    $('n1Cmp').onclick=()=>{ const n={A:'B',B:'C',C:has97?'D':'A',D:hasE?'E':'A',E:'EB',EB:'A'}[cur()]; PAR_N1FX.trail=PAR_N1FX.ease=(n==='B'||n==='C'); PAR_HITPHASE.on=(n==='C'); if(has97) PAR_BODY97.on=(n==='D'); if(hasE){ PAR_BODYE.on=(n==='E'||n==='EB'); PAR_HITE.on=(n==='EB'); } lab(); }; lab(); }
+    const cur=()=>hasE&&PAR_BODYE.on?((PAR_BODYE.v>=1?(PAR_BODYE.fx?'E2':'E1'):'E')+(PAR_HITE.on?'B':'')).replace(/^EB$/,'EB'):has97&&PAR_BODY97.on?'D':PAR_HITPHASE.on?'C':(PAR_N1FX.trail?'B':'A');
+    const lab=()=>{ $('n1Cmp').textContent={A:'1段目の比較：A（現行 852ae33）',B:'1段目の比較：B（流線・始まりのなめらかさ。命中は現行と同じ）',C:'1段目の比較：C（比較試験：命中の位相を遅らせる。命中の性能が少し違う）',D:'1段目の比較：D（全身動作の再建試験。命中は現行と同じ・構えからだけ）',E:'1段目の比較：E（右手・右足の斜め斬撃。見た目だけ・命中は現行と同じ・構えからだけ）',EB:'1段目の比較：E＋判定 B（E の刃の通り道で当たる。命中の性能が変わる・検証用）',E1:'1段目の比較：E1（E+：勢いの速度配分。見た目だけ）',E1B:'1段目の比較：E1＋判定 B（検証用）',E2:'1段目の比較：E2（E1＋刃に合わせた流線・風切り音の時刻・踏み込みの音）',E2B:'1段目の比較：E2＋判定 B（検証用）'}[cur()]; };
+    $('n1Cmp').onclick=()=>{ const n={A:'B',B:'C',C:has97?'D':'A',D:hasE?'E':'A',E:'EB',EB:'E1',E1:'E1B',E1B:'E2',E2:'E2B',E2B:'A'}[cur()]; PAR_N1FX.trail=PAR_N1FX.ease=(n==='B'||n==='C'); PAR_HITPHASE.on=(n==='C'); if(has97) PAR_BODY97.on=(n==='D'); if(hasE){ PAR_BODYE.on=n[0]==='E'; PAR_BODYE.v=(n.startsWith('E1')||n.startsWith('E2'))?1:0; PAR_BODYE.fx=n.startsWith('E2'); PAR_HITE.on=n.length>1&&n.endsWith('B'); } lab(); }; lab(); }
   // 2026-12-11（第96回の検証・分析用）：命中の判定（swingPts の刃先＝赤、刃元〜刃先の線＝薄い赤）と、見える鉈の刃先（青）の軌道を重ねて描く。
   // 命中の処理は読むだけで変えない。既定は表示しない。攻撃ごとに描き直し、次の攻撃まで残す。
   if($('hitViz')){ const HV={on:false,g:null,n:0,last:null};
