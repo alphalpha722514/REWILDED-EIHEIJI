@@ -7,7 +7,7 @@
   proto      試作（tools/par97/body97.js）：ゲームの時計を止め、試作の時刻 τ を 1/60秒ずつ進めて姿勢を作る（構え→1段目→構え）
 環境変数：
   S97_VIEWS（既定 "game"。game・side・front・back・oblique をカンマで。視点ごとに別の実行の中で撮り直す）
-  S97_W・S97_H（既定 960×540）、S97_NOFX=1（流線・火花・判定線を隠す。既定 1）、S97_MESH=1（貫通の検査を毎コマ）
+  S97_W・S97_H（既定 960×540）、S97_NOFX=1（流線・火花・命中の粒子（従来の破片を含む）・F2 の流線と命中の印・判定線を隠す。既定 1）、S97_MESH=1（貫通の検査を毎コマ）
   S97_CFG（試作の設定の JS。例 "B97.cfg.head=0"）、S97_FRAMES（コマ数の上書き）、S97_HZ（現行の記録の1コマ＝1/HZ 秒。既定 60）
 出すもの：<視点>/NNN.png、series.json（毎コマの __m97()）、<視点>.mp4（30fps・等速）、<視点>-slow.mp4（1/4）。
 """
@@ -80,7 +80,7 @@ async def main():
             if os.environ.get('S97_MESH'):
                 await ev((QA / 'mesh-check.js').read_text(encoding='utf-8') + '; 0')
             if os.environ.get('S97_NOFX', '1') == '1':  # 体の動きだけを見る：流線・判定線・火花を出さない
-                await ev("(()=>{ slashInit(); SLASH.mesh.layers.set(31); return 0; })()")
+                await ev("(()=>{ slashInit(); SLASH.mesh.layers.set(31); if(typeof parts!=='undefined') for(const p of parts) p.m.traverse(o=>o.layers.set(31)); if(typeof slashF2Init==='function'){ slashF2Init(); SLF.mesh.layers.set(31); SLF.acc.g.traverse(o=>o.layers.set(31)); } return 0; })()")  # 2026-12-13：命中の粒子（従来の破片を含む）・F2 の流線と命中の印も隠す
             await ev(NOHUD)
             HZ = int(os.environ.get('S97_HZ', '60'))  # 2026-12-12：現行の記録（ref-*）だけ、1コマの時間を 1/HZ 秒に（20/30Hz での演出の確かめ）
             step = lambda n: ev(f"for(let i=0;i<{n};i++) f11Sim(1/60); 0")

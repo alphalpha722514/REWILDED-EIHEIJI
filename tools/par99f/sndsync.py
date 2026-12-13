@@ -26,7 +26,7 @@ RENDER = r"""(async(k)=>{
 RUN = r"""((hz,cfg,foe)=>{ const st=n=>{ for(let i=0;i<n;i++) f11Sim(1/hz); };
   const base=window.__base||(window.__base=[P.x,P.z]);
   if(!window.__ssHook){ window.__ssHook=1; const _s=sfx; sfx=function(k,...a){ (window.__sslog||[]).push([k,+S.time.toFixed(4),P.atk?+P.atk.t.toFixed(4):null]); return _s(k,...a); }; }
-  PAR_BODYE.on=true; PAR_BODYE.v=cfg==='F0'?1:2; PAR_BODYE.fx=false; PAR_BODYE.fx2=cfg==='F2'; PAR_HITE.on=false;
+  PAR_BODYE.on=true; PAR_BODYE.v=cfg==='F1'?2:1; PAR_BODYE.fx=false; PAR_BODYE.fx2=cfg==='F2'; PAR_HITE.on=false;
   joy.id=null; P.atk=null; P.buffer=null; P.dodge=null; P.st=STAM.max; P.lvx48=0; P.lvz48=0; P.lastMv=null; P.lastMvEnd=-9; S.hitstop=0;
   P.x=base[0]; P.z=base[1]; P.facing=Math.PI*.5; setCam(P.facing); const e=window.__foe; setState(e,'stun'); e.stunT=99; e.hp=e.maxHp;
   const d=foe?1.9:40; e.x=P.x+Math.sin(P.facing)*d; e.z=P.z+Math.cos(P.facing)*d; e.rot=P.facing+Math.PI; st(Math.round(hz*1.2));

@@ -339,6 +339,7 @@ def build(src, variant='interior'):
             src = replace(src, anchor, '''    <div class="lbl">いま比べるもの（独立検証版だけ）</div>
     <div class="btns" style="margin-bottom:10px;flex-wrap:wrap">
       <button id="n1Cmp" type="button">1段目の比較：A</button>
+      <button id="atkSnd" type="button">打撃音：比較試作に従う</button>
       <button id="combatRespawn" type="button">通常猿を出し直す</button>
     </div>
     <details id="devCmp" style="margin-bottom:10px"><summary class="lbl" style="cursor:pointer">開発者用（採用済みの旧仕様との比較・保留中・診断。ふだんは閉じたまま）</summary>

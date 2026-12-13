@@ -62,7 +62,10 @@ const enable=({context})=>{vm.runInContext('PAR.on=true',context);lookScale=vm.r
 for(const on of [false,true]) for(const hz of [30,60]) for(const ground of [flat,incline]){
   for(const opponent of ['front','none']){
     const options={frameDt:1/hz,ground,opponent,glb:true,audit:true};
-    const before=measure(on,true,options),after=measure(on,true,{...options,prepare:enable});
+    // 2026-12-13：比較試作なし（on=false）の旧初段は、PA-R の1段目 A を使わない設定（PAR.n1=false）で今までどおり確かめる。
+    // 既定（PAR.n1=true）では比較試作なしでも A（体の右手のまま）になった（docs/par/independence.md）。それは下の別の確かめ
+    const prepOld=on?enable:(ctx)=>{enable(ctx);vm.runInContext('PAR.n1=false',ctx.context);};
+    const before=measure(on,true,options),after=measure(on,true,{...options,prepare:prepOld});
     assert.equal(before.length,after.length);
     for(let i=0;i<after.length;i++){
       const row=after[i];for(const key of ['id','t','a0','a1','curve','rootY','fwdOff','hitstop','contact','player'])
@@ -77,7 +80,7 @@ for(const on of [false,true]) for(const hz of [30,60]) for(const ground of [flat
         const mounted=new three.Vector3().fromArray(gripOffset).applyQuaternion(new three.Quaternion().fromArray(hand,3)).add(new three.Vector3().fromArray(hand));
         assert(mounted.distanceTo(new three.Vector3().fromArray(r.grip))<1e-8,'体の右手の握りを全コマで保持');
       }
-    }else assert(m.grip<.001,'旧初段の握り');
+    }else assert(Math.abs(m.grip-metrics(before,ground).grip)<1e-6,'旧初段（PAR.n1=false）の握りは PA-R なしの旧初段と同じ'); // 2026-12-13：前の期待値（PA-R の中の旧初段の握り）は、持ち替えの不具合を生む経路だったので無くした（docs/par/independence.md）
     if(ground===flat&&opponent==='front'){
       assert(Math.abs(after.at(-1).contact[0]-1/6)<1e-8,'正面初段の命中時計');
       const hits=after.slice(1).filter(r=>r.id&&r.t>=r.a0&&r.t<=r.a1+.02);
@@ -88,6 +91,19 @@ for(const on of [false,true]) for(const hz of [30,60]) for(const ground of [flat
   }
 }
 console.log('合格　Aと従来の判定・移動の全コマ、斜面と平地、30/60 Hz、命中と空振り');
+// 2026-12-13：比較試作なし（本編・通常の試遊版）でも、既定（PAR.n1=true）の1段目は A で、全コマ体の右手の握りを保つ。判定・移動・時刻は比較試作なしの旧初段と全コマ同じ
+for(const hz of [30,60]) for(const ground of [flat,incline]){
+  const options={frameDt:1/hz,ground,opponent:'front',glb:true,audit:true};
+  const before=measure(false,true,options),after=measure(false,true,{...options,prepare:enable});
+  assert.equal(before.length,after.length);
+  for(let i=0;i<after.length;i++) for(const key of ['id','t','a0','a1','curve','rootY','fwdOff','hitstop','contact','player']) assert.deepEqual(after[i][key],before[i][key],'A（比較試作なし）'+key+' '+i);
+  for(const r of after.filter(r=>r.id)){
+    const hand=r.joints.handL;
+    const mounted=new three.Vector3().fromArray(gripOffset).applyQuaternion(new three.Quaternion().fromArray(hand,3)).add(new three.Vector3().fromArray(hand));
+    assert(mounted.distanceTo(new three.Vector3().fromArray(r.grip))<1e-8,'比較試作なしでも体の右手の握りを全コマで保持（持ち替えない）');
+  }
+}
+console.log('合格　比較試作なしでも1段目は A（体の右手のまま・持ち替えなし）、判定・移動・時刻は旧初段と全コマ同じ');
 // 2026-12-11：PA-R の歩きの速さ（PAR_SPEED）を採用設定にした。speedOn=false が従来の速さ（旧設定の期待値：PA-R の有無で移動が全コマ一致）、
 // speedOn=true が採用の速さ（改善設定の期待値：歩き 0.607 倍・警戒歩行 0.5 倍、ほかは同じ。下で別に確かめる）。
 function sequence(par,speedOn=false){
@@ -347,14 +363,17 @@ measure(false,true,{prepare:({context,P,S,pm,sim})=>{
   assert.equal(hand.visible,true);
   enter();run('playerDie("health")');restored();assert(P.dead);
   S.mode='playing';P.dead=false;
-  enter();run("tryAttack('light',P.facing)");tick();
+  enter();run('PAR.n1=false');run("tryAttack('light',P.facing)");tick(); // 旧初段（PAR.n1=false）は体の左手
   assert.equal(hand.parent,pm.armR.userData.hand);
   assert.equal(weapon.parent,run('weaponRig'));
   assert(Math.abs(run('weaponRig.scale.x')-k)<1e-12);
   while(P.atk) tick();
+  run('PAR.n1=true;P.lastMv=null;P.lastMvEnd=-9');enter();run("tryAttack('light',P.facing)");tick(); assert.equal(run('P.atk.id'),'N1'); // 既定（PAR.n1=true）は比較試作なしでも A＝体の右手のまま
+  assert.equal(hand.parent,pm.armL.userData.hand);
+  while(P.atk){ tick(); assert.equal(hand.parent,pm.armL.userData.hand); }
   enter();run('PAR.on=false');tick();restored();
 }});
-console.log('合格　装備・敗北等の表示復元。ATK_PROTO 無効の旧初段は体の左手、復帰で右手');
+console.log('合格　装備・敗北等の表示復元。旧初段（PAR.n1=false）は体の左手、復帰で右手。既定の1段目は比較試作なしでも体の右手のまま');
 
 // 第96回。初段だけが右手保持。予約が発火したコマで旧2段目への出口を通る。
 measure(true,true,{prepare:({context,P,pm,sim})=>{
