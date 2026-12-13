@@ -1029,6 +1029,7 @@ img.ld{background:rgba(255,255,255,.05);border-radius:10px;}
     <div class="lbl">いま比べるもの（独立検証版だけ）</div>
     <div class="btns" style="margin-bottom:10px;flex-wrap:wrap">
       <button id="n1Cmp" type="button">1段目の比較：A</button>
+      <button id="atkSnd" type="button">打撃音：比較試作に従う</button>
       <button id="combatRespawn" type="button">通常猿を出し直す</button>
     </div>
     <details id="devCmp" style="margin-bottom:10px"><summary class="lbl" style="cursor:pointer">開発者用（採用済みの旧仕様との比較・保留中・診断。ふだんは閉じたまま）</summary>
@@ -3668,8 +3669,8 @@ function takeBuffer(){ const b=P.buffer; P.buffer=null; return b&&S.time-b.t<=BU
 // 比較試作：刃の当たった所に火花と木くず、サルの体を当たった方向へ一瞬弾く（見た目だけ。位置・ひるみは変えない）
 function atkProtoHit(e,hx,hy,hz,heavy=false){ return withFxRandom(()=>atkProtoHit0(e,hx,hy,hz,heavy)); }
 function atkProtoHit0(e,hx,hy,hz,heavy=false){
-  sfx(heavy?'heavyHitP':'hitP');
-  const f2=!heavy&&P.atk&&P.atk.id==='N1'&&PAR.on&&PAR_BODYE.on&&PAR_BODYE.fx2&&PAR_BODYE.v>=2; // 2026-12-12（F2）：破片は出さず、命中の印（slashF2Hit）に置き換える。音・体の弾みはそのまま
+  sfx((typeof atkSndP==='function'?atkSndP():ATK_PROTO.on)?(heavy?'heavyHitP':'hitP'):(heavy?'heavyHit':'hit')); // 2026-12-13：比較試作の火花・弾みのまま、音だけ今の音にもできる
+  const f2=!heavy&&P.atk&&P.atk.id==='N1'&&PAR.on&&PAR_BODYE.on&&PAR_BODYE.fx2&&PAR_BODYE.v>=1; // 2026-12-12（F2）：破片は出さず、命中の印（slashF2Hit）に置き換える。音・体の弾みはそのまま
   if(hx!=null&&!f2){
     const height=hy-groundH(hx,hz); // 刃の命中点は世界座標。粒子には地面からの高さを渡す。
     spawnParticles(hx,height,hz,5,0xfff2c8,5.5); spawnParticles(hx,height,hz,4,0xd0b090,3.5);
@@ -8341,7 +8342,7 @@ function slashE2(atk,dt){
 // 作り直し：A 前のコマと今のコマの刃を、手首を中心にした回転で細かく補う（20/30/60Hz で同じ弧。新しい端は今のコマの見える刃そのもの）
 // B 帯は刃の外側の半分だけ（握りに近い所は描かない）C 主人公の頭の画面の円の中は透明にする（画面で測る）D 普通の合成（1頂点ごとの透明度）・奥行きの比較は有効
 // E 命中した時はヒットストップの間（実時間）に古い端から縮めて消し、代わりに命中の印（短い光の筋）を敵の体の面に出す。外れた時は弧を描き切ってから消す。
-const SLF={mesh:null,geo:null,smp:[],a:0,hit:false,cut:0,acc:null,accT:0,N:40};
+const SLF={mesh:null,geo:null,smp:[],a:0,hit:false,cut:0,acc:null,accT:0,N:40,span:40}; // span：2026-12-13 の作り直し。描くのは今の刃のすぐ後ろの span 度だけ（短く鋭く。弧の大部分が頭の後ろで隠れて遅れて見えた）
 function slashF2Init(){
   if(SLF.mesh) return;
   const N=SLF.N, g=new THREE.BufferGeometry();
@@ -8354,7 +8355,7 @@ function slashF2Init(){
   SLF.geo=g; SLF.mesh=new THREE.Mesh(g,mat); SLF.mesh.frustumCulled=false; SLF.mesh.visible=false; SLF.mesh.renderOrder=5; scene.add(SLF.mesh);
   // 命中の印：長い筋（斬った向き）と短い筋（直交）の2枚。カメラへ向ける。血や体の欠けは出さない。奥行きの比較は有効（後ろのカメラで敵が主人公の頭の陰になる時、印も頭の後ろに隠れる。頭の上に描かない）
   const ag=new THREE.Group(); ag.visible=false; ag.renderOrder=6; scene.add(ag);
-  const mk=(w,h,c)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:0,depthTest:true,depthWrite:false})); m.renderOrder=6; ag.add(m); return m; };
+  const mk=(w,h,c)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(w*.6,h),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:0,depthTest:true,depthWrite:false})); m.renderOrder=6; ag.add(m); return m; };
   SLF.acc={g:ag,a:mk(.46,.045,0xfff6dc),b:mk(.16,.03,0xffe2a0)};
 }
 const _sf={v:new THREE.Vector3(),w:new THREE.Vector3(),q:new THREE.Quaternion(),h:new THREE.Vector3(),c:new THREE.Vector3(),p:new THREE.Vector3()};
@@ -8397,7 +8398,11 @@ function slashF2(atk,dt,real=false){
 }
 function slashF2Draw(){
   const S=SLF.smp, N=SLF.N, pos=SLF.geo.attributes.position.array, col=SLF.geo.attributes.rgba.array, hd=slashF2Head();
-  const segs=S.length-1, start=Math.min(1,SLF.cut)*segs; // 命中の後は古い端から縮める
+  const segs=S.length-1; let start=Math.min(1,SLF.cut)*segs; // 命中の後は古い端から縮める
+  // 2026-12-13：今の刃から後ろへ span 度ぶんだけ描く（手首を中心にした刃先の向きの角度を、新しい記録から古い方へ足す）
+  { let acc=0; for(let k=segs-1;k>=0;k--){ const a=_sf.v.copy(S[k].t).sub(S[k].h).normalize(), b=_sf.w.copy(S[k+1].t).sub(S[k+1].h).normalize(); let th=Math.acos(clamp(a.dot(b),-1,1))*180/Math.PI;
+      if(a.dot(b)<=0){ const f=SLF.f??P.facing, n0=P98_K.swingN, ax=new THREE.Vector3(n0[0]*Math.cos(f)+n0[2]*Math.sin(f),n0[1],-n0[0]*Math.sin(f)+n0[2]*Math.cos(f)).normalize(); const pa=a.clone().addScaledVector(ax,-a.dot(ax)), pb=b.clone().addScaledVector(ax,-b.dot(ax)); let r=Math.atan2(new THREE.Vector3().crossVectors(pa,pb).dot(ax),pa.dot(pb)); if(r<0) r+=Math.PI*2; th=r*180/Math.PI; }
+      if(acc+th>=SLF.span){ start=Math.max(start,k+1-(SLF.span-acc)/Math.max(th,1e-3)); break; } acc+=th; } }
   const total=segs-start; if(total<=1e-3){ SLF.mesh.visible=false; return; }
   const ob=new THREE.Vector3(), ot=new THREE.Vector3(), pr=new THREE.Vector3(); let r=0;
   for(let i=0;i<N;i++){
@@ -8415,13 +8420,14 @@ function slashF2Draw(){
 // 命中の印：敵の体の面（見える刃先の側）に出す。実時間で 0.11秒。主人公の頭の円に重なる時は小さくする
 function slashF2Hit(e,dir){
   slashF2Init(); SLF.hit=true; SLF.cut=0;
-  const t=new THREE.Vector3(), b=new THREE.Vector3(); parN1Trail(b,t);
-  const ang=Math.atan2(t.x-e.x,t.z-e.z), gy=groundH(e.x,e.z), ht=clamp(t.y-gy,.35,(e.h||1.0)*.95);
-  SLF.acc.p=new THREE.Vector3(e.x+Math.sin(ang)*(e.r||.5)*.9,gy+ht,e.z+Math.cos(ang)*(e.r||.5)*.9); SLF.acc.dir=dir.clone(); SLF.accT=.11;
+  // 2026-12-13：命中の印は見える刃先の少し手前（刃の上）に出す（敵の体の面だと、後ろのカメラでは主人公の頭の陰になって見えなかった）。
+  // 命中の判定はこのコマの動きの更新より前に起きるので、ここで刃を読むと前のコマの刃の位置になった（20Hz で刃から離れて出た：独立審査）。位置はこのコマの刃が決まった後に決める
+  SLF.acc.p=null; SLF.accPend=true; SLF.acc.dir=dir.clone(); SLF.accT=.09;
 }
 function slashF2Acc(dt){
   const A=SLF.acc; if(!A) return; if(SLF.accT<=0){ A.g.visible=false; return; }
-  SLF.accT=Math.max(0,SLF.accT-dt); const k=1-SLF.accT/.11; A.g.visible=true; A.g.position.copy(A.p).addScaledVector(_sf.p.copy(camera.position).sub(A.p).normalize(),.22); A.g.quaternion.copy(camera.quaternion); // 敵の体の面より少しカメラ寄り（体に半分埋まらない）
+  if(SLF.accPend||!A.p){ const t=new THREE.Vector3(), b=new THREE.Vector3(); parN1Trail(b,t); A.p=b.lerp(t,.85); SLF.accPend=false; } // 命中したコマの動きの更新の後（slashTick→slashF2）に、そのコマの刃で位置を決める
+  SLF.accT=Math.max(0,SLF.accT-dt); const k=1-SLF.accT/.09; A.g.visible=true; A.g.position.copy(A.p).addScaledVector(_sf.p.copy(camera.position).sub(A.p).normalize(),.06); A.g.quaternion.copy(camera.quaternion); // 刃の面より少しカメラ寄り
   const sd=A.dir.clone().applyQuaternion(camera.quaternion.clone().invert()); A.g.rotateZ(Math.atan2(sd.y,sd.x));
   const hd=slashF2Head(), c=A.p.clone().project(camera), over=Math.hypot(c.x-hd.x,c.y-hd.y)<hd.r*1.6?.6:1;
   const sc=(.75+.55*Math.sin(Math.min(1,k*1.4)*Math.PI/2))*over; A.g.scale.setScalar(sc);
@@ -8435,7 +8441,7 @@ function slashTick(atk,dt,heldBlade=false){
   // 2026-12-12（E2）：右手・右足の斜め斬撃 E+ の流線。見える刃が速く動く間（1コマに 3.5cm 以上）だけ点を足し、命中の区間＋0.05秒まで。
   // 点は攻撃の時計で 0.06秒より古いものを捨てる（短く鋭い残像）。止まっている振りかぶり・ヒットストップの間は同じ所に点を足さない。新しい端を明るく、消えるのは速く。
   const e2=heldBlade&&atk&&atk.id==='N1'&&PAR_BODYE.on&&PAR_BODYE.fx&&PAR_BODYE.v>=1;
-  const f2=heldBlade&&atk&&atk.id==='N1'&&PAR_BODYE.on&&PAR_BODYE.fx2&&PAR_BODYE.v>=2;
+  const f2=heldBlade&&atk&&atk.id==='N1'&&PAR_BODYE.on&&PAR_BODYE.fx2&&PAR_BODYE.v>=1; // 2026-12-13：F2 は E1 の体（F0）でも使える
   if(f2){ slashF2(atk,dt); return; } if(typeof SLF!=='undefined'&&SLF.mesh&&(SLF.mesh.visible||SLF.accT>0)) slashF2(null,dt); // F2 の後片付け（攻撃の終わり・ほかの技へ移った時）
   if(e2){ slashE2(atk,dt); return; }
   const comet=heldBlade&&PAR_N1FX.trail; SLASH.comet=comet; SLASH.lin=false; // B：見える刃の右→左の弧。新しい端を明るく、当たる区間の少し後（0.035秒）まで。止まっている間（ヒットストップ）は同じ点を足さない
@@ -8801,11 +8807,11 @@ const parts=[]; const partGeos=[[[0,0.12],[0.1,-0.07],[-0.04,-0.1],[-0.11,0.02]]
 const shardMats={}; function shardMat(c){ return shardMats[c]||(shardMats[c]=new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide})); }
 for(let i=0;i<80;i++){ const m=new THREE.Mesh(partGeos[i%3],shardMat(0xffffff)); const e=new THREE.Mesh(partGeos[i%3],shardMat(INKC)); e.scale.setScalar(1.3); e.position.z=-0.004; m.add(e); m.visible=false; scene.add(m); parts.push({m,life:0,vx:0,vy:0,vz:0}); }
 let partIdx=0;
-function spawnParticles(x,y,z,n,col,spd=5,owner=null){ return withFxRandom(()=>spawnParticles0(x,y,z,n,col,spd,owner)); }
-function spawnParticles0(x,y,z,n,col,spd,owner){
+function spawnParticles(x,y,z,n,col,spd=5,owner=null,lifeK=1){ return withFxRandom(()=>spawnParticles0(x,y,z,n,col,spd,owner,lifeK)); }
+function spawnParticles0(x,y,z,n,col,spd,owner,lifeK=1){
   const random=owner?.random||FX_RNG; // 演出の乱数（戦闘の乱数と分ける）
   for(let i=0;i<n;i++){ const p=parts[partIdx=(partIdx+1)%parts.length];
-    p.owner=owner; p.m.material=shardMat(col); p.m.visible=true; p.m.rotation.set(random()*6,random()*6,random()*6); const gy=groundH(x,z); p.gy=gy; p.m.position.set(x,gy+y,z); p.life=0.35+random()*0.3; const s0=0.7+random()*0.9; p.m.scale.setScalar(s0);
+    p.owner=owner; p.m.material=shardMat(col); p.m.visible=true; p.m.rotation.set(random()*6,random()*6,random()*6); const gy=groundH(x,z); p.gy=gy; p.m.position.set(x,gy+y,z); p.life=(0.35+random()*0.3)*lifeK; const s0=0.7+random()*0.9; p.m.scale.setScalar(s0);
     const a=random()*TAU; const s=spd*(0.4+random()*0.6); p.vx=Math.cos(a)*s; p.vz=Math.sin(a)*s; p.vy=2+random()*4; }
 }
 // 鼻息・砂ぼこり（ふわっと膨らんで消える）
@@ -8930,13 +8936,13 @@ const NATA_SND={
 NATA_SND.C0=Object.assign({},NATA_SND.C,{swing(){ return NATA_SND.C.swing0(); }}); // 比べる用：2026-12-03 の振る音のままの案C（描き出しの道具だけが使う）
 const NATA_MUTE={}; // 音の層を1つずつ消して比べるための入口（検証の道具だけが使う。ふだんは空）
 let nataHitT=-9;
-function nataHitSound(heavy=false){ const v=NATA_SND[ATK_PROTO.snd]; if(!v||!AC) return; const now=AC.currentTime, multi=now-nataHitT<0.03; nataHitT=now; (heavy&&v.heavyHit?v.heavyHit:v.hit).call(v,multi?0.5:1,multi); } // 一振りで2体に当たった時は、2つ目を小さく
+function nataHitSound(heavy=false){ const v=NATA_SND[(typeof atkSndV==='function'?atkSndV():ATK_PROTO.snd)]; if(!v||!AC) return; const now=AC.currentTime, multi=now-nataHitT<0.03; nataHitT=now; (heavy&&v.heavyHit?v.heavyHit:v.hit).call(v,multi?0.5:1,multi); } // 一振りで2体に当たった時は、2つ目を小さく
 function sfx(k,dest=master){
   switch(k){
-    case 'swingP': NATA_SND[ATK_PROTO.snd]?.swing(); break; // 比較試作：刃が空を切る音（刃の加速に合わせて鳴らす）
+    case 'swingP': NATA_SND[(typeof atkSndV==='function'?atkSndV():ATK_PROTO.snd)]?.swing(); break; // 比較試作：刃が空を切る音（刃の加速に合わせて鳴らす）
     case 'hitP': nataHitSound(); break; // 比較試作：命中音（案A／案B／案C）
-    case 'heavySwingP': { const v=NATA_SND[ATK_PROTO.snd]; if(v?.heavySwing) v.heavySwing(); else noise(0.16,0.08,1600); } break; // 比較試作：強攻撃の振る音（案に無ければ今の音）
-    case 'heavyHitP': { const v=NATA_SND[ATK_PROTO.snd]; if(v?.heavyHit) nataHitSound(true); else { tone(120,0.16,'square',0.09,-60); noise(0.14,0.13,900); } } break; // 比較試作：強攻撃の命中音
+    case 'heavySwingP': { const v=NATA_SND[(typeof atkSndV==='function'?atkSndV():ATK_PROTO.snd)]; if(v?.heavySwing) v.heavySwing(); else noise(0.16,0.08,1600); } break; // 比較試作：強攻撃の振る音（案に無ければ今の音）
+    case 'heavyHitP': { const v=NATA_SND[(typeof atkSndV==='function'?atkSndV():ATK_PROTO.snd)]; if(v?.heavyHit) nataHitSound(true); else { tone(120,0.16,'square',0.09,-60); noise(0.14,0.13,900); } } break; // 比較試作：強攻撃の命中音
     case 'swing': noise(0.09,0.05,2500); break;
     case 'stompE': toneE(110,48,0.11,'sine',0.11,0.002); noiseF(0.06,0.07,'lowpass',420,140,0.8,0.002); break; // 2026-12-12（E2）：右足の踏み込みの着地（短く低い足音。今ある音の作り方の組み合わせ）
     case 'heavySwing': noise(0.16,0.08,1600); break;
@@ -9188,6 +9194,11 @@ function tryAttack(kind,aimSnapshot=null){
 // 2026-12-03 鉈の一撃の比較試作（総監督の指示）。既定は無効。独立検証版の一時停止で切り替える。
 // 見た目と音だけを変える：振る音を刃が加速する時へ、命中音を重ね、火花を刃の当たった所へ、サルの体を当たった瞬間に弾く。
 // 攻撃力・技の時間・当たりの区間・ヒットストップ・ひるみ・回避できる時は変えない。
+// 2026-12-13：鉈の音だけの選択（比較試作の火花・体の弾み・カメラ・主要ポーズ・接地・構えとは別）。mode：'proto'＝今までどおり比較試作に従う（既定）・'C'＝音 案C だけ・'cur'＝今の音。
+// 案C の正式な既定化は総監督の承認まで保留（'proto' のまま）。比べるのは独立検証版の「打撃音」の切り替え（docs/par/independence.md）
+const ATK_SND={mode:'proto'};
+function atkSndP(){ return ATK_SND.mode==='C'?true:ATK_SND.mode==='cur'?false:ATK_PROTO.on; } // 試作の音（案）を鳴らすか
+function atkSndV(){ return ATK_SND.mode==='C'?'C':ATK_PROTO.snd; } // 鳴らす案
 const ATK_PROTO={on:false,snd:'C',kick:0.14,kickD:0.24,step:true,move:false,stance:'A',lock:true,ik:true,cam:false}; // snd：音の案（'A'／'B'／'C'。2026-12-03 から C を推薦）。step：踏み込みと全身の動き、cam：命中が見える位置へカメラを少し寄せる（試作が有効な時だけ。1段目で測り直すと遮りが減らなかったので既定は使わない。2026-12-03）
 function startAttack(kind,aimSnapshot=null){
   if(WEAPONS[P.weapon]?.boomer) return BOOM.st==='hand'?boomerAct(kind,aimSnapshot):false; // v0.64：飛去来器は投げる
@@ -9210,7 +9221,7 @@ function startAttack(kind,aimSnapshot=null){
   // 見切り反撃は対象へ向けた角度を優先し、直後の通常エイムで上書きしない。
   P.facing=counterFacing==null?attackAimNow(aimSnapshot):counterFacing; P.atk.aimAngle=P.facing; P.buffer=null; if(P.weapon) f4AttachChop(P.atk); // 攻撃方向を開始時に固定。素手は伐採・採石に向かわせない
   if(ATK_PROTO.move&&ATK_PROTO.on&&ATK_PROTO.step&&pm.classic&&weaponMesh&&fam==='nata'&&NATA_TRAVEL[id]&&!P.atk.chop) P.atk.moveWeapon=P.weapon;
-  if(mv.kind==='heavy'){ heavyRing.visible=true; } else if(ATK_PROTO.on&&P.weapon) P.atk.swingAt=(P.atk.id==='N1'&&PAR.on&&P.weapon==='nata2'&&PAR_BODYE.on&&PAR_BODYE.fx&&PAR_BODYE.v===1)?.14:P.atk.a0; /* 2026-12-12（F2）：F2 は a0 のまま。0.14秒だと 60Hz で鳴り始めが 0.15秒・山が 0.196秒になり、命中音（0.167秒）の後に風切りの山が来た（tools/par99f/sndsync.py） */ else sfx('swing'); // 2026-12-12（E2）：E+ の刃が加速する 0.14秒に風切り音を合わせる（音の山は鳴り始めから約45ms＝刃先がいちばん速い 0.17〜0.19秒） // 2026-12-04：振る音の山（鳴り始めから約45ms）を刃先がいちばん速い所（1段目は 0.15〜0.18秒）へ合わせる
+  if(mv.kind==='heavy'){ heavyRing.visible=true; } else if((typeof atkSndP==='function'?atkSndP():ATK_PROTO.on)&&P.weapon) P.atk.swingAt=(P.atk.id==='N1'&&PAR.on&&P.weapon==='nata2'&&PAR_BODYE.on&&PAR_BODYE.fx&&PAR_BODYE.v===1)?.14:P.atk.a0; /* 2026-12-12（F2）：F2 は a0 のまま。0.14秒だと 60Hz で鳴り始めが 0.15秒・山が 0.196秒になり、命中音（0.167秒）の後に風切りの山が来た（tools/par99f/sndsync.py） */ else sfx('swing'); // 2026-12-12（E2）：E+ の刃が加速する 0.14秒に風切り音を合わせる（音の山は鳴り始めから約45ms＝刃先がいちばん速い 0.17〜0.19秒） // 2026-12-04：振る音の山（鳴り始めから約45ms）を刃先がいちばん速い所（1段目は 0.15〜0.18秒）へ合わせる
   return true;
 }
 // v0.58：攻撃の向き（2026-11-12 ユーザー指摘「連続攻撃の向きを WASD で直せない」）
@@ -9377,7 +9388,10 @@ function damageEnemy(e,dmg,kind,fromAng,info=null){
   }
   const crit=mult>1||!!(info&&info.mv&&info.mv.counter);
   floatText(e.x,1.4+e.r*1.2,e.z,followUp?'連携 '+d:String(d),crit?'#f0c34a':'#ffffff',kind==='heavy'||crit);
-  spawnParticles(e.x,1,e.z,kind==='heavy'?10:6,(e.type==='monkey'||e.type==='mutant')?0xd0b090:0xc9503c,kind==='heavy'?6:4);
+  // 2026-12-13（F2 の1段目だけ）：打たれた時の破片（顔の高さ 1m に6個。黒い縁の多角形で、顔の欠けに見えた）を出さない。命中の印（刃の上の光の筋）に置き換える。
+  // 明るい色の3個を胸の高さに出す案も試したが、黒い縁が顔の前へ飛んだので、出さない方へ簡素化した。白い点滅・体の弾み・ダメージの数字・音はそのまま。性能は変えない
+  const f2N1=kind!=='heavy'&&info&&info.mv&&!info.sz&&P.atk&&P.atk.id==='N1'&&PAR.on&&PAR_BODYE.on&&PAR_BODYE.fx2&&PAR_BODYE.v>=1&&P.weapon==='nata2';
+  if(!f2N1) spawnParticles(e.x,1,e.z,kind==='heavy'?10:6,(e.type==='monkey'||e.type==='mutant')?0xd0b090:0xc9503c,kind==='heavy'?6:4);
   if(info&&WEAPONS[info.weapon]?.scale) spawnParticles(e.x,1.1,e.z,kind==='heavy'?10:6,WEAPONS[info.weapon].scale==='raw'?0x6a3a8a:0x7fdcff,kind==='heavy'?6:4); // v0.63：鱗の武器の火花（蒼鱗は青、変異鱗は暗い紫）
   // 反応
   if(e.mode==='field'&&['idle','return','notice','search','probe','threat'].includes(e.state)){ e.state=e.type==='monkey'?'kite':'chase'; e.st=0; e.f10pose=null; if(e.type==='bear') e.f10fought=true; } // 攻撃されたらすぐ戦闘（F10 の新しい状態からも）
@@ -11118,7 +11132,7 @@ function updatePlayer(dt){
     const a=P.atk, previous=a.t, moving=nataTravelOn(a); a.t+=dt;
     if(a.kind==='light'&&!a.chop){ if(!moving&&a.t<a.a1){ P.x+=Math.sin(P.facing)*a.lungeV*dt; P.z+=Math.cos(P.facing)*a.lungeV*dt; spd=Math.max(spd,a.lungeV); } } // v0.45：踏み込み中も足が歩く
     else if(a.t<a.a0){ const attackAim=a.aimAngle==null?P.facing:a.aimAngle; P.facing+=clamp(angDiff(P.facing,attackAim),-3*dt,3*dt); heavyRing.position.set(P.x,groundH(P.x,P.z)+0.06,P.z); const s=0.6+a.t/a.a0*1.2; heavyRing.scale.set(s,1,s); }
-    if(a.kind==='heavy'&&a.t>=a.a0&&!a.swung){ a.swung=true; heavyRing.visible=false; sfx(ATK_PROTO.on&&P.weapon?'heavySwingP':'heavySwing'); } // 比較試作：強攻撃の振る音（山は鳴り始めから約85ms＝振り下ろしの刃先がいちばん速い 0.45秒前後）
+    if(a.kind==='heavy'&&a.t>=a.a0&&!a.swung){ a.swung=true; heavyRing.visible=false; sfx((typeof atkSndP==='function'?atkSndP():ATK_PROTO.on)&&P.weapon?'heavySwingP':'heavySwing'); } // 比較試作：強攻撃の振る音（山は鳴り始めから約85ms＝振り下ろしの刃先がいちばん速い 0.45秒前後）
     if(a.swingAt!=null&&a.t>=a.swingAt){ a.swingAt=null; sfx('swingP'); } // 比較試作：振る音を刃が加速する時に
     if(moving){
       const delta=nataTravelAt(a.id,a.t*a.sp)-nataTravelAt(a.id,previous*a.sp);
@@ -11135,8 +11149,8 @@ function updatePlayer(dt){
         const close=a.mv.shape==='thrust'&&dist(P.x,P.z,e.x,e.z)-e.r<1.0; // 槍は密着すると威力が落ちる
         damageEnemy(e,weaponDmg(a.kind)*a.mul*(a.mv.multi&&a.wi===a.mv.multi.length-1?a.mv.lastMul:1)*(close?0.6:1),a.kind,P.facing,{mv:a.mv,weapon:P.weapon});
         S.hitstop=Math.max(S.hitstop,a.kind==='heavy'?0.09:0.05); S.shake=Math.max(S.shake,a.kind==='heavy'?0.3:0.12);
-        if(ATK_PROTO.on&&P.weapon){ atkProtoHit(e,hx,hy,hz,a.kind==='heavy'); } else sfx(a.kind==='heavy'?'heavyHit':'hit');
-        if(a.id==='N1'&&PAR.on&&PAR_BODYE.on&&PAR_BODYE.fx2&&PAR_BODYE.v>=2&&P.weapon==='nata2'&&typeof SLF!=='undefined'&&!SLF.hit) slashF2Hit(e,new THREE.Vector3(Math.cos(P.facing),-.55,-Math.sin(P.facing)).normalize()); }); }); // F2：命中の印（見た目だけ。1回の振りで1回） // 2026-12-04：強攻撃も試作の命中（音・火花・弾み）へ
+        if(ATK_PROTO.on&&P.weapon){ atkProtoHit(e,hx,hy,hz,a.kind==='heavy'); } else sfx((typeof atkSndP==='function'?atkSndP():ATK_PROTO.on)&&P.weapon?(a.kind==='heavy'?'heavyHitP':'hitP'):(a.kind==='heavy'?'heavyHit':'hit')); // 2026-12-13：音だけ案C も選べる
+        if(a.id==='N1'&&PAR.on&&PAR_BODYE.on&&PAR_BODYE.fx2&&PAR_BODYE.v>=1&&P.weapon==='nata2'&&typeof SLF!=='undefined'&&!SLF.hit) slashF2Hit(e,new THREE.Vector3(Math.cos(P.facing),-.55,-Math.sin(P.facing)).normalize()); }); }); // F2：命中の印（見た目だけ。1回の振りで1回） // 2026-12-04：強攻撃も試作の命中（音・火花・弾み）へ
     if(a.chop&&!a.chopDone&&a.t>=a.a0){ a.chopDone=true; f4Hit(a.chop,a.kind); }
     if(a.landed&&!a.durDone&&P.weapon){ a.durDone=true; /* v0.45：素手は耐久を消費しない */ const before=P.dur; P.dur=Math.max(0,P.dur-p3cWear(P.weapon)); /* v0.85：鍛え直した武器は長もち */ if(before>0&&P.dur===0){ toast('武器が刃こぼれした！ 作業台で手入れを（木材1）',true); } }
     if(P.buffer&&!a.chop&&a.t>=a.chainT&&a.t<a.dur){ const b=takeBuffer(); if(b) startAttack(b.k,b.aim); }
@@ -11307,7 +11321,7 @@ function animatePlayer(dt,spd){
   const W=pm.motion47||(pm.motion47={ck:0,lf:0,ls:0});
   const fam=P.weapon?famOf(P.weapon):'unarmed';
   const enabled=ATK_PROTO.on&&ATK_PROTO.step&&pm.classic&&weaponMesh&&fam==='nata'&&!P.dead&&!P.dodge&&P.stagger<=0;
-  const parActive=PAR.on&&!TRUCK.drive&&pm.classic&&P.weapon==='nata2'&&weaponMesh&&!ATK_PROTO.move&&!P.dead&&!P.dodge&&P.stagger<=0&&(P.atk?P.atk.id==='N1'&&!P.atk.chop:(PAR_RUNCFG.on||spd<=2.8));
+  const parActive=PAR.on&&!TRUCK.drive&&pm.classic&&P.weapon==='nata2'&&weaponMesh&&!ATK_PROTO.move&&!P.dead&&!P.dodge&&P.stagger<=0&&(P.atk?P.atk.id==='N1'&&!P.atk.chop&&PAR.n1!==false:(PAR_RUNCFG.on||spd<=2.8));
   if(W.nataMove&&W.nataMove===P.atk&&P.weapon!==W.footWeapon) W.interruptedMove=P.atk;
   if(W.interruptedMove!==P.atk) W.interruptedMove=null;
   const nataAttack=enabled&&P.atk!==W.interruptedMove?P.atk:null;
@@ -11337,7 +11351,9 @@ function animatePlayer(dt,spd){
   const T=S.time,foe=cam.foe&&cam.foe.state!=='dead'&&dist(P.x,P.z,cam.foe.x,cam.foe.z)<9;
   const want=P.atk||P.dodge||foe?1:0;W.ck=lerp(W.ck,want,1-Math.exp(-dt*10));
   const ck=W.ck,fl=0;P.walk+=dt*spd*2.15;const amp=Math.min(1,spd/5.5),idle=1-amp,w=P.walk,sw=Math.sin(w)*amp;
-  const keyCut=parActive&&P.atk&&enabled&&ATK_PROTO.snd!=='B'&&ATK_PROTO.stance!=='B';
+  // 2026-12-13（独立化）：PA-R の1段目 A（keyCut）は、右手持ちの条件だけで決める。前は比較試作（ATK_PROTO.on・step）と音の案（snd!=='B'）にも縛られ、
+  // 本編（比較試作が無効）と音 B では旧1段目になって鉈が体の左手へ瞬間移動した（tools/par100/couple.py）。音の切り替えで動きが変わらない。構え B（別の動きの案）は今までどおり
+  const keyCut=parActive&&P.atk&&pm.classic&&weaponMesh&&fam==='nata'&&!P.dead&&!P.dodge&&P.stagger<=0&&ATK_PROTO.stance!=='B';
   if(!keyCut) slashTick(P.atk,dt);
   const F={rootY:Math.abs(Math.sin(w))*0.025*amp,fwd:0,yoff:0,sq:1,
    hipX:0.035*amp,hipY:Math.sin(w)*.045*amp,hipZ:0,
@@ -11636,7 +11652,7 @@ function animatePlayer(dt,spd){
 // PA-R は classic の鍛えた鉈だけ。計算用の節点はシーン／スケルトンに登録しない。
 // 2026-12-12：既定を有効に（2026-12-11 総監督の PC 実機検収で、鞘・通常歩行・通常走行・警戒歩行・戦闘走行・移動の操作性が合格し、今の移動の動きを PA-R の採用の基準にした＝docs/par/accept-move.md）。
 // 右手で持つ握りの都合で、1段目は PA-R の A（第96回の作り）になる（正式採用ではない。docs/par/adoption.md）。保存はしない（セーブ・設定のキーに入れない）。
-const PAR={on:true};
+const PAR={on:true,n1:true}; // on：移動・装備（採用）。n1：1段目を PA-R の A で振るか（暫定的な技術上の既定値。false で旧1段目＝体の左手へ持ち替わる。2026-12-13 の独立化の調査 docs/par/independence.md）
 function parRig(model){
   const bones=[],base={},work={},root=new THREE.Object3D();
   model.body.traverse(bone=>{
@@ -12189,10 +12205,14 @@ const P97_K={
 };
 // 2026-12-12（PA-R E：右手・右足の斜め斬撃。Claude）：制作方式 D の4層のまま、主要ポーズと値を E 専用に作った比較試作（docs/par/slash98.md。試作の元 tools/par97/bodyE.js）。
 // 体の右足（前足）で大きく踏み込み、鉈を右肩の上に高く立てた振りかぶりから、体の左下・後ろへ抜ける斜めの斬撃。**既定は無効**（on:false）。見た目だけで、命中は変えない（判定の仮設計は PAR_HITE）。
-const PAR_BODYE={on:false,v:0,fx:false,fx2:false,pole:0,poleTbl:null}; // 2026-12-12（E-Final）：v:2＝F1（E1＋空いた手＝体の左の腕の演技 p99Free）、fx2：F2（F1＋斬撃の演出の作り直し・命中の印・音の時刻）。どれも既定は無効
+const PAR_BODYE={on:false,v:0,fx:false,fx2:false,armIK:false,pole:0,poleTbl:null}; // armIK：F1 の空いた手を前の作り（手首の目標の IK と重みの混ぜ）にする（比べる用）。既定は false＝関節の主要ポーズ（P99F_FK） // 2026-12-12（E-Final）：v:2＝F1（E1＋空いた手＝体の左の腕の演技 p99Free）、fx2：F2（F1＋斬撃の演出の作り直し・命中の印・音の時刻）。どれも既定は無効
 // F1：空いた手（体の左＝コードの armR・foreR・handR）の手首の目標。体の左の肩からの位置を、攻撃を始めた時の P の向きの座標（x 体の左・y 上・z 前、m）で（胸の向きの座標では、胸が左へ大きく回る振り抜きで「左」が背中側になり、手が背中へ入った）、攻撃の時計で引く（体と腕の時間の写像とは別の独立の曲線）。
 // 振りかぶりで斜め左前へ伸ばして的を指す（胸を右へひねった張りを見せる）→ 斬撃の直前から肘で後ろへ引き込む（胸が左へ回る力に見える。胸より少し先に動き出す）→ 振り抜きで左後ろへ開いて釣り合いを取る（行き過ぎてから戻る）→ 残心の間もゆっくり下がる → 構えへ戻る。
 // 肘の向き（pole、同じ P の座標）・手首の曲げ（手の塊の向き。指の骨は無い）も同じ時計。目標は臨界減衰のばねで追う（重なりと追従。揺れ戻しは出ない）。
+// 2026-12-13（F1 の作り直し）：空いた手（体の左＝コードの armR・foreR・handR）を、肩（上腕の回転 X・Y・Z、胸の中の局所）・肘（前腕の曲げ）・手首（曲げ）の
+// 主要ポーズで一体に作る。攻撃の時計で引き、肘は肩より lag[0] 秒、手首は lag[1] 秒遅らせる（重なり）。始まりと終わりは構えの姿勢そのもの（null）なので、
+// 戻りで IK と構えを混ぜて腕が胴を通ることがない（前の作りの攻撃の後の 3.6cm の原因）。値は tools/par100/armsearch.py で、補間の途中と戻りを含めて表示の面の貫通を確かめて決めた。
+const P99F_FK={keys:[[0,null],[0.09,[-121.6, 33.8, 55.5, -29.8, 6.9]],[0.12,[-105.8, 31.8, 30.0, -30.5, -0.8]],[0.15,[-0.0, 5.9, 3.7, -96.5, 1.4]],[0.2,[-28.3, 15.0, 20.0, -65.6, -34.6]],[0.26,[-33.0, 16.6, 26.6, -60.5, -37.8]],[0.36,[-16.2, 21.0, 22.4, -63.9, -35.2]],[0.48,[-34.5, 35.5, 11.0, -45.1, -52.5]],[0.62,null]],lag:[.012,.028]}; // 値：[上腕 X・Y・Z（度、胸の中の局所 XYZ）, 前腕の曲げ（度）, 手首の曲げ（度）]。0.09 振りかぶり・0.12 溜め・0.15 引き込み・0.20 振り抜き・0.26 行き過ぎから戻り・0.36 残心・0.48 戻る途中（tools/par100/armsearch.py の1回目。中割りを足した2回目は補間の途中の貫通が増えたので使わない）
 const P99F_ARM={
   wr:[[.045,[.27,-.32,.22]],[.090,[.32,-.09,.41]],[.115,[.33,-.05,.42]],[.133,[.32,-.16,.22]],[.153,[.30,-.28,0]],[.180,[.44,-.18,-.12]],[.215,[.47,-.14,-.15]],[.26,[.46,-.17,-.15]],[.34,[.45,-.21,-.17]],[.44,[.39,-.32,-.11]],[.52,[.30,-.44,-.01]]], // 残心：左手は高めで後ろに残す（腰の左へ下げると、左へ振り抜いた鉈の腕と 4.8〜7.2cm 重なった）。2026-12-12 独立審査の指摘（振りかぶりが対称・残心が伸びた棒）を直した版は攻撃の後に上腕が胴へ 3.6cm 入り、2回直しても消えなかったので戻した（docs/par/slash-final.md §8）
   pole:[[0,[.45,-1,-.30]],[.09,[.60,-1,0]],[.12,[.55,-1,0]],[.155,[.30,-.50,-1]],[.22,[.50,-.60,-.70]],[.36,[.45,-.85,-.50]],[.62,[.45,-1,-.30]]],
@@ -12290,7 +12310,7 @@ function p97ToW(b,v){ return new THREE.Vector3(P.x+v.x*b.cf+v.z*b.sf, groundH(P.
 function p97ToP(b,w){ const dx=w.x-P.x, dz=w.z-P.z; return new THREE.Vector3(dx*b.cf-dz*b.sf, w.y-groundH(P.x,P.z), dx*b.sf+dz*b.cf); }
 // 攻撃の始まり：表示している今の姿勢（前のコマ）から、手首・鉈の向き・足を測る
 function p97Begin(s,a){
-  const E=PAR_BODYE.on, E1=E&&PAR_BODYE.v>=1, F1=E&&PAR_BODYE.v>=2, b={E,E1,F1,F2:F1&&PAR_BODYE.fx2,fx:E1&&!F1&&PAR_BODYE.fx,wA:E1?P99_WARP.A:null,wB:E1?P99_WARP.B:null,K:E1?P99_K:E?P98_K:P97_K,end:E?.62:.58,swing:E?[.03,.06,.48,.62]:[.035,.07,.42,.58],pitchW:E?.3:PAR_BODY97.pitchW,a,t:0,tail:false,O:{x:P.x,z:P.z,f:P.facing},sf:Math.sin(P.facing),cf:Math.cos(P.facing),hs:null};
+  const E=PAR_BODYE.on, E1=E&&PAR_BODYE.v>=1, F1=E&&PAR_BODYE.v>=2, b={E,E1,F1,armIK:F1&&PAR_BODYE.armIK,F2:E1&&PAR_BODYE.fx2,fx:E1&&!F1&&!PAR_BODYE.fx2&&PAR_BODYE.fx,wA:E1?P99_WARP.A:null,wB:E1?P99_WARP.B:null,K:E1?P99_K:E?P98_K:P97_K,end:E?.62:.58,swing:E?[.03,.06,.48,.62]:[.035,.07,.42,.58],pitchW:E?.3:PAR_BODY97.pitchW,a,t:0,tail:false,O:{x:P.x,z:P.z,f:P.facing},sf:Math.sin(P.facing),cf:Math.cos(P.facing),hs:null};
   b.entry=(s.pose.length?s.pose:PAR_GUARD[0]).slice(0,26);
   b.feet0=s.feet.map(f=>({toe:f.toe.clone(),yaw:f.yaw}));
   pm.g.updateMatrixWorld(true);
@@ -12344,14 +12364,19 @@ function p98Feet(s,b,t){
   L.roll=pl.L.roll*ease(p)*(1-ease(u3));
 }
 function p97Pose(s,b,t){
+  const tc=t; // 攻撃の時計（空いた手の主要ポーズはこれで引く）
   if(b.wB) t=p99Warp(b.wB,t);
   const K=b.K, sc=pm.root.scale.y, pose=b.entry.slice();
   const moved=(P.x-b.O.x)*b.sf+(P.z-b.O.z)*b.cf;
   pose[0]+=p97Curve(K.pelX,t)/sc; pose[1]+=(p97Curve(K.pelZ,t)-moved)/sc; pose[2]+=p97Curve(K.pelY,t)/sc;
   pose[3]+=p97Curve(K.pelPit,t); pose[4]+=p97Curve(K.pelYaw,t); pose[5]+=p97Curve(K.pelRol,t);
   pose[6]+=p97Curve(K.chPit,t); pose[7]+=p97Curve(K.chYaw,t); pose[8]+=p97Curve(K.chRol,t);
-  if(!b.F1){ pose[16]+=p97Curve(K.frX,t); pose[18]+=p97Curve(K.frZ,t); pose[19]+=p97Curve(K.frE,t); } // F1 は空いた手を p99Free（IK と独立の曲線）で動かす
+  if(!b.F1){ pose[16]+=p97Curve(K.frX,t); pose[18]+=p97Curve(K.frZ,t); pose[19]+=p97Curve(K.frE,t); } // F1 は空いた手を別に動かす
+  let flex=0;
+  if(b.F1&&!b.armIK){ const e=[b.entry[16],b.entry[17],b.entry[18],b.entry[19],0], KK=P99F_FK.keys.map(([k,v])=>[k,v||e]), at=(j,tt)=>p97Curve(KK.map(([k,v])=>[k,v[j]]),tt);
+    pose[16]=at(0,tc); pose[17]=at(1,tc); pose[18]=at(2,tc); pose[19]=at(3,tc-P99F_FK.lag[0]); flex=at(4,tc-P99F_FK.lag[1]); }
   parApplyKey(s,pose);
+  if(flex) s.base.handR.rotation.x+=flex*D2R; // 手首の曲げ（度）。指の骨は無い
   s.pose=b.entry.slice(); // 次の攻撃・歩きへの入りは、攻撃を始めた時の姿勢（キーの差分を重ねない）
 }
 function p97Arm(s,b,t){
@@ -12518,7 +12543,7 @@ function parAnimate(dt,spd,near,keyCut){
       foot.quaternion.slerp(s.base['foot'+side].quaternion,w);
     }
   }
-  if(b97){ s.root.updateMatrixWorld(true); p97Arm(s,b97,b97.t); if(b97.F1) p99Free(s,b97,b97.t); p97Head(s,b97,b97.t); }
+  if(b97){ s.root.updateMatrixWorld(true); p97Arm(s,b97,b97.t); if(b97.F1&&b97.armIK) p99Free(s,b97,b97.t); p97Head(s,b97,b97.t); }
   parDisplay(s);
   if(!b97) p97Blend(s,dt);
   parWeapon(s,(keyCut||b97)?null:a);
@@ -22267,6 +22292,7 @@ function defensePreviewProtoLabel(){
   const st=$('atkStance'); if(st){ st.disabled=!ATK_PROTO.on; st.textContent='戦闘の構え：案'+ATK_PROTO.stance+({A:'（機敏な警戒型・推薦）',B:'（力強い対峙型）',C:'（落ち着いたサバイバー型）'}[ATK_PROTO.stance]||''); }
   const pr=$('parProto'); if(pr&&typeof PAR!=='undefined') pr.textContent=PAR.on?'PA-R の動き：採用・有効（既定。2026-12-11 の検収で合格）':'PA-R の動き：無効＝旧仕様（第92回までの動き・比べる用）';
   const sp=$('parSpeed'); if(sp&&typeof PAR_SPEED!=='undefined'){ sp.disabled=!PAR.on; sp.textContent=PAR_SPEED.on?'移動の速さ：採用（既定。歩き 約1.51m/s・警戒歩行 約1.24m/s。走りは同じ）':'移動の速さ：従来＝旧仕様（歩き・警戒歩行 約2.48m/s。比べる用）'; }
+  const as=$('atkSnd'); if(as&&typeof ATK_SND!=='undefined') as.textContent='打撃音：'+({proto:'比較試作に従う（今は'+(ATK_PROTO.on?'案'+ATK_PROTO.snd:'今の音')+'）',C:'案C だけ（ほかの演出はそのまま）',cur:'今の音（ほかの演出はそのまま）'}[ATK_SND.mode]||ATK_SND.mode);
   const r=$('combatRespawn'); if(r) r.disabled=!defensePreviewDuelN;
 }
 if($('combatProto')){
@@ -22279,6 +22305,8 @@ if($('combatProto')){
   if($('atkMove')) $('atkMove').onclick=()=>{ if(!ATK_PROTO.on) return; ATK_PROTO.move=!ATK_PROTO.move; defensePreviewProtoLabel(); };
   // 2026-12-05：戦闘の構えの3案（A 機敏な警戒型＝推薦・B 力強い対峙型・C 落ち着いたサバイバー型）を比べる。比較試作が有効な時だけ
   if($('atkStance')) $('atkStance').onclick=()=>{ if(!ATK_PROTO.on) return; ATK_PROTO.stance={A:'B',B:'C',C:'A'}[ATK_PROTO.stance]||'A'; defensePreviewProtoLabel(); };
+  // 2026-12-13：打撃音だけの切り替え（比較試作に従う → 今の音 → 案C だけ → 比較試作に従う）。火花・体の弾み・カメラ・主要ポーズ・接地・構えは変わらない（tools/par100/couple.py）。保存しない
+  if($('atkSnd')&&typeof ATK_SND!=='undefined') $('atkSnd').onclick=()=>{ ATK_SND.mode={proto:'cur',cur:'C',C:'proto'}[ATK_SND.mode]||'proto'; defensePreviewProtoLabel(); };
   $('combatRespawn').onclick=()=>{ if(!defensePreviewDuelN) return; defensePreviewDuel(defensePreviewDuelN); P.hp=P.maxHp; toast('通常猿を出し直した（体力は満タン）'); };
   // 2026-12-05：PA-R の最初の試作（鍛えた鉈 Lv2 の待機・歩き・止まる・構え・1段目・戻り）。独立検証版は開いた時から有効。押すと第92回までの動きと切り替わる
   // 2026-12-12：PA-R は本編の既定になった（index.html の PAR.on=true）。ここでは念のため既定へそろえるだけ。比べる切り替えは開発者用の欄（閉じた details）へ移した。保存しないので、読み直すと既定に戻る
@@ -22292,11 +22320,11 @@ if($('combatProto')){
   // 2026-12-12（E-Final）：「1段目の比較」は今の検証対象だけ（A → F0＝E1 → F1＝E1＋空いた手の演技 → F2＝F1＋斬撃・命中の演出・音の時刻 → A）。命中の判定はどれも A と同じ。
   // 前の候補（B・C・D・E・E＋判定B・E1＋判定B・E2・E2＋判定B）は開発者用の閉じた欄の「1段目の前の候補」で選ぶ（ボタンを一時停止の画面の表に足すと KI-12 が出たので、閉じた欄の中に置く）。
   if($('n1Cmp')&&typeof PAR_N1FX!=='undefined'){ const has97=typeof PAR_BODY97!=='undefined', hasE=typeof PAR_BODYE!=='undefined'&&typeof PAR_HITE!=='undefined';
-    const cur=()=>{ if(hasE&&PAR_BODYE.on){ if(PAR_BODYE.v>=2) return PAR_BODYE.fx2?'F2':'F1'; const k=(PAR_BODYE.v>=1?(PAR_BODYE.fx?'E2':'E1'):'E')+(PAR_HITE.on?'B':''); return k==='E1'?'F0':k; }
+    const cur=()=>{ if(hasE&&PAR_BODYE.on){ if(PAR_BODYE.fx2) return 'F2'; if(PAR_BODYE.v>=2) return 'F1'; const k=(PAR_BODYE.v>=1?(PAR_BODYE.fx?'E2':'E1'):'E')+(PAR_HITE.on?'B':''); return k==='E1'?'F0':k; }
       return has97&&PAR_BODY97.on?'D':PAR_HITPHASE.on?'C':(PAR_N1FX.trail?'B':'A'); };
-    const NAME={A:'A（現行 852ae33）',F0:'F0＝E1（勢いの速度配分。見た目だけ）',F1:'F1（F0＋空いた手＝体の左の腕の演技。見た目だけ）',F2:'F2（F1＋斬撃の演出の作り直し・命中の印・風切りと踏み込みの音の時刻。命中の判定は同じ）',
+    const NAME={A:'A（現行 852ae33）',F0:'F0＝E1（勢いの速度配分。見た目だけ）',F1:'F1（F0＋空いた手＝体の左の腕の演技。見た目だけ）',F2:'F2（F0＝E1 の体＋斬撃の演出の作り直し・命中の印・踏み込みの音。命中の判定は同じ）',
       B:'B（流線・始まりのなめらかさ）',C:'C（比較試験：命中の位相を遅らせる。命中の性能が少し違う）',D:'D（全身動作の再建試験）',E:'E（右手・右足の斜め斬撃）',EB:'E＋判定 B（命中の性能が変わる・検証用）',E1B:'E1＋判定 B（検証用）',E2:'E2（E1＋前の流線・音の時刻）',E2B:'E2＋判定 B（検証用）'};
-    const set=n=>{ PAR_N1FX.trail=PAR_N1FX.ease=(n==='B'||n==='C'); PAR_HITPHASE.on=(n==='C'); if(has97) PAR_BODY97.on=(n==='D'); if(hasE){ PAR_BODYE.on=n[0]==='E'||n[0]==='F'; PAR_BODYE.v=n[0]==='F'?(n==='F0'?1:2):(n.startsWith('E1')||n.startsWith('E2'))?1:0; PAR_BODYE.fx=n.startsWith('E2'); PAR_BODYE.fx2=(n==='F2'); PAR_HITE.on=n[0]==='E'&&n.length>1&&n.endsWith('B'); } };
+    const set=n=>{ PAR_N1FX.trail=PAR_N1FX.ease=(n==='B'||n==='C'); PAR_HITPHASE.on=(n==='C'); if(has97) PAR_BODY97.on=(n==='D'); if(hasE){ PAR_BODYE.on=n[0]==='E'||n[0]==='F'; PAR_BODYE.v=n[0]==='F'?(n==='F1'?2:1):(n.startsWith('E1')||n.startsWith('E2'))?1:0; PAR_BODYE.fx=n.startsWith('E2'); PAR_BODYE.fx2=(n==='F2'); PAR_HITE.on=n[0]==='E'&&n.length>1&&n.endsWith('B'); } };
     const lab=()=>{ const c=cur(); $('n1Cmp').textContent='1段目の比較：'+(NAME[c]||c); const o=$('n1Old'); if(o) o.textContent='1段目の前の候補：'+(['A','F0','F1','F2'].includes(c)?'選んでいない':NAME[c]); };
     $('n1Cmp').onclick=()=>{ const n={A:'F0',F0:'F1',F1:'F2',F2:'A'}[cur()]||'A'; set(n); lab(); };
     if($('n1Old')) $('n1Old').onclick=()=>{ const L=['B','C',has97?'D':null,hasE?'E':null,hasE?'EB':null,hasE?'E1B':null,hasE?'E2':null,hasE?'E2B':null].filter(Boolean), c=cur(), i=L.indexOf(c); set(i<0?L[0]:(i+1<L.length?L[i+1]:'A')); lab(); };
