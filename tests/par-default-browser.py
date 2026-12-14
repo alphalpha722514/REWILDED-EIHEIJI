@@ -54,7 +54,7 @@ async def main():
         HITREC = """(()=>{ const rec=[]; const o=sfx; sfx=(k,...a)=>{ rec.push(k+((k==='hitP'||k==='heavyHitP')?':'+atkHitV():'')+(k==='swingP'?':'+atkSndV():'')+'@'+(P.atk?P.atk.id:'-')); return o(k,...a); };
           try{ for(const e of enemies) if(!e.removed&&e.state!=='dead'&&dist(e.x,e.z,P.x,P.z)<12){ e.x+=40; }
             const e=spawnEnemy('monkey',P.x+Math.sin(P.facing)*1.6,P.z+Math.cos(P.facing)*1.6,'duel',{aggro:false}); e.hp=e.maxHp=999; setState(e,'stun'); e.stunT=99;
-            P.atk=null; P.buffer=null; P.st=100; for(let i=0;i<5;i++) f11Sim(1/60); tryAttack('light',P.facing); for(let i=0;i<50;i++) f11Sim(1/60); removeEnemy(e); }
+            P.atk=null; P.buffer=null; P.st=100; for(let i=0;i<5;i++) f11Sim(1/60); tryAttack(window.__hk||'light',P.facing); for(let i=0;i<70;i++) f11Sim(1/60); removeEnemy(e); }
           finally{ sfx=o; } return rec; })()"""
 
         async def title(url):
@@ -95,6 +95,8 @@ async def main():
         check(act['par93'] and act['mount'], f'通常の試遊版：鍛えた鉈を持つと PA-R の動きが動き、鉈は体の右手 {act}')
         rec = await ev(HITREC)
         check(any(k.startswith('hitP:C@') for k in rec) and 'swing@N1' in rec and not any(k.startswith('swingP') or k.startswith('hit@N1') for k in rec), f'通常の試遊版：実際の命中で、命中音は案C・振る音は前の音（音の呼び出しの記録。聴いていない）{rec}')
+        await ev("window.__hk='heavy'; 0"); rech = await ev(HITREC); await ev("window.__hk=null; 0")
+        check(any(k.startswith('heavyHit@') for k in rech) and not any(k.startswith('heavyHitP') for k in rech), f'通常の試遊版：強攻撃の命中は前の音のまま（案C の採用は通常攻撃だけ・強攻撃は未承認）{rech}')
         await ev("saveGame(); 0"); await title(url)
         await page.locator('#btnContinue').click(); await page.wait_for_function("window.__ev(\"S.mode==='playing'\")"); await page.wait_for_timeout(1000)
         f = await ev(flags); check(f['par'] and f['sp'] and f['hit'] == 'C', f'通常の試遊版・読み直し→つづきから {f}')

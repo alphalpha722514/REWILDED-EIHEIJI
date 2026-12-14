@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""第一段攻撃の完成候補版と研究版（2026-12-14、PA-R 最終改善・追加研究の指示書 §8）を、独立検証版から作る。
+使い方：python3 tools/build-par-research.py   （先に previews/p3f-defense-check/index.html を作っておく）
+- A previews/par-n1-final/      完成候補：E1 の体＋F2 の演出＋改善した斬撃（PAR_SLASH）＋微強化した照準の補助（AIM_AST）・現行の骨格・現行のカメラ
+- B previews/par-clavicle/      鎖骨の研究：A＋骨格の切り替え（現行／鎖骨・手首を保つ／鎖骨・腕ごと）
+- C previews/par-camera/        カメラの研究：A＋カメラの切り替え（A 現行／B 左後方25°／C 右後方25°）
+- D previews/par-combo/         組み合わせ：A＋骨格とカメラの両方の切り替え
+- 独立検証版の保存のキー（eiheiji_p3fdefensecheck_…）を版ごとの別の頭に置き換える（本編・ほかの試遊版のセーブと混ざらない）。
+- 切り替えは一時停止の画面の「研究版の切り替え」に出す。保存しない（読み直すと各版の既定に戻る）。本編（index.html）の既定は変えない。
+"""
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / 'previews/p3f-defense-check/index.html'
+SLASH_V = 4   # 完成候補の斬撃の案（比較の結果で決める）
+VERS = {
+    'par-n1-final': ('eiheiji_parA_', 'A 第一段攻撃・完成候補版', []),
+    'par-clavicle': ('eiheiji_parB_', 'B 鎖骨の比較研究版', ['clav']),
+    'par-camera': ('eiheiji_parC_', 'C カメラの比較研究版', ['cam']),
+    'par-combo': ('eiheiji_parD_', 'D 組み合わせ研究版', ['clav', 'cam']),
+}
+
+INIT = r"""
+// 2026-12-14：%NAME%（tools/build-par-research.py が独立検証版から作る。保存しない切り替え）
+(function init(){
+  // 本体の作り（PAR_SLASH などと比較の欄）ができるまで待つ（three.js を読み込んでから本体が動く）
+  if(typeof PAR_SLASH==='undefined'||typeof AIM_AST==='undefined'||!document.getElementById('n1Cmp')){ setTimeout(init,100); return; }
+  const OPT=%OPTS%;
+  function base(){ PAR_BODYE.on=true; PAR_BODYE.v=1; PAR_BODYE.fx=false; PAR_BODYE.fx2=true; PAR_HITE.on=false; PAR_SLASH.v=%SV%; AIM_AST.v=1; }
+  base();
+  const box=document.createElement('div'); box.id='parResearch'; box.style.cssText='margin:6px 0 10px';
+  box.innerHTML='<div class="lbl">%NAME%（研究版の切り替え・保存しない）</div><div class="btns" style="flex-wrap:wrap"></div>';
+  const row=box.querySelector('.btns');
+  const btn=(id,lab,fn)=>{ const b=document.createElement('button'); b.type='button'; b.id=id; b.onclick=()=>{ fn(); b.textContent=lab(); }; b.textContent=lab(); row.appendChild(b); return b; };
+  btn('parSlashV',()=>'斬撃エフェクト：'+['0 前の F2','1 弧を長く','2 体越し・強い縁','3 ＋はっきりした命中の印','4 三日月の弧'][PAR_SLASH.v]+(PAR_SLASH.v===%SV%?'（候補）':''),()=>{ PAR_SLASH.v=(PAR_SLASH.v+1)%5; });
+  btn('parAimV',()=>'照準の補助：'+(AIM_AST.v?'微強化（届く範囲の獣は 50°）':'前の補助（40°）'),()=>{ AIM_AST.v=AIM_AST.v?0:1; });
+  if(OPT.includes('clav')) btn('parClavV',()=>'骨格：'+(!PAR_CLAV.on?'現行':PAR_CLAV.keepWrist?'鎖骨あり（手首を保つ）':'鎖骨あり（腕ごと動く）'),()=>{ if(!PAR_CLAV.on){ PAR_CLAV.on=true; PAR_CLAV.keepWrist=true; } else if(PAR_CLAV.keepWrist) PAR_CLAV.keepWrist=false; else { PAR_CLAV.on=false; PAR_CLAV.keepWrist=true; } });
+  if(OPT.includes('cam')) btn('parCamV',()=>'カメラ：'+({0:'A 現行','-25':'B 左後方25°','25':'C 右後方25°'}[CAM_CMP.yawOff]),()=>{ CAM_CMP.yawOff={0:-25,'-25':25,25:0}[CAM_CMP.yawOff]; });
+  const anchor=document.getElementById('n1Cmp'); const area=anchor&&anchor.closest('.btns');
+  if(area&&area.parentNode) area.parentNode.insertBefore(box,area); else document.body.appendChild(box);
+  // 1段目の比較の表示を F2 にそろえる（独立検証版の切り替えの表示）
+  if(anchor){ for(let i=0;i<3&&!/^1段目の比較：F2/.test(anchor.textContent);i++) anchor.click(); base(); }
+})();
+"""
+
+
+def main():
+    src = SRC.read_text(encoding='utf-8')
+    for d, (prefix, name, opts) in VERS.items():
+        html = src.replace('eiheiji_p3fdefensecheck_', prefix)
+        html = html.replace('<title>REWILDED　EIHEIJI</title>', f'<title>REWILDED　EIHEIJI {name}</title>', 1)
+        init = INIT.replace('%NAME%', name).replace('%OPTS%', repr(opts).replace("'", '"')).replace('%SV%', str(SLASH_V))
+        anchor = '// タイトル\nconst hasSave='  # 本体の作りの中（独立検証版の切り替えと同じ所）に入れる。本体の変数は大域でないので、ページの最後の別の script からは見えない
+        assert html.count(anchor) == 1
+        html = html.replace(anchor, init + anchor)
+        out = ROOT / 'previews' / d / 'index.html'; out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(html, encoding='utf-8'); print(out, name)
+
+
+if __name__ == '__main__':
+    main()

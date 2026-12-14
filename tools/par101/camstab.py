@@ -21,11 +21,12 @@ ROOT = Path(sys.argv[1]).resolve(); OUTJ = Path(sys.argv[2])
 VIEWS = [tuple(int(x) for x in v.split('x')) for v in os.environ.get('CS_VIEWS', '1280x720').split(',')]
 FPS = [int(x) for x in os.environ.get('CS_FPS', '20,30,60').split(',')]
 FIX = [int(x) for x in os.environ.get('CS_FIX', '0,1').split(',')]
+YAWS = [int(x) for x in os.environ.get('CS_YAW', '0').split(',')]  # 2026-12-14：CAM_CMP.yawOff（0＝現行・−25＝左後方・25＝右後方）
 SCEN = os.environ.get('CS_SCEN', 'ki01,slide,manual,orbit').split(',')
 
 RUN = r"""((cfg)=>{
   const dt=1/cfg.fps, out=[]; F11.hold=true; S.hitstop=0; S.slowmo=0; S.shake=0;
-  if(typeof CAM_FIX!=='undefined') CAM_FIX.on=!!cfg.fix;
+  if(typeof CAM_FIX!=='undefined') CAM_FIX.on=!!cfg.fix; if(typeof CAM_CMP!=='undefined') CAM_CMP.yawOff=cfg.yaw||0; // 2026-12-14：CS_YAW（カメラの比較）
   PAR.on=cfg.par; ATK_PROTO.on=true; ATK_PROTO.step=true; ATK_PROTO.cam=!!cfg.pcam; cam.atkP=0; cam.atkHold=0; cam.manualT=0; cam.dragDX=0; keys.clear?.(); joy.id=null; joy.x=0; joy.y=0;
   const L=P3F_SITE.left; const e=enemies.find(o=>o.mode==='duel'&&!o.removed&&o.state!=='dead');
   for(const o of enemies) if(o!==e&&o.mode==='duel'&&!o.removed){ o.x=L.x-30; o.z=L.z; setState(o,'stun'); o.stunT=999; }
@@ -105,8 +106,9 @@ async def main():
             await ev(pg, "for(const e of enemies) if(e.mode==='duel'&&!e.removed){ e.aggro=false; setState(e,'stun'); e.stunT=999; } SZ.x=P3F_SITE.left.x+25; SZ.z=P3F_SITE.left.z; SZ.order='wait'; 0")
             for c in cases:
                 for fps in FPS:
+                  for yaw in YAWS:
                     for fix in FIX:
-                        cfg = {**c, 'fps': fps, 'fix': fix}
+                        cfg = {**c, 'fps': fps, 'fix': fix, 'yaw': yaw}
                         r = await pg.evaluate('(c)=>window.__ev(c)', f"({RUN})({json.dumps(cfg)})")
                         m = metrics(r['rows'], r['settle'], fps)
                         row = {'view': f'{w}x{h}', **cfg, **m}
