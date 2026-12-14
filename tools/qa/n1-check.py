@@ -6,6 +6,7 @@
 - 毎コマ：鉈を持つ手（見た目の鉈の握りに近い手：R=体の右・L=体の左）・鞘の体に対する位置の跳び・足裏の高さと接地中のずれ・表示の面の貫通（mesh-check.js）・
   見た目の刃（武器の模型の刃の点の刃元と刃先）と判定（swingPts の刃元と刃先）の差を、主人公の向きで前後・左右（体の右が＋）・上下に分けて。
 - ゲームの時計は止めて、1コマ（1/Hz 秒）ずつ f11Sim で進める（20・30・60 コマ相当）。
+- 2026-12-14：N1C_RICH=1 で、関節の角度・通常カメラに映した肩・肘・手首・部位の位置（速度は後で差を取る）・肘の3次元と画面の角度・画面の中の主人公と敵の重なり・ダメージの数字と体力の帯・歩きの足と走りの位相・カメラも残す（tools/par101/probe-summary.py で集計）。
 """
 import asyncio, json, os, sys
 from pathlib import Path
@@ -28,10 +29,32 @@ function bladeEnds(){ const m=weaponMesh; if(!m||!m.visible) return null; m.upda
 function handOf(){ const m=weaponMesh; if(!m||!m.visible) return null; const g=V(); m.getWorldPosition(g); const hR=V(), hL=V(); pm.armL.userData.hand.getWorldPosition(hR); pm.armR.userData.hand.getWorldPosition(hL); const dR=g.distanceTo(hR), dL=g.distanceTo(hL); return [dR<dL?'R':'L',+Math.min(dR,dL).toFixed(3)]; }
 function sheathRel(){ const h=(typeof HOL!=='undefined'&&HOL.hip&&HOL.hip.visible)?(HOL.sheath&&HOL.sheath.visible?HOL.sheath:HOL.hipBox):null; if(!h) return null; const p=V(); h.getWorldPosition(p); pm.body.worldToLocal(p); return [p.x,p.y,p.z]; } // 2026-12-11：腰の骨（body）の局所で（体のひねりに付いて動くのは跳びと数えない）
 function soles(){ const out=[]; for(const [i,n] of [[0,'footL'],[1,'footR']]){ const f=pm.legs[i].getObjectByName(n); if(!f){ out.push(null); continue; } const h=V().set(0,-.087,-.07), t=V().set(0,-.087,.17); f.localToWorld(h); f.localToWorld(t); out.push([+h.x.toFixed(4),+h.z.toFixed(4),+(h.y-groundH(h.x,h.z)).toFixed(4),+t.x.toFixed(4),+t.z.toFixed(4),+(t.y-groundH(t.x,t.z)).toFixed(4)]); } return out; }
+// 2026-12-14（PA-R Phase 1-A：戦闘の共通の検証）：N1C_RICH=1 の時だけ、毎コマ updateCamera・updateLabels も進め、次を足す（ほかの記録は変えない）。
+// pos：各部位（肩・肘・手首の左右、骨盤＝body、胸、頭、刃先）の位置（主人公の向きで前後・体の右・上下）／scr：通常カメラに映した位置（−1〜1）／
+// ang：骨の局所の回り（度）／elb：肘の角度（3次元 R3・L3 と、画面に映した R2・L2。R＝体の右＝鉈の腕）／box：画面の中の主人公（関節と足と刃先）と敵の囲み・重なり（敵の囲みの何割が主人公に重なるか）／
+// lab：表示中のダメージの数字と体力の帯の数／sup：歩きの足（PA-R の step：どちらの足が動いているか i と進み u）と走りの位相／cam：カメラの位置（主人公から）
+function richOf(){ const F=frameOf(), o={x:P.x,y:groundH(P.x,P.z),z:P.z}, W=n=>{ const v=V(); n.getWorldPosition(v); return v; };
+  const J={shR:W(pm.armL),elR:W(pm.armL.userData.fore),wrR:W(pm.armL.userData.hand),shL:W(pm.armR),elL:W(pm.armR.userData.fore),wrL:W(pm.armR.userData.hand),pel:W(pm.body),chest:W(pm.chest),head:W(pm.head)};
+  const ft=soles(); const b=bladeEnds(); if(b) J.tip=b.tip;
+  const pos={}, scr={}; for(const [k,v] of Object.entries(J)){ pos[k]=rel(v,o,F); const q=v.clone().project(camera); scr[k]=[+q.x.toFixed(4),+q.y.toFixed(4)]; }
+  const ang={}; for(const [k,n] of [['armR',pm.armL],['foreR',pm.armL.userData.fore],['handR',pm.armL.userData.hand],['armL',pm.armR],['foreL',pm.armR.userData.fore],['handL',pm.armR.userData.hand],['chest',pm.chest],['head',pm.head],['body',pm.body]]) ang[k]=[n.rotation.x,n.rotation.y,n.rotation.z].map(a=>+(a*180/Math.PI).toFixed(1));
+  const a3=(a,b,c)=>+(a.clone().sub(b).angleTo(c.clone().sub(b))*180/Math.PI).toFixed(1), asp=innerWidth/innerHeight;
+  const a2=(a,b,c)=>{ const u=[(a[0]-b[0])*asp,a[1]-b[1]], w=[(c[0]-b[0])*asp,c[1]-b[1]], d=Math.hypot(...u)*Math.hypot(...w)||1; return +(Math.acos(Math.max(-1,Math.min(1,(u[0]*w[0]+u[1]*w[1])/d)))*180/Math.PI).toFixed(1); };
+  const elb={R3:a3(J.shR,J.elR,J.wrR),L3:a3(J.shL,J.elL,J.wrL),R2:a2(scr.shR,scr.elR,scr.wrR),L2:a2(scr.shL,scr.elL,scr.wrL)};
+  const hb=[1,1,-1,-1]; const add=(q)=>{ hb[0]=Math.min(hb[0],q[0]); hb[1]=Math.min(hb[1],q[1]); hb[2]=Math.max(hb[2],q[0]); hb[3]=Math.max(hb[3],q[1]); };
+  for(const k in scr) add(scr[k]); for(const f of ft) if(f){ add([...new THREE.Vector3(f[0],groundH(f[0],f[1])+.02,f[1]).project(camera).toArray().slice(0,2)]); }
+  const hd=J.head.clone(); hd.y+=.25; add(hd.project(camera).toArray().slice(0,2));
+  let box=null; const e=window.__foe; if(e&&e.m&&e.m.g&&dist(e.x,e.z,P.x,P.z)<8){ const bb=new THREE.Box3().setFromObject(e.m.g), fb=[1,1,-1,-1];
+    for(const x of [bb.min.x,bb.max.x]) for(const y of [bb.min.y,bb.max.y]) for(const z of [bb.min.z,bb.max.z]){ const q=new THREE.Vector3(x,y,z).project(camera); fb[0]=Math.min(fb[0],q.x); fb[1]=Math.min(fb[1],q.y); fb[2]=Math.max(fb[2],q.x); fb[3]=Math.max(fb[3],q.y); }
+    const ix=Math.max(0,Math.min(hb[2],fb[2])-Math.max(hb[0],fb[0])), iy=Math.max(0,Math.min(hb[3],fb[3])-Math.max(hb[1],fb[1])), fa=Math.max(1e-6,(fb[2]-fb[0])*(fb[3]-fb[1]));
+    box={hero:hb.map(v=>+v.toFixed(3)),foe:fb.map(v=>+v.toFixed(3)),ovl:+(ix*iy/fa).toFixed(3)}; }
+  const s=pm.par93; const sup=s?{step:s.step?[s.step.i,+(+s.step.u||0).toFixed(3)]:null,runPh:s.run?+(+s.run.phase||0).toFixed(3):null,runW:s.run?+s.run.w.toFixed(3):null}:null;
+  const c=camera.position; const lab={dmg:floats.filter(f=>f.d.style.display!=='none').map(f=>f.d.textContent),hp:hpBars.filter(b=>b.style.display==='block').length};
+  return {pos,scr,ang,elb,box,lab,sup,cam:rel(c,o,F)}; }
 const H={
  reset(){ joy.id=null; joy.x=0; joy.y=0; P.atk=null; P.buffer=null; P.dodge=null; P.dodgeCD=0; P.dbuf=0; P.stagger=0; P.st=STAM.max; P.lvx48=0; P.lvz48=0; P.lastMv=null; P.lastMvEnd=-9; S.hitstop=0;
    P.x=base[0]; P.z=base[1]; P.facing=Math.PI*.5; setCam(P.facing); window.__foeOff=null; const e=window.__foe; setState(e,'stun'); e.stunT=99; e.hp=e.maxHp; e.x=P.x+Math.sin(P.facing)*40; e.z=P.z+Math.cos(P.facing)*40; },
- run(entry,lead,hz){ H.reset(); const dt=1/hz, e=window.__foe, step=()=>{ if(window.__foeOff){ e.x=P.x+window.__foeOff[0]; e.z=P.z+window.__foeOff[1]; } f11Sim(dt); };
+ run(entry,lead,hz){ H.reset(); const dt=1/hz, e=window.__foe, step=()=>{ if(window.__foeOff){ e.x=P.x+window.__foeOff[0]; e.z=P.z+window.__foeOff[1]; } f11Sim(dt); if(window.__rich){ (window.__uc||updateCamera)(Math.min(dt,0.05)); (window.__ul||updateLabels)(dt); } };
    for(let i=0;i<Math.round(1.2*hz);i++) step(); // 落ち着かせる
    const near=()=>{ e.x=P.x+Math.sin(P.facing)*1.9; e.z=P.z+Math.cos(P.facing)*1.9; e.rot=P.facing+Math.PI; window.__foeOff=null; };
    const side=()=>{ e.x=P.x-Math.cos(P.facing)*3; e.z=P.z+Math.sin(P.facing)*3; window.__foeOff=[e.x-P.x,e.z-P.z]; };
@@ -43,7 +66,7 @@ const H={
    if(entry!=='idle'){ const keep=window.__foeOff; near(); window.__foeOff=null; }
    const rows=[]; const rec=(tag)=>{ pm.g.updateMatrixWorld(true); if(typeof weaponRig!=='undefined') weaponRig.updateMatrixWorld(true); if(typeof HOL!=='undefined'&&HOL.hip) HOL.hip.updateMatrixWorld(true); const F=frameOf(); const r={tag,t:P.atk?+P.atk.t.toFixed(4):null,id:P.atk?P.atk.id:null,P:[+P.x.toFixed(4),+P.z.toFixed(4)],hand:handOf(),sheath:sheathRel(),soles:soles()};
      const b=bladeEnds(); if(P.atk&&b){ const s=swingPts(P.atk,P.atk.t); const o={x:P.x,y:groundH(P.x,P.z),z:P.z}; r.vis=[rel(b.root,o,F),rel(b.tip,o,F)]; r.hit=[rel(s[1],o,F),rel(s[2],o,F)]; r.inWin=P.atk.t>=P.atk.a0&&P.atk.t<=P.atk.a1; }
-     if(window.__meshCheck){ const m=window.__meshCheck(); const o={}; for(const [k,v] of Object.entries(m)) if(v&&typeof v==='object'&&v.d>0) o[k]=v.d; r.mesh=o; } rows.push(r); };
+     if(window.__meshCheck){ const m=window.__meshCheck(); const o={}; for(const [k,v] of Object.entries(m)) if(v&&typeof v==='object'&&v.d>0) o[k]=v.d; r.mesh=o; } if(window.__rich) r.rich=richOf(); rows.push(r); };
    rec('pre'); if(window.__n1prep){ H._st={step,rec,rows,hz,n:0}; return rows; } tryAttack('light',P.facing); joy.id=null; joy.x=0; joy.y=0;
    let n=0; while(n<Math.round((window.__n1after||0.6)*hz)){ step(); n++; rec(P.atk?'atk':'after'); } // 2026-12-13：N1C_AFTER で攻撃の後の長さ（秒）を延ばせる（空いた手の戻りの確かめ）
    return rows; },
@@ -88,6 +111,7 @@ async def main():
         await ev(page, (Path(__file__).with_name('mesh-check.js')).read_text(encoding='utf-8') + "; 0")
         await ev(page, HELP)
         if os.environ.get('N1C_TOUCH') == '1': await ev(page, 'touchMode=true; 0')
+        if os.environ.get('N1C_RICH') == '1': await ev(page, 'window.__rich=1; window.__uc=updateCamera; window.__ul=updateLabels; updateCamera=()=>{}; updateLabels=()=>{}; 0')  # 2026-12-14：カメラとダメージの数字・体力の帯も、ゲームの時計（1コマずつ）で進める（実際のコマの時間で数字が早く消えないように）
         if os.environ.get('N1C_AFTER'): await ev(page, f"window.__n1after={float(os.environ['N1C_AFTER'])}; 0")
         if os.environ.get('N1C_CFG'): await ev(page, os.environ['N1C_CFG'] + '; 0')  # 例：PAR_HITPHASE.on=true（比較の版を選ぶ）
         # 歩き・走りの1周期（秒）：歩き 約0.66秒・走り 約0.46秒（第98回の測り）。8か所にずらす

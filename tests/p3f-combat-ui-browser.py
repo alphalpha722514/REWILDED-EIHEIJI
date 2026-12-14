@@ -268,8 +268,9 @@ async def run(browser, route, w, h, touch, rotate=False):
         ok(f'{tag} N1の2回の命中で粒子18個を確認。刃の命中点との高さの差は最大{max(heights):.3f}m')
         if SHOTS:
             await pg.screenshot(path=f'{SHOTS}/{tag}-contact-camOn.png')
-        ok(f'{tag} 命中の前後で敵・刃先への線を主人公の体がさえぎった割合：試作のカメラなし {off["blocked"]}/{off["n"]}・あり {on["blocked"]}/{on["n"]}（0.12秒ごとのカメラの動きの最大：なし {off["moved"]}m・あり {on["moved"]}m。寄せの度合い {on["atkP"]}）')
-        assert on['moved'] <= max(0.3, off['moved'] * 1.5), (off, on)
+        ok(f'{tag} 命中の前後で敵・刃先への線を主人公の体がさえぎった割合：試作のカメラなし {off["blocked"]}/{off["n"]}・あり {on["blocked"]}/{on["n"]}（0.12秒ごとのカメラの動きの最大：なし {off["moved"]}m・あり {on["moved"]}m。どちらも 0.3m 以下で判定。寄せの度合い {on["atkP"]}）')
+        # 2026-12-14（KI-01 の修正）：試作のカメラの有無の両方を 0.12秒に 0.3m 以下で判定する（前は「あり」の側だけ・なしの1.5倍まで許していた。基準は緩めていない）
+        assert off['moved'] <= 0.3 and on['moved'] <= 0.3, (off, on)
         await ev("ATK_PROTO.on=false; ATK_PROTO.step=true; ATK_PROTO.cam=false;;0")
         assert not errors, errors
         ok(f'{tag} ページのエラー 0')

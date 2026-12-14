@@ -7,6 +7,7 @@
 - 記録：カメラの位置（主人公からの後ろ・横・高さ）・注視点・画角、敵と主人公の画面の中の位置、見える割合。
 - カメラの場合：combat（今の戦闘のカメラ：敵の方へ回り、注視点を敵へ 0.2 寄せる）／nofoe（敵が近くにいない時のカメラの置き方。camFoe を外して比べる）／
   protocam（比較試作のカメラ ATK_PROTO.cam：攻撃の後 1.2秒、右へ 0.55m・上へ 0.55m。独立検証版にある既存の比較用）。
+  2026-12-14：yaw20・yaw-20 など＝Phase 2-A の比較試作 CAM_CMP.yawOff（戦闘中に敵の方向から度だけずらして見る。ゲームの中の試作で、実際にカメラが回る）。
   分析だけの構図（CD_MODES で選ぶ。ゲームのコードは変えない）：hi（カメラを 0.8m 高く）・wide（右へのずらしを 0.6→1.0m）・hiwide（0.6m 高く・0.9m）。
 - 画面の大きさ：PC 1280×720・スマホ縦 390×844・スマホ横 844×390。
 """
@@ -21,15 +22,15 @@ cap = (ROOT / 'tools/qa/pose-capture.py').read_text(encoding='utf-8')
 SETUP = cap[cap.index('SETUP = r"""') + 12:]; SETUP = SETUP[:SETUP.index('"""')]
 VIEWS = [tuple(int(x) for x in v.split('x')) for v in os.environ.get('CD_VIEWS','1280x720,390x844,844x390').split(',')]
 DISTS = [float(x) for x in os.environ.get('CD_DISTS','1.5,1.9,2.4,3.0,4.0,6.0').split(',')]
-ANGS = [0, 20, -20, 45, -45]
+ANGS = [int(x) for x in os.environ.get('CD_ANGS', '0,20,-20,45,-45').split(',')]
 MODES = os.environ.get('CD_MODES', 'combat,nofoe,protocam').split(',')
 
-PLACE = r"""((m,dist,deg)=>{ const st=n=>{ for(let i=0;i<n;i++) f11Sim(1/60); };
+PLACE = r"""((m,dist,deg)=>{ const st=n=>{ for(let i=0;i<n;i++){ f11Sim(1/60); if(window.__camStep) updateCamera(1/60); } }; // 2026-12-14：CD_CAMSTEP=1 でカメラも1コマずつ進めてなじませる（実際のコマの数に左右されない）
   const base=window.__base||(window.__base=[P.x,P.z]);
-  if(!window.__camFoe0) window.__camFoe0=camFoe; camFoe=m==='nofoe'?(()=>null):window.__camFoe0;
+  if(!window.__camFoe0) window.__camFoe0=camFoe; camFoe=m==='nofoe'?(()=>null):window.__camFoe0; if(m.startsWith('yaw')) { cam.yaw=P.facing; }
   ATK_PROTO.cam=m==='protocam';
   if(!window.__CAM0) window.__CAM0={...CAM}; Object.assign(CAM,window.__CAM0); // 2026-12-14：構図の見直しの分析用（ゲームのコードは変えない。この診断の中だけ CAM を一時的に変える）
-  if(m==='hi') CAM.h=window.__CAM0.h+0.8; if(m==='wide') CAM.shoulder=1.0; if(m==='hiwide'){ CAM.h=window.__CAM0.h+0.6; CAM.shoulder=0.9; }
+  CAM_CMP.yawOff=m.startsWith('yaw')?+m.slice(3):0; if(typeof CAM_FIX!=='undefined') CAM_FIX.on=!m.endsWith('old'); if(m==='hi') CAM.h=window.__CAM0.h+0.8; if(m==='wide') CAM.shoulder=1.0; if(m==='hiwide'){ CAM.h=window.__CAM0.h+0.6; CAM.shoulder=0.9; }
   joy.id=null; P.atk=null; P.buffer=null; P.dodge=null; P.x=base[0]; P.z=base[1]; P.facing=Math.PI*.5; cam.yaw=P.facing; cam.manualT=0; cam.atkHold=0; cam.atkP=0;
   const e=window.__foe; setState(e,'stun'); e.stunT=99; e.hp=e.maxHp; const f=P.facing-deg*Math.PI/180; e.x=P.x+Math.sin(f)*dist; e.z=P.z+Math.cos(f)*dist; e.rot=Math.atan2(P.x-e.x,P.z-e.z);
   if(m==='protocam'){ cam.atkHold=1.2; cam.atkP=1; cam.atkL=1; }
@@ -79,11 +80,14 @@ async def main():
             await page.locator('#btnNew').click(force=True)
             await page.wait_for_function("window.__ev(\"S.mode==='playing'&&REG.cur==='kamishihi'&&!REG.busy&&defensePreviewDuelN===1\")")
             await ev(page, "window.__proto=true; window.__move=false; window.__site=[18,-25]; 0"); await ev(page, SETUP)
+            if os.environ.get('CD_CAMSTEP') == '1': await ev(page, 'window.__camStep=1; F11.hold=true; 0')
             await ev(page, "(()=>{ for(const id of ['hud','touch','minimap','stats','objective','items','help','notice','res']){ const el=document.getElementById(id); if(el) el.style.visibility='hidden'; } document.querySelectorAll('.tfoot,#toast,.toast').forEach(el=>el.style.visibility='hidden'); return 0; })()")
             for m in MODES:
                 for dist in DISTS:
                     for deg in ANGS:
                         info = await ev(page, f"({PLACE})('{m}',{dist},{deg})")
+                        if os.environ.get('CD_SHOTS'):  # 2026-12-14：比較の画面（隠さない普通の描画。主人公の画面の表示は隠したまま）
+                            Path(os.environ['CD_SHOTS']).mkdir(parents=True, exist_ok=True); await page.screenshot(path=f"{os.environ['CD_SHOTS']}/{w}x{h}-{m}-{dist}-{deg}.png")
                         res = await ev(page, MASK)
                         vis, tot = res['vis'], res['tot']
                         row = {'view': f'{w}x{h}', 'mode': m, 'dist': dist, 'deg': deg, 'visible': round(vis / tot, 3) if tot else None, 'foePx': tot, **info}

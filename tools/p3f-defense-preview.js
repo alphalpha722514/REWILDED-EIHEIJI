@@ -115,7 +115,7 @@ function defensePreviewProtoLabel(){
   const st=$('atkStance'); if(st){ st.disabled=!ATK_PROTO.on; st.textContent='戦闘の構え：案'+ATK_PROTO.stance+({A:'（機敏な警戒型・推薦）',B:'（力強い対峙型）',C:'（落ち着いたサバイバー型）'}[ATK_PROTO.stance]||''); }
   const pr=$('parProto'); if(pr&&typeof PAR!=='undefined') pr.textContent=PAR.on?'PA-R の動き：採用・有効（既定。2026-12-11 の検収で合格）':'PA-R の動き：無効＝旧仕様（第92回までの動き・比べる用）';
   const sp=$('parSpeed'); if(sp&&typeof PAR_SPEED!=='undefined'){ sp.disabled=!PAR.on; sp.textContent=PAR_SPEED.on?'移動の速さ：採用（既定。歩き 約1.51m/s・警戒歩行 約1.24m/s。走りは同じ）':'移動の速さ：従来＝旧仕様（歩き・警戒歩行 約2.48m/s。比べる用）'; }
-  const as=$('atkSnd'); if(as&&typeof ATK_SND!=='undefined') as.textContent='打撃音：'+({proto:'比較試作に従う（今は'+(ATK_PROTO.on?'案'+ATK_PROTO.snd:'今の音')+'）',C:'案C だけ（ほかの演出はそのまま）',cur:'今の音（ほかの演出はそのまま）'}[ATK_SND.mode]||ATK_SND.mode);
+  const as=$('atkSnd'); if(as&&typeof ATK_SND!=='undefined') as.textContent='打撃音：'+({C:'採用の案C（既定。2026-12-14 総監督が正式採用）',proto:'前の動き＝比較試作に従う（比べる用。今は'+(ATK_PROTO.on?'案'+ATK_PROTO.snd:'前の音')+'）',cur:'前の音（比べる用）'}[ATK_SND.hit]||ATK_SND.hit)+'。風切り音などは変わらない';
   const r=$('combatRespawn'); if(r) r.disabled=!defensePreviewDuelN;
 }
 if($('combatProto')){
@@ -129,7 +129,8 @@ if($('combatProto')){
   // 2026-12-05：戦闘の構えの3案（A 機敏な警戒型＝推薦・B 力強い対峙型・C 落ち着いたサバイバー型）を比べる。比較試作が有効な時だけ
   if($('atkStance')) $('atkStance').onclick=()=>{ if(!ATK_PROTO.on) return; ATK_PROTO.stance={A:'B',B:'C',C:'A'}[ATK_PROTO.stance]||'A'; defensePreviewProtoLabel(); };
   // 2026-12-13：打撃音だけの切り替え（比較試作に従う → 今の音 → 案C だけ → 比較試作に従う）。火花・体の弾み・カメラ・主要ポーズ・接地・構えは変わらない（tools/par100/couple.py）。保存しない
-  if($('atkSnd')&&typeof ATK_SND!=='undefined') $('atkSnd').onclick=()=>{ ATK_SND.mode={proto:'cur',cur:'C',C:'proto'}[ATK_SND.mode]||'proto'; defensePreviewProtoLabel(); };
+  // 2026-12-14：案C の打撃音を正式採用。切り替えは開発者用の欄へ移し、打撃音だけを 採用の案C → 前の動き（比較試作に従う）→ 前の音 → 採用 と比べる。風切り音・火花・体の弾み・カメラ・構えは変わらない。保存しない
+  if($('atkSnd')&&typeof ATK_SND!=='undefined') $('atkSnd').onclick=()=>{ ATK_SND.hit={C:'proto',proto:'cur',cur:'C'}[ATK_SND.hit]||'C'; defensePreviewProtoLabel(); };
   $('combatRespawn').onclick=()=>{ if(!defensePreviewDuelN) return; defensePreviewDuel(defensePreviewDuelN); P.hp=P.maxHp; toast('通常猿を出し直した（体力は満タン）'); };
   // 2026-12-05：PA-R の最初の試作（鍛えた鉈 Lv2 の待機・歩き・止まる・構え・1段目・戻り）。独立検証版は開いた時から有効。押すと第92回までの動きと切り替わる
   // 2026-12-12：PA-R は本編の既定になった（index.html の PAR.on=true）。ここでは念のため既定へそろえるだけ。比べる切り替えは開発者用の欄（閉じた details）へ移した。保存しないので、読み直すと既定に戻る

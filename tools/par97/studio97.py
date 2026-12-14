@@ -83,7 +83,7 @@ async def main():
             if os.environ.get('S97_NOFX', '1') == '1':  # 体の動きだけを見る：流線・判定線・火花を出さない
                 await ev("(()=>{ slashInit(); SLASH.mesh.layers.set(31); if(typeof parts!=='undefined') for(const p of parts) p.m.traverse(o=>o.layers.set(31)); if(typeof slashF2Init==='function'){ slashF2Init(); SLF.mesh.layers.set(31); SLF.acc.g.traverse(o=>o.layers.set(31)); } return 0; })()")  # 2026-12-13：命中の粒子（従来の破片を含む）・F2 の流線と命中の印も隠す
             if os.environ.get('S97_LABELS'): await ev('window.__keepLabels=true; 0')
-            await ev(NOHUD)
+            if os.environ.get('S97_HUD') != '1': await ev(NOHUD)  # 2026-12-14：S97_HUD=1 で通常のゲーム画面（画面の表示をすべて残す。Phase 2-D の2種類目の資料）
             HZ = int(os.environ.get('S97_HZ', '60'))  # 2026-12-12：現行の記録（ref-*）だけ、1コマの時間を 1/HZ 秒に（20/30Hz での演出の確かめ）
             step = lambda n: ev(f"for(let i=0;i<{n};i++) f11Sim(1/60); 0")
             stepHz = lambda n: ev(f"for(let i=0;i<{n};i++) f11Sim(1/{HZ}); 0")
