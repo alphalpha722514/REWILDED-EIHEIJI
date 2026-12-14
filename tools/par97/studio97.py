@@ -24,7 +24,8 @@ HERE = Path(__file__).resolve().parent
 QA = ROOT / 'tools' / 'qa'
 SETUP = (QA / 'pose-capture.py').read_text(encoding='utf-8')
 SETUP = SETUP[SETUP.index('SETUP = r"""') + 12:]; SETUP = SETUP[:SETUP.index('"""')]
-NOHUD = r"""(()=>{ const cv=renderer.domElement; for(const el of document.body.querySelectorAll('*')){ if(el===cv||el.contains(cv)||cv.contains(el)) continue; if(el.parentElement===document.body||el.parentElement&&el.parentElement.contains(cv)) el.style.visibility='hidden'; } return 0; })()"""
+NOHUD = r"""(()=>{ const cv=renderer.domElement, keep=window.__keepLabels?document.getElementById('labels'):null; for(const el of document.body.querySelectorAll('*')){ if(el===cv||el.contains(cv)||cv.contains(el)) continue; if(keep&&(el===keep||el.contains(keep)||keep.contains(el))) continue; if(el.parentElement===document.body||el.parentElement&&el.parentElement.contains(cv)) el.style.visibility='hidden'; } return 0; })()"""
+# 2026-12-14：S97_LABELS=1 でダメージの数字・敵の体力の帯（#labels、3D の上に重ねる文字）を残す（命中と空振りの見分けの確かめ。今までの審査の資料は隠していた）
 # 視点：(右への割合, 前への割合, 距離 m, カメラの高さ m, 見る点の高さ m, 画角)。phone＝総監督の iPhone の録画に近い右後ろの斜め上（分析用の固定カメラ）
 CAM = {'side': (1.0, 0.0, 3.4, .95, .72, 40), 'lside': (-1.0, 0.0, 3.4, .95, .72, 40), 'front': (0.0, 1.0, 3.4, .95, .72, 40), 'back': (0.0, -1.0, 3.4, .95, .72, 40),
        'oblique': (0.7071, 0.7071, 3.4, .95, .72, 40), 'phone': (0.82, -0.57, 2.5, 1.55, .85, 46), 'phoneL': (-0.6, -0.8, 2.6, 1.6, .85, 46)}
@@ -81,6 +82,7 @@ async def main():
                 await ev((QA / 'mesh-check.js').read_text(encoding='utf-8') + '; 0')
             if os.environ.get('S97_NOFX', '1') == '1':  # 体の動きだけを見る：流線・判定線・火花を出さない
                 await ev("(()=>{ slashInit(); SLASH.mesh.layers.set(31); if(typeof parts!=='undefined') for(const p of parts) p.m.traverse(o=>o.layers.set(31)); if(typeof slashF2Init==='function'){ slashF2Init(); SLF.mesh.layers.set(31); SLF.acc.g.traverse(o=>o.layers.set(31)); } return 0; })()")  # 2026-12-13：命中の粒子（従来の破片を含む）・F2 の流線と命中の印も隠す
+            if os.environ.get('S97_LABELS'): await ev('window.__keepLabels=true; 0')
             await ev(NOHUD)
             HZ = int(os.environ.get('S97_HZ', '60'))  # 2026-12-12：現行の記録（ref-*）だけ、1コマの時間を 1/HZ 秒に（20/30Hz での演出の確かめ）
             step = lambda n: ev(f"for(let i=0;i<{n};i++) f11Sim(1/60); 0")
