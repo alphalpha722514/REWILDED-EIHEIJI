@@ -22275,17 +22275,17 @@ if($('combatProto')){
   // 2026-12-11（全身動作の再建試験）：D＝PAR_BODY97（支持の計画・部位ごとの曲線・腕の IK・頭の注意の4層で作る1段目。命中は現行と同じ。構えからの攻撃だけ。走りからは現行の作り）。
   // 2026-12-12（PA-R E）：E＝PAR_BODYE（右手・右足の斜め斬撃。見た目だけ。構えからだけ）、EB＝E＋判定の仮設計 B（E の見える刃の通り道を判定に使う PAR_HITE。命中の性能が変わる・検証用）。
   // 判定の切り替えは別のボタンにしない（ボタンを足すと一時停止の画面の並びが変わり、tests/p3f-combat-ui-browser.py の横画面の止めるが効かなくなった：docs/par/slash98.md §12）。
-  // 2026-12-12（E-Final）：「1段目の比較」は今の検証対象だけ（A → F0＝E1 → F1＝E1＋空いた手の演技 → F2＝F1＋斬撃・命中の演出・音の時刻 → A）。命中の判定はどれも A と同じ。
+  // 2026-12-12（E-Final）：「1段目の比較」は今の検証対象だけ（A → F0＝E1 → F2＝E1＋斬撃・命中の演出 → A。2026-12-14 に F1 を開発者用へ移した）。命中の判定はどれも A と同じ。
   // 前の候補（B・C・D・E・E＋判定B・E1＋判定B・E2・E2＋判定B）は開発者用の閉じた欄の「1段目の前の候補」で選ぶ（ボタンを一時停止の画面の表に足すと KI-12 が出たので、閉じた欄の中に置く）。
   if($('n1Cmp')&&typeof PAR_N1FX!=='undefined'){ const has97=typeof PAR_BODY97!=='undefined', hasE=typeof PAR_BODYE!=='undefined'&&typeof PAR_HITE!=='undefined';
     const cur=()=>{ if(hasE&&PAR_BODYE.on){ if(PAR_BODYE.fx2) return 'F2'; if(PAR_BODYE.v>=2) return 'F1'; const k=(PAR_BODYE.v>=1?(PAR_BODYE.fx?'E2':'E1'):'E')+(PAR_HITE.on?'B':''); return k==='E1'?'F0':k; }
       return has97&&PAR_BODY97.on?'D':PAR_HITPHASE.on?'C':(PAR_N1FX.trail?'B':'A'); };
-    const NAME={A:'A（現行 852ae33）',F0:'F0＝E1（勢いの速度配分。見た目だけ）',F1:'F1（F0＋空いた手＝体の左の腕の演技。見た目だけ）',F2:'F2（F0＝E1 の体＋斬撃の演出の作り直し・命中の印・踏み込みの音。命中の判定は同じ）',
+    const NAME={A:'A（現行 852ae33）',F0:'F0＝E1（勢いの速度配分。見た目だけ）',F1:'F1（空いた手の試作・関節の主要ポーズ。独立審査で不採用）',F2:'F2（F0＝E1 の体＋斬撃の演出の作り直し・命中の印・踏み込みの音。命中の判定は同じ）',
       B:'B（流線・始まりのなめらかさ）',C:'C（比較試験：命中の位相を遅らせる。命中の性能が少し違う）',D:'D（全身動作の再建試験）',E:'E（右手・右足の斜め斬撃）',EB:'E＋判定 B（命中の性能が変わる・検証用）',E1B:'E1＋判定 B（検証用）',E2:'E2（E1＋前の流線・音の時刻）',E2B:'E2＋判定 B（検証用）'};
     const set=n=>{ PAR_N1FX.trail=PAR_N1FX.ease=(n==='B'||n==='C'); PAR_HITPHASE.on=(n==='C'); if(has97) PAR_BODY97.on=(n==='D'); if(hasE){ PAR_BODYE.on=n[0]==='E'||n[0]==='F'; PAR_BODYE.v=n[0]==='F'?(n==='F1'?2:1):(n.startsWith('E1')||n.startsWith('E2'))?1:0; PAR_BODYE.fx=n.startsWith('E2'); PAR_BODYE.fx2=(n==='F2'); PAR_HITE.on=n[0]==='E'&&n.length>1&&n.endsWith('B'); } };
-    const lab=()=>{ const c=cur(); $('n1Cmp').textContent='1段目の比較：'+(NAME[c]||c); const o=$('n1Old'); if(o) o.textContent='1段目の前の候補：'+(['A','F0','F1','F2'].includes(c)?'選んでいない':NAME[c]); };
-    $('n1Cmp').onclick=()=>{ const n={A:'F0',F0:'F1',F1:'F2',F2:'A'}[cur()]||'A'; set(n); lab(); };
-    if($('n1Old')) $('n1Old').onclick=()=>{ const L=['B','C',has97?'D':null,hasE?'E':null,hasE?'EB':null,hasE?'E1B':null,hasE?'E2':null,hasE?'E2B':null].filter(Boolean), c=cur(), i=L.indexOf(c); set(i<0?L[0]:(i+1<L.length?L[i+1]:'A')); lab(); };
+    const lab=()=>{ const c=cur(); $('n1Cmp').textContent='1段目の比較：'+(NAME[c]||c); const o=$('n1Old'); if(o) o.textContent='1段目の前の候補：'+(['A','F0','F2'].includes(c)?'選んでいない':NAME[c]); };
+    $('n1Cmp').onclick=()=>{ const n={A:'F0',F0:'F2',F2:'A'}[cur()]||'A'; set(n); lab(); }; // 2026-12-14：F1（空いた手の試作）は独立審査で3方式とも通らなかったので、通常の欄から外して開発者用の「前の候補」へ
+    if($('n1Old')) $('n1Old').onclick=()=>{ const L=[hasE?'F1':null,'B','C',has97?'D':null,hasE?'E':null,hasE?'EB':null,hasE?'E1B':null,hasE?'E2':null,hasE?'E2B':null].filter(Boolean), c=cur(), i=L.indexOf(c); set(i<0?L[0]:(i+1<L.length?L[i+1]:'A')); lab(); };
     lab(); }
   // 2026-12-11（第96回の検証・分析用）：命中の判定（swingPts の刃先＝赤、刃元〜刃先の線＝薄い赤）と、見える鉈の刃先（青）の軌道を重ねて描く。
   // 命中の処理は読むだけで変えない。既定は表示しない。攻撃ごとに描き直し、次の攻撃まで残す。
