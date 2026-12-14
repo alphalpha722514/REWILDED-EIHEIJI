@@ -12340,7 +12340,7 @@ function p97Pose(s,b,t){
   pose[0]+=p97Curve(K.pelX,t)/sc; pose[1]+=(p97Curve(K.pelZ,t)-moved)/sc; pose[2]+=p97Curve(K.pelY,t)/sc;
   pose[3]+=p97Curve(K.pelPit,t); pose[4]+=p97Curve(K.pelYaw,t); pose[5]+=p97Curve(K.pelRol,t);
   pose[6]+=p97Curve(K.chPit,t); pose[7]+=p97Curve(K.chYaw,t); pose[8]+=p97Curve(K.chRol,t);
-  if(!b.F1){ const g=PAR_FREELAG.on?PAR_FREELAG:null, ts=g?Math.max(0,t-g.lag):t, te=g?Math.max(0,t-g.lag-g.elbow):t; // 2026-12-14（Phase 2-B の試作。既定は無効）：E1 の空いた手の同じ形を、胸より少し遅れて（肘はさらに遅れて）なぞる
+  if(!b.F1){ const g=typeof PAR_FREELAG!=='undefined'&&PAR_FREELAG.on?PAR_FREELAG:null, ts=g?Math.max(0,t-g.lag):t, te=g?Math.max(0,t-g.lag-g.elbow):t; // 2026-12-14（Phase 2-B の試作。既定は無効）：E1 の空いた手の同じ形を、胸より少し遅れて（肘はさらに遅れて）なぞる
     pose[16]+=p97Curve(K.frX,ts); pose[18]+=p97Curve(K.frZ,ts); pose[19]+=p97Curve(K.frE,te); } // F1 は空いた手を別に動かす
   let flex=0;
   if(b.F1&&!b.armIK){ const e=[b.entry[16],b.entry[17],b.entry[18],b.entry[19],0], KK=P99F_FK.keys.map(([k,v])=>[k,v||e]), at=(j,tt)=>p97Curve(KK.map(([k,v])=>[k,v[j]]),tt);
@@ -12584,7 +12584,7 @@ function parAnimate(dt,spd,near,keyCut){
   if(b97){ s.root.updateMatrixWorld(true); p97Arm(s,b97,b97.t); if(b97.F1&&b97.armIK) p99Free(s,b97,b97.t); p97Head(s,b97,b97.t); }
   parDisplay(s);
   if(!b97) p97Blend(s,dt);
-  if(PAR_ARMFIX.on) parArmClear(dt); // 2026-12-14（KI-11 の試作。既定は無効）
+  if(typeof PAR_ARMFIX!=='undefined'&&PAR_ARMFIX.on) parArmClear(dt); // 2026-12-14（KI-11 の試作。既定は無効）
   parWeapon(s,(keyCut||b97)?null:a);
   if(typeof HOL!=='undefined'&&HOL.hip) parHolster(s,HOL.hip);
 }
@@ -13134,6 +13134,7 @@ function fadeForest(cx,cz,px,pz){
     t[4].getMatrixAt(t[5],m.userData.m4); m.geometry=forestTreeGeo(); m.material=forestFadeMat; m.matrix.copy(m.userData.m4); m.visible=true; t[4].setMatrixAt(t[5],_zero); t[4].instanceMatrix.needsUpdate=true; fadedF.set(t,m); }
 }
 function updateCamera(dt){
+  const CF=typeof CAM_FIX!=='undefined'?CAM_FIX:{on:false,ahead:0.06,relV:2}, CC=typeof CAM_CMP!=='undefined'?CAM_CMP:{yawOff:0}; // Node の計測器は index.html の一部だけを読むので、無い時は前の動き
   const pitchInput=camPitchInput();
   if(!pitchInput) clearCamPitchInput();
  if(S.mode==='nushiFarewell52'){farewellCamera52(dt);return;}
@@ -13152,10 +13153,10 @@ function updateCamera(dt){
   let autoYaw=0; // 2026-12-14（KI-01）：自動で回す量。遮りを確かめてから下で回す（CAM_FIX が無効なら今までどおりすぐ回す）
   if(playing&&!manual&&cam.manualT<=0){
     if(intro){ const want=Math.atan2(bossE.x-P.x,bossE.z-P.z); cam.yaw+=clamp(angDiff(cam.yaw,want),-4*dt,4*dt); }
-    else if(foe){ const off=foe.type==='boss'?0:CAM_CMP.yawOff*D2R, want=Math.atan2(foe.x-P.x,foe.z-P.z)+off; const d=angDiff(cam.yaw,want); const rate=foe.type==='boss'?2.4:1.7; if(Math.abs(d)>(off?0.05:0.25)) autoYaw=clamp(d,-rate*dt,rate*dt); }
+    else if(foe){ const off=foe.type==='boss'?0:CC.yawOff*D2R, want=Math.atan2(foe.x-P.x,foe.z-P.z)+off; const d=angDiff(cam.yaw,want); const rate=foe.type==='boss'?2.4:1.7; if(Math.abs(d)>(off?0.05:0.25)) autoYaw=clamp(d,-rate*dt,rate*dt); }
     else if(P.moveMag>0.2&&!P.atk&&!P.dodge){ const d=angDiff(cam.yaw,P.moveAng); const ad=Math.abs(d); if(ad<2.4){ const rate=(ad>1.25?0.45:1.25)*P.moveMag; autoYaw=clamp(d,-rate*dt,rate*dt); } }
   }
-  if(autoYaw&&!CAM_FIX.on){ cam.yaw+=autoYaw; autoYaw=0; }
+  if(autoYaw&&!CF.on){ cam.yaw+=autoYaw; autoYaw=0; }
   // 距離と高さ：大きい獣が相手なら少し引いて見上げる
   let D=CAM.dist, Hh=CAM.h, lookH=CAM.look, ahead=CAM.ahead;
   if(foe){ const big=foe.type==='boss'?1:foe.type==='bear'?0.45:0.15; D+=big*2.4; Hh+=big*0.3; lookH+=big*1.7; ahead*=0.5; }
@@ -13164,7 +13165,7 @@ function updateCamera(dt){
   // 攻撃が終わっても1.2秒は保つ（連打で行ったり来たりしない）。揺らさない・急に動かさない（毎秒およそ3の割合でなめらかに移る）。壁や柵は下の遮りの判定がそのまま効く。
   { let pk=0; if(ATK_PROTO.on&&ATK_PROTO.cam&&playing&&P.weapon&&!TRUCK.drive&&!P3A.inside){ if(P.atk&&P.atk.kind==='light') cam.atkHold=1.2; cam.atkHold=Math.max(0,(cam.atkHold||0)-dt); if(cam.atkHold>0&&foe&&dist(P.x,P.z,foe.x,foe.z)<5) pk=1; }
     cam.preWant=null;
-    if(CAM_FIX.on&&pk===0&&(cam.atkP||0)>0.001&&playing&&cam.curDist!=null){ // KI-01：寄せを戻す先（右・上へずらさない位置）が柵や壁にさえぎられるなら、先に距離をゆっくり縮めてから戻す（戻した瞬間に急に寄らない）
+    if(CF.on&&pk===0&&(cam.atkP||0)>0.001&&playing&&cam.curDist!=null){ // KI-01：寄せを戻す先（右・上へずらさない位置）が柵や壁にさえぎられるなら、先に距離をゆっくり縮めてから戻す（戻した瞬間に急に寄らない）
       const g0=groundH(P.x,P.z), ex=Math.sin(cam.yaw), ez=Math.cos(cam.yaw), hb=camObstruct(P.x,g0+1.3,P.z,P.x-ex*D-ez*CAM.shoulder,g0+Hh,P.z-ez*D+ex*CAM.shoulder), wb=Math.max(0.28,hb-0.06);
       const hx=P.x, hy=g0+1.3, hz=P.z, R0=Math.max(1,Math.hypot(ex*D+ez*CAM.shoulder,Hh-1.3,ez*D-ex*CAM.shoulder)), lf=Math.hypot(cam.pos.x-hx,cam.pos.y-hy,cam.pos.z-hz)/R0; // レンズが今いる距離（目標ではなく実際の位置）で決める
       if(lf>wb+0.03){ pk=cam.atkP; cam.preWant=wb; } }
@@ -13176,7 +13177,7 @@ function updateCamera(dt){
   if(autoYaw){ // KI-01：自動の回転で、今は通っている視線が柵や壁にさえぎられる向きへは回さない（少し先まで見て手前で止める）。手で回す時・すでにさえぎられている時は今までどおり
     const g0=groundH(P.x,P.z), sh0=CAM.shoulder+0.55*(cam.atkP||0)*(cam.atkL??1);
     const line=y=>{ const ex=Math.sin(y), ez=Math.cos(y); return camObstruct(P.x,g0+1.3,P.z,P.x-ex*D-ez*sh0,g0+Hh,P.z-ez*D+ex*sh0); };
-    const h0=line(cam.yaw), y1=cam.yaw+autoYaw, h1=line(y1+Math.sign(autoYaw)*CAM_FIX.ahead);
+    const h0=line(cam.yaw), y1=cam.yaw+autoYaw, h1=line(y1+Math.sign(autoYaw)*CF.ahead);
     if(h1>=0.98||h1>=h0-0.005) cam.yaw=y1; else cam.yawHeld=S.time; }
   const fx=Math.sin(cam.yaw), fz=Math.cos(cam.yaw);
   const ground=groundH(P.x,P.z);
@@ -13228,9 +13229,9 @@ function updateCamera(dt){
   if(!cam.init){ cam.pos.copy(_cv); cam.look.copy(_lv); cam.init=true; cam.curDist=want; cam.rel=null; }
   if(cam.pos.distanceTo(_cv)>25){ cam.pos.copy(_cv); cam.look.copy(_lv); cam.rel=null; }
   cam.pos.lerp(_cv,1-Math.exp(-dt*11)); cam.look.lerp(_lv,1-Math.exp(-dt*12));
-  if(CAM_FIX.on&&playing&&cam.rel&&!manual&&cam.manualT<=0){ // KI-01：主人公から見たレンズの水平の距離と高さは、毎秒 relV m より速く変えない（向きの回転は変えない）。
+  if(CF.on&&playing&&cam.rel&&!manual&&cam.manualT<=0){ // KI-01：主人公から見たレンズの水平の距離と高さは、毎秒 relV m より速く変えない（向きの回転は変えない）。
     // ゆっくり動かした位置で頭からレンズまでの線が柵・壁・建物にさえぎられる時だけは、今までどおりすぐ寄る（壁越しに見せない）
-    const rx=cam.pos.x-P.x, rz=cam.pos.z-P.z, r=Math.hypot(rx,rz), hy=cam.pos.y-gy, lim=CAM_FIX.relV*dt, dr=r-cam.rel.r, dh=hy-cam.rel.h, dd=Math.hypot(dr,dh);
+    const rx=cam.pos.x-P.x, rz=cam.pos.z-P.z, r=Math.hypot(rx,rz), hy=cam.pos.y-gy, lim=CF.relV*dt, dr=r-cam.rel.r, dh=hy-cam.rel.h, dd=Math.hypot(dr,dh);
     const kk=dd>lim?lim/dd:1, r1=cam.rel.r+dr*kk, h1=cam.rel.h+dh*kk; // 距離と高さを合わせた変化の大きさで制限する
     if(kk<1){ const k=r>1e-4?r1/r:1, cx=P.x+rx*k, cy=gy+h1, cz=P.z+rz*k;
       if(camObstruct(P.x,py,P.z,cx,cy,cz)>=0.98){ cam.pos.set(cx,cy,cz); cam.relHeld=S.time; }
