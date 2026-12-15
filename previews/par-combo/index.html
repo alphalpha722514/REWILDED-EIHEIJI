@@ -13260,9 +13260,9 @@ function fadeForest(cx,cz,px,pz){
 function camRayNear(py,gy,tx,ty,tz,f){
   const ax=P.x, az=P.z, vx=tx-ax, vy=ty-py, vz=tz-az, R=Math.hypot(vx,vz);
   if(R<1e-4) return;
-  const sMax=f>=0.98?1:Math.max(0.05,f-0.06);
+  const sMax=f>=0.98?1:f-0.06;
   const tr=cam.rel.r, th=cam.rel.h-(py-gy); // 前の距離と（頭から見た）高さ
-  let s=(tr*R+th*vy)/(R*R+vy*vy); s=clamp(s,0.05,sMax);
+  let s=(tr*R+th*vy)/(R*R+vy*vy); s=clamp(s,0.28,Math.max(0.28,sMax)); // 近さの下限は前と同じ 0.28（目標の線の 28%。頭や体にめり込まない。2026-12-15 の独立審査の指摘）
   cam.pos.set(ax+vx*s,py+vy*s,az+vz*s); cam._lim&&cam._lim.push('ray'+s.toFixed(2));
 }
 function updateCamera(dt){
