@@ -1028,11 +1028,14 @@ img.ld{background:rgba(255,255,255,.05);border-radius:10px;}
     </div>
     <div class="lbl">いま比べるもの（独立検証版だけ）</div>
     <div class="btns" style="margin-bottom:10px;flex-wrap:wrap">
-      <button id="n1Cmp" type="button">1段目の比較：A</button>
       <button id="combatRespawn" type="button">通常猿を出し直す</button>
     </div>
     <details id="devCmp" style="margin-bottom:10px"><summary class="lbl" style="cursor:pointer">開発者用（採用済みの旧仕様との比較・保留中・診断。ふだんは閉じたまま）</summary>
     <div class="btns" style="margin:6px 0 10px;flex-wrap:wrap">
+      <button id="n1Cmp" type="button">1段目：採用版</button>
+      <button id="slashOld" type="button">斬撃：採用の案4</button>
+      <button id="aimOld" type="button">照準の補助：採用の微強化</button>
+      <button id="camOld" type="button">戦闘カメラ：採用の右後方25°</button>
       <button id="n1Old" type="button">1段目の前の候補：選んでいない</button>
       <button id="atkSnd" type="button">打撃音：採用の案C（既定）</button>
       <button id="parProto" type="button">PA-R の動き：採用（既定）</button>
@@ -1404,7 +1407,8 @@ const CAM={dist:6.0,h:3.4,fov:64,look:1.5,ahead:2.4,shoulder:0.6};
 // 2026-12-14（KI-01 の修正。総監督が修正を許可）：on＝①自動の回転が視線を柵・壁にさえぎらせる向きへ入る時は手前で止める（ahead＝先読みの角度 rad）②主人公から見たレンズの水平の距離と高さを変える速さの上限 relV（m/秒。回転は含めない）。ただし、ゆっくり動かすと頭からレンズまでの線が柵・壁・建物にさえぎられる時は、今までどおりすぐ寄る（壁越しに見せないため。手で回している間も制限しない）。false＝前の動き（比べる用。保存しない）
 const CAM_FIX={on:true,ahead:0.06,relV:2.0};
 // 2026-12-14（Phase 2-A の比較試作。総監督の比較検収の前なので既定は無効。保存しない）：yawOff＝戦闘中、敵の方向から度だけずらした向きからカメラが見る（正＝カメラが体の左後ろ寄り）。0＝今のカメラ
-const CAM_CMP={yawOff:0};
+// 2026-12-15：総監督が実機検収（ef2f975）の後に右後方25°を正式採用（右肩越しの視点にそろえる方針）。戦闘中（敵を追う時）だけ、主人公の右後方から撮り、主人公は画面の左寄り。0＝前の真後ろ（比べる用・開発者用の欄）
+const CAM_CMP={yawOff:25};
 function onResize(){
   const w=window.innerWidth,h=window.innerHeight; renderer.setSize(w,h,false); camera.aspect=w/h;
   const a=w/h;
@@ -8352,7 +8356,7 @@ const SLF={mesh:null,geo:null,smp:[],a:0,hit:false,cut:0,acc:null,accT:0,N:40,sp
 // 1：振りの弧を最大 120°まで残し、振り終わってから 0.16秒かけて古い端から縮めて消す（命中しても停止の間は残す）。帯を刃の 35%〜104% に
 // 2：1＋主人公の体の陰になる所も薄く（35%）見せる・刃先の縁を白く強く、内側を暖かい色に（明るい地面と空でも見える）
 // 3：2＋命中の印を大きく・長く（0.14秒）・体の陰でも薄く見える（空振りの流線と区別する）
-const PAR_SLASH={v:0};
+const PAR_SLASH={v:4}; // 2026-12-15：案4（三日月の弧）を正式採用（ef2f975 の実機検収で満足）。0＝前の F2（比べる用）
 const SLV=[{span:40,end:.215,keep:.05,life:0,band:.45,tipX:1,xray:0,hold:false,tip:[1,.98,.92,.9],tail:[1,.96,.86,.25],mark:1,markT:.09},
   {span:120,end:.25,keep:.4,life:.16,band:.35,tipX:1.04,xray:0,hold:true,tip:[1,.98,.92,.9],tail:[1,.96,.86,.25],mark:1,markT:.09},
   {span:120,end:.25,keep:.4,life:.16,band:.35,tipX:1.04,xray:.35,hold:true,tip:[1,1,1,1],tail:[1,.72,.38,.4],mark:1,markT:.09},
@@ -9262,9 +9266,9 @@ function startAttack(kind,aimSnapshot=null){
 // 2. 移動入力がなく、カーソルモードでマウス操作中なら、押した瞬間ではなく技が出る瞬間のカーソルへ向ける。
 // 3. それ以外は、これまでどおり（押した瞬間の向き／自動の狙い／体の向き）。
 // 2026-12-14（最終改善：照準の補助の微強化。総監督「もう少しだけ強化してもよい」。既定 v:0＝今の補助。保存しない）：
-// v:1＝届く範囲（武器の届く距離＋0.3m 以内）の獣だけ、入力の向きから 50°（0.87 rad）まで合わせる。それより遠い獣は今までどおり 40°・届く距離＋1.2m。選び方（角度を重く・距離を軽く）は同じ。
+// v:1（2026-12-15 正式採用・既定）＝届く範囲（武器の届く距離＋0.3m 以内）の獣だけ、入力の向きから 50°（0.87 rad）まで合わせる。それより遠い獣は今までどおり 40°・届く距離＋1.2m。選び方（角度を重く・距離を軽く）は同じ。
 // 攻撃の当たる範囲・距離は変えない（向きを合わせるだけ）。
-const AIM_AST={v:0,near:0.3,cone:0.87};
+const AIM_AST={v:1,near:0.3,cone:0.87}; // 2026-12-15：微強化（届く範囲の獣だけ 50°）を正式採用。0＝前の 40°（比べる用）
 function assistAim(base){ const w=equippedWeapon(); const reach=(w?w.range:1.45), R=reach+1.2, v1=typeof AIM_AST!=='undefined'&&AIM_AST.v===1; let best=null,bs=1e9;
   for(const e of enemies){ if(e.state==='dead'||e.removed) continue; const d=dist(P.x,P.z,e.x,e.z)-e.r; if(d>R) continue;
     const a=Math.atan2(e.x-P.x,e.z-P.z), da=Math.abs(angDiff(base,a)); if(da>(v1&&d<=reach+AIM_AST.near?AIM_AST.cone:0.7)) continue; const sc=da*2+d*0.3; if(sc<bs){ bs=sc; best=a; } }
@@ -12244,7 +12248,7 @@ const P97_K={
 // 2026-12-14（Phase 2-B：左手の演技の新しい方式の試作。総監督の比較検収の前なので既定は無効。保存しない）：E1 の空いた手（体の左）の主要ポーズは変えず、時刻だけを遅らせる
 // （胸と骨盤が先に回り、上腕が lag 秒遅れて付いて来て、肘と手首はさらに elbow 秒遅れる＝重なりの動き）。腕を大きく振る・新しい形を作る方法（F1）ではない。
 const PAR_FREELAG={on:false,lag:0.04,elbow:0.03};
-const PAR_BODYE={on:false,v:0,fx:false,fx2:false,armIK:false,pole:0,poleTbl:null}; // armIK：F1 の空いた手を前の作り（手首の目標の IK と重みの混ぜ）にする（比べる用）。既定は false＝関節の主要ポーズ（P99F_FK） // 2026-12-12（E-Final）：v:2＝F1（E1＋空いた手＝体の左の腕の演技 p99Free）、fx2：F2（F1＋斬撃の演出の作り直し・命中の印・音の時刻）。どれも既定は無効
+const PAR_BODYE={on:true,v:1,fx:false,fx2:true,armIK:false,pole:0,poleTbl:null}; // 2026-12-15：E1 の1段目（v:1）と斬撃の演出の作り（fx2＝F2 の仕組み。斬撃の形は PAR_SLASH）を正式採用（ef2f975 の実機検収）。前の A は on:false（比べる用） // armIK：F1 の空いた手を前の作り（手首の目標の IK と重みの混ぜ）にする（比べる用）。既定は false＝関節の主要ポーズ（P99F_FK） // 2026-12-12（E-Final）：v:2＝F1（E1＋空いた手＝体の左の腕の演技 p99Free）、fx2：F2（F1＋斬撃の演出の作り直し・命中の印・音の時刻）。どれも既定は無効
 // F1：空いた手（体の左＝コードの armR・foreR・handR）の手首の目標。体の左の肩からの位置を、攻撃を始めた時の P の向きの座標（x 体の左・y 上・z 前、m）で（胸の向きの座標では、胸が左へ大きく回る振り抜きで「左」が背中側になり、手が背中へ入った）、攻撃の時計で引く（体と腕の時間の写像とは別の独立の曲線）。
 // 振りかぶりで斜め左前へ伸ばして的を指す（胸を右へひねった張りを見せる）→ 斬撃の直前から肘で後ろへ引き込む（胸が左へ回る力に見える。胸より少し先に動き出す）→ 振り抜きで左後ろへ開いて釣り合いを取る（行き過ぎてから戻る）→ 残心の間もゆっくり下がる → 構えへ戻る。
 // 肘の向き（pole、同じ P の座標）・手首の曲げ（手の塊の向き。指の骨は無い）も同じ時計。目標は臨界減衰のばねで追う（重なりと追従。揺れ戻しは出ない）。
@@ -22487,6 +22491,11 @@ if($('combatProto')){
   // 2026-12-13：打撃音だけの切り替え（比較試作に従う → 今の音 → 案C だけ → 比較試作に従う）。火花・体の弾み・カメラ・主要ポーズ・接地・構えは変わらない（tools/par100/couple.py）。保存しない
   // 2026-12-14：案C の打撃音を正式採用。切り替えは開発者用の欄へ移し、打撃音だけを 採用の案C → 前の動き（比較試作に従う）→ 前の音 → 採用 と比べる。風切り音・火花・体の弾み・カメラ・構えは変わらない。保存しない
   if($('atkSnd')&&typeof ATK_SND!=='undefined') $('atkSnd').onclick=()=>{ ATK_SND.hit={C:'proto',proto:'cur',cur:'C'}[ATK_SND.hit]||'C'; defensePreviewProtoLabel(); };
+  // 2026-12-15：第一段攻撃の完成仕様（斬撃 案4・照準の補助の微強化・右後方25°の戦闘カメラ）を採用したので、前の仕様との比較は開発者用の欄だけ（保存しない）
+  const devT=(id,lab,fn)=>{ const b=$(id); if(!b) return; const up=()=>{ b.textContent=lab(); }; b.onclick=()=>{ fn(); up(); }; up(); };
+  if(typeof PAR_SLASH!=='undefined') devT('slashOld',()=>'斬撃：'+(PAR_SLASH.v===4?'採用の案4（既定）':'前の F2（案'+PAR_SLASH.v+'・比べる用）'),()=>{ PAR_SLASH.v=PAR_SLASH.v===4?0:4; });
+  if(typeof AIM_AST!=='undefined') devT('aimOld',()=>'照準の補助：'+(AIM_AST.v?'採用の微強化（届く範囲は 50°・既定）':'前の 40°（比べる用）'),()=>{ AIM_AST.v=AIM_AST.v?0:1; });
+  if(typeof CAM_CMP!=='undefined') devT('camOld',()=>'戦闘カメラ：'+(CAM_CMP.yawOff===25?'採用の右後方25°（既定）':'前の真後ろ（比べる用）'),()=>{ CAM_CMP.yawOff=CAM_CMP.yawOff===25?0:25; });
   $('combatRespawn').onclick=()=>{ if(!defensePreviewDuelN) return; defensePreviewDuel(defensePreviewDuelN); P.hp=P.maxHp; toast('通常猿を出し直した（体力は満タン）'); };
   // 2026-12-05：PA-R の最初の試作（鍛えた鉈 Lv2 の待機・歩き・止まる・構え・1段目・戻り）。独立検証版は開いた時から有効。押すと第92回までの動きと切り替わる
   // 2026-12-12：PA-R は本編の既定になった（index.html の PAR.on=true）。ここでは念のため既定へそろえるだけ。比べる切り替えは開発者用の欄（閉じた details）へ移した。保存しないので、読み直すと既定に戻る
@@ -22505,8 +22514,10 @@ if($('combatProto')){
     const NAME={A:'A（現行 852ae33）',F0:'F0＝E1（勢いの速度配分。見た目だけ）',F1:'F1（空いた手の試作・関節の主要ポーズ。独立審査で不採用）',F2:'F2（F0＝E1 の体＋斬撃の演出の作り直し・命中の印・踏み込みの音。命中の判定は同じ）',
       B:'B（流線・始まりのなめらかさ）',C:'C（比較試験：命中の位相を遅らせる。命中の性能が少し違う）',D:'D（全身動作の再建試験）',E:'E（右手・右足の斜め斬撃）',EB:'E＋判定 B（命中の性能が変わる・検証用）',E1B:'E1＋判定 B（検証用）',E2:'E2（E1＋前の流線・音の時刻）',E2B:'E2＋判定 B（検証用）'};
     const set=n=>{ PAR_N1FX.trail=PAR_N1FX.ease=(n==='B'||n==='C'); PAR_HITPHASE.on=(n==='C'); if(has97) PAR_BODY97.on=(n==='D'); if(hasE){ PAR_BODYE.on=n[0]==='E'||n[0]==='F'; PAR_BODYE.v=n[0]==='F'?(n==='F1'?2:1):(n.startsWith('E1')||n.startsWith('E2'))?1:0; PAR_BODYE.fx=n.startsWith('E2'); PAR_BODYE.fx2=(n==='F2'); PAR_HITE.on=n[0]==='E'&&n.length>1&&n.endsWith('B'); } };
-    const lab=()=>{ const c=cur(); $('n1Cmp').textContent='1段目の比較：'+(NAME[c]||c); const o=$('n1Old'); if(o) o.textContent='1段目の前の候補：'+(['A','F0','F2'].includes(c)?'選んでいない':NAME[c]); };
-    $('n1Cmp').onclick=()=>{ const n={A:'F0',F0:'F2',F2:'A'}[cur()]||'A'; set(n); lab(); }; // 2026-12-14：F1（空いた手の試作）は独立審査で3方式とも通らなかったので、通常の欄から外して開発者用の「前の候補」へ
+    NAME.F2='F2＝採用版（E1＋斬撃 案4。2026-12-15 正式採用・既定）';
+    const lab=()=>{ const c=cur(); $('n1Cmp').textContent='1段目：'+(NAME[c]||c); const o=$('n1Old'); if(o) o.textContent='1段目の前の候補：'+(['A','F0','F2'].includes(c)?'選んでいない':NAME[c]); };
+    // 2026-12-15：採用版が既定になったので、この切り替えは開発者用の欄へ移した。押すたびに 採用版 F2 → 前の A → F0（E1 の体だけ・前の流線）→ 採用版
+    $('n1Cmp').onclick=()=>{ const n={F2:'A',A:'F0',F0:'F2'}[cur()]||'F2'; set(n); lab(); }; // 2026-12-14：F1（空いた手の試作）は独立審査で3方式とも通らなかったので、通常の欄から外して開発者用の「前の候補」へ
     if($('n1Old')) $('n1Old').onclick=()=>{ const L=[hasE?'F1':null,'B','C',has97?'D':null,hasE?'E':null,hasE?'EB':null,hasE?'E1B':null,hasE?'E2':null,hasE?'E2B':null].filter(Boolean), c=cur(), i=L.indexOf(c); set(i<0?L[0]:(i+1<L.length?L[i+1]:'A')); lab(); };
     lab(); }
   // 2026-12-11（第96回の検証・分析用）：命中の判定（swingPts の刃先＝赤、刃元〜刃先の線＝薄い赤）と、見える鉈の刃先（青）の軌道を重ねて描く。
@@ -22560,14 +22571,14 @@ if($('audioRec')){
   box.innerHTML='<div class="lbl">C カメラの比較研究版（研究版の切り替え・保存しない）</div><div class="btns" style="flex-wrap:wrap"></div>';
   const row=box.querySelector('.btns');
   const btn=(id,lab,fn)=>{ const b=document.createElement('button'); b.type='button'; b.id=id; b.onclick=()=>{ fn(); b.textContent=lab(); }; b.textContent=lab(); row.appendChild(b); return b; };
-  btn('parSlashV',()=>'斬撃エフェクト：'+['0 前の F2','1 弧を長く','2 体越し・強い縁','3 ＋はっきりした命中の印','4 三日月の弧'][PAR_SLASH.v]+(PAR_SLASH.v===4?'（候補）':''),()=>{ PAR_SLASH.v=(PAR_SLASH.v+1)%5; });
+  btn('parSlashV',()=>'斬撃エフェクト：'+['0 前の F2','1 弧を長く','2 体越し・強い縁','3 ＋はっきりした命中の印','4 三日月の弧'][PAR_SLASH.v]+(PAR_SLASH.v===4?'（採用）':''),()=>{ PAR_SLASH.v=(PAR_SLASH.v+1)%5; });
   btn('parAimV',()=>'照準の補助：'+(AIM_AST.v?'微強化（届く範囲の獣は 50°）':'前の補助（40°）'),()=>{ AIM_AST.v=AIM_AST.v?0:1; });
   if(OPT.includes('clav')) btn('parClavV',()=>'骨格：'+(!PAR_CLAV.on?'現行':PAR_CLAV.keepWrist?'鎖骨あり（手首を保つ）':'鎖骨あり（腕ごと動く）'),()=>{ if(!PAR_CLAV.on){ PAR_CLAV.on=true; PAR_CLAV.keepWrist=true; } else if(PAR_CLAV.keepWrist) PAR_CLAV.keepWrist=false; else { PAR_CLAV.on=false; PAR_CLAV.keepWrist=true; } });
-  if(OPT.includes('cam')) btn('parCamV',()=>'カメラ：'+({0:'A 現行','-25':'B 左後方25°','25':'C 右後方25°'}[CAM_CMP.yawOff]),()=>{ CAM_CMP.yawOff={0:-25,'-25':25,25:0}[CAM_CMP.yawOff]; });
-  const anchor=document.getElementById('n1Cmp'); const area=anchor&&anchor.closest('.btns');
+  if(OPT.includes('cam')) btn('parCamV',()=>'カメラ：'+({0:'A 前の真後ろ','-25':'B 左後方25°','25':'C 右後方25°（採用）'}[CAM_CMP.yawOff]),()=>{ CAM_CMP.yawOff={0:-25,'-25':25,25:0}[CAM_CMP.yawOff]; });
+  const anchor=document.getElementById('n1Cmp'); const resp=document.getElementById('combatRespawn'); const area=resp&&resp.closest('.btns'); // 2026-12-15：1段目の比較は開発者用の欄へ移ったので、出し直しのボタンの欄の前に置く
   if(area&&area.parentNode) area.parentNode.insertBefore(box,area); else document.body.appendChild(box);
   // 1段目の比較の表示を F2 にそろえる（独立検証版の切り替えの表示）
-  if(anchor){ for(let i=0;i<3&&!/^1段目の比較：F2/.test(anchor.textContent);i++) anchor.click(); base(); }
+  if(anchor){ for(let i=0;i<3&&!/F2/.test(anchor.textContent);i++) anchor.click(); base(); }
 })();
 // タイトル
 const hasSave=!!readSave();
