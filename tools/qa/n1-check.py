@@ -73,8 +73,8 @@ const H={
    return rows; },
 };
 // 画面を撮る時：window.__n1prep=1 で run を押す直前で止め、press()・tick() で1コマずつ進める
-H.press=()=>{ tryAttack('light',P.facing); joy.id=null; joy.x=0; joy.y=0; return 0; };
-H.tick=()=>{ const c=H._st; c.step(); c.n++; c.rec(P.atk?'atk':'after'); return c.n; };
+H.press=()=>{ tryAttack('light',P.facing); joy.id=null; joy.x=0; joy.y=0; H._st.k=0; H._st.cmb=(window.__combo||[]).map(c=>({t:c[0],k:c[1],done:0})); return 0; };
+H.tick=()=>{ const c=H._st; if(c.cmb){ for(const q of c.cmb) if(!q.done&&(c.k||0)/c.hz>=q.t-1e-9){ q.done=1; if(q.k==='dodge') tryDodge(); else tryAttack(q.k,P.facing); } c.k=(c.k||0)+1; } c.step(); c.n++; c.rec(P.atk?'atk':'after'); return c.n; }; // 2026-12-15：撮る時も N1C_COMBO の入力を足す
 window.__n1c=H; return 0; })()"""
 
 
@@ -137,7 +137,7 @@ async def main():
                         for q in range(pre_n):
                             await ev(page, "__n1c.tick()"); await page.screenshot(path=str(d / f'{q:03d}.png'))
                         await ev(page, "__n1c.press()")
-                        for q in range(round(0.6 * hz)):
+                        for q in range(round(float(os.environ.get('N1C_AFTER', '0.6')) * hz)):  # 2026-12-15：N1C_AFTER で撮る長さも
                             await ev(page, "__n1c.tick()"); await page.screenshot(path=str(d / f'{pre_n + q:03d}.png'))
                         continue
                     rows = await ev(page, f"__n1c.run('{entry}',{lead},{hz})")

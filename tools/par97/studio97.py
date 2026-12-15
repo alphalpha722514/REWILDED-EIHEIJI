@@ -135,8 +135,12 @@ async def main():
                 if SCENE == 'ref-run':
                     await ev("joy.id=null; joy.x=0; joy.y=0; 0")
                 n = int(os.environ.get('S97_FRAMES', '0')) or 48
+                combo = json.loads(os.environ.get('S97_COMBO', '[]'))  # 2026-12-15（N2 の研究）：[[コマ, 'light'], …] そのコマを進める前に次の入力を足す
                 for i in range(n):
                     if i:
+                        for c in combo:
+                            if c[0] == i:
+                                await ev(f"tryAttack('{c[1]}',P.facing); 0")
                         await stepHz(1)
                     await page.wait_for_timeout(60)
                     f = OUT / view / f'{i:03d}.png'; f.parent.mkdir(exist_ok=True)
