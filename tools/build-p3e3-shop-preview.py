@@ -30,7 +30,7 @@ BASE_BLOB = 'e6ed471b40b9baadca5b2feb6b96cb8745872e38'
 WORLD_REF = '759c69bfb70c053f8c918ecf6541509b66f5fdef'
 WORLD_BLOB = '9f44e8069523aa6c9133a414ead53f51661a20d4'
 DEFENSE_REF = 'eb730f2e77492da24b88da872f634b60b5318f11'
-DEFENSE_BLOB = '4efd8a63ac482a6d31576782ed9f9ae04c092995'
+DEFENSE_BLOB = '5ccdeff4346ce6d12e88c9250edef63da2eea12a'
 VARIANTS = {
     'defense': (DEFENSE_REF, DEFENSE_BLOB, 'eiheiji_p3fdefense_', 'P3-F 上志比防衛戦 試遊版'),
     'defense-check': (DEFENSE_REF, DEFENSE_BLOB, 'eiheiji_p3fdefensecheck_', 'P3-F 上志比防衛戦 独立検証版'),
@@ -338,11 +338,14 @@ def build(src, variant='interior'):
             anchor = '    <p id="pauseInfo"'
             src = replace(src, anchor, '''    <div class="lbl">いま比べるもの（独立検証版だけ）</div>
     <div class="btns" style="margin-bottom:10px;flex-wrap:wrap">
-      <button id="n1Cmp" type="button">1段目の比較：A</button>
       <button id="combatRespawn" type="button">通常猿を出し直す</button>
     </div>
     <details id="devCmp" style="margin-bottom:10px"><summary class="lbl" style="cursor:pointer">開発者用（採用済みの旧仕様との比較・保留中・診断。ふだんは閉じたまま）</summary>
     <div class="btns" style="margin:6px 0 10px;flex-wrap:wrap">
+      <button id="n1Cmp" type="button">1段目：採用版</button>
+      <button id="slashOld" type="button">斬撃：採用の案4</button>
+      <button id="aimOld" type="button">照準の補助：採用の微強化</button>
+      <button id="camOld" type="button">戦闘カメラ：採用の右後方25°</button>
       <button id="n1Old" type="button">1段目の前の候補：選んでいない</button>
       <button id="atkSnd" type="button">打撃音：採用の案C（既定）</button>
       <button id="parProto" type="button">PA-R の動き：採用（既定）</button>

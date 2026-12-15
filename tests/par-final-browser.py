@@ -34,7 +34,7 @@ AIM = r"""((v)=>{ AIM_AST.v=v; const e0=window.__foe; const base=P.facing, R=v=>
   for(const [k,dg,d] of [['ahead',0,1.5],['off20',20,1.5],['near45',45,2.0],['far45',45,3.5],['near55',55,2.0]]){ put(e0,dg,d); out[k]=deg(assistAim(base)); }
   put(e0,10,3.4); put(e1,45,1.8); out.multi_far10_near45=deg(assistAim(base));
   put(e0,30,1.5); put(e1,-40,1.5); out.multi_30_m40=deg(assistAim(base));
-  far(e1); put(e0,0,1.9); AIM_AST.v=0; return out; })"""
+  far(e1); put(e0,0,1.9); AIM_AST.v=1; return out; })"""
 
 SLASH = r"""((v)=>{ if(!window.__uc){ window.__uc=updateCamera; window.__ul=updateLabels; updateCamera=()=>{}; updateLabels=()=>{}; }
   PAR_BODYE.on=true; PAR_BODYE.v=1; PAR_BODYE.fx=false; PAR_BODYE.fx2=true; PAR_HITE.on=false; PAR_SLASH.v=v; F11.hold=true; S.hitstop=0;
@@ -56,7 +56,7 @@ async def main():
         await pg.goto('http://game.local/index.html', timeout=600000)
         await pg.wait_for_function("window.__ev&&window.__ev(\"S.mode==='title'&&$('fatal').hidden\")")
         f = await ev(pg, "({s:PAR_SLASH.v,a:AIM_AST.v,c:PAR_CLAV.on,y:CAM_CMP.yawOff,fx:CAM_FIX.on,hit:ATK_SND.hit,bodyE:PAR_BODYE.on})")
-        check(f == {'s': 0, 'a': 0, 'c': False, 'y': 0, 'fx': True, 'hit': 'C', 'bodyE': False}, f'本編の既定は変えていない（斬撃0・照準0・鎖骨なし・カメラ現行・KI-01 の修正あり・打撃音C・1段目A）{f}')
+        check(f == {'s': 4, 'a': 1, 'c': False, 'y': 25, 'fx': True, 'hit': 'C', 'bodyE': True}, f'本編の既定は第一段攻撃の完成仕様（2026-12-15 正式採用：E1・斬撃 案4・照準の微強化・右後方25°の戦闘カメラ・打撃音C。鎖骨なし・KI-01 の修正あり）{f}')
         await ctx.close()
         # 2. 完成候補版と研究版
         names = {'par-n1-final': [], 'par-clavicle': ['parClavV'], 'par-camera': ['parCamV'], 'par-combo': ['parClavV', 'parCamV']}
@@ -64,7 +64,7 @@ async def main():
             ctx, pg, errs = await start(b, ROOT, 1280, 720, 'duel1', preview=d)
             await pg.wait_for_function("window.__ev(\"defensePreviewDuelN===1\")")
             f = await ev(pg, "({s:PAR_SLASH.v,a:AIM_AST.v,c:PAR_CLAV.on,y:CAM_CMP.yawOff,e:PAR_BODYE.on&&PAR_BODYE.v===1&&PAR_BODYE.fx2,ids:['parSlashV','parAimV','parClavV','parCamV'].filter(i=>$(i)),lab:$('n1Cmp')?.textContent||'',keys:Object.keys(localStorage)})")
-            check(f['s'] == 4 and f['a'] == 1 and not f['c'] and f['y'] == 0 and f['e'], f'{d}：既定は E1＋F2・斬撃の候補（案4）・照準の微強化・現行の骨格とカメラ {[f[k] for k in "sacye"]}')
+            check(f['s'] == 4 and f['a'] == 1 and not f['c'] and f['y'] == 25 and f['e'], f'{d}：既定は E1＋F2・斬撃 案4・照準の微強化・現行の骨格・右後方25°（2026-12-15 から本編の既定と同じ）{[f[k] for k in "sacye"]}')
             check(set(f['ids']) == set(['parSlashV', 'parAimV'] + want), f'{d}：研究版の切り替え {f["ids"]}')
             check('F2' in f['lab'], f'{d}：1段目の比較の表示は F2 {f["lab"][:24]}')
             pre = {'par-n1-final': 'eiheiji_parA_', 'par-clavicle': 'eiheiji_parB_', 'par-camera': 'eiheiji_parC_', 'par-combo': 'eiheiji_parD_'}[d]
@@ -74,7 +74,7 @@ async def main():
                 seq = []
                 for _ in range(3):
                     await ev(pg, "$('parCamV').click(); 0"); seq.append(await ev(pg, "CAM_CMP.yawOff"))
-                check(seq == [-25, 25, 0], f'{d}：カメラの切り替え 現行→左後方25°→右後方25°→現行 {seq}')
+                check(seq == [0, -25, 25], f'{d}：カメラの切り替え 右後方25°（既定）→真後ろ→左後方25°→右後方25° {seq}')
             if 'parClavV' in want:
                 seq = []
                 for _ in range(3):

@@ -50,7 +50,8 @@ async def main():
         page = await ctx.new_page(); page.set_default_timeout(600000)
         errs = []; page.on('pageerror', lambda e: errs.append(str(e)))
         ev = lambda s: page.evaluate('(s)=>window.__ev(s)', s)
-        flags = "({par:PAR.on,sp:PAR_SPEED.on,bodyE:PAR_BODYE.on,hitE:PAR_HITE.on,atk:ATK_PROTO.on,snd:ATK_PROTO.snd,cp:COMBAT_PROTO.on,hit:ATK_SND.hit,swm:ATK_SND.mode})"
+        flags = "({par:PAR.on,sp:PAR_SPEED.on,bodyE:PAR_BODYE.on,hitE:PAR_HITE.on,atk:ATK_PROTO.on,snd:ATK_PROTO.snd,cp:COMBAT_PROTO.on,hit:ATK_SND.hit,swm:ATK_SND.mode,s:PAR_SLASH.v,a:AIM_AST.v,y:CAM_CMP.yawOff,fx2:PAR_BODYE.fx2,bv:PAR_BODYE.v})"
+        ADOPT = lambda f: f['bodyE'] and f['bv'] == 1 and f['fx2'] and f['s'] == 4 and f['a'] == 1 and f['y'] == 25 and f['hit'] == 'C'  # 2026-12-15 第一段攻撃の完成仕様
         HITREC = """(()=>{ const rec=[]; const o=sfx; sfx=(k,...a)=>{ rec.push(k+((k==='hitP'||k==='heavyHitP')?':'+atkHitV():'')+(k==='swingP'?':'+atkSndV():'')+'@'+(P.atk?P.atk.id:'-')); return o(k,...a); };
           try{ for(const e of enemies) if(!e.removed&&e.state!=='dead'&&dist(e.x,e.z,P.x,P.z)<12){ e.x+=40; }
             const e=spawnEnemy('monkey',P.x+Math.sin(P.facing)*1.6,P.z+Math.cos(P.facing)*1.6,'duel',{aggro:false}); e.hp=e.maxHp=999; setState(e,'stun'); e.stunT=99;
@@ -68,7 +69,7 @@ async def main():
         await title('http://game.local/index.html')
         await page.evaluate("()=>localStorage.clear()")
         await title('http://game.local/index.html')
-        f = await ev(flags); check(f['par'] and f['sp'] and not f['bodyE'] and not f['hitE'] and not f['atk'] and not f['cp'] and f['hit'] == 'C' and f['swm'] == 'proto', f'本編・タイトル：PA-R と採用の速さ・打撃音 案C が有効、ほかの試作は無効・風切り音は前のまま {f}')
+        f = await ev(flags); check(f['par'] and f['sp'] and ADOPT(f) and not f['hitE'] and not f['atk'] and not f['cp'] and f['swm'] == 'proto', f'本編・タイトル：PA-R・採用の速さ・第一段攻撃の完成仕様（E1・斬撃 案4・照準の微強化・右後方25°・打撃音C）が既定、ほかの試作は無効・風切り音は前のまま {f}')
         await page.locator('#btnNew').click()
         await page.wait_for_function("window.__ev(\"S.mode!=='title'\")")
         await page.wait_for_timeout(1500)
@@ -104,19 +105,21 @@ async def main():
         # ---- 3. 独立検証版 ----
         url = 'http://game.local/previews/p3f-defense-check/index.html'
         await title(url); await page.evaluate("()=>localStorage.clear()"); await title(url)
-        f = await ev(flags); check(f['par'] and f['sp'] and f['atk'] and f['snd'] == 'C' and not f['bodyE'], f'独立検証版・タイトル：PA-R・採用の速さ（音 案C の比較試作は今までどおり開いた時から有効）{f}')
+        f = await ev(flags); check(f['par'] and f['sp'] and f['atk'] and f['snd'] == 'C' and ADOPT(f), f'独立検証版・タイトル：PA-R・採用の速さ・第一段攻撃の完成仕様（音 案C の比較試作は今までどおり開いた時から有効）{f}')
         await ev("$('shopCheckCase').value='duel1'; 0")
         await page.locator('#btnNew').click()
         await page.wait_for_function("window.__ev(\"S.mode==='playing'&&REG.cur==='kamishihi'&&!REG.busy&&defensePreviewDuelN===1\")")
         await page.keyboard.press('Escape'); await page.wait_for_function("window.__ev(\"S.mode==='paused'\")")
-        ui = await ev("({open:$('devCmp').open,n1:$('n1Cmp').checkVisibility(),resp:$('combatRespawn').checkVisibility(),hidden:['parProto','parSpeed','hitViz','combatProto','atkProto','atkMove','atkStance','n1Old','audioRec','atkSnd'].filter(id=>$(id)&&!$(id).checkVisibility()).length,lab:$('n1Cmp').textContent})")
-        check(ui['open'] is False and ui['n1'] is True and ui['resp'] is True and ui['hidden'] == 10 and 'A（' in ui['lab'], f'独立検証版・一時停止：通常の欄は1段目の比較と出し直しだけ・ほか10（打撃音を含む）は閉じた開発者用の欄 {ui}')
+        ui = await ev("({open:$('devCmp').open,n1:$('n1Cmp').checkVisibility(),resp:$('combatRespawn').checkVisibility(),hidden:['parProto','parSpeed','hitViz','combatProto','atkProto','atkMove','atkStance','n1Old','audioRec','atkSnd','n1Cmp','slashOld','aimOld','camOld'].filter(id=>$(id)&&!$(id).checkVisibility()).length,lab:$('n1Cmp').textContent})")
+        check(ui['open'] is False and ui['n1'] is False and ui['resp'] is True and ui['hidden'] == 14 and 'F2' in ui['lab'], f'独立検証版・一時停止：通常の欄は出し直しだけ・1段目・斬撃・照準・戦闘カメラ・打撃音など14の切り替えは閉じた開発者用の欄（採用版が既定）{ui}')
         if SHOTS:
             Path(SHOTS).mkdir(parents=True, exist_ok=True)
             await page.screenshot(path=f'{SHOTS}/pause-1280-closed.png')
-        await page.locator('#n1Cmp').click(); lab = await page.locator('#n1Cmp').inner_text()
-        check('F0' in lab and await ev("PAR_BODYE.on&&PAR_BODYE.v===1&&!PAR_HITE.on"), f'1段目の比較：A → F0（E1）{lab}')
         await page.locator('#devCmp > summary').click()
+        await page.locator('#n1Cmp').click(); lab = await page.locator('#n1Cmp').inner_text()
+        check('A（' in lab and await ev("!PAR_BODYE.on"), f'開発者用の欄の1段目：採用版 → 前の A {lab}')
+        for bid, js, want in [('slashOld', 'PAR_SLASH.v', 0), ('aimOld', 'AIM_AST.v', 0), ('camOld', 'CAM_CMP.yawOff', 0)]:
+            await page.locator('#' + bid).click(); got = await ev(js); check(got == want, f'開発者用の欄で {bid} を前の仕様へ切り替えられる（{js}={got}）')
         if SHOTS:
             await page.screenshot(path=f'{SHOTS}/pause-1280-open.png', full_page=True)
         await page.locator('#atkSnd').click(); hs = await ev("ATK_SND.hit"); check(hs == 'proto', f'開発者用の欄で打撃音を前の動きへ切り替えられる {hs}')
@@ -125,13 +128,13 @@ async def main():
         await ev("saveGame(); 0")
         st = await stored(); check(not any('PAR' in (v or '') or 'parProto' in (v or '') or 'n1Cmp' in (v or '') for v in st.values()), '独立検証版・保存の中身に比較の設定が入らない')
         await title(url)
-        f = await ev(flags); check(f['par'] and f['sp'] and not f['bodyE'] and f['hit'] == 'C', f'独立検証版・読み直し：PA-R・採用の速さ・1段目 A・打撃音 案C に戻る {f}')
+        f = await ev(flags); check(f['par'] and f['sp'] and ADOPT(f), f'独立検証版・読み直し：PA-R・採用の速さ・第一段攻撃の完成仕様に戻る（開発者用の欄の切り替えは残らない）{f}')
         await page.locator('#btnContinue').click()
         await page.wait_for_function("window.__ev(\"S.mode==='playing'&&REG.cur==='kamishihi'&&!REG.busy\")"); await page.wait_for_timeout(800)
-        f = await ev(flags); check(f['par'] and f['sp'] and not f['bodyE'] and f['hit'] == 'C', f'独立検証版・つづきから：既定のまま {f}')
+        f = await ev(flags); check(f['par'] and f['sp'] and ADOPT(f), f'独立検証版・つづきから：既定のまま {f}')
         await page.keyboard.press('Escape'); await page.wait_for_function("window.__ev(\"S.mode==='paused'\")")
         ui = await ev("({open:$('devCmp').open,lab:$('n1Cmp').textContent})")
-        check(ui['open'] is False and 'A（' in ui['lab'], f'独立検証版・読み直しの後：開発者用の欄は閉じ、1段目は A {ui}')
+        check(ui['open'] is False and 'F2' in ui['lab'], f'独立検証版・読み直しの後：開発者用の欄は閉じ、1段目は採用版 {ui}')
         await page.locator('#btnResume').click()
         # 実際の歩きの速さ（独立検証版の決闘の場所。par-speed-browser と同じ平らな地点）
         await ev("window.__proto=true; window.__move=false; window.__site=[18,-25]; 0"); await ev(SETUP)

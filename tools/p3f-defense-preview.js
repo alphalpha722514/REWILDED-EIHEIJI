@@ -131,6 +131,11 @@ if($('combatProto')){
   // 2026-12-13：打撃音だけの切り替え（比較試作に従う → 今の音 → 案C だけ → 比較試作に従う）。火花・体の弾み・カメラ・主要ポーズ・接地・構えは変わらない（tools/par100/couple.py）。保存しない
   // 2026-12-14：案C の打撃音を正式採用。切り替えは開発者用の欄へ移し、打撃音だけを 採用の案C → 前の動き（比較試作に従う）→ 前の音 → 採用 と比べる。風切り音・火花・体の弾み・カメラ・構えは変わらない。保存しない
   if($('atkSnd')&&typeof ATK_SND!=='undefined') $('atkSnd').onclick=()=>{ ATK_SND.hit={C:'proto',proto:'cur',cur:'C'}[ATK_SND.hit]||'C'; defensePreviewProtoLabel(); };
+  // 2026-12-15：第一段攻撃の完成仕様（斬撃 案4・照準の補助の微強化・右後方25°の戦闘カメラ）を採用したので、前の仕様との比較は開発者用の欄だけ（保存しない）
+  const devT=(id,lab,fn)=>{ const b=$(id); if(!b) return; const up=()=>{ b.textContent=lab(); }; b.onclick=()=>{ fn(); up(); }; up(); };
+  if(typeof PAR_SLASH!=='undefined') devT('slashOld',()=>'斬撃：'+(PAR_SLASH.v===4?'採用の案4（既定）':'前の F2（案'+PAR_SLASH.v+'・比べる用）'),()=>{ PAR_SLASH.v=PAR_SLASH.v===4?0:4; });
+  if(typeof AIM_AST!=='undefined') devT('aimOld',()=>'照準の補助：'+(AIM_AST.v?'採用の微強化（届く範囲は 50°・既定）':'前の 40°（比べる用）'),()=>{ AIM_AST.v=AIM_AST.v?0:1; });
+  if(typeof CAM_CMP!=='undefined') devT('camOld',()=>'戦闘カメラ：'+(CAM_CMP.yawOff===25?'採用の右後方25°（既定）':'前の真後ろ（比べる用）'),()=>{ CAM_CMP.yawOff=CAM_CMP.yawOff===25?0:25; });
   $('combatRespawn').onclick=()=>{ if(!defensePreviewDuelN) return; defensePreviewDuel(defensePreviewDuelN); P.hp=P.maxHp; toast('通常猿を出し直した（体力は満タン）'); };
   // 2026-12-05：PA-R の最初の試作（鍛えた鉈 Lv2 の待機・歩き・止まる・構え・1段目・戻り）。独立検証版は開いた時から有効。押すと第92回までの動きと切り替わる
   // 2026-12-12：PA-R は本編の既定になった（index.html の PAR.on=true）。ここでは念のため既定へそろえるだけ。比べる切り替えは開発者用の欄（閉じた details）へ移した。保存しないので、読み直すと既定に戻る
@@ -149,8 +154,10 @@ if($('combatProto')){
     const NAME={A:'A（現行 852ae33）',F0:'F0＝E1（勢いの速度配分。見た目だけ）',F1:'F1（空いた手の試作・関節の主要ポーズ。独立審査で不採用）',F2:'F2（F0＝E1 の体＋斬撃の演出の作り直し・命中の印・踏み込みの音。命中の判定は同じ）',
       B:'B（流線・始まりのなめらかさ）',C:'C（比較試験：命中の位相を遅らせる。命中の性能が少し違う）',D:'D（全身動作の再建試験）',E:'E（右手・右足の斜め斬撃）',EB:'E＋判定 B（命中の性能が変わる・検証用）',E1B:'E1＋判定 B（検証用）',E2:'E2（E1＋前の流線・音の時刻）',E2B:'E2＋判定 B（検証用）'};
     const set=n=>{ PAR_N1FX.trail=PAR_N1FX.ease=(n==='B'||n==='C'); PAR_HITPHASE.on=(n==='C'); if(has97) PAR_BODY97.on=(n==='D'); if(hasE){ PAR_BODYE.on=n[0]==='E'||n[0]==='F'; PAR_BODYE.v=n[0]==='F'?(n==='F1'?2:1):(n.startsWith('E1')||n.startsWith('E2'))?1:0; PAR_BODYE.fx=n.startsWith('E2'); PAR_BODYE.fx2=(n==='F2'); PAR_HITE.on=n[0]==='E'&&n.length>1&&n.endsWith('B'); } };
-    const lab=()=>{ const c=cur(); $('n1Cmp').textContent='1段目の比較：'+(NAME[c]||c); const o=$('n1Old'); if(o) o.textContent='1段目の前の候補：'+(['A','F0','F2'].includes(c)?'選んでいない':NAME[c]); };
-    $('n1Cmp').onclick=()=>{ const n={A:'F0',F0:'F2',F2:'A'}[cur()]||'A'; set(n); lab(); }; // 2026-12-14：F1（空いた手の試作）は独立審査で3方式とも通らなかったので、通常の欄から外して開発者用の「前の候補」へ
+    NAME.F2='F2＝採用版（E1＋斬撃 案4。2026-12-15 正式採用・既定）';
+    const lab=()=>{ const c=cur(); $('n1Cmp').textContent='1段目：'+(NAME[c]||c); const o=$('n1Old'); if(o) o.textContent='1段目の前の候補：'+(['A','F0','F2'].includes(c)?'選んでいない':NAME[c]); };
+    // 2026-12-15：採用版が既定になったので、この切り替えは開発者用の欄へ移した。押すたびに 採用版 F2 → 前の A → F0（E1 の体だけ・前の流線）→ 採用版
+    $('n1Cmp').onclick=()=>{ const n={F2:'A',A:'F0',F0:'F2'}[cur()]||'F2'; set(n); lab(); }; // 2026-12-14：F1（空いた手の試作）は独立審査で3方式とも通らなかったので、通常の欄から外して開発者用の「前の候補」へ
     if($('n1Old')) $('n1Old').onclick=()=>{ const L=[hasE?'F1':null,'B','C',has97?'D':null,hasE?'E':null,hasE?'EB':null,hasE?'E1B':null,hasE?'E2':null,hasE?'E2B':null].filter(Boolean), c=cur(), i=L.indexOf(c); set(i<0?L[0]:(i+1<L.length?L[i+1]:'A')); lab(); };
     lab(); }
   // 2026-12-11（第96回の検証・分析用）：命中の判定（swingPts の刃先＝赤、刃元〜刃先の線＝薄い赤）と、見える鉈の刃先（青）の軌道を重ねて描く。

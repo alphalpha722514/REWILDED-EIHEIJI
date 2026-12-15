@@ -1338,7 +1338,8 @@ const CAM={dist:6.0,h:3.4,fov:64,look:1.5,ahead:2.4,shoulder:0.6};
 // 2026-12-14（KI-01 の修正。総監督が修正を許可）：on＝①自動の回転が視線を柵・壁にさえぎらせる向きへ入る時は手前で止める（ahead＝先読みの角度 rad）②主人公から見たレンズの水平の距離と高さを変える速さの上限 relV（m/秒。回転は含めない）。ただし、ゆっくり動かすと頭からレンズまでの線が柵・壁・建物にさえぎられる時は、今までどおりすぐ寄る（壁越しに見せないため。手で回している間も制限しない）。false＝前の動き（比べる用。保存しない）
 const CAM_FIX={on:true,ahead:0.06,relV:2.0};
 // 2026-12-14（Phase 2-A の比較試作。総監督の比較検収の前なので既定は無効。保存しない）：yawOff＝戦闘中、敵の方向から度だけずらした向きからカメラが見る（正＝カメラが体の左後ろ寄り）。0＝今のカメラ
-const CAM_CMP={yawOff:0};
+// 2026-12-15：総監督が実機検収（ef2f975）の後に右後方25°を正式採用（右肩越しの視点にそろえる方針）。戦闘中（敵を追う時）だけ、主人公の右後方から撮り、主人公は画面の左寄り。0＝前の真後ろ（比べる用・開発者用の欄）
+const CAM_CMP={yawOff:25};
 function onResize(){
   const w=window.innerWidth,h=window.innerHeight; renderer.setSize(w,h,false); camera.aspect=w/h;
   const a=w/h;
@@ -8286,7 +8287,7 @@ const SLF={mesh:null,geo:null,smp:[],a:0,hit:false,cut:0,acc:null,accT:0,N:40,sp
 // 1：振りの弧を最大 120°まで残し、振り終わってから 0.16秒かけて古い端から縮めて消す（命中しても停止の間は残す）。帯を刃の 35%〜104% に
 // 2：1＋主人公の体の陰になる所も薄く（35%）見せる・刃先の縁を白く強く、内側を暖かい色に（明るい地面と空でも見える）
 // 3：2＋命中の印を大きく・長く（0.14秒）・体の陰でも薄く見える（空振りの流線と区別する）
-const PAR_SLASH={v:0};
+const PAR_SLASH={v:4}; // 2026-12-15：案4（三日月の弧）を正式採用（ef2f975 の実機検収で満足）。0＝前の F2（比べる用）
 const SLV=[{span:40,end:.215,keep:.05,life:0,band:.45,tipX:1,xray:0,hold:false,tip:[1,.98,.92,.9],tail:[1,.96,.86,.25],mark:1,markT:.09},
   {span:120,end:.25,keep:.4,life:.16,band:.35,tipX:1.04,xray:0,hold:true,tip:[1,.98,.92,.9],tail:[1,.96,.86,.25],mark:1,markT:.09},
   {span:120,end:.25,keep:.4,life:.16,band:.35,tipX:1.04,xray:.35,hold:true,tip:[1,1,1,1],tail:[1,.72,.38,.4],mark:1,markT:.09},
@@ -9196,9 +9197,9 @@ function startAttack(kind,aimSnapshot=null){
 // 2. 移動入力がなく、カーソルモードでマウス操作中なら、押した瞬間ではなく技が出る瞬間のカーソルへ向ける。
 // 3. それ以外は、これまでどおり（押した瞬間の向き／自動の狙い／体の向き）。
 // 2026-12-14（最終改善：照準の補助の微強化。総監督「もう少しだけ強化してもよい」。既定 v:0＝今の補助。保存しない）：
-// v:1＝届く範囲（武器の届く距離＋0.3m 以内）の獣だけ、入力の向きから 50°（0.87 rad）まで合わせる。それより遠い獣は今までどおり 40°・届く距離＋1.2m。選び方（角度を重く・距離を軽く）は同じ。
+// v:1（2026-12-15 正式採用・既定）＝届く範囲（武器の届く距離＋0.3m 以内）の獣だけ、入力の向きから 50°（0.87 rad）まで合わせる。それより遠い獣は今までどおり 40°・届く距離＋1.2m。選び方（角度を重く・距離を軽く）は同じ。
 // 攻撃の当たる範囲・距離は変えない（向きを合わせるだけ）。
-const AIM_AST={v:0,near:0.3,cone:0.87};
+const AIM_AST={v:1,near:0.3,cone:0.87}; // 2026-12-15：微強化（届く範囲の獣だけ 50°）を正式採用。0＝前の 40°（比べる用）
 function assistAim(base){ const w=equippedWeapon(); const reach=(w?w.range:1.45), R=reach+1.2, v1=typeof AIM_AST!=='undefined'&&AIM_AST.v===1; let best=null,bs=1e9;
   for(const e of enemies){ if(e.state==='dead'||e.removed) continue; const d=dist(P.x,P.z,e.x,e.z)-e.r; if(d>R) continue;
     const a=Math.atan2(e.x-P.x,e.z-P.z), da=Math.abs(angDiff(base,a)); if(da>(v1&&d<=reach+AIM_AST.near?AIM_AST.cone:0.7)) continue; const sc=da*2+d*0.3; if(sc<bs){ bs=sc; best=a; } }
@@ -12178,7 +12179,7 @@ const P97_K={
 // 2026-12-14（Phase 2-B：左手の演技の新しい方式の試作。総監督の比較検収の前なので既定は無効。保存しない）：E1 の空いた手（体の左）の主要ポーズは変えず、時刻だけを遅らせる
 // （胸と骨盤が先に回り、上腕が lag 秒遅れて付いて来て、肘と手首はさらに elbow 秒遅れる＝重なりの動き）。腕を大きく振る・新しい形を作る方法（F1）ではない。
 const PAR_FREELAG={on:false,lag:0.04,elbow:0.03};
-const PAR_BODYE={on:false,v:0,fx:false,fx2:false,armIK:false,pole:0,poleTbl:null}; // armIK：F1 の空いた手を前の作り（手首の目標の IK と重みの混ぜ）にする（比べる用）。既定は false＝関節の主要ポーズ（P99F_FK） // 2026-12-12（E-Final）：v:2＝F1（E1＋空いた手＝体の左の腕の演技 p99Free）、fx2：F2（F1＋斬撃の演出の作り直し・命中の印・音の時刻）。どれも既定は無効
+const PAR_BODYE={on:true,v:1,fx:false,fx2:true,armIK:false,pole:0,poleTbl:null}; // 2026-12-15：E1 の1段目（v:1）と斬撃の演出の作り（fx2＝F2 の仕組み。斬撃の形は PAR_SLASH）を正式採用（ef2f975 の実機検収）。前の A は on:false（比べる用） // armIK：F1 の空いた手を前の作り（手首の目標の IK と重みの混ぜ）にする（比べる用）。既定は false＝関節の主要ポーズ（P99F_FK） // 2026-12-12（E-Final）：v:2＝F1（E1＋空いた手＝体の左の腕の演技 p99Free）、fx2：F2（F1＋斬撃の演出の作り直し・命中の印・音の時刻）。どれも既定は無効
 // F1：空いた手（体の左＝コードの armR・foreR・handR）の手首の目標。体の左の肩からの位置を、攻撃を始めた時の P の向きの座標（x 体の左・y 上・z 前、m）で（胸の向きの座標では、胸が左へ大きく回る振り抜きで「左」が背中側になり、手が背中へ入った）、攻撃の時計で引く（体と腕の時間の写像とは別の独立の曲線）。
 // 振りかぶりで斜め左前へ伸ばして的を指す（胸を右へひねった張りを見せる）→ 斬撃の直前から肘で後ろへ引き込む（胸が左へ回る力に見える。胸より少し先に動き出す）→ 振り抜きで左後ろへ開いて釣り合いを取る（行き過ぎてから戻る）→ 残心の間もゆっくり下がる → 構えへ戻る。
 // 肘の向き（pole、同じ P の座標）・手首の曲げ（手の塊の向き。指の骨は無い）も同じ時計。目標は臨界減衰のばねで追う（重なりと追従。揺れ戻しは出ない）。

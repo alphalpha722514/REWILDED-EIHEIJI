@@ -28,7 +28,7 @@ RUN = r"""((cfg)=>{
   const dt=1/cfg.fps, out=[]; F11.hold=true; S.hitstop=0; S.slowmo=0; S.shake=0;
   if(typeof CAM_FIX!=='undefined') CAM_FIX.on=!!cfg.fix; if(typeof CAM_CMP!=='undefined') CAM_CMP.yawOff=cfg.yaw||0; // 2026-12-14：CS_YAW（カメラの比較）
   PAR.on=cfg.par; ATK_PROTO.on=true; ATK_PROTO.step=true; ATK_PROTO.cam=!!cfg.pcam; cam.atkP=0; cam.atkHold=0; cam.manualT=0; cam.dragDX=0; keys.clear?.(); joy.id=null; joy.x=0; joy.y=0;
-  const L=P3F_SITE.left; const e=enemies.find(o=>o.mode==='duel'&&!o.removed&&o.state!=='dead');
+  const L=P3F_SITE[cfg.site||'left']; const e=enemies.find(o=>o.mode==='duel'&&!o.removed&&o.state!=='dead');
   for(const o of enemies) if(o!==e&&o.mode==='duel'&&!o.removed){ o.x=L.x-30; o.z=L.z; setState(o,'stun'); o.stunT=999; }
   e.hp=e.maxHp=9999; setState(e,'stun'); e.stunT=999; e.pk=0; if(e.h36){ e.h36.x=0; e.h36.z=0; }
   const sp=cfg.spot||[1.4,1.2]; P.x=L.x+sp[0]; P.z=L.z+sp[1]; P.facing=cfg.face??-Math.PI/2; P.atk=null; P.buffer=null; P.dodge=null; P.st=100; P.vx=P.vz=0; P.lastMv=null; P.lastMvEnd=-9;
@@ -95,6 +95,11 @@ async def main():
         if s == 'manual':
             for spot in [[1.4, 1.2], [1.4, -1.5], [3.0, 3.0], [0.8, 4.0]]:
                 cases.append({'kind': 'manual', 'spot': spot, 'par': True})
+        if s == 'scan':  # 2026-12-15：左右の柵の近く（左柵・右柵）×向き4つ×立ち位置4つで、正面 1.9m の敵へ1段目（柵が主人公の左にも右にもなる）
+            for site in ['left', 'right']:
+                for face in [0, 90, 180, 270]:
+                    for spot in [[1.4, 1.2], [1.4, -1.5], [-1.2, 1.2], [-1.2, -1.5]]:
+                        cases.append({'kind': 'ki01', 'deg': 0, 'fd': 1.9, 'pcam': False, 'par': True, 'site': site, 'face': face * math.pi / 180, 'spot': spot})
         if s == 'orbit':
             for spot in [[1.4, 1.2], [3.0, 3.0]]:
                 for w in [0.8, -0.8, 1.6, -1.6]:

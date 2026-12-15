@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'previews/p3f-defense-check/index.html'
 SLASH_V = 4   # 完成候補の斬撃の案（比較の結果で決める）
 VERS = {
-    'par-n1-final': ('eiheiji_parA_', 'A 第一段攻撃・完成候補版', []),
+    'par-n1-final': ('eiheiji_parA_', 'A 第一段攻撃・最終統合試遊版（2026-12-15 採用の完成仕様）', []),  # 2026-12-15：完成仕様が本編の既定になったので、A は本編と同じ既定（斬撃と照準の補助を前の仕様と比べられる）
     'par-clavicle': ('eiheiji_parB_', 'B 鎖骨の比較研究版', ['clav']),
     'par-camera': ('eiheiji_parC_', 'C カメラの比較研究版', ['cam']),
     'par-combo': ('eiheiji_parD_', 'D 組み合わせ研究版', ['clav', 'cam']),
@@ -32,14 +32,14 @@ INIT = r"""
   box.innerHTML='<div class="lbl">%NAME%（研究版の切り替え・保存しない）</div><div class="btns" style="flex-wrap:wrap"></div>';
   const row=box.querySelector('.btns');
   const btn=(id,lab,fn)=>{ const b=document.createElement('button'); b.type='button'; b.id=id; b.onclick=()=>{ fn(); b.textContent=lab(); }; b.textContent=lab(); row.appendChild(b); return b; };
-  btn('parSlashV',()=>'斬撃エフェクト：'+['0 前の F2','1 弧を長く','2 体越し・強い縁','3 ＋はっきりした命中の印','4 三日月の弧'][PAR_SLASH.v]+(PAR_SLASH.v===%SV%?'（候補）':''),()=>{ PAR_SLASH.v=(PAR_SLASH.v+1)%5; });
+  btn('parSlashV',()=>'斬撃エフェクト：'+['0 前の F2','1 弧を長く','2 体越し・強い縁','3 ＋はっきりした命中の印','4 三日月の弧'][PAR_SLASH.v]+(PAR_SLASH.v===%SV%?'（採用）':''),()=>{ PAR_SLASH.v=(PAR_SLASH.v+1)%5; });
   btn('parAimV',()=>'照準の補助：'+(AIM_AST.v?'微強化（届く範囲の獣は 50°）':'前の補助（40°）'),()=>{ AIM_AST.v=AIM_AST.v?0:1; });
   if(OPT.includes('clav')) btn('parClavV',()=>'骨格：'+(!PAR_CLAV.on?'現行':PAR_CLAV.keepWrist?'鎖骨あり（手首を保つ）':'鎖骨あり（腕ごと動く）'),()=>{ if(!PAR_CLAV.on){ PAR_CLAV.on=true; PAR_CLAV.keepWrist=true; } else if(PAR_CLAV.keepWrist) PAR_CLAV.keepWrist=false; else { PAR_CLAV.on=false; PAR_CLAV.keepWrist=true; } });
-  if(OPT.includes('cam')) btn('parCamV',()=>'カメラ：'+({0:'A 現行','-25':'B 左後方25°','25':'C 右後方25°'}[CAM_CMP.yawOff]),()=>{ CAM_CMP.yawOff={0:-25,'-25':25,25:0}[CAM_CMP.yawOff]; });
-  const anchor=document.getElementById('n1Cmp'); const area=anchor&&anchor.closest('.btns');
+  if(OPT.includes('cam')) btn('parCamV',()=>'カメラ：'+({0:'A 前の真後ろ','-25':'B 左後方25°','25':'C 右後方25°（採用）'}[CAM_CMP.yawOff]),()=>{ CAM_CMP.yawOff={0:-25,'-25':25,25:0}[CAM_CMP.yawOff]; });
+  const anchor=document.getElementById('n1Cmp'); const resp=document.getElementById('combatRespawn'); const area=resp&&resp.closest('.btns'); // 2026-12-15：1段目の比較は開発者用の欄へ移ったので、出し直しのボタンの欄の前に置く
   if(area&&area.parentNode) area.parentNode.insertBefore(box,area); else document.body.appendChild(box);
   // 1段目の比較の表示を F2 にそろえる（独立検証版の切り替えの表示）
-  if(anchor){ for(let i=0;i<3&&!/^1段目の比較：F2/.test(anchor.textContent);i++) anchor.click(); base(); }
+  if(anchor){ for(let i=0;i<3&&!/F2/.test(anchor.textContent);i++) anchor.click(); base(); }
 })();
 """
 
