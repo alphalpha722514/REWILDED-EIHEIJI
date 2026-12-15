@@ -55,8 +55,8 @@ async def main():
         await ctx.route('**/*', router(ROOT)); pg = await ctx.new_page(); pg.set_default_timeout(600000)
         await pg.goto('http://game.local/index.html', timeout=600000)
         await pg.wait_for_function("window.__ev&&window.__ev(\"S.mode==='title'&&$('fatal').hidden\")")
-        f = await ev(pg, "({s:PAR_SLASH.v,a:AIM_AST.v,c:PAR_CLAV.on,y:CAM_CMP.yawOff,fx:CAM_FIX.on,hit:ATK_SND.hit,bodyE:PAR_BODYE.on})")
-        check(f == {'s': 4, 'a': 1, 'c': False, 'y': 25, 'fx': True, 'hit': 'C', 'bodyE': True}, f'本編の既定は第一段攻撃の完成仕様（2026-12-15 正式採用：E1・斬撃 案4・照準の微強化・右後方25°の戦闘カメラ・打撃音C。鎖骨なし・KI-01 の修正あり）{f}')
+        f = await ev(pg, "({s:PAR_SLASH.v,a:AIM_AST.v,c:PAR_CLAV.on,y:CAM_CMP.yawOff,fx:CAM_FIX.on,sw:CAM_FIX.sweep,ry:CAM_FIX.ray,hit:ATK_SND.hit,bodyE:PAR_BODYE.on})")
+        check(f == {'s': 4, 'a': 1, 'c': False, 'y': 25, 'fx': True, 'sw': 1, 'ry': 2, 'hit': 'C', 'bodyE': True}, f'本編の既定は第一段攻撃の完成仕様（2026-12-15 正式採用：E1・斬撃 案4・照準の微強化・右後方25°の戦闘カメラ・打撃音C。鎖骨なし・KI-01 の修正あり。2026-12-15 の安定化：回転の途中も確かめる・離れる時は目標の視線上へ）{f}')
         await ctx.close()
         # 2. 完成候補版と研究版
         names = {'par-n1-final': [], 'par-clavicle': ['parClavV'], 'par-camera': ['parCamV'], 'par-combo': ['parClavV', 'parCamV']}

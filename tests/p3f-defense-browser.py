@@ -232,8 +232,10 @@ async def scenario(browser, width, height, touch, route, shots, detail=None):
                 if detail:
                     await measure_final()
                 # 低FPSでも撤退帯の表示開始と消え際を取り逃さないようにDOM変更時に採寸。
-                await ev("""window.retreatBounds=[];const b=$('banner');
+                # 2026-12-15：まれに落ちる原因を次に突き止めるため、帯の変化をすべて記録する（判定は前と同じ。落ちた時だけ出力する）
+                await ev("""window.retreatBounds=[];window.retreatLog=[];const b=$('banner');
                   const observer=new MutationObserver(()=>{
+                    retreatLog.push({t:+S.time.toFixed(3),bt:+(bannerT||0).toFixed(3),txt:b.textContent.slice(0,16),cls:b.className,fx:!!p3fFx,mode:S.mode,op:!!b.offsetParent});
                     if(!b.textContent.includes('猿の本隊が撤退')) return;
                     const css=getComputedStyle(b), r=b.getBoundingClientRect(), parent=b.offsetParent.getBoundingClientRect();
                     const shown=b.classList.contains('show');
@@ -257,6 +259,8 @@ async def scenario(browser, width, height, touch, route, shots, detail=None):
         await wait("cam.init&&p3fFx?.retreat>0")
         await shot('retreat')
         await wait("!p3fFx&&$('p3fWest').hidden&&$('p3fNE').hidden")
+        if not await ev("retreatBounds.some(b=>b.shown)&&retreatBounds.some(b=>!b.shown)&&retreatBounds.every(b=>b.ok)"):
+            print('撤退の帯の記録', json.dumps(await ev("({bounds:retreatBounds,log:retreatLog})"), ensure_ascii=False), flush=True)
         assert await ev("retreatBounds.some(b=>b.shown)&&retreatBounds.some(b=>!b.shown)&&retreatBounds.every(b=>b.ok)")
         assert await ev("readSave().chapter2.progress.p3f.step") == 'postwar'
         assert await ev("enemies.filter(e=>e.mode==='p3f').length") == 0

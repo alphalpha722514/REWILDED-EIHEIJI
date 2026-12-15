@@ -21,12 +21,13 @@ ROOT = Path(sys.argv[1]).resolve(); OUTJ = Path(sys.argv[2])
 VIEWS = [tuple(int(x) for x in v.split('x')) for v in os.environ.get('CS_VIEWS', '1280x720').split(',')]
 FPS = [int(x) for x in os.environ.get('CS_FPS', '20,30,60').split(',')]
 FIX = [int(x) for x in os.environ.get('CS_FIX', '0,1').split(',')]
+CFS = json.loads(os.environ.get('CS_CF', '{"cur":{}}'))  # 2026-12-15：KI-01 の修正候補 {名前:{sweep:1,ray:1}}
 YAWS = [int(x) for x in os.environ.get('CS_YAW', '0').split(',')]  # 2026-12-14：CAM_CMP.yawOff（0＝現行・−25＝左後方・25＝右後方）
 SCEN = os.environ.get('CS_SCEN', 'ki01,slide,manual,orbit').split(',')
 
 RUN = r"""((cfg)=>{
   const dt=1/cfg.fps, out=[]; F11.hold=true; S.hitstop=0; S.slowmo=0; S.shake=0;
-  if(typeof CAM_FIX!=='undefined') CAM_FIX.on=!!cfg.fix; if(typeof CAM_CMP!=='undefined') CAM_CMP.yawOff=cfg.yaw||0; // 2026-12-14：CS_YAW（カメラの比較）
+  if(typeof CAM_FIX!=='undefined'){ CAM_FIX.on=!!cfg.fix; CAM_FIX.sweep=0; CAM_FIX.ray=0; CAM_FIX.dbg=true; Object.assign(CAM_FIX,cfg.cf||{}); } // 2026-12-15：CS_CF（修正候補の比較） if(typeof CAM_CMP!=='undefined') CAM_CMP.yawOff=cfg.yaw||0; // 2026-12-14：CS_YAW（カメラの比較）
   PAR.on=cfg.par; ATK_PROTO.on=true; ATK_PROTO.step=true; ATK_PROTO.cam=!!cfg.pcam; cam.atkP=0; cam.atkHold=0; cam.manualT=0; cam.dragDX=0; keys.clear?.(); joy.id=null; joy.x=0; joy.y=0;
   const L=P3F_SITE[cfg.site||'left']; const e=enemies.find(o=>o.mode==='duel'&&!o.removed&&o.state!=='dead');
   for(const o of enemies) if(o!==e&&o.mode==='duel'&&!o.removed){ o.x=L.x-30; o.z=L.z; setState(o,'stun'); o.stunT=999; }
@@ -43,7 +44,7 @@ RUN = r"""((cfg)=>{
     f11Sim(dt); if(cfg.kind==='manual'||cfg.kind==='orbit'){ P.x=px0; P.z=pz0; }
     updateCamera(Math.min(dt,0.05));
     const gy=groundH(P.x,P.z), c=cam.pos, hit=camObstruct(P.x,gy+1.3,P.z,c.x,c.y,c.z);
-    out.push([+(i*dt).toFixed(4),+c.x.toFixed(4),+c.y.toFixed(4),+c.z.toFixed(4),+camera.position.x.toFixed(4),+camera.position.y.toFixed(4),+camera.position.z.toFixed(4),+P.x.toFixed(4),+P.z.toFixed(4),+cam.yaw.toFixed(4),+cam.curDist.toFixed(4),+hit.toFixed(3),P.atk?1:0]);
+    out.push([+(i*dt).toFixed(4),+c.x.toFixed(4),+c.y.toFixed(4),+c.z.toFixed(4),+camera.position.x.toFixed(4),+camera.position.y.toFixed(4),+camera.position.z.toFixed(4),+P.x.toFixed(4),+P.z.toFixed(4),+cam.yaw.toFixed(4),+cam.curDist.toFixed(4),+hit.toFixed(3),P.atk?1:0,cam._g||null,cam._lim||null,+(cam._hit??1).toFixed(3),+(cam.atkK||0).toFixed(3),(()=>{ camera.updateMatrixWorld(); const ey=groundH(e.x,e.z)+0.6, v=new THREE.Vector3(e.x,ey,e.z).project(camera), c=camera.position; return (v.z<1&&Math.abs(v.x)<0.95&&Math.abs(v.y)<0.95&&camObstruct(c.x,c.y,c.z,e.x,ey,e.z)>=0.98)?1:0; })()]); // 17：敵（胸の高さ）が画面の中で、柵・壁にさえぎられていない（2026-12-15） // 13〜16：診断（自動の回転の判断・寄り離れの制限・目標の視線のさえぎり・攻撃の寄せ）
   };
   let i=0; const settle=Math.round(1.5/dt); for(;i<settle;i++) tick(i);
   if(cfg.kind==='ki01'){ P.lastMv=null; P.lastMvEnd=-9; P.buffer=null; tryAttack('light',P.facing); }
@@ -74,7 +75,8 @@ def metrics(rows, settle, fps):
     for c in clip:
         run = run + 1 if c else 0; best = max(best, run)
     return {'win': round(win, 3), 'jump': round(jp, 3), 'jumpAt': at, 'jumpShake': round(js, 3), 'jumpRel': round(jr, 3), 'jumpRad': round(jc, 3),
-            'clipFrames': sum(clip), 'clipMax_s': round(best / fps, 3), 'minDist': round(min(r[10] for r in rows[k:]), 3)}
+            'clipFrames': sum(clip), 'clipMax_s': round(best / fps, 3), 'minDist': round(min(r[10] for r in rows[k:]), 3),
+            'foeHidden': sum(1 for r in rows[k:] if len(r) > 17 and r[17] == 0)}  # 2026-12-15：敵が画面の外か、柵・壁の向こうのコマ
 
 
 async def main():
@@ -113,7 +115,8 @@ async def main():
                 for fps in FPS:
                   for yaw in YAWS:
                     for fix in FIX:
-                        cfg = {**c, 'fps': fps, 'fix': fix, 'yaw': yaw}
+                      for cfn, cfv in CFS.items():
+                        cfg = {**c, 'fps': fps, 'fix': fix, 'yaw': yaw, 'cfn': cfn, 'cf': cfv}
                         r = await pg.evaluate('(c)=>window.__ev(c)', f"({RUN})({json.dumps(cfg)})")
                         m = metrics(r['rows'], r['settle'], fps)
                         row = {'view': f'{w}x{h}', **cfg, **m}

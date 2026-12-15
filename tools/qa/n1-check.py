@@ -68,7 +68,8 @@ const H={
      const b=bladeEnds(); if(P.atk&&b){ const s=swingPts(P.atk,P.atk.t); const o={x:P.x,y:groundH(P.x,P.z),z:P.z}; r.vis=[rel(b.root,o,F),rel(b.tip,o,F)]; r.hit=[rel(s[1],o,F),rel(s[2],o,F)]; r.inWin=P.atk.t>=P.atk.a0&&P.atk.t<=P.atk.a1; }
      if(window.__meshCheck){ const m=window.__meshCheck(); const o={}; for(const [k,v] of Object.entries(m)) if(v&&typeof v==='object'&&v.d>0) o[k]=v.d; r.mesh=o; } if(window.__rich) r.rich=richOf(); rows.push(r); };
    rec('pre'); if(window.__n1prep){ H._st={step,rec,rows,hz,n:0}; return rows; } tryAttack('light',P.facing); joy.id=null; joy.x=0; joy.y=0;
-   let n=0; while(n<Math.round((window.__n1after||0.6)*hz)){ step(); n++; rec(P.atk?'atk':'after'); } // 2026-12-13：N1C_AFTER で攻撃の後の長さ（秒）を延ばせる（空いた手の戻りの確かめ）
+   let n=0; const cmb=(window.__combo||[]).map(c=>({t:c[0],k:c[1],done:0})); // 2026-12-15（N2 以降の調査）：N1C_COMBO で、押した後 t 秒に次の入力（light／heavy／dodge）を足す
+   while(n<Math.round((window.__n1after||0.6)*hz)){ for(const c of cmb) if(!c.done&&n/hz>=c.t-1e-9){ c.done=1; if(c.k==='dodge') tryDodge(); else tryAttack(c.k,P.facing); } step(); n++; rec(P.atk?'atk':'after'); } // 2026-12-13：N1C_AFTER で攻撃の後の長さ（秒）を延ばせる（空いた手の戻りの確かめ）
    return rows; },
 };
 // 画面を撮る時：window.__n1prep=1 で run を押す直前で止め、press()・tick() で1コマずつ進める
@@ -112,6 +113,7 @@ async def main():
         await ev(page, HELP)
         if os.environ.get('N1C_TOUCH') == '1': await ev(page, 'touchMode=true; 0')
         if os.environ.get('N1C_RICH') == '1': await ev(page, 'window.__rich=1; window.__uc=updateCamera; window.__ul=updateLabels; updateCamera=()=>{}; updateLabels=()=>{}; 0')  # 2026-12-14：カメラとダメージの数字・体力の帯も、ゲームの時計（1コマずつ）で進める（実際のコマの時間で数字が早く消えないように）
+        if os.environ.get('N1C_COMBO'): await ev(page, f"window.__combo={os.environ['N1C_COMBO']}; 0")  # 2026-12-15：例 [[0.16,'light']]
         if os.environ.get('N1C_AFTER'): await ev(page, f"window.__n1after={float(os.environ['N1C_AFTER'])}; 0")
         if os.environ.get('N1C_CFG'): await ev(page, os.environ['N1C_CFG'] + '; 0')  # 例：PAR_HITPHASE.on=true（比較の版を選ぶ）
         # 歩き・走りの1周期（秒）：歩き 約0.66秒・走り 約0.46秒（第98回の測り）。8か所にずらす
