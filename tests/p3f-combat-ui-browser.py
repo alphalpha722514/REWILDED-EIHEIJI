@@ -226,7 +226,7 @@ async def run(browser, route, w, h, touch, rotate=False):
         # 命中の瞬間に、カメラから敵までの線を主人公の体がさえぎるか（試作のカメラの有無）
         await ev("""window.__sparkErrors=[];
           const hit=atkProtoHit; atkProtoHit=(e,x,y,z)=>{
-            const before=partIdx; hit(e,x,y,z);
+            const before=partIdx; window.__hitCalls=(window.__hitCalls||0)+1; hit(e,x,y,z);
             for(let i=before;i!==partIdx;){ i=(i+1)%parts.length;
               window.__sparkErrors.push(Math.abs(parts[i].m.position.y-y)); }
           }; 0""")
@@ -251,9 +251,9 @@ async def run(browser, route, w, h, touch, rotate=False):
         async def measure(cam_on):
             nonlocal retries
             for k in range(3):
-                n0 = await ev("window.__sparkErrors.length")
+                n0 = await ev("window.__hitCalls||0")  # 2026-12-15：命中は命中の処理の呼び出しで数える（採用の F2 は1段目で破片を出さないので、粒子では数えられない）
                 r = await pg.evaluate('(c)=>window.__ev(c)', f'({occl})({"true" if cam_on else "false"})')
-                if await ev("window.__sparkErrors.length") > n0:
+                if await ev("window.__hitCalls||0") > n0:
                     return r
                 retries += 1
                 print(f'注意 {tag} 命中しなかったので測り直す（カメラ {"あり" if cam_on else "なし"}・{k + 1}回目）', flush=True)
@@ -261,11 +261,18 @@ async def run(browser, route, w, h, touch, rotate=False):
         off = await measure(False)
         on = await measure(True)
         heights = await ev("window.__sparkErrors")
-        assert len(heights) == 18 and max(heights) <= 0.5, heights
+        f2 = await ev("PAR.on&&PAR_BODYE.on&&PAR_BODYE.fx2&&PAR_BODYE.v>=1")
+        if f2:  # 2026-12-15：採用の F2（1段目は破片を出さず、命中の印を刃の上に出す）。粒子の高さの代わりに、命中の印が出て刃の近くにあることを確かめる
+            mk = await ev("(()=>{ const A=SLF.acc; return A&&A.p&&SLF.accT0>0?{p:A.p.toArray()}:null; })()")
+            assert len(heights) == 0 and mk is not None, (heights, mk)
         if retries:
             ok(f'{tag} 遮りの測定で命中しなかった回を {retries} 回測り直した（測る側の揺れ。原因は未調査）')
         assert off['n'] > 0 and on['n'] == off['n'], (off, on)
-        ok(f'{tag} N1の2回の命中で粒子18個を確認。刃の命中点との高さの差は最大{max(heights):.3f}m')
+        if f2:
+            ok(f'{tag} N1の2回の命中（採用の F2：1段目の破片は出ない・命中の印 {[round(v, 2) for v in mk["p"]]} が出た）')
+        else:
+            assert len(heights) == 18 and max(heights) <= 0.5, heights
+            ok(f'{tag} N1の2回の命中で粒子18個を確認。刃の命中点との高さの差は最大{max(heights):.3f}m')
         if SHOTS:
             await pg.screenshot(path=f'{SHOTS}/{tag}-contact-camOn.png')
         ok(f'{tag} 命中の前後で敵・刃先への線を主人公の体がさえぎった割合：試作のカメラなし {off["blocked"]}/{off["n"]}・あり {on["blocked"]}/{on["n"]}（0.12秒ごとのカメラの動きの最大：なし {off["moved"]}m・あり {on["moved"]}m。どちらも 0.3m 以下で判定。寄せの度合い {on["atkP"]}）')

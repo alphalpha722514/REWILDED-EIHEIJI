@@ -80,3 +80,17 @@
 - 実機（PC・iPhone）で総監督が確かめるまで、完了と書かない（手順書 §8 の3段階：採用の判断・既定に入れる・比較の画面の片付け）。
 ### 5.4 回帰
 - ON（既定）と OFF（`PAR.on=false`）の全回帰と `node tests/p3f-nata-control.cjs --move`。合格するまでの再実行はしない（失敗はそのまま記録して原因を調べる）。
+
+## 6. 正式採用の回帰（2026-12-15。本体 `c665737`・試遊版 `2687129`。画面のない Chromium と Node。実機ではない）
+- ON（既定）：**23本中 21本合格・2本失敗**＋`--move` 合格。`par-default-browser`（既定が完成仕様・開発者用の欄で前の仕様へ切り替え・読み直すと採用版・強攻撃の音は前のまま）と `par-final-browser`（本編の既定・最終統合試遊版と研究版・照準の補助・斬撃）は合格。
+  - 失敗①`p3f-combat-ui-browser`：テストの命中の数え方が、1段目の破片の粒子に頼っていた。採用の F2 は1段目で破片を出さない（独立審査で「猿の顔に重なる古い破片」を除いた作り）ので、命中しても「命中しなかった」と判断した。テストを、命中の処理の呼び出しで数え、F2 の時は破片の代わりに命中の印が出ることを確かめるように直した（0.12秒に 0.3m の基準はそのまま）。直したテストを1回流すと合格（67項目。カメラの動きの最大：390×844 試作のカメラなし 0.2m・あり 0.1m、844×390 0.018・0.027m、PC 0.023・0.034m）。スマホ縦の「なし」は前の 0.069m から 0.2m に増えた（右後方25°へ回る分。基準の内側だが余裕は小さい）。
+  - 失敗②`p3f-defense-browser`（390×844）：防衛戦の最後の撤退の帯の出入りの記録の取りこぼし（2026-12-14 にも出た。原因は確かめていない）。同じ版で、記録を表示する写しを1回流すと PC・390×844 とも合格（出た・消えた・はみ出しなし）。
+- OFF（`PAR.on=false` の作業用の木）：**20本中 19本合格・1本失敗**＋`--move` 合格。失敗は ON と同じ `p3f-combat-ui-browser`（独立検証版は PA-R を有効にして始めるので、OFF の木でも採用の F2 が動く）。直したテストを1回流すと合格（67項目）。
+- 全体をもう一度流し直してはいない（直したのはテストだけで、ゲームの作りは同じ）。
+
+## 7. 試遊版（作業ブランチ `wip/pa-r`。main への統合・正式公開はしていない）
+- 最終統合試遊版（第一段攻撃の完成仕様。斬撃と照準の補助を前の仕様と比べられる）：https://raw.githack.com/alphalpha722514/REWILDED-EIHEIJI/2687129f8496da43b43bd6d2f112c19ab45f887e/previews/par-n1-final/index.html
+- 通常の試遊版（本編と同じ既定）：https://raw.githack.com/alphalpha722514/REWILDED-EIHEIJI/2687129f8496da43b43bd6d2f112c19ab45f887e/previews/p3f-defense/index.html
+- 独立検証版（開発者用の欄で前の仕様と比べる）：https://raw.githack.com/alphalpha722514/REWILDED-EIHEIJI/2687129f8496da43b43bd6d2f112c19ab45f887e/previews/p3f-defense-check/index.html
+- 研究の記録（本編には入れない）：鎖骨 https://raw.githack.com/alphalpha722514/REWILDED-EIHEIJI/2687129f8496da43b43bd6d2f112c19ab45f887e/previews/par-clavicle/index.html ・カメラ https://raw.githack.com/alphalpha722514/REWILDED-EIHEIJI/2687129f8496da43b43bd6d2f112c19ab45f887e/previews/par-camera/index.html ・組み合わせ https://raw.githack.com/alphalpha722514/REWILDED-EIHEIJI/2687129f8496da43b43bd6d2f112c19ab45f887e/previews/par-combo/index.html
+- Codex は起動していない（累計 96/96）。追加の課金・有料 API・新しい認証・外への送信なし。
