@@ -21,13 +21,13 @@ ROOT = Path(sys.argv[1]).resolve(); OUTJ = Path(sys.argv[2])
 VIEWS = [tuple(int(x) for x in v.split('x')) for v in os.environ.get('CS_VIEWS', '1280x720').split(',')]
 FPS = [int(x) for x in os.environ.get('CS_FPS', '20,30,60').split(',')]
 FIX = [int(x) for x in os.environ.get('CS_FIX', '0,1').split(',')]
-CFS = json.loads(os.environ.get('CS_CF', '{"cur":{}}'))  # 2026-12-15：KI-01 の修正候補 {名前:{sweep:1,ray:1}}
-YAWS = [int(x) for x in os.environ.get('CS_YAW', '0').split(',')]  # 2026-12-14：CAM_CMP.yawOff（0＝現行・−25＝左後方・25＝右後方）
+CFS = json.loads(os.environ.get('CS_CF', '{"adopted":{"sweep":1,"ray":2}}'))  # 2026-12-15：KI-01 の修正候補 {名前:{sweep:1,ray:1}}。既定は採用の値（{} は前の動き）
+YAWS = [int(x) for x in os.environ.get('CS_YAW', '25').split(',')]  # 2026-12-14：CAM_CMP.yawOff（0＝現行・−25＝左後方・25＝右後方）
 SCEN = os.environ.get('CS_SCEN', 'ki01,slide,manual,orbit').split(',')
 
 RUN = r"""((cfg)=>{
   const dt=1/cfg.fps, out=[]; F11.hold=true; S.hitstop=0; S.slowmo=0; S.shake=0;
-  if(typeof CAM_FIX!=='undefined'){ CAM_FIX.on=!!cfg.fix; CAM_FIX.sweep=0; CAM_FIX.ray=0; CAM_FIX.dbg=true; Object.assign(CAM_FIX,cfg.cf||{}); } // 2026-12-15：CS_CF（修正候補の比較） if(typeof CAM_CMP!=='undefined') CAM_CMP.yawOff=cfg.yaw||0; // 2026-12-14：CS_YAW（カメラの比較）
+  if(typeof CAM_FIX!=='undefined'){ CAM_FIX.on=!!cfg.fix; CAM_FIX.sweep=0; CAM_FIX.ray=0; CAM_FIX.dbg=true; Object.assign(CAM_FIX,cfg.cf||{}); } if(typeof CAM_CMP!=='undefined') CAM_CMP.yawOff=cfg.yaw??25; // 2026-12-15：CS_CF（修正候補の比較。sweep・ray を 0 に戻してから足す）／2026-12-14：CS_YAW（カメラの比較。2026-12-15 の独立審査で、この文が前のコメントの中に入って効いていなかったのを直した）
   PAR.on=cfg.par; ATK_PROTO.on=true; ATK_PROTO.step=true; ATK_PROTO.cam=!!cfg.pcam; cam.atkP=0; cam.atkHold=0; cam.manualT=0; cam.dragDX=0; keys.clear?.(); joy.id=null; joy.x=0; joy.y=0;
   const L=P3F_SITE[cfg.site||'left']; const e=enemies.find(o=>o.mode==='duel'&&!o.removed&&o.state!=='dead');
   for(const o of enemies) if(o!==e&&o.mode==='duel'&&!o.removed){ o.x=L.x-30; o.z=L.z; setState(o,'stun'); o.stunT=999; }
