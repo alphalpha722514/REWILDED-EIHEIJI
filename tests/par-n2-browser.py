@@ -3,7 +3,7 @@
 使い方：source tools/qa/setup.sh; python3 tests/par-n2-browser.py
 確かめること：
 1. 本編（index.html）の既定は今の2段目のまま（PAR_N2 v:0・link 'A'）。研究の案は無断で採用していない。
-2. 研究版 previews/par-n2/：既定は D 完成候補（v:1・link 'C'・fx:2）、保存のキーは eiheiji_parN2_ だけ、切り替えのボタン。
+2. 研究版 previews/par-n2/：既定は D 完成候補（v:1・link 'B'・fx:2）、保存のキーは eiheiji_parN2_ だけ、切り替えのボタン。
 3. 研究版の各案（v 1〜3）で、1段目→2段目を早押し・遅押しした時：鉈は体の右手のまま（KI-02 の N2 の範囲）・鞘が跳ばない・
    2段目の当たりの判定（swingPts）とダメージ・始まる時刻・終わる時刻が、今の2段目（v:0）と同じ（性能を変えていない）。
 4. つなぎ B は 1段目の connect（0.20秒）まで待って2段目へ（予約は捨てない）。つなぎ C は今と同じ時刻。どれも1段目・2段目の命中は1回ずつ。
@@ -66,14 +66,14 @@ async def main():
         ctx, pg, errs = await start(b, ROOT, 1280, 720, 'duel1', preview='par-n2')
         await pg.wait_for_function("window.__ev(\"!!document.getElementById('parN2V')\")")
         f = await ev(pg, "({v:PAR_N2.v,link:PAR_N2.link,fx:PAR_N2.fx,keys:Object.keys(localStorage),lab:$('parN2V').textContent})")
-        check(f['v'] == 1 and f['link'] == 'C' and f['fx'] == 2, f'研究版の既定は D 完成候補（A 連続・つなぎ C・返しの弧）{ {k: f[k] for k in ("v", "link", "fx")} }')
+        check(f['v'] == 1 and f['link'] == 'B' and f['fx'] == 2, f'研究版の既定は D 完成候補（A 連続・つなぎ B・返しの弧）{ {k: f[k] for k in ("v", "link", "fx")} }')
         bad = [k for k in f['keys'] if k.startswith('eiheiji_') and not k.startswith('eiheiji_parN2_')]
         check(not bad, f'研究版の保存のキーは eiheiji_parN2_ だけ（本編・ほかの試遊版のセーブと混ざらない）{bad}')
         lab = await ev(pg, "(()=>{ const o=[]; for(let i=0;i<4;i++){ $('parN2V').click(); o.push(PAR_N2.v); } for(let i=0;i<3;i++){ $('parN2Link').click(); o.push(PAR_N2.link); } $('parN2A').click(); o.push(PAR_N2.v,PAR_N2.link); $('parN2D').click(); o.push(PAR_N2.v,PAR_N2.link,PAR_N2.fx); return o; })()")
-        check(lab == [2, 3, 0, 1, 'A', 'B', 'C', 0, 'A', 1, 'C', 2], f'切り替え：動き 0〜3・つなぎ A/B/C・A 基準版・D 完成候補 {lab}')
+        check(lab == [2, 3, 0, 1, 'C', 'A', 'B', 0, 'A', 1, 'B', 2], f'切り替え：動き 0〜3・つなぎ A/B/C・A 基準版・D 完成候補 {lab}')
         # 3〜5. 性能が同じ・右手のまま・鞘が跳ばない
         base = {}
-        for hz in (60, 20):
+        for hz in (60, 30, 20):
             for press in (0.10, 0.30):
                 r0 = await pg.evaluate('(c)=>window.__ev(c)', f"({RUN})({json.dumps({'v': 0, 'link': 'A', 'hz': hz, 'press': press})})")
                 base[(hz, press)] = r0
@@ -91,8 +91,8 @@ async def main():
                 rb = await pg.evaluate('(c)=>window.__ev(c)', f"({RUN})({json.dumps({'v': 1, 'link': 'B', 'hz': hz, 'press': press})})")
                 ids = [l['id'] for l in rb['log']]
                 check(ids.count('N1') == 1 and ids.count('N2') == 1 and rb['hands'] == ['R'], f'{hz}Hz 押す {press}秒 つなぎB：命中は1回ずつ・右手のまま {rb["log"]}')
-                check(rb['n2start'] is not None and rb['n2start'] >= r0['n2start'] and rb['n2start'] - r0['n2start'] <= 0.125,
-                      f'{hz}Hz 押す {press}秒 つなぎB：予約は捨てずに2段目へ（始まり {r0["n2start"]} → {rb["n2start"]}。1段目の振りが前を通るまで待つ）')
+                check(rb['n2start'] is not None and rb['n2start'] >= r0['n2start'] and rb['n2start'] - r0['n2start'] <= (0.20 - 0.16) + 0.05 + 2 / hz + 1e-6,
+                      f'{hz}Hz 押す {press}秒 つなぎB：予約は捨てずに2段目へ（始まり {r0["n2start"]} → {rb["n2start"]}。遅れは connect−chain 0.04秒＋1段目の命中の停止 0.05秒＋2コマ以内）')
         check(not errs, f'ページエラー 0 {errs[:2]}')
         await ctx.close(); await b.close()
     print(f'合格 第二段攻撃の研究（{len(results)}項目。画面のない Chromium・実機ではない）')

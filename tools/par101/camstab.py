@@ -47,7 +47,7 @@ RUN = r"""((cfg)=>{
     out.push([+(i*dt).toFixed(4),+c.x.toFixed(4),+c.y.toFixed(4),+c.z.toFixed(4),+camera.position.x.toFixed(4),+camera.position.y.toFixed(4),+camera.position.z.toFixed(4),+P.x.toFixed(4),+P.z.toFixed(4),+cam.yaw.toFixed(4),+cam.curDist.toFixed(4),+hit.toFixed(3),P.atk?1:0,cam._g||null,cam._lim||null,+(cam._hit??1).toFixed(3),+(cam.atkK||0).toFixed(3),(()=>{ camera.updateMatrixWorld(); const ey=groundH(e.x,e.z)+0.6, v=new THREE.Vector3(e.x,ey,e.z).project(camera), c=camera.position; return (v.z<1&&Math.abs(v.x)<0.95&&Math.abs(v.y)<0.95&&camObstruct(c.x,c.y,c.z,e.x,ey,e.z)>=0.98)?1:0; })()]); // 17：敵（胸の高さ）が画面の中で、柵・壁にさえぎられていない（2026-12-15） // 13〜16：診断（自動の回転の判断・寄り離れの制限・目標の視線のさえぎり・攻撃の寄せ）
   };
   let i=0; const settle=Math.round(1.5/dt); for(;i<settle;i++) tick(i);
-  if(typeof PAR_N2!=='undefined'){ PAR_N2.v=cfg.n2v||0; PAR_N2.link=cfg.n2link||'A'; } // 2026-12-15（N2 の研究）：cfg.n2＝1段目を押してから n2 秒に2段目を押す（CS_N2='秒'・CS_N2V・CS_N2LINK）
+  if(typeof PAR_N2!=='undefined'&&cfg.n2!=null){ PAR_N2.v=cfg.n2v||0; PAR_N2.link=cfg.n2link||'A'; } // CS_N2 が無い時は触らない（研究版の設定のまま。2026-12-15 の独立審査） // 2026-12-15（N2 の研究）：cfg.n2＝1段目を押してから n2 秒に2段目を押す（CS_N2='秒'・CS_N2V・CS_N2LINK）
   if(cfg.kind==='ki01'){ P.lastMv=null; P.lastMvEnd=-9; P.buffer=null; tryAttack('light',P.facing); }
   const n=Math.round((cfg.kind==='manual'?4.2:cfg.kind==='orbit'?5:cfg.kind==='slide'?3.6:2.2)/dt);
   for(let k=0;k<n;k++,i++){ if(cfg.kind==='ki01'&&cfg.n2!=null&&Math.abs(k*dt-cfg.n2)<dt/2) tryAttack('light',P.facing); tick(i); }
