@@ -1405,7 +1405,7 @@ scene.add(sun); scene.add(sun.target);
 const baseLights=[]; // 点光源は画素ごとの負荷が大きいので使わず、かがり火の光の輪で表現する
 const CAM={dist:6.0,h:3.4,fov:64,look:1.5,ahead:2.4,shoulder:0.6};
 // 2026-12-14（KI-01 の修正。総監督が修正を許可）：on＝①自動の回転が視線を柵・壁にさえぎらせる向きへ入る時は手前で止める（ahead＝先読みの角度 rad）②主人公から見たレンズの水平の距離と高さを変える速さの上限 relV（m/秒。回転は含めない）。ただし、ゆっくり動かすと頭からレンズまでの線が柵・壁・建物にさえぎられる時は、今までどおりすぐ寄る（壁越しに見せないため。手で回している間も制限しない）。false＝前の動き（比べる用。保存しない）
-const CAM_FIX={on:true,ahead:0.06,relV:2.0};
+const CAM_FIX={on:true,ahead:0.06,relV:2.0,sweep:1,ray:2,dbg:false}; // 2026-12-15（KI-01 の安定化。docs/par/stabilize.md §1）：sweep＝自動の回転の途中の向きも 0.02 rad ごとに確かめる（細い柱を見落とさない）・ray＝さえぎられて急ぐ時は目標の視線上の一番近い通る位置へ（1＝寄る時も離れる時も・2＝離れる時だけ）。採用は sweep:1・ray:2（右後方25° の柵の2か所の急な寄り離れ 1.04m・0.50m → 0.30m 以下、壁越しのコマは増えない）。0 で前の動き。dbg：計測器の記録
 // 2026-12-14（Phase 2-A の比較試作。総監督の比較検収の前なので既定は無効。保存しない）：yawOff＝戦闘中、敵の方向から度だけずらした向きからカメラが見る（正＝カメラが体の左後ろ寄り）。0＝今のカメラ
 // 2026-12-15：総監督が実機検収（ef2f975）の後に右後方25°を正式採用（右肩越しの視点にそろえる方針）。戦闘中（敵を追う時）だけ、主人公の右後方から撮り、主人公は画面の左寄り。0＝前の真後ろ（比べる用・開発者用の欄）
 const CAM_CMP={yawOff:25};
@@ -13254,6 +13254,17 @@ function fadeForest(cx,cz,px,pz){
     if(!m.userData.m4) m.userData.m4=new THREE.Matrix4();
     t[4].getMatrixAt(t[5],m.userData.m4); m.geometry=forestTreeGeo(); m.material=forestFadeMat; m.matrix.copy(m.userData.m4); m.visible=true; t[4].setMatrixAt(t[5],_zero); t[4].instanceMatrix.needsUpdate=true; fadedF.set(t,m); }
 }
+// 2026-12-15（KI-01 の比較 CAM_FIX.ray）：ゆっくり動かした位置がさえぎられて急ぐ時、補間した位置（_cv の先）へ一度に跳ばず、
+// 頭から目標の線（いちばん引いた位置 bx,byy,bz まで）のうち、さえぎられていない部分で、前のコマの距離と高さ（cam.rel）に一番近い点へ置く。
+// その線はさえぎられていない区間なので壁越しにはならない。向きの回転は今までどおり。
+function camRayNear(py,gy,tx,ty,tz,f){
+  const ax=P.x, az=P.z, vx=tx-ax, vy=ty-py, vz=tz-az, R=Math.hypot(vx,vz);
+  if(R<1e-4) return;
+  const sMax=f>=0.98?1:Math.max(0.05,f-0.06);
+  const tr=cam.rel.r, th=cam.rel.h-(py-gy); // 前の距離と（頭から見た）高さ
+  let s=(tr*R+th*vy)/(R*R+vy*vy); s=clamp(s,0.05,sMax);
+  cam.pos.set(ax+vx*s,py+vy*s,az+vz*s); cam._lim&&cam._lim.push('ray'+s.toFixed(2));
+}
 function updateCamera(dt){
   const CF=typeof CAM_FIX!=='undefined'?CAM_FIX:{on:false,ahead:0.06,relV:2}, CC=typeof CAM_CMP!=='undefined'?CAM_CMP:{yawOff:0}; // Node の計測器は index.html の一部だけを読むので、無い時は前の動き
   const pitchInput=camPitchInput();
@@ -13298,8 +13309,9 @@ function updateCamera(dt){
   if(autoYaw){ // KI-01：自動の回転で、今は通っている視線が柵や壁にさえぎられる向きへは回さない（少し先まで見て手前で止める）。手で回す時・すでにさえぎられている時は今までどおり
     const g0=groundH(P.x,P.z), sh0=CAM.shoulder+0.55*(cam.atkP||0)*(cam.atkL??1);
     const line=y=>{ const ex=Math.sin(y), ez=Math.cos(y); return camObstruct(P.x,g0+1.3,P.z,P.x-ex*D-ez*sh0,g0+Hh,P.z-ez*D+ex*sh0); };
-    const h0=line(cam.yaw), y1=cam.yaw+autoYaw, h1=line(y1+Math.sign(autoYaw)*CF.ahead);
-    if(h1>=0.98||h1>=h0-0.005) cam.yaw=y1; else cam.yawHeld=S.time; }
+    const h0=line(cam.yaw), y1=cam.yaw+autoYaw; let h1=line(y1+Math.sign(autoYaw)*CF.ahead);
+    if(CF.sweep){ const span=Math.abs(autoYaw)+CF.ahead, n=Math.max(1,Math.ceil(span/0.02)); for(let i=1;i<n;i++){ const hi=line(cam.yaw+Math.sign(autoYaw)*span*i/n); if(hi<0.98&&hi<h0-0.005){ h1=Math.min(h1,hi); break; } } } // 比較：回す途中の細い柱も見落とさない（0.02 rad ごと）
+    if(h1>=0.98||h1>=h0-0.005) cam.yaw=y1; else cam.yawHeld=S.time; cam._g=CF.dbg?[+autoYaw.toFixed(4),+h0.toFixed(3),+h1.toFixed(3)]:null; } else cam._g=null; // _g：診断の記録だけ（CAM_FIX.dbg の時。自動の回転の量・今と先の視線のさえぎり）
   const fx=Math.sin(cam.yaw), fz=Math.cos(cam.yaw);
   const ground=groundH(P.x,P.z);
   const gy=ground+(TRUCK.drive?(TRUCK.camLift||0):0); // 車が跳ねるとカメラも少し上がる
@@ -13342,7 +13354,7 @@ function updateCamera(dt){
   if(intro) _lv.set(bossE.x,groundH(bossE.x,bossE.z)+3.4,bossE.z);
   const py=gy+1.3;
   const bx=P.x-fx*D+sx, bz=P.z-fz*D+sz, byy=gy+Hh;
-  const hit=playing?camObstruct(P.x,py,P.z,bx,byy,bz):1;
+  const hit=playing?camObstruct(P.x,py,P.z,bx,byy,bz):1; cam._lim=null; cam._hit=hit; // _lim・_hit：診断の記録だけ
   let want=Math.max(0.28,hit-0.06); if(cam.preWant!=null) want=Math.min(want,cam.preWant);
   cam.curDist=want<cam.curDist?lerp(cam.curDist,want,1-Math.exp(-dt*20)):lerp(cam.curDist,want,1-Math.exp(-dt*2.5));
   _cv.set(P.x+(bx-P.x)*cam.curDist,py+(byy-py)*cam.curDist,P.z+(bz-P.z)*cam.curDist);
@@ -13355,10 +13367,10 @@ function updateCamera(dt){
     const rx=cam.pos.x-P.x, rz=cam.pos.z-P.z, r=Math.hypot(rx,rz), hy=cam.pos.y-gy, lim=CF.relV*dt, dr=r-cam.rel.r, dh=hy-cam.rel.h, dd=Math.hypot(dr,dh);
     const kk=dd>lim?lim/dd:1, r1=cam.rel.r+dr*kk, h1=cam.rel.h+dh*kk; // 距離と高さを合わせた変化の大きさで制限する
     if(kk<1){ const k=r>1e-4?r1/r:1, cx=P.x+rx*k, cy=gy+h1, cz=P.z+rz*k;
-      if(camObstruct(P.x,py,P.z,cx,cy,cz)>=0.98){ cam.pos.set(cx,cy,cz); cam.relHeld=S.time; }
+      cam._lim=CF.dbg?[+(dr).toFixed(3),+(dh).toFixed(3)]:null; if(camObstruct(P.x,py,P.z,cx,cy,cz)>=0.98){ cam.pos.set(cx,cy,cz); cam.relHeld=S.time; cam._lim&&cam._lim.push('slow'); }
       else if(dr>0&&r>1e-4){ const k0=cam.rel.r/r, ox=P.x+rx*k0, oy=gy+cam.rel.h, oz=P.z+rz*k0; // 離れる時は急ぐ必要が無い：ゆっくりの位置がさえぎられるなら、今の距離と高さに留まる（留まる位置もさえぎられる時だけ動かす）
-        if(camObstruct(P.x,py,P.z,ox,oy,oz)>=0.98){ cam.pos.set(ox,oy,oz); cam.relHeld=S.time; } else cam.relFast=S.time; }
-      else cam.relFast=S.time; } }
+        if(camObstruct(P.x,py,P.z,ox,oy,oz)>=0.98){ cam.pos.set(ox,oy,oz); cam.relHeld=S.time; cam._lim&&cam._lim.push('hold'); } else { cam.relFast=S.time; cam._lim&&cam._lim.push('fastOut'); if(CF.ray) camRayNear(py,gy,bx,byy,bz,hit); } }
+      else { cam.relFast=S.time; cam._lim&&cam._lim.push('fastIn'); if(CF.ray===1) camRayNear(py,gy,bx,byy,bz,hit); } } }
   cam.rel={r:Math.hypot(cam.pos.x-P.x,cam.pos.z-P.z),h:cam.pos.y-gy};
   // 注視線で決める距離は上で補間済み。補間後はレンズ自身の貫通だけを高さで防ぐ。
   const floorY=groundH(cam.pos.x,cam.pos.z)+0.4;
