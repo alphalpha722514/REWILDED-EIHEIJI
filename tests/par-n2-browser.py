@@ -65,12 +65,12 @@ async def main():
         # 2. 研究版の既定と保存のキー
         ctx, pg, errs = await start(b, ROOT, 1280, 720, 'duel1', preview='par-n2')
         await pg.wait_for_function("window.__ev(\"!!document.getElementById('parN2V')\")")
-        f = await ev(pg, "({v:PAR_N2.v,link:PAR_N2.link,fx:PAR_N2.fx,snd:PAR_N2.snd,connect:PAR_N2.connect,keys:Object.keys(localStorage),lab:$('parN2V').textContent})")
-        check(f['v'] == 4 and f['link'] == 'B' and f['fx'] == 2 and f['snd'] == 0 and abs(f['connect'] - 0.18) < 1e-9, f"研究版の既定は改良した完成候補（A' 切り上げ・つなぎ B 0.18秒・返しの弧・打撃音は案C）{ {k: f[k] for k in ('v', 'link', 'fx', 'snd', 'connect')} }")
+        f = await ev(pg, "({v:PAR_N2.v,link:PAR_N2.link,fx:PAR_N2.fx,snd:PAR_N2.snd,gh:PAR_N2.gh,connect:PAR_N2.connect,keys:Object.keys(localStorage),lab:$('parN2V').textContent})")
+        check(f['v'] == 4 and f['link'] == 'B' and f['fx'] == 2 and f['snd'] == 0 and f['gh'] == 2 and abs(f['connect'] - 0.18) < 1e-9, f"研究版の既定は改良した完成候補（A' 切り上げ・つなぎ B 0.18秒・返しの弧・打撃音は案C）{ {k: f[k] for k in ('v', 'link', 'fx', 'snd', 'gh', 'connect')} }")
         bad = [k for k in f['keys'] if k.startswith('eiheiji_') and not k.startswith('eiheiji_parN2_')]
         check(not bad, f'研究版の保存のキーは eiheiji_parN2_ だけ（本編・ほかの試遊版のセーブと混ざらない）{bad}')
-        lab = await ev(pg, "(()=>{ const o=[]; for(let i=0;i<6;i++){ $('parN2V').click(); o.push(PAR_N2.v); } for(let i=0;i<3;i++){ $('parN2Link').click(); o.push(PAR_N2.link); } $('parN2Con').click(); o.push(PAR_N2.connect); $('parN2Snd').click(); o.push(PAR_N2.snd); $('parN2A').click(); o.push(PAR_N2.v,PAR_N2.link); $('parN2Prev').click(); o.push(PAR_N2.v,PAR_N2.link,PAR_N2.connect,PAR_N2.fx); $('parN2D').click(); o.push(PAR_N2.v,PAR_N2.link,PAR_N2.connect,PAR_N2.fx,PAR_N2.snd); return o; })()")
-        check(lab == [5, 1, 0, 2, 3, 4, 'C', 'A', 'B', 0.2, 1, 0, 'A', 1, 'B', 0.2, 3, 4, 'B', 0.18, 2, 0], f'切り替え：動き（改良候補→腰を大きく→前回 D→基準→B→C）・つなぎ A/B/C・待つ時刻・打撃音・基準版・前回の候補 D・改良した完成候補 {lab}')
+        lab = await ev(pg, "(()=>{ const o=[]; for(let i=0;i<6;i++){ $('parN2V').click(); o.push(PAR_N2.v); } for(let i=0;i<3;i++){ $('parN2Link').click(); o.push(PAR_N2.link); } $('parN2Con').click(); o.push(PAR_N2.connect); $('parN2Snd').click(); o.push(PAR_N2.snd); $('parN2Gh').click(); o.push(PAR_N2.gh); $('parN2A').click(); o.push(PAR_N2.v,PAR_N2.link); $('parN2Prev').click(); o.push(PAR_N2.v,PAR_N2.link,PAR_N2.connect,PAR_N2.fx,PAR_N2.gh); $('parN2D').click(); o.push(PAR_N2.v,PAR_N2.link,PAR_N2.connect,PAR_N2.fx,PAR_N2.snd,PAR_N2.gh); return o; })()")
+        check(lab == [5, 1, 0, 2, 3, 4, 'C', 'A', 'B', 0.2, 1, 0, 0, 'A', 1, 'B', 0.2, 3, 0, 4, 'B', 0.18, 2, 0, 2], f'切り替え：動き（改良候補→腰を大きく→前回 D→基準→B→C）・つなぎ A/B/C・待つ時刻・打撃音・1段目の弧の残し方・基準版・前回の候補 D（弧の残しなし）・改良した完成候補 {lab}')
         # 3〜5. 性能が同じ・右手のまま・鞘が跳ばない
         base = {}
         for hz in (60, 30, 20):
@@ -100,13 +100,18 @@ async def main():
           P.x=__P0[0]; P.z=__P0[1]; P.facing=-Math.PI/2; P.atk=null; P.buffer=null; P.lastMv=null; P.lastMvEnd=-9; P.st=100;
           const pl=()=>{ e.x=P.x+Math.sin(P.facing)*1.9; e.z=P.z+Math.cos(P.facing)*1.9; }; pl(); for(let i=0;i<60;i++){ f11Sim(1/60); pl(); }
           const calls={C:0,C2s:0,C2h:0}; const keep={}; for(const k of ['C','C2s','C2h']){ keep[k]=NATA_SND[k].hit; NATA_SND[k].hit=function(...a){ if(P.atk&&P.atk.id==='N2') calls[k]++; return keep[k].apply(this,a); }; }
-          const out={gh:[],end:null,calls:null};
-          try{ tryAttack('light',P.facing); for(let i=0;i<90;i++){ if(i===6) tryAttack('light',P.facing); f11Sim(1/60); pl(); if(P.atk&&P.atk.id==='N2') out.gh.push(SLF.gh&&SLF.gh.mesh.visible?1:0); }
+          const out={gh:[],ang:[],ang1:[],end:null,calls:null};
+          const ang=()=>+(2*Math.acos(Math.min(1,Math.abs(SLF.gh.mesh.quaternion.w)))*180/Math.PI).toFixed(1);
+          PAR_N2.gh=1; tryAttack('light',P.facing); for(let i=0;i<50;i++){ if(i===6) tryAttack('light',P.facing); f11Sim(1/60); pl(); if(P.atk&&P.atk.id==='N2'&&SLF.gh.mesh.visible) out.ang1.push(ang()); }
+          for(let i=0;i<40;i++){ f11Sim(1/60); pl(); } PAR_N2.gh=2; P.atk=null; P.buffer=null; P.lastMv=null; P.lastMvEnd=-9;
+          try{ tryAttack('light',P.facing); for(let i=0;i<90;i++){ if(i===6) tryAttack('light',P.facing); f11Sim(1/60); pl(); if(P.atk&&P.atk.id==='N2'){ out.gh.push(SLF.gh&&SLF.gh.mesh.visible?1:0); if(SLF.gh.mesh.visible) out.ang.push(ang()); } }
             out.end={main:SLF.mesh.visible,xray:SLF.xray.visible,gh:SLF.gh.mesh.visible,ghx:SLF.gh.xray.visible,mark:SLF.acc.g.visible};
             PAR_N2.snd=1; P.atk=null; P.buffer=null; P.lastMv=null; for(let i=0;i<30;i++){ f11Sim(1/60); pl(); } tryAttack('light',P.facing); for(let i=0;i<60;i++){ if(i===6) tryAttack('light',P.facing); f11Sim(1/60); pl(); }
           } finally { for(const k of ['C','C2s','C2h']) NATA_SND[k].hit=keep[k]; PAR_N2.snd=0; }
           out.calls=calls; return out; })()""")
         check(g['gh'][:3] == [1, 1, 1] and 0 in g['gh'], f'1段目の弧は2段目の始まりに残り（前の攻撃の弧）、寿命で消える {g["gh"][:16]}')
+        check(len(g['ang']) >= 3 and g['ang'][-1] > 20 and all(b >= a for a, b in zip(g['ang'], g['ang'][1:])) and g['ang'][-1] <= 55.01, f'改良（gh 2）：1段目の弧は1段目の振りの向きへ流れながら消える（回った角度。55°以内で増え続ける）{g["ang"]}')
+        check(g['ang1'] and max(g['ang1']) < 0.01, f'前の版（gh 1）：1段目の弧は止めたまま消える {g["ang1"]}')
         check(not any(g['end'].values()), f'連続の後に斬撃・前の弧・命中の印が残らない {g["end"]}')
         check(g['calls']['C'] >= 1 and g['calls']['C2s'] >= 1 and g['calls']['C2h'] == 0, f'2段目の打撃音：既定は案C、比べる案（短く鋭い）に切り替わる（呼び出しの数。音そのものは試聴していない）{g["calls"]}')
         check(not errs, f'ページエラー 0 {errs[:2]}')
