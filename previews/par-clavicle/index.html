@@ -3688,8 +3688,6 @@ function atkProtoHit0(e,hx,hy,hz,heavy=false){
 }
 function endAttack(a){
   if(!a.chop){ P.lastMv=a.id; P.lastMvEnd=S.time; } P.atk=null; heavyRing.visible=false;
-  // ヒットストップ中に回避などで中断すると姿勢更新が止まるため、補正した鞘だけここで戻す。
-  if(a.id==='N2'&&typeof p2On==='function'&&p2On(a)&&PAR_N2.v===6&&PAR_N2.hol&&pm.par93?.holster) parHolster(pm.par93,pm.par93.holster);
 }
 // ---- スタミナの輪（主人公の左下。満タンのときは消す） ----
 function updateStRing(){ const sr=$('stRing'); if(!sr) return; const deny=S.time-F6.denyT<0.8; const show=S.mode==='playing'&&!P.dead&&(P.st<STAM.max-0.5||deny);
@@ -8370,7 +8368,8 @@ const SLV=[{span:40,end:.215,keep:.05,life:0,band:.45,tipX:1,xray:0,hold:false,t
 const P2_SLV=Object.assign({},SLV[4],{span:140,end:.28,band:.24,tipX:1.12,tail:[.80,.88,1,.72],tip:[1,1,1,1],xray:.72,xrayNoMask:false,mark:1.7,markT:.14}); // 2026-12-15（N2-R）：スマホで淡かったので帯の内側と体の陰の分を濃く・体の陰の分も頭の円で消す（主人公の顔の上を横切らない） // 2026-12-15（N2 の研究 fx:2）：案4 の作りのまま、返しは弧を少し短く・帯を細く・内側を冷たい色に（N1 の暖かい弧と見分ける）
 const P2_SLV0=Object.assign({},SLV[4],{span:140,end:.28,band:.26,tipX:1.12,tail:[.80,.88,1,.55],tip:[1,1,1,1],mark:1.7,markT:.14}); // 前回の候補 D の返しの弧（比べる用。fx:3）
 // 重量の弧（研究 fx:4）。各項目を 0 にすると、その項目だけ返しの弧（fx:2）の値へ戻る。
-const P2_FX4={tail:{on:1,end:.24,life:.12},mark:{on:1,size:1.2,time:.10,height:.6},night:{on:1,alpha:.7}};
+// 2026-12-16（独立審査の後、Claude）：命中の印が PC と夜で弱すぎたので 1.2→1.35倍・筋の厚み 0.6→0.75（返しの弧の 1.7倍より小さく細いまま）
+const P2_FX4={tail:{on:1,end:.24,life:.12},mark:{on:1,size:1.35,time:.10,height:.75},night:{on:1,alpha:.7}};
 const P2_SLV4={...P2_SLV,
   get end(){ return P2_FX4.tail.on?P2_FX4.tail.end:P2_SLV.end; },
   get life(){ return P2_FX4.tail.on?P2_FX4.tail.life:P2_SLV.life; },
@@ -11659,6 +11658,7 @@ function animatePlayer(dt,spd){
   }
   { // PA-R の試作が有効な間は、試作の外（走る・回避・強攻撃など）でも鍛えた鉈 Lv2 と鞘を同じ大きさで見せる（切り替えで大きさが跳ばない）。試作なし・ほかの武器は 1。
     const k=PAR.on&&pm.classic&&P.weapon==='nata2'?PAR_LOOK.scale:1; parNataLook(PAR.on&&pm.classic&&P.weapon==='nata2'); weaponPivot.scale.setScalar(k); weaponRig.scale.setScalar(k); if(typeof HOL!=="undefined"&&HOL.hip) HOL.hip.scale.setScalar(k); }
+  if(typeof HOL!=='undefined'&&HOL.hip?.userData.p2HolZ) parHolster(null,HOL.hip);
   weaponPivot.rotation.x=P.atk||P.dodge?-0.85:lerp(0.55,-1.0,ck); // ふだんは鉈の先がだらんと下がり、構えると一気に上がる
   pm.root.position.y=Q.rootY;
   pm.body.rotation.set(Q.hipX,Q.hipY,Q.hipZ); pm.body.position.set(Q.side||0,pm.restHip+Q.yoff,Q.bodyFwd??Q.fwd); pm.body.scale.set(1,1,1);
@@ -11798,7 +11798,15 @@ function parDisplay(s){
 function parLeave(s){
   parResetBase(s);
   for(const {bone,key} of s.bones) parCopy(bone,key);
-  if(s.holster){s.holster.position.copy(s.holsterPos);s.holster.rotation.copy(s.holsterRest);s.holster.scale.setScalar(1);}
+  if(s.holster){
+    const hip=s.holster;
+    hip.position.copy(s.holsterPos); hip.rotation.copy(s.holsterRest); hip.scale.setScalar(1);
+    // 回避・のけぞりの姿勢に移っても、このコマまでの鞘の補正は引き継ぐ。
+    if(hip.userData.p2HolZ){
+      hip.userData.p2HolBaseZ=hip.position.z;
+      hip.position.z-=hip.userData.p2HolZ/pm.root.scale.z;
+    }
+  }
   parMount(s,false);
   parNataLook(false);
   unRig();
@@ -12897,30 +12905,41 @@ function parAnimate(dt,spd,near,keyCut){
   if(typeof HOL!=='undefined'&&HOL.hip) parHolster(s,HOL.hip);
 }
 function parHolster(s,hip){
-  if(s.holster!==hip){
-    s.holster=hip;s.holsterRest=hip.rotation.clone();s.holsterPos=hip.position.clone();
-  }
-  // body の子なので帯と同じ座標系。鞘の口にはGLB自身の取り付けずれがある。
-  // 2026-12-08（第95回の仕上げ、Claude Code）：鞘は帯の左の腰に口を付け、腿の後ろ寄りへ少し後ろ斜めに下げる（外へ張り出さない・後ろへ突き出さない）。
-  // 鞘の長さは鉈の刃（約0.7m）を収める長さのまま変えない（短く見せるには模型の判断が要る：docs/par/finish95.md）。
-  const m=PAR_SHEATH.mount;
-  if(m){ // 腰の後ろなど：口から閉じた先への向き（模型の +y）と、平らな面の外向き（模型の +z）から向きを決め、鞘の中ほどを center に置く
-    // 2026-12-10（第2回実機検収）：鞘の胴の断面は模型の x が薄く（約0.13m）z が広い（約0.23m）。広い面（法線＝模型の x）を背中に沿わせる（今までは模型の z を背中から外へ向け、細い面が背中を向いていた）。
-    const Y=new THREE.Vector3(...m.dir).normalize(), Xr=new THREE.Vector3(...m.back), X=Xr.sub(Y.clone().multiplyScalar(Xr.dot(Y))).normalize();
-    hip.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,new THREE.Vector3().crossVectors(X,Y)));
-    const k=PAR_LOOK.scale, mid=s.v.set(0,-.47*k,.12*k).applyQuaternion(hip.quaternion); // 模型の中ほど（WGLB_X.sheath の p と長さ 0.70・胴の断面の中心から）
-    hip.position.set(m.center[0]-mid.x,s.pelvis.y+m.center[1]-mid.y,m.center[2]-mid.z);
-  }else{
-    hip.position.set(.27,s.pelvis.y+.20,-.13);
-    hip.rotation.set(.50,.12,-.02);
+  const current=hip.userData.p2HolZ||0; // 世界の m。PA-R の姿勢状態を外した後も鞘に残す。
+  if(s){
+    if(s.holster!==hip){
+      s.holster=hip;s.holsterRest=hip.rotation.clone();s.holsterPos=hip.position.clone();
+      if(current) s.holsterPos.z=hip.userData.p2HolBaseZ;
+    }
+    // body の子なので帯と同じ座標系。鞘の口にはGLB自身の取り付けずれがある。
+    // 2026-12-08（第95回の仕上げ、Claude Code）：鞘は帯の左の腰に口を付け、腿の後ろ寄りへ少し後ろ斜めに下げる（外へ張り出さない・後ろへ突き出さない）。
+    // 鞘の長さは鉈の刃（約0.7m）を収める長さのまま変えない（短く見せるには模型の判断が要る：docs/par/finish95.md）。
+    const m=PAR_SHEATH.mount;
+    if(m){ // 腰の後ろなど：口から閉じた先への向き（模型の +y）と、平らな面の外向き（模型の +z）から向きを決め、鞘の中ほどを center に置く
+      // 2026-12-10（第2回実機検収）：鞘の胴の断面は模型の x が薄く（約0.13m）z が広い（約0.23m）。広い面（法線＝模型の x）を背中に沿わせる（今までは模型の z を背中から外へ向け、細い面が背中を向いていた）。
+      const Y=new THREE.Vector3(...m.dir).normalize(), Xr=new THREE.Vector3(...m.back), X=Xr.sub(Y.clone().multiplyScalar(Xr.dot(Y))).normalize();
+      hip.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,Y,new THREE.Vector3().crossVectors(X,Y)));
+      const k=PAR_LOOK.scale, mid=s.v.set(0,-.47*k,.12*k).applyQuaternion(hip.quaternion); // 模型の中ほど（WGLB_X.sheath の p と長さ 0.70・胴の断面の中心から）
+      hip.position.set(m.center[0]-mid.x,s.pelvis.y+m.center[1]-mid.y,m.center[2]-mid.z);
+    }else{
+      hip.position.set(.27,s.pelvis.y+.20,-.13);
+      hip.rotation.set(.50,.12,-.02);
+    }
+    hip.scale.setScalar(PAR_LOOK.scale);
   }
   const a=P.atk;
-  if(p2On(a)&&PAR_N2.v===6&&PAR_N2.hol){
-    const t=a.t*a.sp, smooth=THREE.MathUtils.smoothstep;
-    // 腰の −Z が後ろ。世界で最大 4.5cm の補正を、そのコマの取り付け位置に加える。
-    const te=a.dur*a.sp; hip.position.z-=.045/pm.root.scale.z*smooth(t,.06,.1833)*(1-smooth(t,Math.min(.31,te-.09),te)); // 2026-12-16（Claude の測定の後）：入りを 0.06秒からに・戻りを攻撃の終わり（te）までに終える（前は 0.40秒まで戻りが続き、攻撃の終わりのコマで鞘が 2.9cm 跳んだ）
+  let target=0;
+  if(s&&PAR_N2.v===6&&PAR_N2.hol&&p2On(a)){
+    const t=a.t*a.sp, te=a.dur*a.sp, smooth=THREE.MathUtils.smoothstep;
+    // 腰の −Z へ最大 4.5cm。0.06秒から逃がし、攻撃の終わりまでに目標を 0 へ戻す。
+    target=.045*smooth(t,.06,.1833)*(1-smooth(t,Math.min(.31,te-.09),te));
   }
-  hip.scale.setScalar(PAR_LOOK.scale);
+  if(current||target){
+    if(s) hip.userData.p2HolBaseZ=hip.position.z;
+    const next=clamp(target,current-.012,current+.012);
+    hip.userData.p2HolZ=next;
+    hip.position.z=hip.userData.p2HolBaseZ-next/pm.root.scale.z;
+  }
 }
 // キーの平行移動は骨盤の右・上・前（m）。腰が先に動き、接触後まで胸の回りを残す。
 const PAR_CUT=[
@@ -13614,6 +13633,7 @@ function frame(now){
     if(prog.bag&&!F11.hold) bagObserve();
     updateHUD(raw); updateNotice(); updTrk(raw); // v0.45：痕跡・荒らし跡の寿命更新
   }
+  if(S.mode==='dead'&&HOL.hip?.userData.p2HolZ) parHolster(null,HOL.hip);
   const tv=!(touchMode&&S.mode==='playing'); if($('touch').hidden!==tv){ $('touch').hidden=tv; if(tv){ joy.id=null; joy.x=0; joy.y=0; joyBase.classList.remove('on'); held.atk=false; } }
   if(S.mode!=='title'){ updateLabels(S.mode==='playing'?raw:0); }
   updateLighting(raw);
@@ -22786,6 +22806,7 @@ if($('audioRec')){
     const MV={0:'基準（今の2段目。体の左手へ持ち替わる）',1:'前回の候補 D の動き（A 連続）',4:"改良候補 A' 切り上げ",5:"A'' 切り上げ＋腰と胸を大きく回す",2:'B 鋭さ（前回の比較案）',3:'C 重量（原版）',6:'C-W1 重量改良'}, ORD=[4,5,1,0,2,3,6];
     const L={A:'A 今の時刻（0.16秒）で移る',B:'B 1段目の振りを見せてから移る',C:'C 今の時刻のまま1段目の振り出しを挟む（前回の比較案）'};
     const fx4=typeof P2_FX4==='undefined'?null:P2_FX4;
+    const fx4Parts=fx4?[fx4.tail,fx4.mark,fx4.night]:[];
     const fxLabels=['0 今の流線','1 1段目と同じ三日月の弧','2 返しの弧（改良：濃く・顔の上で消す）','3 前回の返しの弧'];
     if(fx4) fxLabels.push('4 重量の弧（C 向け：残りを短く・印を小さく・夜を抑える）');
     const status=document.createElement('div'); status.id='parN2Status'; status.className='lbl'; status.setAttribute('role','status');
@@ -22798,7 +22819,8 @@ if($('audioRec')){
     const cw1Btn=btn('parN2CW1',()=>cw1Name,()=>apply(CW1));
     const labs=[];
     const lb=(id,lab,fn)=>{ const b=btn(id,lab,()=>{ fn(); relabel(); },devRow); labs.push([b,lab]); };
-    const matches=preset=>Object.entries(preset).every(([key,value])=>PAR_N2[key]===value);
+    const matches=preset=>Object.entries(preset).every(([key,value])=>PAR_N2[key]===value)&&
+      (preset!==CW1||!!fx4&&fx4Parts.every(part=>part.on===1));
     function relabel(){
       for(const [b,lab] of labs) b.textContent=lab();
       const isC=matches(C), isCW1=matches(CW1);
@@ -22806,7 +22828,11 @@ if($('audioRec')){
       cw1Btn.setAttribute('aria-pressed',String(isCW1));
       status.textContent='現在：'+(isC?cName:isCW1?cw1Name:'開発者用の設定（'+MV[PAR_N2.v]+'）');
     }
-    function apply(preset){ Object.assign(PAR_N2,preset); relabel(); }
+    function apply(preset){
+      Object.assign(PAR_N2,preset);
+      if(preset===C||preset===CW1) for(const part of fx4Parts) part.on=1;
+      relabel();
+    }
     lb('parN2V',()=>'2段目の動き：'+MV[PAR_N2.v],()=>{ PAR_N2.v=ORD[(ORD.indexOf(PAR_N2.v)+1)%ORD.length]; });
     lb('parN2Link',()=>'1段目→2段目のつなぎ：'+L[PAR_N2.link],()=>{ PAR_N2.link={A:'B',B:'C',C:'A'}[PAR_N2.link]; });
     lb('parN2Con',()=>'つなぎ B の待つ時刻：'+(PAR_N2.connect<.19?'0.18秒（改良。連続が 0.017秒長い）':'0.20秒（前回。連続が 0.05秒長い）'),()=>{ PAR_N2.connect=PAR_N2.connect<.19?.20:.18; });
