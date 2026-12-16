@@ -8,6 +8,8 @@
    2段目の当たりの判定（swingPts）とダメージ・始まる時刻・終わる時刻が、今の2段目（v:0）と同じ（性能を変えていない）。
 4. つなぎ B は 1段目の connect（0.20秒）まで待って2段目へ（予約は捨てない）。つなぎ C は今と同じ時刻。どれも1段目・2段目の命中は1回ずつ。
 5. 20Hz でも同じ（右手のまま・命中1回ずつ）。2段目の後は PA-R の構えへ戻る（右手）。ページエラー 0。
+2026-12-16（N2-W）：研究版の既定は C重量改良版（C-W1：v6・つなぎ B 0.18秒・fx 4・gh 2・snd 2・hol 1）。主なボタンは C重量原版／C重量改良版、
+ほかは閉じた開発者用の比較。C 原版（P2_SET[3]）は総監督が選んだ時から1文字も変わっていない（下の C0_JSON）。鞘の逃がし（hol）は C-W1 だけ・攻撃の後に戻る。
 """
 import asyncio, json, os, sys
 from pathlib import Path
@@ -17,6 +19,8 @@ from playwright.async_api import async_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 results = []
+# 2026-12-16（N2-W）：総監督が実機で選んだ C 重量（c237b61 の P2_SET[3]）の JSON。C 原版の保存の確かめ
+C0_JSON = '{"name":"C 重量","swingN":[0.5,-1,0],"plan":{"L":[{"t":[0.03,0.14],"dz":0.06,"dx":-0.04,"h":0.07}],"R":[{"t":[0.2,0.34],"dz":-0.1,"dx":0,"h":0.04}],"settle":[0.4,0.58]},"K":{"pelZ":[[0,0],[0.06,0.05],[0.14,0.26],[0.2,0.36],[0.3,0.4],[0.45,0.37],[0.62,0.35]],"pelX":[[0,0.03],[0.08,0.06],[0.14,0.04],[0.2,-0.04],[0.3,-0.06],[0.45,-0.02],[0.62,0]],"pelY":[[0,-0.12],[0.06,-0.06],[0.12,-0.04],[0.18,-0.16],[0.26,-0.18],[0.4,-0.1],[0.62,0]],"pelYaw":[[0,24],[0.08,40],[0.125,36],[0.17,-6],[0.22,-36],[0.32,-34],[0.46,-12],[0.62,0]],"pelPit":[[0,8],[0.1,2],[0.18,12],[0.3,10],[0.48,3],[0.62,0]],"pelRol":[[0,4],[0.1,6],[0.18,-6],[0.3,-6],[0.48,-2],[0.62,0]],"chYaw":[[0,22],[0.08,36],[0.12,34],[0.165,-4],[0.21,-38],[0.3,-32],[0.44,-12],[0.58,0]],"chPit":[[0,4],[0.1,-6],[0.17,10],[0.26,12],[0.46,3],[0.6,0]],"chRol":[[0,-10],[0.1,-12],[0.17,6],[0.26,12],[0.46,3],[0.6,0]],"frX":[[0,35],[0.1,30],[0.17,-15],[0.26,-24],[0.45,-8],[0.6,0]],"frZ":[[0,30],[0.1,26],[0.17,12],[0.26,18],[0.45,6],[0.6,0]],"frE":[[0,-30],[0.1,-28],[0.17,-32],[0.26,-40],[0.45,-14],[0.6,0]],"hand":[[0.05,[0.4,1.1,0]],[0.1,[0.36,1.32,0.02]],[0.125,[0.3,1.36,0.14]],[0.15,[0.16,1.2,0.42]],[0.1667,[-0.02,1.05,0.56]],[0.183,[-0.2,0.94,0.54]],[0.2,[-0.36,0.86,0.42]],[0.24,[-0.48,0.78,0.28]],[0.32,[-0.5,0.74,0.22]],[0.42,[-0.4,0.82,0.24]]],"bladeAz":[[0.05,165],[0.1,150],[0.125,130],[0.15,60],[0.1667,5],[0.183,-45],[0.2,-90],[0.24,-120],[0.32,-128],[0.42,-110]],"bladeEl":[[0.05,10],[0.1,35],[0.125,40],[0.15,14],[0.1667,-6],[0.183,-18],[0.2,-26],[0.24,-32],[0.32,-36],[0.42,-24]],"pole":[[0,[0,-0.8,0.5]],[0.1,[0.5,-0.4,-0.3]],[0.15,[0.1,-0.9,0.2]],[0.2,[-0.6,-0.6,0.2]],[0.32,[-0.8,-0.3,-0.3]],[0.6,[-0.7,-0.4,-0.55]]]}}'
 
 
 def check(ok, msg):
@@ -65,12 +69,31 @@ async def main():
         # 2. 研究版の既定と保存のキー
         ctx, pg, errs = await start(b, ROOT, 1280, 720, 'duel1', preview='par-n2')
         await pg.wait_for_function("window.__ev(\"!!document.getElementById('parN2V')\")")
-        f = await ev(pg, "({v:PAR_N2.v,link:PAR_N2.link,fx:PAR_N2.fx,snd:PAR_N2.snd,gh:PAR_N2.gh,connect:PAR_N2.connect,keys:Object.keys(localStorage),lab:$('parN2V').textContent})")
-        check(f['v'] == 4 and f['link'] == 'B' and f['fx'] == 2 and f['snd'] == 0 and f['gh'] == 2 and abs(f['connect'] - 0.18) < 1e-9, f"研究版の既定は改良した完成候補（A' 切り上げ・つなぎ B 0.18秒・返しの弧・打撃音は案C）{ {k: f[k] for k in ('v', 'link', 'fx', 'snd', 'gh', 'connect')} }")
+        f = await ev(pg, "({v:PAR_N2.v,link:PAR_N2.link,fx:PAR_N2.fx,snd:PAR_N2.snd,gh:PAR_N2.gh,hol:PAR_N2.hol,connect:PAR_N2.connect,keys:Object.keys(localStorage),st:$('parN2Status').textContent,c0:JSON.stringify(P2_SET[3]),fx4:JSON.stringify(P2_FX4)})")
+        check(f['v'] == 6 and f['link'] == 'B' and f['fx'] == 4 and f['snd'] == 2 and f['gh'] == 2 and f['hol'] == 1 and abs(f['connect'] - 0.18) < 1e-9 and 'C-W1' in f['st'], f"研究版の既定は C重量改良版（C-W1：v6・つなぎ B 0.18秒・重量の弧 fx 4・1段目の弧を流す・少し重い打撃音・鞘の逃がし）{ {k: f[k] for k in ('v', 'link', 'fx', 'snd', 'gh', 'hol', 'connect', 'st')} }")
+        check(f['c0'] == C0_JSON, 'C 原版（P2_SET[3] C 重量）は総監督が選んだ時（c237b61）から変わっていない')
+        check(json.loads(f['fx4']) == {'tail': {'on': 1, 'end': 0.24, 'life': 0.12}, 'mark': {'on': 1, 'size': 1.2, 'time': 0.1, 'height': 0.6}, 'night': {'on': 1, 'alpha': 0.7}}, f"重量の弧の既定 {f['fx4']}")
         bad = [k for k in f['keys'] if k.startswith('eiheiji_') and not k.startswith('eiheiji_parN2_')]
         check(not bad, f'研究版の保存のキーは eiheiji_parN2_ だけ（本編・ほかの試遊版のセーブと混ざらない）{bad}')
-        lab = await ev(pg, "(()=>{ const o=[]; for(let i=0;i<6;i++){ $('parN2V').click(); o.push(PAR_N2.v); } for(let i=0;i<3;i++){ $('parN2Link').click(); o.push(PAR_N2.link); } $('parN2Con').click(); o.push(PAR_N2.connect); $('parN2Snd').click(); o.push(PAR_N2.snd); $('parN2Gh').click(); o.push(PAR_N2.gh); $('parN2A').click(); o.push(PAR_N2.v,PAR_N2.link); $('parN2Prev').click(); o.push(PAR_N2.v,PAR_N2.link,PAR_N2.connect,PAR_N2.fx,PAR_N2.gh); $('parN2D').click(); o.push(PAR_N2.v,PAR_N2.link,PAR_N2.connect,PAR_N2.fx,PAR_N2.snd,PAR_N2.gh); return o; })()")
-        check(lab == [5, 1, 0, 2, 3, 4, 'C', 'A', 'B', 0.2, 1, 0, 0, 'A', 1, 'B', 0.2, 3, 0, 4, 'B', 0.18, 2, 0, 2], f'切り替え：動き（改良候補→腰を大きく→前回 D→基準→B→C）・つなぎ A/B/C・待つ時刻・打撃音・1段目の弧の残し方・基準版・前回の候補 D（弧の残しなし）・改良した完成候補 {lab}')
+        ui = await ev(pg, r"""(()=>{ const d=$('parN2DevCmp'), inD=id=>!!d&&d.contains($(id)); const o={open:d?d.open:null, mainOut:!inD('parN2C')&&!inD('parN2CW1'), devIn:['parN2V','parN2Link','parN2Con','parN2Fx','parN2Fx4Tail','parN2Fx4Mark','parN2Fx4Night','parN2Gh','parN2Snd','parN2Hol','parN2A','parN2Prev','parN2D'].every(inD)};
+          const st=()=>({v:PAR_N2.v,link:PAR_N2.link,connect:PAR_N2.connect,fx:PAR_N2.fx,gh:PAR_N2.gh,snd:PAR_N2.snd,hol:PAR_N2.hol});
+          $('parN2C').click(); o.c=st(); o.cLab=$('parN2Status').textContent; o.cPressed=$('parN2C').getAttribute('aria-pressed');
+          $('parN2CW1').click(); o.w=st(); o.wLab=$('parN2Status').textContent;
+          o.v=[]; for(let i=0;i<7;i++){ $('parN2V').click(); o.v.push(PAR_N2.v); }
+          o.link=[]; for(let i=0;i<3;i++){ $('parN2Link').click(); o.link.push(PAR_N2.link); }
+          $('parN2Con').click(); o.con=PAR_N2.connect; $('parN2Con').click();
+          o.fx=[]; for(let i=0;i<5;i++){ $('parN2Fx').click(); o.fx.push(PAR_N2.fx); }
+          o.t=[]; for(const id of ['parN2Fx4Tail','parN2Fx4Mark','parN2Fx4Night']){ $(id).click(); } o.t=[P2_FX4.tail.on,P2_FX4.mark.on,P2_FX4.night.on]; for(const id of ['parN2Fx4Tail','parN2Fx4Mark','parN2Fx4Night']) $(id).click();
+          $('parN2Gh').click(); o.gh=PAR_N2.gh; $('parN2Snd').click(); o.snd=PAR_N2.snd; $('parN2Hol').click(); o.hol=PAR_N2.hol; o.devLab=$('parN2Status').textContent;
+          $('parN2A').click(); o.a=st(); $('parN2Prev').click(); o.prev=st(); $('parN2D').click(); o.d=st(); $('parN2CW1').click(); o.back=st(); return o; })()""")
+        W1 = {'v': 6, 'link': 'B', 'connect': 0.18, 'fx': 4, 'gh': 2, 'snd': 2, 'hol': 1}
+        check(ui['open'] is False and ui['mainOut'] and ui['devIn'], f"主なボタン（C重量原版・C重量改良版）は外、ほかの比較は閉じた「開発者用の比較」の中 { {k: ui[k] for k in ('open', 'mainOut', 'devIn')} }")
+        check(ui['c'] == {'v': 3, 'link': 'B', 'connect': 0.18, 'fx': 2, 'gh': 2, 'snd': 2, 'hol': 0} and '原版' in ui['cLab'] and ui['cPressed'] == 'true', f"「C重量原版」＝総監督の選んだ組み合わせ {ui['c']} {ui['cLab']}")
+        check(ui['w'] == W1 and 'C-W1' in ui['wLab'], f"「C重量改良版」＝C-W1 {ui['w']} {ui['wLab']}")
+        check(ui['v'] == [4, 5, 1, 0, 2, 3, 6] and ui['link'] == ['C', 'A', 'B'] and ui['con'] == 0.2 and ui['fx'] == [0, 1, 2, 3, 4] and ui['t'] == [0, 0, 0] and ui['gh'] == 0 and ui['snd'] == 0 and ui['hol'] == 0 and '開発者用' in ui['devLab'],
+              f"開発者用の比較：動き・つなぎ・待つ時刻・斬撃（0〜4）・重量の弧の3つ・1段目の弧・打撃音・鞘の逃がし { {k: ui[k] for k in ('v', 'link', 'con', 'fx', 't', 'gh', 'snd', 'hol', 'devLab')} }")
+        check(ui['a']['v'] == 0 and ui['a']['link'] == 'A' and ui['prev'] == {'v': 1, 'link': 'B', 'connect': 0.2, 'fx': 3, 'gh': 0, 'snd': 0, 'hol': 0} and ui['d'] == {'v': 4, 'link': 'B', 'connect': 0.18, 'fx': 2, 'gh': 2, 'snd': 0, 'hol': 0} and ui['back'] == W1,
+              f"基準版・前回の候補 D・前回の改良候補（A'）・C-W1 へ戻る { {k: ui[k] for k in ('a', 'prev', 'd', 'back')} }")
         # 3〜5. 性能が同じ・右手のまま・鞘が跳ばない
         base = {}
         for hz in (60, 30, 20):
@@ -78,7 +101,7 @@ async def main():
                 r0 = await pg.evaluate('(c)=>window.__ev(c)', f"({RUN})({json.dumps({'v': 0, 'link': 'A', 'hz': hz, 'press': press})})")
                 base[(hz, press)] = r0
                 check(r0['hands'] == ['R', 'L'] or set(r0['hands']) == {'R', 'L'}, f'{hz}Hz 押す {press}秒：今の2段目（v:0）は体の左手へ持ち替わる（KI-02 の記録どおり）{r0["hands"]}')
-                for v in (1, 2, 3, 4, 5):
+                for v in (1, 2, 3, 4, 5, 6):
                     for link in ('A', 'C'):
                         r = await pg.evaluate('(c)=>window.__ev(c)', f"({RUN})({json.dumps({'v': v, 'link': link, 'hz': hz, 'press': press})})")
                         tag = f'{hz}Hz 押す {press}秒 v{v} つなぎ{link}'
@@ -88,12 +111,13 @@ async def main():
                         check(r['sw'] == r0['sw'], f'{tag}：2段目の当たりの判定（刃元と刃先の通り道）は今と同じ（{len(r["sw"])}コマ）')
                         check(r['log'] == r0['log'] and [l['id'] for l in r['log']].count('N1') == 1 and [l['id'] for l in r['log']].count('N2') == 1,
                               f'{tag}：命中は1段目・2段目とも1回ずつ、ダメージと時刻も今と同じ {r["log"]}')
-                rb = await pg.evaluate('(c)=>window.__ev(c)', f"({RUN})({json.dumps({'v': 4, 'link': 'B', 'hz': hz, 'press': press, 'connect': 0.18})})")
-                ids = [l['id'] for l in rb['log']]
-                check(ids.count('N1') == 1 and ids.count('N2') == 1 and rb['hands'] == ['R'], f'{hz}Hz 押す {press}秒 つなぎB：命中は1回ずつ・右手のまま {rb["log"]}')
-                check(rb['n2start'] is not None and rb['n2start'] >= r0['n2start'] and rb['n2start'] - r0['n2start'] <= (0.18 - 0.16) + 0.05 + 2 / hz + 1e-6,
-                      f'{hz}Hz 押す {press}秒 つなぎB：予約は捨てずに2段目へ（始まり {r0["n2start"]} → {rb["n2start"]}。遅れは connect−chain 0.02秒＋1段目の命中の停止 0.05秒＋2コマ以内）')
-                check(rb['n2end'] - r0['n2end'] <= 0.034 + 1e-6, f'{hz}Hz 押す {press}秒 つなぎB：連続の終わりの遅れは 0.034秒以内（{r0["n2end"]} → {rb["n2end"]}）')
+                for vb in (4, 3, 6):  # 2026-12-16（N2-W）：A' に加えて C 原版と C-W1 のつなぎ B
+                    rb = await pg.evaluate('(c)=>window.__ev(c)', f"({RUN})({json.dumps({'v': vb, 'link': 'B', 'hz': hz, 'press': press, 'connect': 0.18})})")
+                    ids = [l['id'] for l in rb['log']]
+                    check(ids.count('N1') == 1 and ids.count('N2') == 1 and rb['hands'] == ['R'], f'{hz}Hz 押す {press}秒 v{vb} つなぎB：命中は1回ずつ・右手のまま {rb["log"]}')
+                    check(rb['n2start'] is not None and rb['n2start'] >= r0['n2start'] and rb['n2start'] - r0['n2start'] <= (0.18 - 0.16) + 0.05 + 2 / hz + 1e-6,
+                          f'{hz}Hz 押す {press}秒 v{vb} つなぎB：予約は捨てずに2段目へ（始まり {r0["n2start"]} → {rb["n2start"]}。遅れは connect−chain 0.02秒＋1段目の命中の停止 0.05秒＋2コマ以内）')
+                    check(rb['n2end'] - r0['n2end'] <= 0.034 + 1e-6, f'{hz}Hz 押す {press}秒 v{vb} つなぎB：連続の終わりの遅れは 0.034秒以内（{r0["n2end"]} → {rb["n2end"]}）')
         # 6. 1段目の弧が2段目の始まりで消えない（前の攻撃の弧として本来の寿命で消える）・連続の後に演出が残らない・2段目の打撃音（研究の比べる案）
         g = await ev(pg, r"""(()=>{ PAR_N2.v=4; PAR_N2.link='B'; PAR_N2.connect=.18; PAR_N2.fx=2; PAR_N2.snd=0; F11.hold=true; S.hitstop=0;
           const e=enemies.find(o=>o.mode==='duel'&&!o.removed&&o.state!=='dead'); e.hp=e.maxHp=99999; setState(e,'stun'); e.stunT=999;
@@ -114,6 +138,29 @@ async def main():
         check(g['ang1'] and max(g['ang1']) == 0, f'前の版（gh 1）：1段目の弧は形を止めたまま消える {g["ang1"]}')
         check(not any(g['end'].values()), f'連続の後に斬撃・前の弧・命中の印が残らない {g["end"]}')
         check(g['calls']['C'] >= 1 and g['calls']['C2s'] >= 1 and g['calls']['C2h'] == 0, f'2段目の打撃音：既定は案C、比べる案（短く鋭い）に切り替わる（呼び出しの数。音そのものは試聴していない）{g["calls"]}')
+        # 7. 2026-12-16（N2-W）：C-W1（v6・fx 4・snd 2・hol 1）。打撃音は「少し重い」、重量の弧の印は2段目だけ細く（1段目の印は変えない）、連続の後に何も残らない、
+        #    鞘の逃がしは C-W1 の2段目だけで、攻撃の後は逃がしなしと同じ位置へ戻る（C 原版では効かない）
+        w = await ev(pg, r"""(()=>{ F11.hold=true; S.hitstop=0;
+          const e=enemies.find(o=>o.mode==='duel'&&!o.removed&&o.state!=='dead'); e.hp=e.maxHp=99999; setState(e,'stun'); e.stunT=999;
+          const pl=()=>{ e.x=P.x+Math.sin(P.facing)*1.9; e.z=P.z+Math.cos(P.facing)*1.9; };
+          const reset=()=>{ P.x=__P0[0]; P.z=__P0[1]; P.facing=-Math.PI/2; P.atk=null; P.buffer=null; P.lastMv=null; P.lastMvEnd=-9; P.st=100; pl(); for(let i=0;i<40;i++){ f11Sim(1/60); pl(); } };
+          const hip=()=>{ HOL.hip.updateMatrixWorld(true); const p=new THREE.Vector3(); HOL.hip.getWorldPosition(p); pm.body.worldToLocal(p); return p; };
+          const calls={C:0,C2s:0,C2h:0}; const keep={}; for(const k of ['C','C2s','C2h']){ keep[k]=NATA_SND[k].hit; NATA_SND[k].hit=function(...a){ if(P.atk&&P.atk.id==='N2') calls[k]++; return keep[k].apply(this,a); }; }
+          const out={};
+          const combo=(v,hol,fx,snd)=>{ Object.assign(PAR_N2,{v,link:'B',connect:.18,fx,gh:2,snd,hol}); reset(); const h0=hip(); let mx=0, mark=null; tryAttack('light',P.facing);
+            for(let i=0;i<80;i++){ if(i===6) tryAttack('light',P.facing); f11Sim(1/60); pl(); if(P.atk&&P.atk.id==='N2'){ mx=Math.max(mx,hip().distanceTo(h0)); if(SLF.acc.g.visible&&SLF.acc.n2fx===fx&&!mark) mark={y:SLF.acc.a.scale.y,b:SLF.acc.b.visible}; /* 2段目の命中で出した印（1段目の印の残りは数えない） */ } }
+            return {mx:+mx.toFixed(4),after:+hip().distanceTo(h0).toFixed(4),mark,end:{main:SLF.mesh.visible,xray:SLF.xray.visible,gh:SLF.gh.mesh.visible,mark:SLF.acc.g.visible}}; };
+          try{
+            out.w1=combo(6,1,4,2); out.w1h0=combo(6,0,4,2); out.c0h1=combo(3,1,2,2); out.c0h0=combo(3,0,2,2);
+            reset(); tryAttack('light',P.facing); let m1=null; for(let i=0;i<40;i++){ f11Sim(1/60); pl(); if(SLF.acc.g.visible&&!m1) m1={y:SLF.acc.a.scale.y,b:SLF.acc.b.visible,id:P.atk&&P.atk.id}; } out.n1mark=m1;
+          } finally { for(const k of ['C','C2s','C2h']) NATA_SND[k].hit=keep[k]; Object.assign(PAR_N2,{v:6,link:'B',connect:.18,fx:4,gh:2,snd:2,hol:1}); }
+          out.calls=calls; return out; })()""")
+        check(w['calls']['C2h'] >= 1 and w['calls']['C2s'] == 0, f"C-W1 と C 原版の2段目の打撃音は「少し重い」（C2h。呼び出しの数。音そのものは試聴していない）{w['calls']}")
+        check(w['w1']['mark'] == {'y': 0.6, 'b': False} and w['n1mark'] == {'y': 1, 'b': True, 'id': 'N1'}, f"重量の弧の命中の印は2段目だけ細い筋（1段目の印は今のまま）{w['w1']['mark']} {w['n1mark']}")
+        check(not any(w['w1']['end'].values()), f"C-W1 の連続の後に斬撃・前の弧・命中の印が残らない {w['w1']['end']}")
+        check(w['w1']['mx'] > 0.03 and w['w1h0']['mx'] < 0.005 and w['c0h1']['mx'] < 0.005 and w['c0h0']['mx'] < 0.005,
+              f"鞘の逃がしは C-W1（hol 1）の2段目だけ（腰の局所で最大 {w['w1']['mx']}m。逃がしなし {w['w1h0']['mx']}・C 原版 {w['c0h1']['mx']}／{w['c0h0']['mx']}）")
+        check(w['w1']['after'] < 0.002 and w['c0h1']['after'] < 0.002, f"攻撃の後、鞘は元の位置へ戻る（C-W1 {w['w1']['after']}m・C 原版 {w['c0h1']['after']}m）")
         check(not errs, f'ページエラー 0 {errs[:2]}')
         await ctx.close(); await b.close()
     print(f'合格 第二段攻撃の研究（{len(results)}項目。画面のない Chromium・実機ではない）')

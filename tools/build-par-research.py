@@ -39,7 +39,7 @@ INIT = r"""
   if(OPT.includes('clav')) btn('parClavV',()=>'骨格：'+(!PAR_CLAV.on?'現行':PAR_CLAV.keepWrist?'鎖骨あり（手首を保つ）':'鎖骨あり（腕ごと動く）'),()=>{ if(!PAR_CLAV.on){ PAR_CLAV.on=true; PAR_CLAV.keepWrist=true; } else if(PAR_CLAV.keepWrist) PAR_CLAV.keepWrist=false; else { PAR_CLAV.on=false; PAR_CLAV.keepWrist=true; } });
   if(OPT.includes('n2')){ // PA-R Phase N2-W：C 重量と C-W1 を同じ条件で比較する。保存しない。
     const C={v:3,link:'B',connect:.18,fx:2,gh:2,snd:2,hol:0};
-    const CW1={...C,v:6,hol:1};
+    const CW1={...C,v:6,hol:1,fx:4}; // 2026-12-16（Claude の比較の後）：C-W1 の組み合わせは動き v6・鞘の逃がし・重量の弧 fx 4
     const cName='C重量原版（総監督の選択）', cw1Name='C重量改良版（C-W1）';
     const MV={0:'基準（今の2段目。体の左手へ持ち替わる）',1:'前回の候補 D の動き（A 連続）',4:"改良候補 A' 切り上げ",5:"A'' 切り上げ＋腰と胸を大きく回す",2:'B 鋭さ（前回の比較案）',3:'C 重量（原版）',6:'C-W1 重量改良'}, ORD=[4,5,1,0,2,3,6];
     const L={A:'A 今の時刻（0.16秒）で移る',B:'B 1段目の振りを見せてから移る',C:'C 今の時刻のまま1段目の振り出しを挟む（前回の比較案）'};
