@@ -8363,8 +8363,9 @@ const SLV=[{span:40,end:.215,keep:.05,life:0,band:.45,tipX:1,xray:0,hold:false,t
   {span:120,end:.25,keep:.4,life:.16,band:.35,tipX:1.04,xray:.35,hold:true,tip:[1,1,1,1],tail:[1,.72,.38,.4],mark:1.7,markT:.14},
   {span:160,end:.27,keep:.5,life:.2,band:.2,tipX:1.15,xray:.6,xrayNoMask:true,hold:true,tip:[1,1,1,1],tail:[1,.8,.5,.6],mark:1.7,markT:.14}];
 // 4：三日月の弧（3＋帯を刃の 20%〜115% に広げて刃先の外の空気を切る筋に・弧を最大 160°・0.2秒で消える・体の陰の分を 60%、後ろのカメラでは頭の後ろなので頭の円で消さない）
-const P2_SLV=Object.assign({},SLV[4],{span:140,end:.28,band:.26,tipX:1.12,tail:[.80,.88,1,.55],tip:[1,1,1,1],mark:1.7,markT:.14}); // 2026-12-15（N2 の研究 fx:2）：案4 の作りのまま、返しは弧を少し短く・帯を細く・内側を冷たい色に（N1 の暖かい弧と見分ける）
-function slvCfg(){ if(SLF.n2fx===2) return P2_SLV; return SLV[(typeof PAR_SLASH!=='undefined'&&SLV[PAR_SLASH.v])?PAR_SLASH.v:0]; } // span：2026-12-13 の作り直し。描くのは今の刃のすぐ後ろの span 度だけ（短く鋭く。弧の大部分が頭の後ろで隠れて遅れて見えた）
+const P2_SLV=Object.assign({},SLV[4],{span:140,end:.28,band:.24,tipX:1.12,tail:[.80,.88,1,.72],tip:[1,1,1,1],xray:.72,xrayNoMask:false,mark:1.7,markT:.14}); // 2026-12-15（N2-R）：スマホで淡かったので帯の内側と体の陰の分を濃く・体の陰の分も頭の円で消す（主人公の顔の上を横切らない） // 2026-12-15（N2 の研究 fx:2）：案4 の作りのまま、返しは弧を少し短く・帯を細く・内側を冷たい色に（N1 の暖かい弧と見分ける）
+const P2_SLV0=Object.assign({},SLV[4],{span:140,end:.28,band:.26,tipX:1.12,tail:[.80,.88,1,.55],tip:[1,1,1,1],mark:1.7,markT:.14}); // 前回の候補 D の返しの弧（比べる用。fx:3）
+function slvCfg(){ if(SLF.n2fx===2) return P2_SLV; if(SLF.n2fx===3) return P2_SLV0; return SLV[(typeof PAR_SLASH!=='undefined'&&SLV[PAR_SLASH.v])?PAR_SLASH.v:0]; } // span：2026-12-13 の作り直し。描くのは今の刃のすぐ後ろの span 度だけ（短く鋭く。弧の大部分が頭の後ろで隠れて遅れて見えた）
 function slashF2Init(){
   if(SLF.mesh) return;
   const N=SLF.N, g=new THREE.BufferGeometry();
@@ -8385,7 +8386,25 @@ function slashF2Init(){
   const ag=new THREE.Group(); ag.visible=false; ag.renderOrder=6; scene.add(ag);
   const mk=(w,h,c)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(w*.6,h),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:0,depthTest:true,depthWrite:false})); m.renderOrder=6; ag.add(m); return m; };
   SLF.acc={g:ag,a:mk(.46,.045,0xfff6dc),b:mk(.16,.03,0xffe2a0)};
+  // 2026-12-15（N2-R）：前の攻撃の弧の残り（攻撃ごとに寿命を分ける）。次の攻撃（研究の2段目）が始まった時、今の弧を写して、本来の消え方（寿命 life）で消す。N3 以降でも使える作り
+  const gg=new THREE.BufferGeometry(); for(const k of ['position','rgba','mk']) gg.setAttribute(k,new THREE.BufferAttribute(new Float32Array(g.attributes[k].array.length),g.attributes[k].itemSize)); gg.setIndex(idx); gg.setDrawRange(0,0);
+  const gm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:true,side:THREE.DoubleSide,uniforms:{f:{value:1}},
+    vertexShader:'attribute vec4 rgba; attribute float mk; uniform float f; varying vec4 vC; void main(){ vC=vec4(rgba.rgb,rgba.a*mk*f); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader:'varying vec4 vC; void main(){ if(vC.a<0.01) discard; gl_FragColor=vC; }'});
+  const gx=new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,side:THREE.DoubleSide,uniforms:{k:{value:.35},nm:{value:0},f:{value:1}},
+    vertexShader:'attribute vec4 rgba; attribute float mk; uniform float nm; uniform float f; varying vec4 vC; void main(){ vC=vec4(rgba.rgb,rgba.a*mix(mk,1.0,nm)*f); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader:'uniform float k; varying vec4 vC; void main(){ if(vC.a<0.01) discard; gl_FragColor=vec4(vC.rgb,vC.a*k); }'});
+  SLF.gh={geo:gg,mesh:new THREE.Mesh(gg,gm),xray:new THREE.Mesh(gg,gx),f:0,life:.2};
+  for(const m of [SLF.gh.mesh,SLF.gh.xray]){ m.frustumCulled=false; m.visible=false; scene.add(m); } SLF.gh.mesh.renderOrder=5; SLF.gh.xray.renderOrder=4;
 }
+function slashF2Ghost(){ // 今の弧を写す（前の攻撃の弧として、残りの寿命で消す）
+  const G=SLF.gh; if(!G) return; const C=slvCfg();
+  for(const k of ['position','rgba','mk']){ G.geo.attributes[k].array.set(SLF.geo.attributes[k].array); G.geo.attributes[k].needsUpdate=true; }
+  G.geo.setDrawRange(SLF.geo.drawRange.start,SLF.geo.drawRange.count); G.f=1; G.life=C.life||.06;
+  G.mesh.visible=true; G.xray.visible=!!(SLF.xray&&SLF.xray.visible); G.xray.material.uniforms.k.value=C.xray; G.xray.material.uniforms.nm.value=C.xrayNoMask?1:0;
+  G.mesh.material.uniforms.f.value=G.xray.material.uniforms.f.value=1;
+}
+function slashF2GhostTick(dt){ const G=SLF.gh; if(!G||!G.mesh.visible) return; G.f=Math.max(0,G.f-dt/G.life); G.mesh.material.uniforms.f.value=G.xray.material.uniforms.f.value=G.f; if(G.f<=.01){ G.mesh.visible=false; G.xray.visible=false; } }
 const _sf={v:new THREE.Vector3(),w:new THREE.Vector3(),q:new THREE.Quaternion(),h:new THREE.Vector3(),c:new THREE.Vector3(),p:new THREE.Vector3()};
 // 手首を中心に、刃の根元と刃先を2つの記録の間で回して補う
 // 2026-12-12 独立審査の後：1コマに 90°より大きく回った時は、最短の回り方ではなく、斬撃の面の法線（P98_K.swingN、攻撃を始めた向き）のまわりに
@@ -8406,9 +8425,9 @@ function slashF2Head(){ // 主人公の頭の画面の円（中心と半径、�
   const e=h.clone().add(_sf.p.set(.20,0,0).applyQuaternion(camera.quaternion)).project(camera); return {x:c.x,y:c.y,r:Math.hypot(e.x-c.x,(e.y-c.y))*1.15};
 }
 function slashF2(atk,dt,real=false){
-  slashF2Init();
+  slashF2Init(); if(!real) slashF2GhostTick(dt);
   if(atk&&(atk.id==='N1'||p2On(atk))&&!real){
-    if(atk!==SLF.atk){ SLF.atk=atk; SLF.smp.length=0; SLF.hit=false; SLF.cut=0; SLF.a=0; SLF.f=P.facing; const n2=p2On(atk); SLF.n=n2?P2_SET[PAR_N2.v].swingN:null; SLF.n2fx=n2?PAR_N2.fx:0; SLF.t0=n2?.10:.115; } // 2026-12-15：N2 の研究は返しの面の法線・始まり 0.10秒
+    if(atk!==SLF.atk){ if(p2On(atk)&&SLF.mesh.visible&&SLF.a>.01) slashF2Ghost(); SLF.atk=atk; SLF.smp.length=0; SLF.hit=false; SLF.cut=0; SLF.a=0; SLF.f=P.facing; const n2=p2On(atk); SLF.n=n2?P2_SET[PAR_N2.v].swingN:null; SLF.n2fx=n2?PAR_N2.fx:0; SLF.t0=n2?.10:.115; } // 2026-12-15：N2 の研究は返しの面の法線・始まり 0.10秒
     const C=slvCfg();
     if(atk.t>=SLF.t0&&atk.t<=C.end){
       const b=new THREE.Vector3(), t=new THREE.Vector3(); parN1Trail(b,t); const h=pm.armL.userData.hand.getWorldPosition(new THREE.Vector3());
@@ -8475,7 +8494,7 @@ function slashTick(atk,dt,heldBlade=false){
   // 点は攻撃の時計で 0.06秒より古いものを捨てる（短く鋭い残像）。止まっている振りかぶり・ヒットストップの間は同じ所に点を足さない。新しい端を明るく、消えるのは速く。
   const e2=heldBlade&&atk&&atk.id==='N1'&&PAR_BODYE.on&&PAR_BODYE.fx&&PAR_BODYE.v>=1;
   const f2=heldBlade&&atk&&(atk.id==='N1'||(p2On(atk)&&PAR_N2.fx>=1))&&PAR_BODYE.on&&PAR_BODYE.fx2&&PAR_BODYE.v>=1; // 2026-12-13：F2 は E1 の体（F0）でも使える（2026-12-15：N2 の研究も）
-  if(f2){ slashF2(atk,dt); return; } if(typeof SLF!=='undefined'&&SLF.mesh&&(SLF.mesh.visible||SLF.accT>0)) slashF2(null,dt); // F2 の後片付け（攻撃の終わり・ほかの技へ移った時）
+  if(f2){ slashF2(atk,dt); return; } if(typeof SLF!=='undefined'&&SLF.mesh&&(SLF.mesh.visible||SLF.accT>0||(SLF.gh&&SLF.gh.mesh.visible))) slashF2(null,dt); // F2 の後片付け（攻撃の終わり・ほかの技へ移った時）
   if(e2){ slashE2(atk,dt); return; }
   const comet=heldBlade&&PAR_N1FX.trail; SLASH.comet=comet; SLASH.lin=false; // B：見える刃の右→左の弧。新しい端を明るく、当たる区間の少し後（0.035秒）まで。止まっている間（ヒットストップ）は同じ点を足さない
   if(atk&&!atk.chop&&P.weapon){ const [ph]=phaseAt(atk,atk.t); const rec=comet?(atk.t>=atk.a0&&atk.t<=atk.a1+.035):ph===1; if(rec&&comet&&SLASH.cnt){ const last=SLASH.pts[(SLASH.head-1+SLASH.n)%SLASH.n]; parN1Trail(_mB,_mT); if(_mT.distanceTo(last.t)<.01) { SLASH.mat.opacity=1; did=true; } }
@@ -8966,10 +8985,25 @@ const NATA_SND={
        if(!NATA_MUTE.body) noiseF(0.04,0.65*w,'lowpass',260*p,150*p,0.9,0.0015,0.002);
        if(!NATA_MUTE.tail) noiseF(0.055,0.12*w,'lowpass',1400*p,520*p,0.7,0.002,0.012); }},
 };
-NATA_SND.C0=Object.assign({},NATA_SND.C,{swing(){ return NATA_SND.C.swing0(); }}); // 比べる用：2026-12-03 の振る音のままの案C（描き出しの道具だけが使う）
+NATA_SND.C0=Object.assign({},NATA_SND.C,{swing(){ return NATA_SND.C.swing0(); }});
+// 2026-12-15（N2-R：2段目の打撃音の比べる案。研究版だけ。1段目の採用の案C は変えない）：案C と同じ層の作りで、
+// C2s＝返しの速さに合わせて短く鋭い（切断と刻みを少し高く・厚みを短く）、C2h＝腰で返す重さ（厚みを少し低く長く・余韻を少し足す）
+NATA_SND.C2s=Object.assign({},NATA_SND.C,{hit(w=1,multi=false){ w*=this.ht; const p=1.12+(FX_RNG()-0.5)*0.08;
+  if(!NATA_MUTE.cut) noiseF(0.012,0.27*w,'bandpass',7000*p,2800*p,0.9,0.0005);
+  if(!NATA_MUTE.core) noiseF(0.036,0.40*w,'bandpass',1400*p,700*p,1.6,0.0008,0.003,master,nataCorePulses);
+  if(multi) return;
+  if(!NATA_MUTE.body) noiseF(0.03,0.55*w,'lowpass',300*p,170*p,0.9,0.0012,0.002);
+  if(!NATA_MUTE.tail) noiseF(0.04,0.10*w,'lowpass',1600*p,600*p,0.7,0.002,0.01); }});
+NATA_SND.C2h=Object.assign({},NATA_SND.C,{hit(w=1,multi=false){ w*=this.ht; const p=0.9+(FX_RNG()-0.5)*0.08;
+  if(!NATA_MUTE.cut) noiseF(0.014,0.23*w,'bandpass',5600*p,2200*p,0.9,0.0006);
+  if(!NATA_MUTE.core) noiseF(0.05,0.44*w,'bandpass',1100*p,540*p,1.6,0.0008,0.005,master,nataCorePulses);
+  if(multi) return;
+  if(!NATA_MUTE.core) noiseF(0.05,0.28*w,'bandpass',500*p,340*p,1.2,0.002,0.003);
+  if(!NATA_MUTE.body) noiseF(0.055,0.75*w,'lowpass',230*p,130*p,0.9,0.0018,0.003);
+  if(!NATA_MUTE.tail) noiseF(0.07,0.13*w,'lowpass',1200*p,450*p,0.7,0.002,0.016); }}); // 比べる用：2026-12-03 の振る音のままの案C（描き出しの道具だけが使う）
 const NATA_MUTE={}; // 音の層を1つずつ消して比べるための入口（検証の道具だけが使う。ふだんは空）
 let nataHitT=-9;
-function nataHitSound(heavy=false){ const v=NATA_SND[heavy?(typeof atkSndV==='function'?atkSndV():ATK_PROTO.snd):(typeof atkHitV==='function'?atkHitV():ATK_PROTO.snd)]; if(!v||!AC) return; const now=AC.currentTime, multi=now-nataHitT<0.03; nataHitT=now; (heavy&&v.heavyHit?v.heavyHit:v.hit).call(v,multi?0.5:1,multi); } // 一振りで2体に当たった時は、2つ目を小さく
+function nataHitSound(heavy=false){ const v=(!heavy&&typeof p2On==='function'&&p2On(P.atk)&&PAR_N2.snd)?NATA_SND[['C','C2s','C2h'][PAR_N2.snd]]:NATA_SND[heavy?(typeof atkSndV==='function'?atkSndV():ATK_PROTO.snd):(typeof atkHitV==='function'?atkHitV():ATK_PROTO.snd)]; /* 2026-12-15（N2-R）：研究の2段目だけ snd で比べる案 */ if(!v||!AC) return; const now=AC.currentTime, multi=now-nataHitT<0.03; nataHitT=now; (heavy&&v.heavyHit?v.heavyHit:v.hit).call(v,multi?0.5:1,multi); } // 一振りで2体に当たった時は、2つ目を小さく
 function sfx(k,dest=master){
   switch(k){
     case 'swingP': NATA_SND[(typeof atkSndV==='function'?atkSndV():ATK_PROTO.snd)]?.swing(); break; // 比較試作：刃が空を切る音（刃の加速に合わせて鳴らす）
@@ -11192,7 +11226,7 @@ function updatePlayer(dt){
         S.hitstop=Math.max(S.hitstop,a.kind==='heavy'?0.09:0.05); S.shake=Math.max(S.shake,a.kind==='heavy'?0.3:0.12);
         if(ATK_PROTO.on&&P.weapon){ atkProtoHit(e,hx,hy,hz,a.kind==='heavy'); } else sfx(a.kind==='heavy'?((typeof atkSndP==='function'?atkSndP():ATK_PROTO.on)&&P.weapon?'heavyHitP':'heavyHit'):((typeof atkHitP==='function'?atkHitP():ATK_PROTO.on)&&P.weapon?'hitP':'hit')); // 2026-12-13：音だけ案C も選べる
         if(a.id==='N1'&&PAR.on&&PAR_BODYE.on&&PAR_BODYE.fx2&&PAR_BODYE.v>=1&&P.weapon==='nata2'&&typeof SLF!=='undefined'&&!SLF.hit) slashF2Hit(e,new THREE.Vector3(Math.cos(P.facing),-.55,-Math.sin(P.facing)).normalize());
-        else if(p2On(a)&&PAR_N2.fx>=1&&PAR_BODYE.fx2&&typeof SLF!=='undefined'&&!SLF.hit) slashF2Hit(e,new THREE.Vector3(-Math.cos(P.facing),[0,.3,0,-.5][PAR_N2.v]||0,Math.sin(P.facing)).normalize()); }); }); // 2026-12-15：N2 の研究の命中の印（返しの向き：体の左→右。A は少し上へ・C は下へ） // F2：命中の印（見た目だけ。1回の振りで1回） // 2026-12-04：強攻撃も試作の命中（音・火花・弾み）へ
+        else if(p2On(a)&&PAR_N2.fx>=1&&PAR_BODYE.fx2&&typeof SLF!=='undefined'&&!SLF.hit) slashF2Hit(e,new THREE.Vector3(-Math.cos(P.facing),({1:.3,3:-.5,4:.35,5:.35})[PAR_N2.v]||0,Math.sin(P.facing)).normalize()); }); }); // 2026-12-15：N2 の研究の命中の印（返しの向き：体の左→右。A は少し上へ・C は下へ） // F2：命中の印（見た目だけ。1回の振りで1回） // 2026-12-04：強攻撃も試作の命中（音・火花・弾み）へ
     if(a.chop&&!a.chopDone&&a.t>=a.a0){ a.chopDone=true; f4Hit(a.chop,a.kind); }
     if(a.landed&&!a.durDone&&P.weapon){ a.durDone=true; /* v0.45：素手は耐久を消費しない */ const before=P.dur; P.dur=Math.max(0,P.dur-p3cWear(P.weapon)); /* v0.85：鍛え直した武器は長もち */ if(before>0&&P.dur===0){ toast('武器が刃こぼれした！ 作業台で手入れを（木材1）',true); } }
     if(P.buffer&&!a.chop&&a.t>=((typeof PAR_N2!=='undefined'&&PAR_N2.link==='B'&&a.id==='N1'&&P.buffer.k==='light'&&PAR.on&&PAR_BODYE.on&&P.weapon==='nata2')?Math.max(a.chainT,PAR_N2.connect/a.sp):a.chainT)&&a.t<a.dur){ const b=takeBuffer(); if(b) startAttack(b.k,b.aim); } // 2026-12-15（N2 の研究 link 'B'）：受付と予約は今のまま、N1 の振りが前を通り抜ける connect 秒まで待って 2段目へ
@@ -12359,7 +12393,7 @@ function p97ToP(b,w){ const dx=w.x-P.x, dz=w.z-P.z; return new THREE.Vector3(dx*
 // v：1＝A 連続（N1 の振り抜きから腰を戻して斜め上へ返す）・2＝B 鋭さ（溜めて手首を返し、胸の高さを水平に速く）・3＝C 重量（体の左足で踏み出し、左肩に担いでから腰を落として斜め下へ）
 // link：N1 から N2 へ移る時刻。'A'＝今（N1 の chain 0.16秒）・'B'＝入力の受付と予約（0.35秒）は今のまま、N1 の振りが前を通り抜ける connect 秒まで待って移る・'C'＝今の時刻で移り、N2 の始まりで N1 の振り出しの残りを素早く見せてから返す
 // fx：N2 の斬撃の演出（0＝旧い流線・1＝N1 の案4 と同じ・2＝N2 に合わせた案）。性能（判定・ダメージ・時間・受付・スタミナ）は変えない
-const PAR_N2={v:0,link:'A',connect:.20,fx:2};
+const PAR_N2={v:0,link:'A',connect:.18,fx:2,snd:0}; // 2026-12-15（N2-R）：connect 0.18（1段目の命中の停止 0.1667秒より後の最初のコマ。前は 0.20）・snd（2段目の打撃音：0＝案C のまま・1＝短く鋭い・2＝少し重い。研究版だけ）
 const P2_COMMON={armW:[[0,1],[.40,1],[.60,0]],swing:[0,.05,.46,.62],blendIn:.10,end:.62};
 const P2_SET={
  1:{name:'A 連続',swingN:[-.30,-1,0],
@@ -12418,6 +12452,22 @@ const P2_SET={
    bladeEl:[[.05,10],[.10,35],[.125,40],[.15,14],[.1667,-6],[.183,-18],[.20,-26],[.24,-32],[.32,-36],[.42,-24]],
    pole:[[0,[0,-.80,.50]],[.10,[.50,-.40,-.30]],[.15,[.10,-.90,.20]],[.20,[-.60,-.60,.20]],[.32,[-.80,-.30,-.30]],[.60,[-.70,-.40,-.55]]]}}
 };
+// 2026-12-15（PA-R Phase N2-R：突きに見える問題の改良。総監督の指示書「第二段攻撃の完成候補改良」）：右後ろのカメラでは、敵の正面を水平に通る刃はカメラから敵への向きと重なって
+// 短く写り、刃先が敵へまっすぐ向く「突き」に見えた（n2view.py と画面の確かめ）。そこで、左の腰の低い所から、正面を斜め上へ（刃を 15〜20°起こして）抜けて、右肩の外の高い所へ流れる
+// 切り上げ（逆袈裟）にする。刃は手首より少し遅れて付いて来る（払いの勢い）。振り抜きは右肩の外で刃を後ろへ寝かせて下げる（頭の横で立てない）。
+// 4＝A' 切り上げ（A 連続の体のまま）・5＝A'' 4＋腰と胸を大きく回す
+P2_SET[4]={name:"A' 切り上げ",swingN:[-.15,-.92,.37],plan:P2_SET[1].plan,
+  K:Object.assign({},P2_SET[1].K,{
+   chYaw:[[0,22],[.06,34],[.10,30],[.14,6],[.17,-14],[.21,-30],[.28,-26],[.40,-10],[.58,0]], // 溜めで胸を左へ深く（右腕が胴の前を横切る時、前腕が胴に入らない） // 命中の停止（0.1667秒ごろ）には、刃はもう正面を右へ抜けて斜め上を向く（右後ろのカメラで頭の陰に入らず、敵へまっすぐ向かない）
+   hand:[[.05,[.44,.88,.24]],[.09,[.50,.90,.26]],[.12,[.42,.92,.40]],[.15,[.16,.96,.55]],[.1667,[-.10,1.02,.55]],[.183,[-.30,1.02,.46]],[.20,[-.48,.98,.30]],[.24,[-.62,.96,.12]],[.32,[-.64,.94,-.02]],[.42,[-.48,.95,.08]]],
+   bladeAz:[[.05,158],[.09,155],[.12,132],[.15,60],[.1667,-25],[.183,-70],[.20,-115],[.24,-145],[.32,-158],[.42,-128]],
+   bladeEl:[[.05,-30],[.09,-26],[.12,-16],[.15,8],[.1667,28],[.183,10],[.20,-4],[.24,-4],[.32,-2],[.42,10]]})}; // 振り抜きは刃を寝かせながら右後ろへ回す（頭の横で立てない・敵へ向けない）
+P2_SET[5]={name:"A'' 腰で返す",swingN:[-.15,-.92,.37],plan:P2_SET[1].plan,
+  K:Object.assign({},P2_SET[4].K,{
+   pelYaw:[[0,24],[.06,34],[.11,26],[.15,0],[.183,-22],[.22,-34],[.30,-30],[.42,-12],[.62,0]],
+   chYaw:[[0,22],[.06,36],[.10,32],[.14,8],[.17,-18],[.21,-38],[.28,-32],[.40,-12],[.58,0]],
+   chRol:[[0,-10],[.10,-8],[.17,6],[.26,12],[.46,3],[.60,0]],
+   pelY:[[0,-.12],[.08,-.12],[.14,-.11],[.20,-.07],[.28,-.06],[.40,-.03],[.62,0]]})};
 const P2_CH=['pelX','pelZ','pelY','pelPit','pelYaw','pelRol','chPit','chYaw','chRol','frX','frZ','frE'];
 function p2On(a){ return !!a&&a.id==='N2'&&typeof PAR_N2!=='undefined'&&PAR_N2.v>0&&!!P2_SET[PAR_N2.v]&&PAR.on&&PAR_BODYE.on&&PAR_BODYE.v>=1&&P.weapon==='nata2'; }
 // 前の攻撃（N1 の E1）の体の各量を、その時刻で読む（N2 の始まりの続き。骨盤の前後は P の進みを引く）
@@ -22693,15 +22743,19 @@ if($('audioRec')){
   btn('parSlashV',()=>'斬撃エフェクト：'+['0 前の F2','1 弧を長く','2 体越し・強い縁','3 ＋はっきりした命中の印','4 三日月の弧'][PAR_SLASH.v]+(PAR_SLASH.v===4?'（採用）':''),()=>{ PAR_SLASH.v=(PAR_SLASH.v+1)%5; });
   btn('parAimV',()=>'照準の補助：'+(AIM_AST.v?'微強化（届く範囲の獣は 50°）':'前の補助（40°）'),()=>{ AIM_AST.v=AIM_AST.v?0:1; });
   if(OPT.includes('clav')) btn('parClavV',()=>'骨格：'+(!PAR_CLAV.on?'現行':PAR_CLAV.keepWrist?'鎖骨あり（手首を保つ）':'鎖骨あり（腕ごと動く）'),()=>{ if(!PAR_CLAV.on){ PAR_CLAV.on=true; PAR_CLAV.keepWrist=true; } else if(PAR_CLAV.keepWrist) PAR_CLAV.keepWrist=false; else { PAR_CLAV.on=false; PAR_CLAV.keepWrist=true; } });
-  if(OPT.includes('n2')){ // 2026-12-15（PA-R Phase N2）：既定は D 完成候補（返し A 連続・つなぎ B・返しの斬撃。独立審査でつなぎ C は「命中の後の突き」に見えたので B に。B は2段目が最大 0.05秒遅れる＝性能の変更なので総監督の判断が要る）。保存しない
-    const D=()=>{ PAR_N2.v=1; PAR_N2.link='B'; PAR_N2.fx=2; }; D();
-    const L={A:'A 今の時刻（0.16秒）で移る',B:'B 1段目の振りを見せてから移る（連続が 0.05秒長くなる。総監督の判断が要る）',C:'C 今の時刻のまま、1段目の振り出しを挟んでから返す'};
+  if(OPT.includes('n2')){ // 2026-12-15（PA-R Phase N2-R）：既定は改良した完成候補（A' 切り上げ・つなぎ B 0.18秒・返しの弧・打撃音は案C のまま）。保存しない
+    const D=()=>{ PAR_N2.v=4; PAR_N2.link='B'; PAR_N2.connect=.18; PAR_N2.fx=2; PAR_N2.snd=0; }; D();
+    const MV={0:'基準（今の2段目。体の左手へ持ち替わる）',1:'前回の候補 D の動き（A 連続）',4:"改良候補 A' 切り上げ（推薦）",5:"A'' 切り上げ＋腰と胸を大きく回す",2:'B 鋭さ（前回の比較案）',3:'C 重量（前回の比較案）'}, ORD=[4,5,1,0,2,3];
+    const L={A:'A 今の時刻（0.16秒）で移る',B:'B 1段目の振りを見せてから移る',C:'C 今の時刻のまま1段目の振り出しを挟む（前回の比較案）'};
     const labs=[]; const lb=(id,lab,fn)=>{ const b=btn(id,lab,fn); labs.push([b,lab]); return b; }; const relabel=()=>{ for(const [b,lab] of labs) b.textContent=lab(); };
-    lb('parN2V',()=>'2段目の動き：'+['0 基準（今の2段目。体の左手へ持ち替わる）','1 A 連続（腰を戻して斜め上へ返す）','2 B 鋭さ（胸の高さを水平に速く）','3 C 重量（左足で踏み出し、担いでから斜め下へ）'][PAR_N2.v],()=>{ PAR_N2.v=(PAR_N2.v+1)%4; });
+    lb('parN2V',()=>'2段目の動き：'+MV[PAR_N2.v],()=>{ PAR_N2.v=ORD[(ORD.indexOf(PAR_N2.v)+1)%ORD.length]; });
     lb('parN2Link',()=>'1段目→2段目のつなぎ：'+L[PAR_N2.link],()=>{ PAR_N2.link={A:'B',B:'C',C:'A'}[PAR_N2.link]; });
-    lb('parN2Fx',()=>'2段目の斬撃：'+['0 今の流線','1 1段目と同じ三日月の弧','2 返しに合わせた弧（細め・冷たい色）'][PAR_N2.fx],()=>{ PAR_N2.fx=(PAR_N2.fx+1)%3; });
-    btn('parN2A',()=>'A 基準版にする（今の2段目・今のつなぎ）',()=>{ PAR_N2.v=0; PAR_N2.link='A'; relabel(); });
-    btn('parN2D',()=>'D 完成候補にする（A 連続・つなぎ B・返しの弧）',()=>{ D(); relabel(); });
+    lb('parN2Con',()=>'つなぎ B の待つ時刻：'+(PAR_N2.connect<.19?'0.18秒（改良。連続が 0.017秒長い）':'0.20秒（前回。連続が 0.05秒長い）'),()=>{ PAR_N2.connect=PAR_N2.connect<.19?.20:.18; });
+    lb('parN2Fx',()=>'2段目の斬撃：'+['0 今の流線','1 1段目と同じ三日月の弧','2 返しの弧（改良：濃く・顔の上で消す）','3 前回の返しの弧'][PAR_N2.fx],()=>{ PAR_N2.fx=(PAR_N2.fx+1)%4; });
+    lb('parN2Snd',()=>'2段目の打撃音：'+['案C（1段目と同じ。既定）','短く鋭い（比べる案）','少し重い（比べる案）'][PAR_N2.snd],()=>{ PAR_N2.snd=(PAR_N2.snd+1)%3; });
+    btn('parN2A',()=>'基準版にする（今の2段目・今のつなぎ）',()=>{ PAR_N2.v=0; PAR_N2.link='A'; relabel(); });
+    btn('parN2Prev',()=>'前回の候補 D にする（A 連続・つなぎ B 0.20秒・前回の弧）',()=>{ PAR_N2.v=1; PAR_N2.link='B'; PAR_N2.connect=.20; PAR_N2.fx=3; PAR_N2.snd=0; relabel(); });
+    btn('parN2D',()=>"改良した完成候補にする（A' 切り上げ・つなぎ B 0.18秒・返しの弧）",()=>{ D(); relabel(); });
   }
   if(OPT.includes('cam')) btn('parCamV',()=>'カメラ：'+({0:'A 前の真後ろ','-25':'B 左後方25°','25':'C 右後方25°（採用）'}[CAM_CMP.yawOff]),()=>{ CAM_CMP.yawOff={0:-25,'-25':25,25:0}[CAM_CMP.yawOff]; });
   const anchor=document.getElementById('n1Cmp'); const resp=document.getElementById('combatRespawn'); const area=resp&&resp.closest('.btns'); // 2026-12-15：1段目の比較は開発者用の欄へ移ったので、出し直しのボタンの欄の前に置く
