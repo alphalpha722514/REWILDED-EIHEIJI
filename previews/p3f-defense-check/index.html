@@ -8403,8 +8403,14 @@ function slashF2Ghost(){ // 今の弧を写す（前の攻撃の弧として、�
   G.geo.setDrawRange(SLF.geo.drawRange.start,SLF.geo.drawRange.count); G.f=1; G.life=C.life||.06;
   G.mesh.visible=true; G.xray.visible=!!(SLF.xray&&SLF.xray.visible); G.xray.material.uniforms.k.value=C.xray; G.xray.material.uniforms.nm.value=C.xrayNoMask?1:0;
   G.mesh.material.uniforms.f.value=G.xray.material.uniforms.f.value=1;
+    G.flow=PAR_N2.gh===2; G.n0=Math.round(SLF.geo.drawRange.count/6); // 2026-12-16（N2-R 審査の後）：gh 2＝尾から縮めながら消す（改良）。1＝止めたまま消す（前の版）
 }
-function slashF2GhostTick(dt){ const G=SLF.gh; if(!G||!G.mesh.visible) return; G.f=Math.max(0,G.f-dt/G.life); G.mesh.material.uniforms.f.value=G.xray.material.uniforms.f.value=G.f; if(G.f<=.01){ G.mesh.visible=false; G.xray.visible=false; } }
+function slashF2GhostTick(dt){ const G=SLF.gh; if(!G||!G.mesh.visible) return; G.f=Math.max(0,G.f-dt/G.life); G.mesh.material.uniforms.f.value=G.xray.material.uniforms.f.value=G.f;
+  if(G.flow&&G.n0){ const u=1-G.f, e=1-(1-u)*(1-u), k=Math.min(G.n0-1,Math.floor(G.n0*P2_GH.wipe*e)); G.geo.setDrawRange(k*6,(G.n0-k)*6); } // 古い端（弧の尾）から刃の側へ縮めながら消す
+  if(G.f<=.01){ G.mesh.visible=false; G.xray.visible=false; } }
+// 2026-12-16（N2-R 審査の後）：1段目の弧を「流す」案。手首を中心に回す案は、右後ろのカメラで1段目の振りの向き（左下）へ回すと主人公の頭の上を横切った（逆向きは振りと逆に見える）ので、
+// 弧の形と場所は動かさず、1段目だけの時の消え方（古い端から縮む）と同じに、尾から刃の側へ縮めながら薄くする
+const P2_GH={wipe:.9}; // 消えるまでに尾から縮める割合
 const _sf={v:new THREE.Vector3(),w:new THREE.Vector3(),q:new THREE.Quaternion(),h:new THREE.Vector3(),c:new THREE.Vector3(),p:new THREE.Vector3()};
 // 手首を中心に、刃の根元と刃先を2つの記録の間で回して補う
 // 2026-12-12 独立審査の後：1コマに 90°より大きく回った時は、最短の回り方ではなく、斬撃の面の法線（P98_K.swingN、攻撃を始めた向き）のまわりに
@@ -8427,7 +8433,7 @@ function slashF2Head(){ // 主人公の頭の画面の円（中心と半径、�
 function slashF2(atk,dt,real=false){
   slashF2Init(); if(!real) slashF2GhostTick(dt);
   if(atk&&(atk.id==='N1'||p2On(atk))&&!real){
-    if(atk!==SLF.atk){ if(p2On(atk)&&SLF.mesh.visible&&SLF.a>.01) slashF2Ghost(); SLF.atk=atk; SLF.smp.length=0; SLF.hit=false; SLF.cut=0; SLF.a=0; SLF.f=P.facing; const n2=p2On(atk); SLF.n=n2?P2_SET[PAR_N2.v].swingN:null; SLF.n2fx=n2?PAR_N2.fx:0; SLF.t0=n2?.10:.115; } // 2026-12-15：N2 の研究は返しの面の法線・始まり 0.10秒
+    if(atk!==SLF.atk){ if(p2On(atk)&&PAR_N2.gh&&SLF.mesh.visible&&SLF.a>.01) slashF2Ghost(); SLF.atk=atk; SLF.smp.length=0; SLF.hit=false; SLF.cut=0; SLF.a=0; SLF.f=P.facing; const n2=p2On(atk); SLF.n=n2?P2_SET[PAR_N2.v].swingN:null; SLF.n2fx=n2?PAR_N2.fx:0; SLF.t0=n2?.10:.115; } // 2026-12-15：N2 の研究は返しの面の法線・始まり 0.10秒
     const C=slvCfg();
     if(atk.t>=SLF.t0&&atk.t<=C.end){
       const b=new THREE.Vector3(), t=new THREE.Vector3(); parN1Trail(b,t); const h=pm.armL.userData.hand.getWorldPosition(new THREE.Vector3());
@@ -8985,7 +8991,7 @@ const NATA_SND={
        if(!NATA_MUTE.body) noiseF(0.04,0.65*w,'lowpass',260*p,150*p,0.9,0.0015,0.002);
        if(!NATA_MUTE.tail) noiseF(0.055,0.12*w,'lowpass',1400*p,520*p,0.7,0.002,0.012); }},
 };
-NATA_SND.C0=Object.assign({},NATA_SND.C,{swing(){ return NATA_SND.C.swing0(); }});
+NATA_SND.C0=Object.assign({},NATA_SND.C,{swing(){ return NATA_SND.C.swing0(); }}); // 比べる用：2026-12-03 の振る音のままの案C（描き出しの道具だけが使う）
 // 2026-12-15（N2-R：2段目の打撃音の比べる案。研究版だけ。1段目の採用の案C は変えない）：案C と同じ層の作りで、
 // C2s＝返しの速さに合わせて短く鋭い（切断と刻みを少し高く・厚みを短く）、C2h＝腰で返す重さ（厚みを少し低く長く・余韻を少し足す）
 NATA_SND.C2s=Object.assign({},NATA_SND.C,{hit(w=1,multi=false){ w*=this.ht; const p=1.12+(FX_RNG()-0.5)*0.08;
@@ -9000,7 +9006,7 @@ NATA_SND.C2h=Object.assign({},NATA_SND.C,{hit(w=1,multi=false){ w*=this.ht; cons
   if(multi) return;
   if(!NATA_MUTE.core) noiseF(0.05,0.28*w,'bandpass',500*p,340*p,1.2,0.002,0.003);
   if(!NATA_MUTE.body) noiseF(0.055,0.75*w,'lowpass',230*p,130*p,0.9,0.0018,0.003);
-  if(!NATA_MUTE.tail) noiseF(0.07,0.13*w,'lowpass',1200*p,450*p,0.7,0.002,0.016); }}); // 比べる用：2026-12-03 の振る音のままの案C（描き出しの道具だけが使う）
+  if(!NATA_MUTE.tail) noiseF(0.07,0.13*w,'lowpass',1200*p,450*p,0.7,0.002,0.016); }});
 const NATA_MUTE={}; // 音の層を1つずつ消して比べるための入口（検証の道具だけが使う。ふだんは空）
 let nataHitT=-9;
 function nataHitSound(heavy=false){ const v=(!heavy&&typeof p2On==='function'&&p2On(P.atk)&&PAR_N2.snd)?NATA_SND[['C','C2s','C2h'][PAR_N2.snd]]:NATA_SND[heavy?(typeof atkSndV==='function'?atkSndV():ATK_PROTO.snd):(typeof atkHitV==='function'?atkHitV():ATK_PROTO.snd)]; /* 2026-12-15（N2-R）：研究の2段目だけ snd で比べる案 */ if(!v||!AC) return; const now=AC.currentTime, multi=now-nataHitT<0.03; nataHitT=now; (heavy&&v.heavyHit?v.heavyHit:v.hit).call(v,multi?0.5:1,multi); } // 一振りで2体に当たった時は、2つ目を小さく
@@ -12393,7 +12399,7 @@ function p97ToP(b,w){ const dx=w.x-P.x, dz=w.z-P.z; return new THREE.Vector3(dx*
 // v：1＝A 連続（N1 の振り抜きから腰を戻して斜め上へ返す）・2＝B 鋭さ（溜めて手首を返し、胸の高さを水平に速く）・3＝C 重量（体の左足で踏み出し、左肩に担いでから腰を落として斜め下へ）
 // link：N1 から N2 へ移る時刻。'A'＝今（N1 の chain 0.16秒）・'B'＝入力の受付と予約（0.35秒）は今のまま、N1 の振りが前を通り抜ける connect 秒まで待って移る・'C'＝今の時刻で移り、N2 の始まりで N1 の振り出しの残りを素早く見せてから返す
 // fx：N2 の斬撃の演出（0＝旧い流線・1＝N1 の案4 と同じ・2＝N2 に合わせた案）。性能（判定・ダメージ・時間・受付・スタミナ）は変えない
-const PAR_N2={v:0,link:'A',connect:.18,fx:2,snd:0}; // 2026-12-15（N2-R）：connect 0.18（1段目の命中の停止 0.1667秒より後の最初のコマ。前は 0.20）・snd（2段目の打撃音：0＝案C のまま・1＝短く鋭い・2＝少し重い。研究版だけ）
+const PAR_N2={v:0,link:'A',connect:.18,fx:2,snd:0,gh:2}; // 2026-12-15（N2-R）：connect 0.18（1段目の命中の停止 0.1667秒より後の最初のコマ。前は 0.20）・snd（2段目の打撃音：0＝案C のまま・1＝短く鋭い・2＝少し重い。研究版だけ）
 const P2_COMMON={armW:[[0,1],[.40,1],[.60,0]],swing:[0,.05,.46,.62],blendIn:.10,end:.62};
 const P2_SET={
  1:{name:'A 連続',swingN:[-.30,-1,0],
