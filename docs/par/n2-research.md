@@ -1,6 +1,7 @@
 # 第二段攻撃「返し」（N2）の研究・設計・比較試作（2026-12-15）
 
 指示「PA-R Phase N2 — 第二段攻撃の研究・設計・比較試作」の記録です。
+> **2026-12-16**：この回の完成候補 D を改良した記録（N2-R：A' 切り上げ・つなぎ B 0.18秒・1段目の弧の残し）は [n2r.md](n2r.md) にある。§8.1 の「2段目の開始で1段目の弧がすぐ消える」は N2-R で直した（研究版だけ）。
 - 基準：本体 `ff80397`・試遊版 `7fa8275`・文書 `1f32c48`（ブランチ `wip/pa-r`）。
 - 読んだ資料：[n1-standard.md](n1-standard.md)、[n2-prep.md](n2-prep.md)、[stabilize.md](stabilize.md)、[adoption.md](adoption.md)、[known-issues.md](known-issues.md)、[acceptance.md](acceptance.md)、[../combat-feedback-guide.md](../combat-feedback-guide.md)。Skill `rewilded-combat-feedback` は今回も呼べないので、手順書を直接読んだ。
 
