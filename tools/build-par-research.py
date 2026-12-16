@@ -43,6 +43,9 @@ INIT = r"""
     const cName='C重量原版（総監督の選択）', cw1Name='C重量改良版（C-W1）';
     const MV={0:'基準（今の2段目。体の左手へ持ち替わる）',1:'前回の候補 D の動き（A 連続）',4:"改良候補 A' 切り上げ",5:"A'' 切り上げ＋腰と胸を大きく回す",2:'B 鋭さ（前回の比較案）',3:'C 重量（原版）',6:'C-W1 重量改良'}, ORD=[4,5,1,0,2,3,6];
     const L={A:'A 今の時刻（0.16秒）で移る',B:'B 1段目の振りを見せてから移る',C:'C 今の時刻のまま1段目の振り出しを挟む（前回の比較案）'};
+    const fx4=typeof P2_FX4==='undefined'?null:P2_FX4;
+    const fxLabels=['0 今の流線','1 1段目と同じ三日月の弧','2 返しの弧（改良：濃く・顔の上で消す）','3 前回の返しの弧'];
+    if(fx4) fxLabels.push('4 重量の弧（C 向け：残りを短く・印を小さく・夜を抑える）');
     const status=document.createElement('div'); status.id='parN2Status'; status.className='lbl'; status.setAttribute('role','status');
     const details=document.createElement('details'); details.id='parN2DevCmp';
     details.innerHTML='<summary class="lbl" style="cursor:pointer">開発者用の比較</summary><div class="btns" style="flex-wrap:wrap"></div>';
@@ -65,7 +68,13 @@ INIT = r"""
     lb('parN2V',()=>'2段目の動き：'+MV[PAR_N2.v],()=>{ PAR_N2.v=ORD[(ORD.indexOf(PAR_N2.v)+1)%ORD.length]; });
     lb('parN2Link',()=>'1段目→2段目のつなぎ：'+L[PAR_N2.link],()=>{ PAR_N2.link={A:'B',B:'C',C:'A'}[PAR_N2.link]; });
     lb('parN2Con',()=>'つなぎ B の待つ時刻：'+(PAR_N2.connect<.19?'0.18秒（改良。連続が 0.017秒長い）':'0.20秒（前回。連続が 0.05秒長い）'),()=>{ PAR_N2.connect=PAR_N2.connect<.19?.20:.18; });
-    lb('parN2Fx',()=>'2段目の斬撃：'+['0 今の流線','1 1段目と同じ三日月の弧','2 返しの弧（改良：濃く・顔の上で消す）','3 前回の返しの弧'][PAR_N2.fx],()=>{ PAR_N2.fx=(PAR_N2.fx+1)%4; });
+    lb('parN2Fx',()=>'2段目の斬撃：'+fxLabels[PAR_N2.fx],()=>{ PAR_N2.fx=(PAR_N2.fx+1)%fxLabels.length; });
+    if(fx4){
+      const toggle=(id,label,item)=>lb(id,()=>`重量の弧・${label}：${item.on?'あり':'なし'}`,()=>{ item.on=item.on?0:1; });
+      toggle('parN2Fx4Tail','振り抜きの残りを短く',fx4.tail);
+      toggle('parN2Fx4Mark','命中の印を小さく',fx4.mark);
+      toggle('parN2Fx4Night','夜の白さを抑える',fx4.night);
+    }
     lb('parN2Gh',()=>'2段目の始まりの1段目の弧：'+['すぐ消す（前回）','止めたまま薄く消す','流しながら消す（改良）'][PAR_N2.gh],()=>{ PAR_N2.gh=(PAR_N2.gh+1)%3; });
     lb('parN2Snd',()=>'2段目の打撃音：'+['案C（1段目と同じ）','短く鋭い（比べる案）','少し重い（比べる案）'][PAR_N2.snd],()=>{ PAR_N2.snd=(PAR_N2.snd+1)%3; });
     lb('parN2Hol',()=>'鞘の逃がし（C-W1 のみ）：'+(PAR_N2.hol?'あり':'なし'),()=>{ PAR_N2.hol=PAR_N2.hol?0:1; });

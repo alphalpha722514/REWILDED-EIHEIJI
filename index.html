@@ -8300,7 +8300,17 @@ const SLV=[{span:40,end:.215,keep:.05,life:0,band:.45,tipX:1,xray:0,hold:false,t
 // 4：三日月の弧（3＋帯を刃の 20%〜115% に広げて刃先の外の空気を切る筋に・弧を最大 160°・0.2秒で消える・体の陰の分を 60%、後ろのカメラでは頭の後ろなので頭の円で消さない）
 const P2_SLV=Object.assign({},SLV[4],{span:140,end:.28,band:.24,tipX:1.12,tail:[.80,.88,1,.72],tip:[1,1,1,1],xray:.72,xrayNoMask:false,mark:1.7,markT:.14}); // 2026-12-15（N2-R）：スマホで淡かったので帯の内側と体の陰の分を濃く・体の陰の分も頭の円で消す（主人公の顔の上を横切らない） // 2026-12-15（N2 の研究 fx:2）：案4 の作りのまま、返しは弧を少し短く・帯を細く・内側を冷たい色に（N1 の暖かい弧と見分ける）
 const P2_SLV0=Object.assign({},SLV[4],{span:140,end:.28,band:.26,tipX:1.12,tail:[.80,.88,1,.55],tip:[1,1,1,1],mark:1.7,markT:.14}); // 前回の候補 D の返しの弧（比べる用。fx:3）
-function slvCfg(){ if(SLF.n2fx===2) return P2_SLV; if(SLF.n2fx===3) return P2_SLV0; return SLV[(typeof PAR_SLASH!=='undefined'&&SLV[PAR_SLASH.v])?PAR_SLASH.v:0]; } // span：2026-12-13 の作り直し。描くのは今の刃のすぐ後ろの span 度だけ（短く鋭く。弧の大部分が頭の後ろで隠れて遅れて見えた）
+// 重量の弧（研究 fx:4）。各項目を 0 にすると、その項目だけ返しの弧（fx:2）の値へ戻る。
+const P2_FX4={tail:{on:1,end:.24,life:.12},mark:{on:1,size:1.2,time:.10,height:.6},night:{on:1,alpha:.7}};
+const P2_SLV4={...P2_SLV,
+  get end(){ return P2_FX4.tail.on?P2_FX4.tail.end:P2_SLV.end; },
+  get life(){ return P2_FX4.tail.on?P2_FX4.tail.life:P2_SLV.life; },
+  get mark(){ return P2_FX4.mark.on?P2_FX4.mark.size:P2_SLV.mark; },
+  get markT(){ return P2_FX4.mark.on?P2_FX4.mark.time:P2_SLV.markT; },
+  get markHeight(){ return P2_FX4.mark.on?P2_FX4.mark.height:1; },
+  get nightAlpha(){ return P2_FX4.night.on?P2_FX4.night.alpha:1; },
+};
+function slvCfg(){ if(SLF.n2fx===2) return P2_SLV; if(SLF.n2fx===3) return P2_SLV0; if(SLF.n2fx===4) return P2_SLV4; return SLV[(typeof PAR_SLASH!=='undefined'&&SLV[PAR_SLASH.v])?PAR_SLASH.v:0]; } // span：2026-12-13 の作り直し。描くのは今の刃のすぐ後ろの span 度だけ（短く鋭く。弧の大部分が頭の後ろで隠れて遅れて見えた）
 function slashF2Init(){
   if(SLF.mesh) return;
   const N=SLF.N, g=new THREE.BufferGeometry();
@@ -8396,13 +8406,14 @@ function slashF2Draw(){
       if(acc+th>=C.span){ start=Math.max(start,k+1-(C.span-acc)/Math.max(th,1e-3)); break; } acc+=th; } }
   const total=segs-start; if(total<=1e-3){ SLF.mesh.visible=false; if(SLF.xray) SLF.xray.visible=false; return; }
   const ob=new THREE.Vector3(), ot=new THREE.Vector3(), pr=new THREE.Vector3(); let r=0;
+  const nightAlpha=C.nightAlpha??1, alpha=nightAlpha===1?SLF.a:SLF.a*lerp(1,nightAlpha,lightK.night);
   for(let i=0;i<N;i++){
     const x=start+total*i/(N-1), k=Math.min(segs-1,Math.floor(x)), u=x-k; slashF2Lerp(S[k],S[k+1],u,ob,ot);
     const f=i/(N-1), body=Math.pow(f,1.6)*(1-.25*Math.pow(f,8));
     // 頭の画面の円の中は透明（手前の頭に流線が重ならない。奥行きの比較だけでは、斜め上からの画面で顔の上に残った）
     const m=p=>{ pr.copy(p).project(camera); const d=Math.hypot(pr.x-hd.x,(pr.y-hd.y))/Math.max(1e-4,hd.r); return THREE.MathUtils.smoothstep(d,1,1.5); };
     pos.set([ob.x,ob.y,ob.z,ot.x,ot.y,ot.z],r*6);
-    const a=SLF.a*body;
+    const a=alpha*body;
     col.set([C.tail[0],C.tail[1],C.tail[2],a*C.tail[3],C.tip[0],C.tip[1],C.tip[2],a*C.tip[3]],r*8); // 内側の縁は透明に近く、刃先の縁が明るい（刃の縁のきらめきの弧）
     mkA[r*2]=m(ob); mkA[r*2+1]=m(ot); r++;
   }
@@ -8414,8 +8425,11 @@ function slashF2Hit(e,dir){
   slashF2Init(); SLF.hit=true; SLF.cut=0;
   // 2026-12-13：命中の印は見える刃先の少し手前（刃の上）に出す（敵の体の面だと、後ろのカメラでは主人公の頭の陰になって見えなかった）。
   // 命中の判定はこのコマの動きの更新より前に起きるので、ここで刃を読むと前のコマの刃の位置になった（20Hz で刃から離れて出た：独立審査）。位置はこのコマの刃が決まった後に決める
-  SLF.acc.p=null; SLF.accPend=true; SLF.acc.dir=dir.clone(); SLF.accT=slvCfg().markT; SLF.accT0=SLF.accT;
-  { const C=slvCfg(), dt0=C.mark>1; for(const m of [SLF.acc.a,SLF.acc.b]){ m.material.depthTest=!dt0; m.material.needsUpdate=true; } } // 案3：体の陰でも見える
+  const C=slvCfg(), A=SLF.acc;
+  A.p=null; SLF.accPend=true; A.dir=dir.clone(); SLF.accT=SLF.accT0=C.markT;
+  A.mark=C.mark; A.n2fx=SLF.n2fx; // 攻撃が切り替わっても、fx:4 と重なる印は命中した時の大きさで描く
+  A.a.scale.y=C.markHeight??1; A.b.visible=A.a.scale.y===1; // 細い印では、斬った向きの筋だけを出す
+  for(const m of [A.a,A.b]){ m.material.depthTest=C.mark<=1; m.material.needsUpdate=true; } // 案3：体の陰でも見える
 }
 function slashF2Acc(dt){
   const A=SLF.acc; if(!A) return; if(SLF.accT<=0){ A.g.visible=false; return; }
@@ -8423,7 +8437,8 @@ function slashF2Acc(dt){
   SLF.accT=Math.max(0,SLF.accT-dt); const k=1-SLF.accT/(SLF.accT0||.09); A.g.visible=true; A.g.position.copy(A.p).addScaledVector(_sf.p.copy(camera.position).sub(A.p).normalize(),.06); A.g.quaternion.copy(camera.quaternion); // 刃の面より少しカメラ寄り
   const sd=A.dir.clone().applyQuaternion(camera.quaternion.clone().invert()); A.g.rotateZ(Math.atan2(sd.y,sd.x));
   const hd=slashF2Head(), c=A.p.clone().project(camera), over=Math.hypot(c.x-hd.x,c.y-hd.y)<hd.r*1.6?.6:1;
-  const sc=(.75+.55*Math.sin(Math.min(1,k*1.4)*Math.PI/2))*over*slvCfg().mark; A.g.scale.setScalar(sc);
+  const mark=SLF.n2fx===4||A.n2fx===4?A.mark:slvCfg().mark;
+  const sc=(.75+.55*Math.sin(Math.min(1,k*1.4)*Math.PI/2))*over*mark; A.g.scale.setScalar(sc);
   const op=k<.25?1:1-THREE.MathUtils.smoothstep(k,.25,1); A.a.material.opacity=op; A.b.material.opacity=op*.8;
 }
 // ヒットストップの間（f11Sim で dt=0 の小分けの刻み）：流線を縮め、命中の印を実時間で進める
