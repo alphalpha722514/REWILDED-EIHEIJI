@@ -44,6 +44,7 @@ INIT = r"""
     const MV={0:'基準（今の2段目。体の左手へ持ち替わる）',1:'前回の候補 D の動き（A 連続）',4:"改良候補 A' 切り上げ",5:"A'' 切り上げ＋腰と胸を大きく回す",2:'B 鋭さ（前回の比較案）',3:'C 重量（原版）',6:'C-W1 重量改良'}, ORD=[4,5,1,0,2,3,6];
     const L={A:'A 今の時刻（0.16秒）で移る',B:'B 1段目の振りを見せてから移る',C:'C 今の時刻のまま1段目の振り出しを挟む（前回の比較案）'};
     const fx4=typeof P2_FX4==='undefined'?null:P2_FX4;
+    const fx4Parts=fx4?[fx4.tail,fx4.mark,fx4.night]:[];
     const fxLabels=['0 今の流線','1 1段目と同じ三日月の弧','2 返しの弧（改良：濃く・顔の上で消す）','3 前回の返しの弧'];
     if(fx4) fxLabels.push('4 重量の弧（C 向け：残りを短く・印を小さく・夜を抑える）');
     const status=document.createElement('div'); status.id='parN2Status'; status.className='lbl'; status.setAttribute('role','status');
@@ -56,7 +57,8 @@ INIT = r"""
     const cw1Btn=btn('parN2CW1',()=>cw1Name,()=>apply(CW1));
     const labs=[];
     const lb=(id,lab,fn)=>{ const b=btn(id,lab,()=>{ fn(); relabel(); },devRow); labs.push([b,lab]); };
-    const matches=preset=>Object.entries(preset).every(([key,value])=>PAR_N2[key]===value);
+    const matches=preset=>Object.entries(preset).every(([key,value])=>PAR_N2[key]===value)&&
+      (preset!==CW1||!!fx4&&fx4Parts.every(part=>part.on===1));
     function relabel(){
       for(const [b,lab] of labs) b.textContent=lab();
       const isC=matches(C), isCW1=matches(CW1);
@@ -64,7 +66,11 @@ INIT = r"""
       cw1Btn.setAttribute('aria-pressed',String(isCW1));
       status.textContent='現在：'+(isC?cName:isCW1?cw1Name:'開発者用の設定（'+MV[PAR_N2.v]+'）');
     }
-    function apply(preset){ Object.assign(PAR_N2,preset); relabel(); }
+    function apply(preset){
+      Object.assign(PAR_N2,preset);
+      if(preset===C||preset===CW1) for(const part of fx4Parts) part.on=1;
+      relabel();
+    }
     lb('parN2V',()=>'2段目の動き：'+MV[PAR_N2.v],()=>{ PAR_N2.v=ORD[(ORD.indexOf(PAR_N2.v)+1)%ORD.length]; });
     lb('parN2Link',()=>'1段目→2段目のつなぎ：'+L[PAR_N2.link],()=>{ PAR_N2.link={A:'B',B:'C',C:'A'}[PAR_N2.link]; });
     lb('parN2Con',()=>'つなぎ B の待つ時刻：'+(PAR_N2.connect<.19?'0.18秒（改良。連続が 0.017秒長い）':'0.20秒（前回。連続が 0.05秒長い）'),()=>{ PAR_N2.connect=PAR_N2.connect<.19?.20:.18; });
