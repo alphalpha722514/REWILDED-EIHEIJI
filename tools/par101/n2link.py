@@ -17,12 +17,13 @@ from playwright.async_api import async_playwright
 ROOT = sys.argv[1]; OUT = sys.argv[2]
 V = int(os.environ.get('N2L_V', '1'))
 LINKS = os.environ.get('N2L_LINKS', 'A,B,C').split(',')
+CONNECTS = [float(x) for x in os.environ.get('N2L_CONNECT', '0.20').split(',')]  # 2026-12-15（N2-R）：つなぎ B の待つ時刻の比較
 HZS = [int(x) for x in os.environ.get('N2L_HZ', '60,30,20').split(',')]
 PRESS = {'fast': [0.02], 'normal': [0.10], 'chain': [0.16], 'late': [0.30], 'after': [0.42], 'hold2': [0.10, 0.12],
          'mash': [round(0.033 * i, 3) for i in range(1, 19)]}
 
 RUN = r"""((c)=>{
-  const dt=1/c.hz; F11.hold=true; S.hitstop=0; S.slowmo=0; PAR_N2.v=c.v; PAR_N2.link=c.link;
+  const dt=1/c.hz; F11.hold=true; S.hitstop=0; S.slowmo=0; PAR_N2.v=c.v; PAR_N2.link=c.link; PAR_N2.connect=c.connect||.20;
   const e=enemies.find(o=>o.mode==='duel'&&!o.removed&&o.state!=='dead');
   for(const o of enemies) if(o!==e&&o.mode==='duel'&&!o.removed){ o.x=P.x-30; setState(o,'stun'); o.stunT=999; }
   e.hp=e.maxHp=99999; setState(e,'stun'); e.stunT=999; e.pk=0; if(e.h36){ e.h36.x=0; e.h36.z=0; }
@@ -50,10 +51,11 @@ async def main():
         b = await pw.chromium.launch(chromium_sandbox=False, args=ARGS)
         ctx, pg, errs = await start(b, ROOT, 960, 540, 'duel1')
         for link in LINKS:
+          for connect in (CONNECTS if link == 'B' else [0.20]):
             for hz in HZS:
                 for name, press in PRESS.items():
                     for miss in (False, True):
-                        c = {'v': V, 'link': link, 'hz': hz, 'press': press, 'miss': miss}
+                        c = {'v': V, 'link': link, 'hz': hz, 'press': press, 'miss': miss, 'connect': connect}
                         r = await pg.evaluate('(c)=>window.__ev(c)', f"({RUN})({json.dumps(c)})")
                         seq = r['seq']; n2 = next((s for s in seq if s[0] == 'N2'), None)
                         n1hits = [l for l in r['log'] if l['id'] == 'N1']; n2hits = [l for l in r['log'] if l['id'] == 'N2']
@@ -61,11 +63,11 @@ async def main():
                         if n2:
                             k = seq.index(n2)
                             endN2 = seq[k + 1][1] if k + 1 < len(seq) else None
-                        row = {'link': link, 'hz': hz, 'input': name, 'miss': miss, 'n2start': n2[1] if n2 else None,
+                        row = {'link': link, 'connect': connect, 'hz': hz, 'input': name, 'miss': miss, 'n2start': n2[1] if n2 else None,
                                'n1hits': len(n1hits), 'n2hits': len(n2hits), 'n1hitAt': [l['at'] for l in n1hits], 'n2end': endN2,
                                'seq': seq, 'hands': r['hands']}
                         out.append(row)
-                        print('[n2link]', json.dumps({k: row[k] for k in ('link', 'hz', 'input', 'miss', 'n2start', 'n1hits', 'n2hits', 'n1hitAt', 'n2end', 'hands')}, ensure_ascii=False), flush=True)
+                        print('[n2link]', json.dumps({k: row[k] for k in ('link', 'connect', 'hz', 'input', 'miss', 'n2start', 'n1hits', 'n2hits', 'n1hitAt', 'n2end', 'hands')}, ensure_ascii=False), flush=True)
         if errs:
             print('[n2link] page errors', errs[:3], flush=True)
         await ctx.close(); await b.close()
