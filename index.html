@@ -3617,7 +3617,11 @@ function atkProtoHit0(e,hx,hy,hz,heavy=false){
   e.pk=ATK_PROTO.kick; e.pkA=P.facing;
   if(e.h36){ e.h36.x+=Math.sin(P.facing)*0.9; e.h36.z+=Math.cos(P.facing)*0.9; }
 }
-function endAttack(a){ if(!a.chop){ P.lastMv=a.id; P.lastMvEnd=S.time; } P.atk=null; heavyRing.visible=false; }
+function endAttack(a){
+  if(!a.chop){ P.lastMv=a.id; P.lastMvEnd=S.time; } P.atk=null; heavyRing.visible=false;
+  // ヒットストップ中に回避などで中断すると姿勢更新が止まるため、補正した鞘だけここで戻す。
+  if(a.id==='N2'&&typeof p2On==='function'&&p2On(a)&&PAR_N2.v===6&&PAR_N2.hol&&pm.par93?.holster) parHolster(pm.par93,pm.par93.holster);
+}
 // ---- スタミナの輪（主人公の左下。満タンのときは消す） ----
 function updateStRing(){ const sr=$('stRing'); if(!sr) return; const deny=S.time-F6.denyT<0.8; const show=S.mode==='playing'&&!P.dead&&(P.st<STAM.max-0.5||deny);
   if(!show){ if(sr.style.display!=='none') sr.style.display='none'; return; }
@@ -11163,7 +11167,7 @@ function updatePlayer(dt){
         S.hitstop=Math.max(S.hitstop,a.kind==='heavy'?0.09:0.05); S.shake=Math.max(S.shake,a.kind==='heavy'?0.3:0.12);
         if(ATK_PROTO.on&&P.weapon){ atkProtoHit(e,hx,hy,hz,a.kind==='heavy'); } else sfx(a.kind==='heavy'?((typeof atkSndP==='function'?atkSndP():ATK_PROTO.on)&&P.weapon?'heavyHitP':'heavyHit'):((typeof atkHitP==='function'?atkHitP():ATK_PROTO.on)&&P.weapon?'hitP':'hit')); // 2026-12-13：音だけ案C も選べる
         if(a.id==='N1'&&PAR.on&&PAR_BODYE.on&&PAR_BODYE.fx2&&PAR_BODYE.v>=1&&P.weapon==='nata2'&&typeof SLF!=='undefined'&&!SLF.hit) slashF2Hit(e,new THREE.Vector3(Math.cos(P.facing),-.55,-Math.sin(P.facing)).normalize());
-        else if(p2On(a)&&PAR_N2.fx>=1&&PAR_BODYE.fx2&&typeof SLF!=='undefined'&&!SLF.hit) slashF2Hit(e,new THREE.Vector3(-Math.cos(P.facing),({1:.3,3:-.5,4:.35,5:.35})[PAR_N2.v]||0,Math.sin(P.facing)).normalize()); }); }); // 2026-12-15：N2 の研究の命中の印（返しの向き：体の左→右。A は少し上へ・C は下へ） // F2：命中の印（見た目だけ。1回の振りで1回） // 2026-12-04：強攻撃も試作の命中（音・火花・弾み）へ
+        else if(p2On(a)&&PAR_N2.fx>=1&&PAR_BODYE.fx2&&typeof SLF!=='undefined'&&!SLF.hit) slashF2Hit(e,new THREE.Vector3(-Math.cos(P.facing),({1:.3,3:-.5,4:.35,5:.35,6:-.5})[PAR_N2.v]||0,Math.sin(P.facing)).normalize()); }); }); // 2026-12-15：N2 の研究の命中の印（返しの向き：体の左→右。A は少し上へ・C は下へ） // F2：命中の印（見た目だけ。1回の振りで1回） // 2026-12-04：強攻撃も試作の命中（音・火花・弾み）へ
     if(a.chop&&!a.chopDone&&a.t>=a.a0){ a.chopDone=true; f4Hit(a.chop,a.kind); }
     if(a.landed&&!a.durDone&&P.weapon){ a.durDone=true; /* v0.45：素手は耐久を消費しない */ const before=P.dur; P.dur=Math.max(0,P.dur-p3cWear(P.weapon)); /* v0.85：鍛え直した武器は長もち */ if(before>0&&P.dur===0){ toast('武器が刃こぼれした！ 作業台で手入れを（木材1）',true); } }
     if(P.buffer&&!a.chop&&a.t>=((typeof PAR_N2!=='undefined'&&PAR_N2.link==='B'&&a.id==='N1'&&P.buffer.k==='light'&&PAR.on&&PAR_BODYE.on&&P.weapon==='nata2')?Math.max(a.chainT,PAR_N2.connect/a.sp):a.chainT)&&a.t<a.dur){ const b=takeBuffer(); if(b) startAttack(b.k,b.aim); } // 2026-12-15（N2 の研究 link 'B'）：受付と予約は今のまま、N1 の振りが前を通り抜ける connect 秒まで待って 2段目へ
@@ -12330,7 +12334,8 @@ function p97ToP(b,w){ const dx=w.x-P.x, dz=w.z-P.z; return new THREE.Vector3(dx*
 // v：1＝A 連続（N1 の振り抜きから腰を戻して斜め上へ返す）・2＝B 鋭さ（溜めて手首を返し、胸の高さを水平に速く）・3＝C 重量（体の左足で踏み出し、左肩に担いでから腰を落として斜め下へ）
 // link：N1 から N2 へ移る時刻。'A'＝今（N1 の chain 0.16秒）・'B'＝入力の受付と予約（0.35秒）は今のまま、N1 の振りが前を通り抜ける connect 秒まで待って移る・'C'＝今の時刻で移り、N2 の始まりで N1 の振り出しの残りを素早く見せてから返す
 // fx：N2 の斬撃の演出（0＝旧い流線・1＝N1 の案4 と同じ・2＝N2 に合わせた案）。性能（判定・ダメージ・時間・受付・スタミナ）は変えない
-const PAR_N2={v:0,link:'A',connect:.18,fx:2,snd:0,gh:2}; // 2026-12-15（N2-R）：connect 0.18（1段目の命中の停止 0.1667秒より後の最初のコマ。前は 0.20）・snd（2段目の打撃音：0＝案C のまま・1＝短く鋭い・2＝少し重い。研究版だけ）
+// hol：C-W1 の2段目だけ鞘を後ろへ逃がす（0＝なし・1＝あり。表示のみ）
+const PAR_N2={v:0,link:'A',connect:.18,fx:2,snd:0,gh:2,hol:1}; // 2026-12-15（N2-R）：connect 0.18（1段目の命中の停止 0.1667秒より後の最初のコマ。前は 0.20）・snd（2段目の打撃音：0＝案C のまま・1＝短く鋭い・2＝少し重い。研究版だけ）
 const P2_COMMON={armW:[[0,1],[.40,1],[.60,0]],swing:[0,.05,.46,.62],blendIn:.10,end:.62};
 const P2_SET={
  1:{name:'A 連続',swingN:[-.30,-1,0],
@@ -12405,6 +12410,10 @@ P2_SET[5]={name:"A'' 腰で返す",swingN:[-.15,-.92,.37],plan:P2_SET[1].plan,
    chYaw:[[0,22],[.06,36],[.10,32],[.14,8],[.17,-18],[.21,-38],[.28,-32],[.40,-12],[.58,0]],
    chRol:[[0,-10],[.10,-8],[.17,6],[.26,12],[.46,3],[.60,0]],
    pelY:[[0,-.12],[.08,-.12],[.14,-.11],[.20,-.07],[.28,-.06],[.40,-.03],[.62,0]]})};
+// C-W1：C 重量の入りの刃と踏み替えの着地点だけを調整する。
+P2_SET[6]=Object.assign({},P2_SET[3],{name:'C-W1 重量改良',
+  plan:Object.assign({},P2_SET[3].plan,{L:[Object.assign({},P2_SET[3].plan.L[0],{dz:.03})]}),
+  K:Object.assign({},P2_SET[3].K,{bladeEl:[[.0167,-20],...P2_SET[3].K.bladeEl]})});
 const P2_CH=['pelX','pelZ','pelY','pelPit','pelYaw','pelRol','chPit','chYaw','chRol','frX','frZ','frE'];
 function p2On(a){ return !!a&&a.id==='N2'&&typeof PAR_N2!=='undefined'&&PAR_N2.v>0&&!!P2_SET[PAR_N2.v]&&PAR.on&&PAR_BODYE.on&&PAR_BODYE.v>=1&&P.weapon==='nata2'; }
 // 前の攻撃（N1 の E1）の体の各量を、その時刻で読む（N2 の始まりの続き。骨盤の前後は P の進みを引く）
@@ -12820,6 +12829,12 @@ function parHolster(s,hip){
   }else{
     hip.position.set(.27,s.pelvis.y+.20,-.13);
     hip.rotation.set(.50,.12,-.02);
+  }
+  const a=P.atk;
+  if(p2On(a)&&PAR_N2.v===6&&PAR_N2.hol){
+    const t=a.t*a.sp, smooth=THREE.MathUtils.smoothstep;
+    // 腰の −Z が後ろ。世界で最大 4.5cm の補正を、そのコマの取り付け位置に加える。
+    hip.position.z-=.045/pm.root.scale.z*smooth(t,.13,.1833)*(1-smooth(t,.31,.40));
   }
   hip.scale.setScalar(PAR_LOOK.scale);
 }
