@@ -12834,7 +12834,7 @@ function parHolster(s,hip){
   if(p2On(a)&&PAR_N2.v===6&&PAR_N2.hol){
     const t=a.t*a.sp, smooth=THREE.MathUtils.smoothstep;
     // 腰の −Z が後ろ。世界で最大 4.5cm の補正を、そのコマの取り付け位置に加える。
-    hip.position.z-=.045/pm.root.scale.z*smooth(t,.13,.1833)*(1-smooth(t,.31,.40));
+    const te=a.dur*a.sp; hip.position.z-=.045/pm.root.scale.z*smooth(t,.06,.1833)*(1-smooth(t,Math.min(.31,te-.09),te)); // 2026-12-16（Claude の測定の後）：入りを 0.06秒からに・戻りを攻撃の終わり（te）までに終える（前は 0.40秒まで戻りが続き、攻撃の終わりのコマで鞘が 2.9cm 跳んだ）
   }
   hip.scale.setScalar(PAR_LOOK.scale);
 }
