@@ -8334,16 +8334,14 @@ function slashF2Ghost(){ // 今の弧を写す（前の攻撃の弧として、�
   G.geo.setDrawRange(SLF.geo.drawRange.start,SLF.geo.drawRange.count); G.f=1; G.life=C.life||.06;
   G.mesh.visible=true; G.xray.visible=!!(SLF.xray&&SLF.xray.visible); G.xray.material.uniforms.k.value=C.xray; G.xray.material.uniforms.nm.value=C.xrayNoMask?1:0;
   G.mesh.material.uniforms.f.value=G.xray.material.uniforms.f.value=1;
-  // 2026-12-16（N2-R 審査の後）：gh 2＝1段目の弧を止めずに、1段目の振りの向きへ手首を中心に回しながら消す（1段目だけの時の「左下へ流れる扇」に近づける）。1＝止めたまま消す（前の版）
-  const f=SLF.f??P.facing, n0=SLF.n||P98_K.swingN; G.ax=new THREE.Vector3(n0[0]*Math.cos(f)+n0[2]*Math.sin(f),n0[1],-n0[0]*Math.sin(f)+n0[2]*Math.cos(f)).normalize();
-  G.pv=pm.armL.userData.hand.getWorldPosition(new THREE.Vector3()); G.flow=PAR_N2.gh===2;
-  for(const m of [G.mesh,G.xray]){ m.position.set(0,0,0); m.quaternion.identity(); }
+    G.flow=PAR_N2.gh===2; G.n0=Math.round(SLF.geo.drawRange.count/6); // 2026-12-16（N2-R 審査の後）：gh 2＝尾から縮めながら消す（改良）。1＝止めたまま消す（前の版）
 }
 function slashF2GhostTick(dt){ const G=SLF.gh; if(!G||!G.mesh.visible) return; G.f=Math.max(0,G.f-dt/G.life); G.mesh.material.uniforms.f.value=G.xray.material.uniforms.f.value=G.f;
-  if(G.flow&&G.ax){ const u=1-G.f, th=P2_GH.turn*Math.PI/180*(1-(1-u)*(1-u)); // 速く回り始めて、ゆるめながら消える
-    for(const m of [G.mesh,G.xray]){ m.quaternion.setFromAxisAngle(G.ax,th); m.position.copy(G.pv).sub(_sf.p.copy(G.pv).applyQuaternion(m.quaternion)); } }
-  if(G.f<=.01){ G.mesh.visible=false; G.xray.visible=false; for(const m of [G.mesh,G.xray]){ m.position.set(0,0,0); m.quaternion.identity(); } } }
-const P2_GH={turn:55}; // 1段目の弧が流れて回る角度（度。消えるまでの約0.2秒で）
+  if(G.flow&&G.n0){ const u=1-G.f, e=1-(1-u)*(1-u), k=Math.min(G.n0-1,Math.floor(G.n0*P2_GH.wipe*e)); G.geo.setDrawRange(k*6,(G.n0-k)*6); } // 古い端（弧の尾）から刃の側へ縮めながら消す
+  if(G.f<=.01){ G.mesh.visible=false; G.xray.visible=false; } }
+// 2026-12-16（N2-R 審査の後）：1段目の弧を「流す」案。手首を中心に回す案は、右後ろのカメラで1段目の振りの向き（左下）へ回すと主人公の頭の上を横切った（逆向きは振りと逆に見える）ので、
+// 弧の形と場所は動かさず、1段目だけの時の消え方（古い端から縮む）と同じに、尾から刃の側へ縮めながら薄くする
+const P2_GH={wipe:.9}; // 消えるまでに尾から縮める割合
 const _sf={v:new THREE.Vector3(),w:new THREE.Vector3(),q:new THREE.Quaternion(),h:new THREE.Vector3(),c:new THREE.Vector3(),p:new THREE.Vector3()};
 // 手首を中心に、刃の根元と刃先を2つの記録の間で回して補う
 // 2026-12-12 独立審査の後：1コマに 90°より大きく回った時は、最短の回り方ではなく、斬撃の面の法線（P98_K.swingN、攻撃を始めた向き）のまわりに
