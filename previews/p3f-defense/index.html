@@ -12645,7 +12645,9 @@ function p97Arm(s,b,t){
     const weight=sm(t,start,full)*(1-sm(t,release,end)), previous=b.wristFit;
     // 腕の補間（1 を超える区間もある）後の手首を軸に、同じ角度だけ肘を回す。
     // これで目標の Wp と qMeshW に加え、補間後の手首の位置と刃の向きも保てる。
-    const visibleAxis=weight?hand.getWorldPosition(new THREE.Vector3()).sub(S).normalize():null;
+    // 2026-12-17（緊急修正）：回す軸は効く区間の外でも作る。前は重み 0 の時に null で、区間の外で肘を戻すコマ（144Hz や揺れる刻みで 0.30秒を越えた時）に
+    // setFromAxisAngle(null) で例外になり、全体のエラーの画面が出ていた（daa49db で区間の外の戻しを足した時に入った）
+    const visibleAxis=hand.getWorldPosition(new THREE.Vector3()).sub(S).normalize();
     let deg=0;
     if(weight&&previous&&t>=previous.t){
       if(t===previous.t) deg=previous.deg;
@@ -12682,8 +12684,8 @@ function p97Arm(s,b,t){
         // 通れる角度が無いときも、元の IK へは同じ速さで戻す（120Hz で 56°→0° が1コマで起きた。Codex 107）
         if(score===-Infinity&&previous.deg) deg=previous.deg-Math.sign(previous.deg)*Math.min(Math.abs(previous.deg),step);
       }
-    }else if(previous&&previous.deg&&t>previous.t){
-      // 効きの区間の外でも急に外さない
+    }else if(previous&&previous.deg&&t>=previous.t){
+      // 効きの区間の外でも急に外さない（止まっている間＝ヒットストップは同じ角度を保つ）
       deg=previous.deg-Math.sign(previous.deg)*Math.min(Math.abs(previous.deg),480*(t-previous.t));
     }
     b.wristFit={t,deg};
