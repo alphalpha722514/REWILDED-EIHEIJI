@@ -220,11 +220,12 @@ async def main():
               out.push([id,+(+t).toFixed(4),+ang(g0,rel).toFixed(2),prev?+ang(prev,rel).toFixed(2):0]); prev=rel; }
             return {s:out,R}; };
           const o={}; for(const hz of [60,30,20]){ o['v6_'+hz]=run(6,hz); o['v7_'+hz]=run(7,hz); } Object.assign(PAR_N2,{v:7,link:'B',connect:.18,fx:4,gh:2,snd:2,hol:1}); return o; })()""")
+        # 手首の制動が判定の窓の中で始まらない：始まり t0 は N2 の判定の終わり（a1＋0.02、鍛えた鉈 Lv2 の速さ 1）以上で、t0 までは寄せる量が 0（Codex 第104回の指摘で足した）
+        bw = await ev(pg, "(()=>{ const B=P2_SET[7].wristBrake, s=t=>B.k*THREE.MathUtils.smoothstep(t,B.t0,B.t1); return {t0:B.t0,end:MOVES.N2.a1+.02,sp:WSPD.nata2,at:[s(.20),s(.219),s(.22),s(.221),s(.42)].map(x=>+x.toFixed(5)),same9:P2_SET[9].wristBrake===B}; })()")
+        check(bw['t0'] >= bw['end'] - 1e-9 and bw['sp'] == 1 and bw['at'][:3] == [0, 0, 0] and bw['at'][3] > 0 and abs(bw['at'][4] - 0.4) < 1e-9 and bw['same9'],
+              f"手首の制動は判定の終わり（{bw['end']}秒）からで、それまで寄せる量は 0（0.20・0.219・0.22・0.221・0.42秒：{bw['at']}）。v9 も同じ設定")
         for hz in (60, 30, 20):
             a6, a7 = wb[f'v6_{hz}'], wb[f'v7_{hz}']
-            pre6 = [r for r in a6['s'] if r[0] != 'after' and not (r[0] == 'N2' and r[1] > 0.22)]
-            pre7 = [r for r in a7['s'] if r[0] != 'after' and not (r[0] == 'N2' and r[1] > 0.22)]
-            same = len(pre6) == len(pre7) and all(x[0] == y[0] and abs(x[1] - y[1]) < 1e-6 and abs(x[2] - y[2]) < 1.0 for x, y in zip(pre6, pre7))
             # 判定の終わりまで C-W1 と同じことは、同じページで続けて測ると前の状態が残って同じ設定どうしでも最大 57°ずれるので、ここでは見ない
             # （毎回新しいページで測った記録では一致：docs/par/n2p.md。当たりの判定・ダメージ・時刻が今と同じことは上の 3〜5 で v7 も確かめる）
             check(a7['R'] and a6['R'], f"C-W1-P {hz}Hz：鉈は右手のまま")
