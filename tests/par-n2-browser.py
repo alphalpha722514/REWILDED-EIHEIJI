@@ -236,24 +236,26 @@ async def main():
             post6 = max(r[3] for r in a6['s'] if r[0] == 'after' or (r[0] == 'N2' and r[1] > 0.22)); post7 = max(r[3] for r in a7['s'] if r[0] == 'after' or (r[0] == 'N2' and r[1] > 0.22))
             check(end6 - end7 >= 20 and post7 < post6, f"C-W1-P {hz}Hz：攻撃の終わりの手首の曲げは C-W1 の {end6}° → {end7}°、0.22秒の後の手首の1コマの最大の動きは {post6}° → {post7}°（はね戻りが小さい）")
         # 10. 2026-12-17（N2-F、Codex 第107回の指摘の後）：手首の肘解き（v10・v12）の肘の回しは、効く区間（0.125〜0.30秒）の外で 0、
-        #     1コマの変化は 480°/秒 以内（120Hz で 56°→0° が1コマで起きた）。鉈は右手のまま。20/30/60/120Hz・命中と空振り
+        #     1コマの変化は 480°/秒 以内（120Hz で 56°→0° が1コマで起きた）。鉈は右手のまま。20/30/60/120/144Hz と揺れる刻み・命中と空振り・例外なし
+        #     （決まった 60/120Hz は 0.30秒ちょうどのコマがあって例外を見逃した。ふつうに遊ぶ確かめは tests/par-n2-play-browser.py）
         wf = await ev(pg, r"""(()=>{ F11.hold=true; S.hitstop=0;
           const e=enemies.find(o=>o.mode==='duel'&&!o.removed&&o.state!=='dead'); e.hp=e.maxHp=99999; setState(e,'stun'); e.stunT=999;
           const run=(v,hz,miss)=>{ const d=miss?6:1.9; const pl=()=>{ e.x=P.x+Math.sin(P.facing)*d; e.z=P.z+Math.cos(P.facing)*d; };
             Object.assign(PAR_N2,{v,link:'B',connect:.18,fx:4,gh:2,snd:2,hol:1}); P.x=__P0[0]; P.z=__P0[1]; P.facing=-Math.PI/2; P.atk=null; P.buffer=null; P.dodge=null; P.lastMv=null; P.lastMvEnd=-9; P.st=100; pl(); for(let i=0;i<90;i++){ f11Sim(1/60); pl(); }
-            let R=true, rate=0, out=0, mx=0, last=null, n=0; tryAttack('light',P.facing);
-            for(let i=0;i<Math.round(1.1*hz);i++){ if(i===Math.round(.10*hz)) tryAttack('light',P.facing); f11Sim(1/hz); pl(); const b=pm.par93&&pm.par93.b97; if(P.atk) R=R&&weaponPivot.parent===pm.armL.userData.hand;
+            // hz は数（決まった刻み）か、1コマの秒の並び（揺れる刻み。2026-12-17 の緊急修正で足した：144Hz や揺れる刻みで 0.30秒を越えると例外になっていた）
+            const dts=Array.isArray(hz)?hz:[1/hz]; let R=true, rate=0, out=0, mx=0, last=null, n=0, T=0, err=null; tryAttack('light',P.facing);
+            try{ for(let i=0;T<1.1;i++){ const dt=dts[i%dts.length]; if(T<.10-1e-9&&T+dt>=.10-1e-9) tryAttack('light',P.facing); f11Sim(dt); T+=dt; pl(); const b=pm.par93&&pm.par93.b97; if(P.atk) R=R&&weaponPivot.parent===pm.armL.userData.hand;
               const f=b&&b.n2&&b.wristFit; if(!f) { last=null; continue; } n++;
-              const [t0,,,t1]=b.n2.wristFit.t; if((f.t<t0||f.t>=t1)&&f.deg) out=Math.max(out,Math.abs(f.deg)); mx=Math.max(mx,Math.abs(f.deg));
-              if(last&&f.t>last.t) rate=Math.max(rate,Math.abs(f.deg-last.deg)/(f.t-last.t)); last={t:f.t,deg:f.deg}; }
-            return {R,rate:+rate.toFixed(1),out:+out.toFixed(2),mx:+mx.toFixed(1),n}; };
-          const o={}; for(const v of [10,12]) for(const hz of [20,30,60,120]) for(const miss of [0,1]) o[v+'_'+hz+'_'+miss]=run(v,hz,miss);
+              const [t0,,,t1]=b.n2.wristFit.t; if((f.t<t0||f.t>=t1+.05)&&f.deg) out=Math.max(out,Math.abs(f.deg)); /* 揺れる刻みで 0.30秒を越えたコマは、同じ速さで 0 へ戻る途中のことがある（0.35秒までに 0） */ mx=Math.max(mx,Math.abs(f.deg));
+              if(last&&f.t>last.t) rate=Math.max(rate,Math.abs(f.deg-last.deg)/(f.t-last.t)); last={t:f.t,deg:f.deg}; } }catch(x){ err=String(x&&x.message||x); }
+            return {R,rate:+rate.toFixed(1),out:+out.toFixed(2),mx:+mx.toFixed(1),n,err}; };
+          const o={}; for(const v of [10,12]) for(const [hn,hz] of [['20',20],['30',30],['60',60],['120',120],['144',144],['揺れ144と50',[1/144,1/144,1/50]],['揺れ60と25',[1/60,1/25]]]) for(const miss of [0,1]) o[v+'_'+hn+'_'+miss]=run(v,hz,miss);
           o.iso=[7,11].map(v=>{ run(v,60,0); const b=pm.par93&&pm.par93.b97; return !!(b&&b.n2&&b.n2.wristFit); });
           Object.assign(PAR_N2,{v:7,link:'B',connect:.18,fx:4,gh:2,snd:2,hol:1}); return o; })()""")
         for key, r in wf.items():
             if key == 'iso': continue
-            check(r['R'] and r['n'] > 0 and r['mx'] > 5 and r['rate'] <= 480 + 1e-3 and r['out'] == 0,
-                  f"手首の肘解き v{key.split('_')[0]} {key.split('_')[1]}Hz {'空振り' if key.endswith('_1') else '命中'}：肘の回しは最大 {r['mx']}°・変化は毎秒 {r['rate']}°（480 以内）・効く区間の外は {r['out']}°・鉈は右手のまま")
+            check(not r['err'] and r['R'] and r['n'] > 0 and r['mx'] > 5 and r['rate'] <= 480 + 1e-3 and r['out'] == 0,
+                  f"手首の肘解き v{key.split('_')[0]} {key.split('_')[1]}{'' if '揺れ' in key else 'Hz'} {'空振り' if key.endswith('_1') else '命中'}：例外 {r['err']}・肘の回しは最大 {r['mx']}°・変化は毎秒 {r['rate']}°（480 以内）・効く区間の外（0.35秒から）は {r['out']}°・鉈は右手のまま")
         check(wf['iso'] == [False, False], f"手首の肘解きは v10・v12 だけ（v7・v11 では動かない）{wf['iso']}")
         check(not errs, f'ページエラー 0 {errs[:2]}')
         await ctx.close(); await b.close()
