@@ -11205,7 +11205,7 @@ function updatePlayer(dt){
         S.hitstop=Math.max(S.hitstop,a.kind==='heavy'?0.09:0.05); S.shake=Math.max(S.shake,a.kind==='heavy'?0.3:0.12);
         if(ATK_PROTO.on&&P.weapon){ atkProtoHit(e,hx,hy,hz,a.kind==='heavy'); } else sfx(a.kind==='heavy'?((typeof atkSndP==='function'?atkSndP():ATK_PROTO.on)&&P.weapon?'heavyHitP':'heavyHit'):((typeof atkHitP==='function'?atkHitP():ATK_PROTO.on)&&P.weapon?'hitP':'hit')); // 2026-12-13：音だけ案C も選べる
         if(a.id==='N1'&&PAR.on&&PAR_BODYE.on&&PAR_BODYE.fx2&&PAR_BODYE.v>=1&&P.weapon==='nata2'&&typeof SLF!=='undefined'&&!SLF.hit) slashF2Hit(e,new THREE.Vector3(Math.cos(P.facing),-.55,-Math.sin(P.facing)).normalize());
-        else if(p2On(a)&&PAR_N2.fx>=1&&PAR_BODYE.fx2&&typeof SLF!=='undefined'&&!SLF.hit) slashF2Hit(e,new THREE.Vector3(-Math.cos(P.facing),({1:.3,3:-.5,4:.35,5:.35,6:-.5,7:-.5,8:-.5,9:-.5})[PAR_N2.v]||0,Math.sin(P.facing)).normalize()); }); }); // 2026-12-15：N2 の研究の命中の印（返しの向き：体の左→右。A は少し上へ・C は下へ） // F2：命中の印（見た目だけ。1回の振りで1回） // 2026-12-04：強攻撃も試作の命中（音・火花・弾み）へ
+        else if(p2On(a)&&PAR_N2.fx>=1&&PAR_BODYE.fx2&&typeof SLF!=='undefined'&&!SLF.hit) slashF2Hit(e,new THREE.Vector3(-Math.cos(P.facing),({1:.3,3:-.5,4:.35,5:.35,6:-.5,7:-.5,8:-.5,9:-.5,10:-.5,11:-.5,12:-.5})[PAR_N2.v]||0,Math.sin(P.facing)).normalize()); }); }); // 2026-12-15：N2 の研究の命中の印（返しの向き：体の左→右。A は少し上へ・C は下へ） // F2：命中の印（見た目だけ。1回の振りで1回） // 2026-12-04：強攻撃も試作の命中（音・火花・弾み）へ
     if(a.chop&&!a.chopDone&&a.t>=a.a0){ a.chopDone=true; f4Hit(a.chop,a.kind); }
     if(a.landed&&!a.durDone&&P.weapon){ a.durDone=true; /* v0.45：素手は耐久を消費しない */ const before=P.dur; P.dur=Math.max(0,P.dur-p3cWear(P.weapon)); /* v0.85：鍛え直した武器は長もち */ if(before>0&&P.dur===0){ toast('武器が刃こぼれした！ 作業台で手入れを（木材1）',true); } }
     if(P.buffer&&!a.chop&&a.t>=((typeof PAR_N2!=='undefined'&&PAR_N2.link==='B'&&a.id==='N1'&&P.buffer.k==='light'&&PAR.on&&PAR_BODYE.on&&P.weapon==='nata2')?Math.max(a.chainT,PAR_N2.connect/a.sp):a.chainT)&&a.t<a.dur){ const b=takeBuffer(); if(b) startAttack(b.k,b.aim); } // 2026-12-15（N2 の研究 link 'B'）：受付と予約は今のまま、N1 の振りが前を通り抜ける connect 秒まで待って 2段目へ
@@ -12381,7 +12381,7 @@ function p97ToP(b,w){ const dx=w.x-P.x, dz=w.z-P.z; return new THREE.Vector3(dx*
 // v：1＝A 連続（N1 の振り抜きから腰を戻して斜め上へ返す）・2＝B 鋭さ（溜めて手首を返し、胸の高さを水平に速く）・3＝C 重量（体の左足で踏み出し、左肩に担いでから腰を落として斜め下へ）
 // link：N1 から N2 へ移る時刻。'A'＝今（N1 の chain 0.16秒）・'B'＝入力の受付と予約（0.35秒）は今のまま、N1 の振りが前を通り抜ける connect 秒まで待って移る・'C'＝今の時刻で移り、N2 の始まりで N1 の振り出しの残りを素早く見せてから返す
 // fx：N2 の斬撃の演出（0＝旧い流線・1＝N1 の案4 と同じ・2＝N2 に合わせた案）。性能（判定・ダメージ・時間・受付・スタミナ）は変えない
-// hol：C-W1 系（v6〜v9）の2段目だけ鞘を後ろへ逃がす（0＝なし・1＝あり。表示のみ）
+// hol：C-W1 系（v6〜v12）の2段目だけ鞘を後ろへ逃がす（0＝なし・1＝あり。表示のみ）
 const PAR_N2={v:0,link:'A',connect:.18,fx:2,snd:0,gh:2,hol:1}; // 2026-12-15（N2-R）：connect 0.18（1段目の命中の停止 0.1667秒より後の最初のコマ。前は 0.20）・snd（2段目の打撃音：0＝案C のまま・1＝短く鋭い・2＝少し重い。研究版だけ）
 const P2_COMMON={armW:[[0,1],[.40,1],[.60,0]],swing:[0,.05,.46,.62],blendIn:.10,end:.62};
 const P2_SET={
@@ -12471,6 +12471,28 @@ P2_SET[8]=Object.assign({},P2_SET[6],{name:'C-W1-F 左足の踏み込み',
   K:Object.assign({},P2_SET[6].K,{
     pelX:[[0,.03],[.08,.06],[.14,.06],[.20,-.02],[.30,-.06],[.45,-.02],[.62,0]]})});
 P2_SET[9]=Object.assign({},P2_SET[8],{name:'C-W1-PF 手首＋左足',wristBrake:P2_SET[7].wristBrake});
+P2_SET[10]={...P2_SET[7],name:'C-W1-P＋手首の肘解き',wristFit:{t:[.125,.1667,.22,.30]}};
+// 2026-12-17（Claude が第105回の表を入れた。第106回は表を受け取れず v7 のままだった）：骨盤・胸・空いた左腕。pelZ と pelY は v7 の曲線に足す差（KD）
+// 2回目（Claude、戦闘カメラで v7 と見分けがつかなかったため）：左腕を大きく外へ開いて胴の外形から出す・腰を前へ 14cm 運んで 3cm 沈める・左足 dz .30・胸を少し右へ。胸の前傾は C-W1 のまま（N2-P の1回目の腕と頭の貫通を避ける）
+P2_SET[11]={...P2_SET[7],name:'C-W1-P＋全身の踏み込み',
+  K:Object.assign({},P2_SET[7].K,{
+    pelX:[[0,.03],[.08,.06],[.125,.04],[.15,.026],[.1667,.024],[.1833,.035],[.21,.053],[.245,.060],[.30,.042],[.38,.025],[.47,.012],[.62,0]],
+    pelYaw:[[0,24],[.08,40],[.125,36],[.15,13],[.1667,-3],[.1833,-12],[.21,-16],[.245,-18],[.30,-16],[.37,-9],[.46,-4],[.62,0]],
+    chYaw:[[0,22],[.08,36],[.12,34],[.15,13],[.1667,-6],[.1833,-15],[.21,-22],[.245,-26],[.30,-21],[.37,-12],[.46,-5],[.58,0]],
+    pelRol:[[0,4],[.10,6],[.15,0],[.18,-2],[.23,1],[.29,1],[.45,0],[.62,0]],
+    chRol:[[0,-10],[.10,-12],[.15,-1],[.17,6],[.22,6],[.29,5],[.46,2],[.60,0]],
+    frX:[[0,35],[.10,30],[.125,16],[.15,8],[.1833,6],[.215,8],[.26,10],[.32,10],[.45,3],[.60,0]],
+    frZ:[[0,30],[.10,26],[.125,28],[.15,40],[.1833,58],[.215,72],[.245,76],[.30,72],[.38,48],[.46,20],[.60,0]],
+    frE:[[0,-30],[.10,-28],[.125,-26],[.15,-18],[.19,-8],[.22,-4],[.25,-4],[.30,-6],[.39,-16],[.47,-12],[.60,0]]}),
+  KD:{pelZ:[[0,0],[.06,0],[.10,0],[.125,.004],[.15,.02],[.1667,.045],[.1833,.08],[.21,.12],[.245,.14],[.30,.11],[.38,.05],[.47,.01],[.62,0]],
+    pelY:[[0,0],[.06,0],[.12,0],[.15,-.005],[.1667,-.012],[.21,-.03],[.26,-.028],[.34,-.015],[.45,0],[.62,0]]},
+  plan:{...P2_SET[7].plan,
+    L:[{t:[.023,.148],dz:.30,dx:-.02,h:.13}],
+    R:[{t:[.195,.326],dz:-.10,dx:0,h:.055}],
+    settleFeet:{L:{t:[.37,.53],h:.043},R:{t:[.53,.69],h:.034}}},
+  headLead:{t:[.14,.19],k:.10,max:6},
+  settleTravel:[.38,.62]};
+P2_SET[12]={...P2_SET[11],name:'C-W1-P＋全身＋手首',wristFit:P2_SET[10].wristFit};
 const P2_CH=['pelX','pelZ','pelY','pelPit','pelYaw','pelRol','chPit','chYaw','chRol','frX','frZ','frE'];
 function p2On(a){ return !!a&&a.id==='N2'&&typeof PAR_N2!=='undefined'&&PAR_N2.v>0&&!!P2_SET[PAR_N2.v]&&PAR.on&&PAR_BODYE.on&&PAR_BODYE.v>=1&&P.weapon==='nata2'; }
 // 前の攻撃（N1 の E1）の体の各量を、その時刻で読む（N2 の始まりの続き。骨盤の前後は P の進みを引く）
@@ -12571,8 +12593,9 @@ function p97Pose(s,b,t){
   if(b.wB) t=p99Warp(b.wB,t);
   const K=b.K, sc=pm.root.scale.y, pose=b.entry.slice();
   const moved=(P.x-b.O.x)*b.sf+(P.z-b.O.z)*b.cf;
-  const cr=b.carry?1-THREE.MathUtils.smoothstep(t,0,b.blendIn):0, cv=(c,tt)=>p97Curve(K[c],tt)+(cr?b.carry[c]*cr:0); // N2：前の攻撃の体から続ける（blendIn 秒で N2 の表へ）
-  pose[0]+=cv('pelX',t)/sc; pose[1]+=(cv('pelZ',t)-moved)/sc; pose[2]+=cv('pelY',t)/sc;
+  const cr=b.carry?1-THREE.MathUtils.smoothstep(t,0,b.blendIn):0, cv=(c,tt)=>p97Curve(K[c],tt)+(b.n2&&b.n2.KD&&b.n2.KD[c]?p97Curve(b.n2.KD[c],tt):0)+(cr?b.carry[c]*cr:0); // N2：前の攻撃の体から続ける（blendIn 秒で N2 の表へ）
+  const settle=b.n2?.settleTravel, pelZ=cv('pelZ',t)-moved;
+  pose[0]+=cv('pelX',t)/sc; pose[1]+=(settle?pelZ*(1-THREE.MathUtils.smoothstep(t,...settle)):pelZ)/sc; pose[2]+=cv('pelY',t)/sc;
   pose[3]+=cv('pelPit',t); pose[4]+=cv('pelYaw',t); pose[5]+=cv('pelRol',t);
   pose[6]+=cv('chPit',t); pose[7]+=cv('chYaw',t); pose[8]+=cv('chRol',t);
   if(!b.F1){ const g=typeof PAR_FREELAG!=='undefined'&&PAR_FREELAG.on?PAR_FREELAG:null, ts=g?Math.max(0,t-g.lag):t, te=g?Math.max(0,t-g.lag-g.elbow):t; // 2026-12-14（Phase 2-B の試作。既定は無効）：E1 の空いた手の同じ形を、胸より少し遅れて（肘はさらに遅れて）なぞる
@@ -12611,14 +12634,80 @@ function p97Arm(s,b,t){
   const armL=arm.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(qArmW), foreL=qArmW.clone().invert().multiply(qForeW);
   // 手首：鉈の向きから。前腕の軸まわりのひねりは前腕へ移す
   let handL=qForeW.clone().invert().multiply(qMeshW.clone().multiply(b.h2m.clone().invert()));
-  const ax=u2.clone().normalize(), pr=ax.clone().multiplyScalar(ax.x*handL.x+ax.y*handL.y+ax.z*handL.z), tw=new THREE.Quaternion(pr.x,pr.y,pr.z,handL.w).normalize();
+  const ax=u2.clone().normalize();
+  const handTwist=q=>{ const pr=ax.clone().multiplyScalar(ax.x*q.x+ax.y*q.y+ax.z*q.z); return new THREE.Quaternion(pr.x,pr.y,pr.z,q.w).normalize(); };
+  const tw=handTwist(handL);
   handL=tw.clone().invert().multiply(handL);
+  arm.quaternion.slerp(armL,wgt); fore.quaternion.slerp(foreL.multiply(tw),wgt);
+  let handRestore=null;
+  if(b.n2?.wristFit&&perp.lengthSq()>0){
+    const [start,full,release,end]=b.n2.wristFit.t, sm=THREE.MathUtils.smoothstep;
+    const weight=sm(t,start,full)*(1-sm(t,release,end)), previous=b.wristFit;
+    // 腕の補間（1 を超える区間もある）後の手首を軸に、同じ角度だけ肘を回す。
+    // これで目標の Wp と qMeshW に加え、補間後の手首の位置と刃の向きも保てる。
+    const visibleAxis=weight?hand.getWorldPosition(new THREE.Vector3()).sub(S).normalize():null;
+    let deg=0;
+    if(weight&&previous&&t>=previous.t){
+      if(t===previous.t) deg=previous.deg;
+      else {
+        // KI-11 で貫通を減らせなかった肘の回しと同じ方法。ここでは肩と手首を固定し、手首の曲げを減らす。
+        const center=S.clone().addScaledVector(dir,aa), elbow=new THREE.Vector3(), foreDir=new THREE.Vector3();
+        const chest=w.chest.localToWorld(new THREE.Vector3(0,.08,0));
+        const visibleElbow=fore.getWorldPosition(new THREE.Vector3()).sub(S), visible=new THREE.Vector3();
+        const handAxis=ax.clone().applyQuaternion(qMeshW.clone().multiply(b.h2m.clone().invert()));
+        // 2026-12-17：Codex 107 の案（描画の肘が元の IK より胴へ近づく角度を除く）を試したが、表示の面の貫通は減らず v12 の 60Hz で上腕が 4.8→6.0cm に増えたので戻した（docs/par/n2f.md）
+        const clear=angle=>{
+          elbow.copy(perp).applyAxisAngle(dir,angle*D2R).multiplyScalar(hh).add(center);
+          visible.copy(visibleElbow).applyAxisAngle(visibleAxis,angle*D2R).add(S);
+          return elbow.distanceToSquared(chest)>=.16**2&&visible.distanceToSquared(chest)>=.16**2;
+        };
+        // 前腕の軸と、目標の手が向ける同じ軸の角度が、ひねりを除いた曲げに等しい。
+        // 1コマ8°。同じ刻みで .30 秒までに基準の肘へ戻れる量に収める。
+        const step=480*(t-previous.t), remaining=step*Math.ceil((end-t)/(t-previous.t)-1e-8); // 2026-12-17（Claude）：480°/秒（60Hz で 1コマ 8°・20Hz で 24°・120Hz で 4°）。下限 8° は 120Hz で速すぎたので外した（Codex 107）
+        const lo=Math.max(-remaining,previous.deg-step), hi=Math.min(remaining,previous.deg+step);
+        let score=-Infinity;
+        const consider=angle=>{
+          if(!clear(angle)) return;
+          const dot=foreDir.subVectors(Wp,elbow).normalize().dot(handAxis);
+          if(dot>score+1e-10||(Math.abs(dot-score)<=1e-10&&Math.abs(angle)<Math.abs(deg))){ deg=angle; score=dot; }
+        };
+        if(lo<=hi){
+          for(let k=-90;k<=90;k+=10) consider(clamp(k*weight,lo,hi));
+          const lower=clamp(-90*weight,lo,hi), upper=clamp(90*weight,lo,hi);
+          const coarse=deg; // 近傍を1°刻みで詰め、通れる候補がなければ元の IK を使う。
+          for(let k=Math.max(lower,coarse-8);k<=Math.min(upper,coarse+8);k+=1) consider(k);
+        }else{
+          consider(previous.deg-Math.sign(previous.deg)*step);
+        }
+        // 通れる角度が無いときも、元の IK へは同じ速さで戻す（120Hz で 56°→0° が1コマで起きた。Codex 107）
+        if(score===-Infinity&&previous.deg) deg=previous.deg-Math.sign(previous.deg)*Math.min(Math.abs(previous.deg),step);
+      }
+    }else if(previous&&previous.deg&&t>previous.t){
+      // 効きの区間の外でも急に外さない
+      deg=previous.deg-Math.sign(previous.deg)*Math.min(Math.abs(previous.deg),480*(t-previous.t));
+    }
+    b.wristFit={t,deg};
+    if(deg){
+      const rot=new THREE.Quaternion().setFromAxisAngle(visibleAxis,deg*D2R);
+      const qp=arm.parent.getWorldQuaternion(new THREE.Quaternion()), qf=fore.getWorldQuaternion(new THREE.Quaternion());
+      arm.quaternion.premultiply(qp.clone().invert().multiply(rot).multiply(qp));
+      handRestore=qf.clone().invert().multiply(rot.invert()).multiply(qf);
+    }
+  }
   const brake=b.n2?.wristBrake;
   if(brake&&t>brake.t0){
     // 判定窓の後、前腕へひねりを移した手首の曲げだけをゆるめる。
     handL.slerp(new THREE.Quaternion(),brake.k*THREE.MathUtils.smoothstep(t,brake.t0,brake.t1));
   }
-  arm.quaternion.slerp(armL,wgt); fore.quaternion.slerp(foreL.multiply(tw),wgt); hand.quaternion.slerp(handL,wgt);
+  hand.quaternion.slerp(handL,wgt);
+  if(handRestore){
+    // 回した前腕の座標へ手首を移し、元の前腕のねじり量を保つ。
+    const before=handTwist(hand.quaternion);
+    hand.quaternion.premultiply(handRestore);
+    const added=handTwist(hand.quaternion).multiply(before.invert());
+    fore.quaternion.multiply(added);
+    hand.quaternion.premultiply(added.invert());
+  }
   arm.updateMatrixWorld(true);
 }
 // F1：空いた手（体の左）の 2関節 IK。手首の目標は肩から胸の向きの座標で（P99F_ARM.wr）、構えの手首から始めて構えの手首へ戻る。
@@ -12664,7 +12753,14 @@ function p97Head(s,b,t){
     :x=>(5*sm(x,.11,.17)*(1-sm(x,.24,.40))-2*sm(x,0,.08)*(1-sm(x,.08,.13)))*D2R;
   while(H.t<t-1e-9){ const h=Math.min(1/480,t-H.t), g=C.headFollow*(p97Curve(K.pelYaw,H.t)+p97Curve(K.chYaw,H.t))*D2R;
     H.v+=(Wn*Wn*(g-H.y)-2*Wn*H.v)*h; H.y+=H.v*h; H.pv+=(Wn*Wn*(nod(H.t)-H.p)-2*Wn*H.pv)*h; H.p+=H.pv*h; H.t+=h; }
-  const yaw=Math.atan2(tx-hp.x,tz-hp.z)+H.y, pitch=-b.pitchW*Math.atan2(ty-hp.y,Math.hypot(tx-hp.x,tz-hp.z))+H.p;
+  const targetYaw=Math.atan2(tx-hp.x,tz-hp.z), lead=b.n2?.headLead;
+  let lag=H.y;
+  if(lead){
+    const chestForward=_p97.v.set(0,0,1).applyQuaternion(chestQ);
+    const chestYaw=Math.atan2(chestForward.x,chestForward.z), limit=lead.max*D2R;
+    lag=lerp(lag,clamp(angDiff(targetYaw,chestYaw)*lead.k,-limit,limit),sm(t,...lead.t));
+  }
+  const yaw=targetYaw+lag, pitch=-b.pitchW*Math.atan2(ty-hp.y,Math.hypot(tx-hp.x,tz-hp.z))+H.p;
   const roll=-(.25*p97Curve(K.chRol,t)+.15*p97Curve(K.pelRol,t))*D2R;
   const loc=chestQ.clone().invert().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch,yaw,roll,'YXZ'))), e=new THREE.Euler().setFromQuaternion(loc,'YXZ');
   e.y=clamp(e.y,-C.neck[0]*D2R,C.neck[0]*D2R); e.x=clamp(e.x,-C.neck[1]*D2R,C.neck[1]*D2R);
@@ -12842,7 +12938,24 @@ function parAnimate(dt,spd,near,keyCut){
   }else parLocomotion(s,dt,distance>dt*.17);
   // キーの腰高を起点に、足が届かない分だけ下げる。
   // 走りでは腰を下げすぎない（支持足が後ろへ遠い蹴り出しの終わりは、つま先が先に地面を離れる）
-  const lift=(keyCut||b97)?Math.min(0,parSupportHeight(s,1,true)-s.base.body.position.y):a?0:Math.max(-PAR_RUNCFG.drop-.5*(1-run.w)*(1-(s.stopRun||0)),Math.min(0,parSupportHeight(s,s.guard*(1-s.pace))-s.base.body.position.y));
+  let lift=(keyCut||b97)?Math.min(0,parSupportHeight(s,1,true)-s.base.body.position.y):a?0:Math.max(-PAR_RUNCFG.drop-.5*(1-run.w)*(1-(s.stopRun||0)),Math.min(0,parSupportHeight(s,s.guard*(1-s.pace))-s.base.body.position.y));
+  const settleTravel=b97?.n2?.settleTravel;
+  if(settleTravel){
+    const sm=THREE.MathUtils.smoothstep, t=b97.t;
+    if(t>b97.plan.L[0].t[0]&&t<.06){
+      // 左足が早く離れる入口では、v7 の足で求めた腰補正から滑らかに移る。
+      const ref={...s,feet:b97.feet0.map(f=>({toe:f.toe.clone()}))};
+      p2Feet(ref,{...b97,plan:P2_SET[7].plan,lk:[[],[]]},t);
+      const refLift=Math.min(0,parSupportHeight(ref,1,true)-s.base.body.position.y);
+      const w=sm(t,.035,.06);
+      lift=lerp(refLift,lift,w);
+      s.cutShiftZ=lerp(ref.cutShiftZ,s.cutShiftZ,w);
+    }else if(t>settleTravel[0]&&s.cutShiftZ>0){
+      // 足の届き方による押し出しも、復帰の終わりには実移動より前に残さない。
+      s.cutShiftZ*=1-sm(t,...settleTravel);
+      lift=Math.min(0,parSupportHeight(s,1,false,s.base.body.position.z+s.cutShiftZ)-s.base.body.position.y);
+    }
+  }
   parPelvis(s);
   pm.root.position.set(0,0,0);
   parBeginSolve(s);
@@ -12900,7 +13013,7 @@ function parHolster(s,hip){
   }
   const a=P.atk;
   let target=0;
-  if(s&&PAR_N2.v>=6&&PAR_N2.v<=9&&PAR_N2.hol&&p2On(a)){
+  if(s&&PAR_N2.v>=6&&PAR_N2.v<=12&&PAR_N2.hol&&p2On(a)){
     const t=a.t*a.sp, te=a.dur*a.sp, smooth=THREE.MathUtils.smoothstep;
     // 腰の −Z へ最大 4.5cm。0.06秒から逃がし、攻撃の終わりまでに目標を 0 へ戻す。
     target=.045*smooth(t,.06,.1833)*(1-smooth(t,Math.min(.31,te-.09),te));
