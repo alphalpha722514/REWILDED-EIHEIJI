@@ -11250,7 +11250,7 @@ function updatePlayer(dt){
         S.hitstop=Math.max(S.hitstop,a.kind==='heavy'?0.09:0.05); S.shake=Math.max(S.shake,a.kind==='heavy'?0.3:0.12);
         if(ATK_PROTO.on&&P.weapon){ atkProtoHit(e,hx,hy,hz,a.kind==='heavy'); } else sfx(a.kind==='heavy'?((typeof atkSndP==='function'?atkSndP():ATK_PROTO.on)&&P.weapon?'heavyHitP':'heavyHit'):((typeof atkHitP==='function'?atkHitP():ATK_PROTO.on)&&P.weapon?'hitP':'hit')); // 2026-12-13：音だけ案C も選べる
         if(a.id==='N1'&&PAR.on&&PAR_BODYE.on&&PAR_BODYE.fx2&&PAR_BODYE.v>=1&&P.weapon==='nata2'&&typeof SLF!=='undefined'&&!SLF.hit) slashF2Hit(e,new THREE.Vector3(Math.cos(P.facing),-.55,-Math.sin(P.facing)).normalize());
-        else if(p2On(a)&&PAR_N2.fx>=1&&PAR_BODYE.fx2&&typeof SLF!=='undefined'&&!SLF.hit) slashF2Hit(e,new THREE.Vector3(-Math.cos(P.facing),({1:.3,3:-.5,4:.35,5:.35,6:-.5})[PAR_N2.v]||0,Math.sin(P.facing)).normalize()); }); }); // 2026-12-15：N2 の研究の命中の印（返しの向き：体の左→右。A は少し上へ・C は下へ） // F2：命中の印（見た目だけ。1回の振りで1回） // 2026-12-04：強攻撃も試作の命中（音・火花・弾み）へ
+        else if(p2On(a)&&PAR_N2.fx>=1&&PAR_BODYE.fx2&&typeof SLF!=='undefined'&&!SLF.hit) slashF2Hit(e,new THREE.Vector3(-Math.cos(P.facing),({1:.3,3:-.5,4:.35,5:.35,6:-.5,7:-.5,8:-.5,9:-.5})[PAR_N2.v]||0,Math.sin(P.facing)).normalize()); }); }); // 2026-12-15：N2 の研究の命中の印（返しの向き：体の左→右。A は少し上へ・C は下へ） // F2：命中の印（見た目だけ。1回の振りで1回） // 2026-12-04：強攻撃も試作の命中（音・火花・弾み）へ
     if(a.chop&&!a.chopDone&&a.t>=a.a0){ a.chopDone=true; f4Hit(a.chop,a.kind); }
     if(a.landed&&!a.durDone&&P.weapon){ a.durDone=true; /* v0.45：素手は耐久を消費しない */ const before=P.dur; P.dur=Math.max(0,P.dur-p3cWear(P.weapon)); /* v0.85：鍛え直した武器は長もち */ if(before>0&&P.dur===0){ toast('武器が刃こぼれした！ 作業台で手入れを（木材1）',true); } }
     if(P.buffer&&!a.chop&&a.t>=((typeof PAR_N2!=='undefined'&&PAR_N2.link==='B'&&a.id==='N1'&&P.buffer.k==='light'&&PAR.on&&PAR_BODYE.on&&P.weapon==='nata2')?Math.max(a.chainT,PAR_N2.connect/a.sp):a.chainT)&&a.t<a.dur){ const b=takeBuffer(); if(b) startAttack(b.k,b.aim); } // 2026-12-15（N2 の研究 link 'B'）：受付と予約は今のまま、N1 の振りが前を通り抜ける connect 秒まで待って 2段目へ
@@ -12426,7 +12426,7 @@ function p97ToP(b,w){ const dx=w.x-P.x, dz=w.z-P.z; return new THREE.Vector3(dx*
 // v：1＝A 連続（N1 の振り抜きから腰を戻して斜め上へ返す）・2＝B 鋭さ（溜めて手首を返し、胸の高さを水平に速く）・3＝C 重量（体の左足で踏み出し、左肩に担いでから腰を落として斜め下へ）
 // link：N1 から N2 へ移る時刻。'A'＝今（N1 の chain 0.16秒）・'B'＝入力の受付と予約（0.35秒）は今のまま、N1 の振りが前を通り抜ける connect 秒まで待って移る・'C'＝今の時刻で移り、N2 の始まりで N1 の振り出しの残りを素早く見せてから返す
 // fx：N2 の斬撃の演出（0＝旧い流線・1＝N1 の案4 と同じ・2＝N2 に合わせた案）。性能（判定・ダメージ・時間・受付・スタミナ）は変えない
-// hol：C-W1 の2段目だけ鞘を後ろへ逃がす（0＝なし・1＝あり。表示のみ）
+// hol：C-W1 系（v6〜v9）の2段目だけ鞘を後ろへ逃がす（0＝なし・1＝あり。表示のみ）
 const PAR_N2={v:0,link:'A',connect:.18,fx:2,snd:0,gh:2,hol:1}; // 2026-12-15（N2-R）：connect 0.18（1段目の命中の停止 0.1667秒より後の最初のコマ。前は 0.20）・snd（2段目の打撃音：0＝案C のまま・1＝短く鋭い・2＝少し重い。研究版だけ）
 const P2_COMMON={armW:[[0,1],[.40,1],[.60,0]],swing:[0,.05,.46,.62],blendIn:.10,end:.62};
 const P2_SET={
@@ -12506,6 +12506,16 @@ P2_SET[5]={name:"A'' 腰で返す",swingN:[-.15,-.92,.37],plan:P2_SET[1].plan,
 P2_SET[6]=Object.assign({},P2_SET[3],{name:'C-W1 重量改良',
   plan:Object.assign({},P2_SET[3].plan,{L:[Object.assign({},P2_SET[3].plan.L[0],{dz:.03})]}),
   K:Object.assign({},P2_SET[3].K,{bladeEl:[[.0167,-20],...P2_SET[3].K.bladeEl]})});
+P2_SET[7]=Object.assign({},P2_SET[6],{name:'C-W1-P 手首の制動',wristBrake:{t0:.22,t1:.42,k:.40}}); // 2026-12-17（Claude の測定の後）：t1 .32→.42。.32 では手首が戻る速さが1コマ 14°（約840°/秒、C-W1 の最大 430°/秒の2倍）で、制動ではなく「はね戻り」になった
+// 2026-12-17（Claude の測定の後、2回目）：Codex 第103回の最初の案（左足 dz .08・dx .015・h .09＋骨盤の前と沈み・胸の前傾）は、腕と頭の貫通 3.6cm（20Hz では武器と胴 6.0cm）が新しく出たので撤回した。
+// 骨盤の前と沈み・胸の前傾は C-W1 のまま（頭が腕の通り道へ出ないように）、左足への荷重（pelX）と、踏み出しそのもの（前へ・外へ・高く）と、左→右に分けた戻りだけにする。
+P2_SET[8]=Object.assign({},P2_SET[6],{name:'C-W1-F 左足の踏み込み',
+  plan:Object.assign({},P2_SET[6].plan,{
+    L:[{t:[.02,.145],dz:.10,dx:.02,h:.10}],
+    settleFeet:{L:{t:[.40,.54],h:.030},R:{t:[.54,.66],h:.022}}}),
+  K:Object.assign({},P2_SET[6].K,{
+    pelX:[[0,.03],[.08,.06],[.14,.06],[.20,-.02],[.30,-.06],[.45,-.02],[.62,0]]})});
+P2_SET[9]=Object.assign({},P2_SET[8],{name:'C-W1-PF 手首＋左足',wristBrake:P2_SET[7].wristBrake});
 const P2_CH=['pelX','pelZ','pelY','pelPit','pelYaw','pelRol','chPit','chYaw','chRol','frX','frZ','frE'];
 function p2On(a){ return !!a&&a.id==='N2'&&typeof PAR_N2!=='undefined'&&PAR_N2.v>0&&!!P2_SET[PAR_N2.v]&&PAR.on&&PAR_BODYE.on&&PAR_BODYE.v>=1&&P.weapon==='nata2'; }
 // 前の攻撃（N1 の E1）の体の各量を、その時刻で読む（N2 の始まりの続き。骨盤の前後は P の進みを引く）
@@ -12524,8 +12534,9 @@ function p2Feet(s,b,t){
     for(let k=0;k<segs.length;k++){ const sg=segs[k], u=clamp((t-sg.t[0])/(sg.t[1]-sg.t[0]),0,1); if(u<=0) break;
       const tgt=b.lk[i][k]||rest.clone().addScaledVector(fw,ahead+sg.dz).addScaledVector(lf,sg.dx); if(u>=1&&!b.lk[i][k]) b.lk[i][k]=tgt.clone();
       at=from.clone().lerp(tgt,ease(u)); h=sg.h*Math.sin(Math.PI*u); from=b.lk[i][k]||tgt; if(u<1) break; }
-    const us=clamp((t-pl.settle[0])/(pl.settle[1]-pl.settle[0]),0,1);
-    if(us>0){ at=at.clone().lerp(rest,ease(us)); h=Math.max(h,.012*Math.sin(Math.PI*us)); }
+    const footSettle=pl.settleFeet?.[key], settle=footSettle?.t??pl.settle;
+    const us=clamp((t-settle[0])/(settle[1]-settle[0]),0,1);
+    if(us>0){ at=at.clone().lerp(rest,ease(us)); h=Math.max(h,(footSettle?.h??.012)*Math.sin(Math.PI*us)); }
     f.toe.copy(at); f.toe.y=groundH(f.toe.x,f.toe.z)+.016+h;
     f.yaw=b.feet0[i].yaw+angDiff(b.feet0[i].yaw,b.restYaw[i])*ease(clamp(t/.30,0,1)); f.roll=0;
   }
@@ -12647,6 +12658,11 @@ function p97Arm(s,b,t){
   let handL=qForeW.clone().invert().multiply(qMeshW.clone().multiply(b.h2m.clone().invert()));
   const ax=u2.clone().normalize(), pr=ax.clone().multiplyScalar(ax.x*handL.x+ax.y*handL.y+ax.z*handL.z), tw=new THREE.Quaternion(pr.x,pr.y,pr.z,handL.w).normalize();
   handL=tw.clone().invert().multiply(handL);
+  const brake=b.n2?.wristBrake;
+  if(brake&&t>brake.t0){
+    // 判定窓の後、前腕へひねりを移した手首の曲げだけをゆるめる。
+    handL.slerp(new THREE.Quaternion(),brake.k*THREE.MathUtils.smoothstep(t,brake.t0,brake.t1));
+  }
   arm.quaternion.slerp(armL,wgt); fore.quaternion.slerp(foreL.multiply(tw),wgt); hand.quaternion.slerp(handL,wgt);
   arm.updateMatrixWorld(true);
 }
@@ -12929,7 +12945,7 @@ function parHolster(s,hip){
   }
   const a=P.atk;
   let target=0;
-  if(s&&PAR_N2.v===6&&PAR_N2.hol&&p2On(a)){
+  if(s&&PAR_N2.v>=6&&PAR_N2.v<=9&&PAR_N2.hol&&p2On(a)){
     const t=a.t*a.sp, te=a.dur*a.sp, smooth=THREE.MathUtils.smoothstep;
     // 腰の −Z へ最大 4.5cm。0.06秒から逃がし、攻撃の終わりまでに目標を 0 へ戻す。
     target=.045*smooth(t,.06,.1833)*(1-smooth(t,Math.min(.31,te-.09),te));
