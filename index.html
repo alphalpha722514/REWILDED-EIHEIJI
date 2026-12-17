@@ -12631,6 +12631,7 @@ function p97Arm(s,b,t){
         const chest=w.chest.localToWorld(new THREE.Vector3(0,.08,0));
         const visibleElbow=fore.getWorldPosition(new THREE.Vector3()).sub(S), visible=new THREE.Vector3();
         const handAxis=ax.clone().applyQuaternion(qMeshW.clone().multiply(b.h2m.clone().invert()));
+        // 2026-12-17：Codex 107 の案（描画の肘が元の IK より胴へ近づく角度を除く）を試したが、表示の面の貫通は減らず v12 の 60Hz で上腕が 4.8→6.0cm に増えたので戻した（docs/par/n2f.md）
         const clear=angle=>{
           elbow.copy(perp).applyAxisAngle(dir,angle*D2R).multiplyScalar(hh).add(center);
           visible.copy(visibleElbow).applyAxisAngle(visibleAxis,angle*D2R).add(S);
@@ -12638,7 +12639,7 @@ function p97Arm(s,b,t){
         };
         // 前腕の軸と、目標の手が向ける同じ軸の角度が、ひねりを除いた曲げに等しい。
         // 1コマ8°。同じ刻みで .30 秒までに基準の肘へ戻れる量に収める。
-        const step=Math.max(8,480*(t-previous.t)), remaining=step*Math.ceil((end-t)/(t-previous.t)-1e-8); // 2026-12-17（Claude）：1コマ 8°（60Hz）を 480°/秒に。20Hz では 1コマ 24°（コマの数で制限すると低い Hz で効きが 1/3 になった）
+        const step=480*(t-previous.t), remaining=step*Math.ceil((end-t)/(t-previous.t)-1e-8); // 2026-12-17（Claude）：480°/秒（60Hz で 1コマ 8°・20Hz で 24°・120Hz で 4°）。下限 8° は 120Hz で速すぎたので外した（Codex 107）
         const lo=Math.max(-remaining,previous.deg-step), hi=Math.min(remaining,previous.deg+step);
         let score=-Infinity;
         const consider=angle=>{
@@ -12654,7 +12655,12 @@ function p97Arm(s,b,t){
         }else{
           consider(previous.deg-Math.sign(previous.deg)*step);
         }
+        // 通れる角度が無いときも、元の IK へは同じ速さで戻す（120Hz で 56°→0° が1コマで起きた。Codex 107）
+        if(score===-Infinity&&previous.deg) deg=previous.deg-Math.sign(previous.deg)*Math.min(Math.abs(previous.deg),step);
       }
+    }else if(previous&&previous.deg&&t>previous.t){
+      // 効きの区間の外でも急に外さない
+      deg=previous.deg-Math.sign(previous.deg)*Math.min(Math.abs(previous.deg),480*(t-previous.t));
     }
     b.wristFit={t,deg};
     if(deg){

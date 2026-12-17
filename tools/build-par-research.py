@@ -5,7 +5,7 @@
 - B previews/par-clavicle/      鎖骨の研究：A＋骨格の切り替え（現行／鎖骨・手首を保つ／鎖骨・腕ごと）
 - C previews/par-camera/        カメラの研究：A＋カメラの切り替え（A 現行／B 左後方25°／C 右後方25°）
 - D previews/par-combo/         組み合わせ：A＋骨格とカメラの両方の切り替え
-- previews/par-n2/              第二段攻撃の研究：現行 C-W1-P と改良（N2-F）。ほかと同じく独立検証版から作る。
+- previews/par-n2/              第二段攻撃の研究：A 現行 C-W1-P と N2-F の B 手首・C 全身・D 全身＋手首（既定は A）。ほかと同じく独立検証版から作る。
 - 独立検証版の保存のキー（eiheiji_p3fdefensecheck_…）を版ごとの別の頭に置き換える（本編・ほかの試遊版のセーブと混ざらない）。
 - 切り替えは一時停止の画面の「研究版の切り替え」に出す。保存しない（読み直すと各版の既定に戻る）。本編（index.html）の既定は変えない。
 """
@@ -41,8 +41,8 @@ INIT = r"""
     const C={v:3,link:'B',connect:.18,fx:2,gh:2,snd:2,hol:0};
     const CW1={...C,v:6,hol:1,fx:4};
     const CW1P={...CW1,v:7};
-    const N2F={...CW1P,v:12};
-    const cName='C重量原版（総監督の選択）', cw1Name='現行 C-W1', cw1pName='現行 C-W1-P', n2fName='改良（N2-F）';
+    const N2B={...CW1P,v:10}, N2C={...CW1P,v:11}, N2F={...CW1P,v:12}; // 2026-12-17：独立審査で D が A より大胆に見えなかったため、既定は A のまま（採用の判断は総監督）
+    const cName='C重量原版（総監督の選択）', cw1Name='現行 C-W1', cw1pName='A 現行 C-W1-P', n2bName='B 手首の肘解き', n2cName='C 全身の踏み込み', n2fName='D 全身＋手首';
     const MV={0:'基準（今の2段目。体の左手へ持ち替わる）',1:'前回の候補 D の動き（A 連続）',4:"改良候補 A' 切り上げ",5:"A'' 切り上げ＋腰と胸を大きく回す",2:'B 鋭さ（前回の比較案）',3:'C 重量（原版）',6:'C-W1 重量改良',
       7:'C-W1-P 手首の制動',8:'C-W1-F 左足の踏み込み',9:'C-W1-PF 手首＋左足',
       10:'B 手首の肘解き',11:'C 全身の踏み込み',12:'D 全身＋手首'};
@@ -61,6 +61,8 @@ INIT = r"""
     const cBtn=btn('parN2C',()=>cName,()=>apply(C),devRow);
     const cw1Btn=btn('parN2CW1',()=>cw1Name,()=>apply(CW1),devRow);
     const cw1pBtn=btn('parN2CW1P',()=>cw1pName,()=>apply(CW1P));
+    const n2bBtn=btn('parN2B',()=>n2bName,()=>apply(N2B));
+    const n2cBtn=btn('parN2Cf',()=>n2cName,()=>apply(N2C));
     const n2fBtn=btn('parN2F',()=>n2fName,()=>apply(N2F));
     const labs=[];
     const lb=(id,lab,fn)=>{ const b=btn(id,lab,()=>{ fn(); relabel(); },devRow); labs.push([b,lab]); };
@@ -68,12 +70,14 @@ INIT = r"""
       (preset.fx!==4||!!fx4&&fx4Parts.every(part=>part.on===1));
     function relabel(){
       for(const [b,lab] of labs) b.textContent=lab();
-      const isC=matches(C), isCW1=matches(CW1), isCW1P=matches(CW1P), isN2F=matches(N2F);
+      const isC=matches(C), isCW1=matches(CW1), isCW1P=matches(CW1P), isN2B=matches(N2B), isN2C=matches(N2C), isN2F=matches(N2F);
       cBtn.setAttribute('aria-pressed',String(isC));
       cw1Btn.setAttribute('aria-pressed',String(isCW1));
       cw1pBtn.setAttribute('aria-pressed',String(isCW1P));
+      n2bBtn.setAttribute('aria-pressed',String(isN2B));
+      n2cBtn.setAttribute('aria-pressed',String(isN2C));
       n2fBtn.setAttribute('aria-pressed',String(isN2F));
-      status.textContent='現在：'+(isC?cName:isCW1?cw1Name:isCW1P?cw1pName:isN2F?n2fName:'開発者用の設定（'+MV[PAR_N2.v]+'）');
+      status.textContent='現在：'+(isC?cName:isCW1?cw1Name:isCW1P?cw1pName:isN2B?n2bName:isN2C?n2cName:isN2F?n2fName:'開発者用の設定（'+MV[PAR_N2.v]+'）');
     }
     function apply(preset){
       Object.assign(PAR_N2,preset);
@@ -96,7 +100,7 @@ INIT = r"""
     btn('parN2A',()=>'基準版にする（今の2段目・今のつなぎ）',()=>apply({v:0,link:'A'}),devRow);
     btn('parN2Prev',()=>'前回の候補 D にする（A 連続・つなぎ B 0.20秒・前回の弧）',()=>apply({v:1,link:'B',connect:.20,fx:3,snd:0,gh:0,hol:0}),devRow);
     btn('parN2D',()=>"前回の改良候補にする（A' 切り上げ・つなぎ B 0.18秒・返しの弧）",()=>apply({v:4,link:'B',connect:.18,fx:2,snd:0,gh:2,hol:0}),devRow);
-    apply(N2F);
+    apply(CW1P);
   }
   if(OPT.includes('cam')) btn('parCamV',()=>'カメラ：'+({0:'A 前の真後ろ','-25':'B 左後方25°','25':'C 右後方25°（採用）'}[CAM_CMP.yawOff]),()=>{ CAM_CMP.yawOff={0:-25,'-25':25,25:0}[CAM_CMP.yawOff]; });
   const anchor=document.getElementById('n1Cmp'); const resp=document.getElementById('combatRespawn'); const area=resp&&resp.closest('.btns'); // 2026-12-15：1段目の比較は開発者用の欄へ移ったので、出し直しのボタンの欄の前に置く
