@@ -35,9 +35,13 @@ ORDER = ['parN2CW1P', 'parN2B', 'parN2Cf', 'parN2F', 'parN2B', 'parN2F', 'parN2C
 # 例外と致命的な画面を記録する。2段目・手首の肘解き・敵の体力は 4ミリ秒ごとに見る（描画の更新には手を入れない）
 WATCH = r"""(()=>{ window.__errs=[]; window.addEventListener('error',e=>{ window.__errs.push(String(e.error&&e.error.stack||e.message).slice(0,600)); });
   window.addEventListener('unhandledrejection',e=>{ window.__errs.push('rejection '+String(e.reason&&e.reason.stack||e.reason).slice(0,600)); });
-  window.__seen={};
-  setInterval(()=>{ try{ const v=PAR_N2.v, s=window.__seen[v]||(window.__seen[v]={n2:0,fit:0,maxDeg:0}); const id=P.atk&&P.atk.id; if(id==='N2'&&s.last!=='N2') s.n2++; s.last=id;
-    const b=pm.par93&&pm.par93.b97; if(b&&b.n2&&b.n2.wristFit&&b.wristFit&&b.wristFit.deg){ s.fit++; s.maxDeg=Math.max(s.maxDeg,Math.abs(b.wristFit.deg)); } }catch(_){} },4);
+  window.__seen={}; window.__act={n2:0,n2hit:0};
+  // 2026-12-17（Codex 第108回の指摘）：操作ごとにも数える（2段目が始まった回数・2段目の間に敵の体力が減った回数）
+  setInterval(()=>{ try{ const v=PAR_N2.v, s=window.__seen[v]||(window.__seen[v]={n2:0,fit:0,maxDeg:0,cross:0}); const id=P.atk&&P.atk.id; if(id==='N2'&&s.last!=='N2'){ s.n2++; window.__act.n2++; } s.last=id;
+    const e=enemies.find(o=>o.mode==='duel'&&!o.removed&&o.state!=='dead'); if(e){ if(id==='N2'&&window.__act.hp!=null&&e.hp<window.__act.hp) window.__act.n2hit++; window.__act.hp=e.hp; }
+    const b=pm.par93&&pm.par93.b97; if(b&&b.n2&&b.n2.wristFit&&b.wristFit&&b.wristFit.deg){ s.fit++; s.maxDeg=Math.max(s.maxDeg,Math.abs(b.wristFit.deg)); if(b.wristFit.t>=b.n2.wristFit.t[3]) s.cross++; } }catch(_){} },4);
+  // 描画の1コマの時間（requestAnimationFrame の間隔）を記録する
+  window.__dts=[]; let last=performance.now(); const tick=()=>{ const n=performance.now(); window.__dts.push(n-last); last=n; if(window.__dts.length<4000) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
   return true; })()"""
 FAST_RAF = "window.requestAnimationFrame=cb=>setTimeout(()=>cb(performance.now()),7);"  # 約 144Hz の画面（1コマ 7ミリ秒、描く時間しだいで揺れる）
 # 敵を目の前（1.9m。空振りの時は 9m）に置いて動けなくし、主人公の体力を戻す。返すのは、敵の方へ向けるクリックの画面の座標
@@ -64,15 +68,13 @@ async def play(pg, perr, label):
         check(st['v'] == v and name.split()[0] in st['st'], f'{tag}：ボタンで案が切り替わる {st}')
         await pg.locator('#btnResume').click(); await pg.wait_for_timeout(250)
         check(await ev(pg, "S.mode==='playing'&&$('pause').hidden"), f'{tag}：「再開」で遊びに戻る')
-        hp0 = None
         for kind in ('命中', '空振り', '連打', '遅い2回目'):
             s = await ev(pg, f"({SETUP})({'true' if kind == '空振り' else 'false'})")
             check(s is not None and s['to'], f'{tag} {kind}：決闘の敵がいて、クリックする所が画面の中にある {s}')
             x, y = s['to']  # 空振りは敵を 9m 先（届かない所）へ置いて、同じく前へ振る
-            if kind == '命中':
-                hp0 = s['hp']
             top = await ev(pg, f"(document.elementFromPoint({x},{y})||{{}}).id")
             check(top == 'cv', f'{tag} {kind}：クリックする所はゲームの画面 #cv（{top}）')
+            await ev(pg, "(window.__act.n2=0, window.__act.n2hit=0, window.__act.hp=null, 0)")
             await pg.mouse.move(x, y)
             if kind == '連打':
                 for _ in range(8):
@@ -82,13 +84,19 @@ async def play(pg, perr, label):
             else:
                 await pg.mouse.click(x, y); await pg.wait_for_timeout(110); await pg.mouse.click(x, y)
             await pg.wait_for_timeout(1000)
-            if kind == '命中':
-                hp1 = await ev(pg, "(enemies.find(o=>o.mode==='duel'&&!o.removed&&o.state!=='dead')||{}).hp")
-                check(hp1 is not None and hp1 < hp0, f'{tag} 命中：敵の体力が減った（{hp0}→{hp1}）')
+            act = await ev(pg, "({n2:window.__act.n2,n2hit:window.__act.n2hit})")
+            hp1 = await ev(pg, "(enemies.find(o=>o.mode==='duel'&&!o.removed&&o.state!=='dead')||{}).hp")
+            check(act['n2'] >= 1, f'{tag} {kind}：この操作で2段目が出た（{act["n2"]}回）')
+            if kind == '空振り':
+                check(hp1 == s['hp'] and act['n2hit'] == 0, f'{tag} 空振り：敵の体力は減らない（{s["hp"]}→{hp1}）')
+            else:
+                check(hp1 is not None and hp1 < s['hp'] and act['n2hit'] >= 1, f'{tag} {kind}：2段目が当たって敵の体力が減った（{s["hp"]}→{hp1}・2段目の間に減った回数 {act["n2hit"]}）')
             r = await state(pg)
             check(not r['fatal'] and r['mode'] == 'playing' and not r['errs'] and not perr,
                   f'{tag} {kind}：例外なし・「起動できませんでした」の画面なし・遊び続けている {r} {perr[:1]}')
     seen = await ev(pg, "JSON.parse(JSON.stringify(window.__seen))")
+    dts = await ev(pg, "(()=>{ const d=window.__dts.slice(20).sort((a,b)=>a-b); return d.length?{n:d.length,med:+d[d.length>>1].toFixed(1),p90:+d[Math.floor(d.length*.9)].toFixed(1),max:+d[d.length-1].toFixed(1),min:+d[0].toFixed(1)}:null; })()")
+    print(f'記録 {label}：描画の1コマの時間（ミリ秒）{dts}・肘を回したまま 0.30秒を越えたのを見たコマ B {(seen.get("10") or {}).get("cross")}・D {(seen.get("12") or {}).get("cross")}（4ミリ秒ごとに見た数。合否には使わない）', flush=True)
     for v, name in ((7, 'A'), (10, 'B'), (11, 'C'), (12, 'D')):
         s = seen.get(str(v)) or {}
         check(s.get('n2', 0) >= 4, f'{label} {name}（v{v}）：2段目が出た（{s.get("n2", 0)}回）')

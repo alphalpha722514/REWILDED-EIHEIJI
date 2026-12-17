@@ -12624,8 +12624,12 @@ function p97Arm(s,b,t){
     // 2026-12-17（緊急修正）：回す軸は効く区間の外でも作る。前は重み 0 の時に null で、区間の外で肘を戻すコマ（144Hz や揺れる刻みで 0.30秒を越えた時）に
     // setFromAxisAngle(null) で例外になり、全体のエラーの画面が出ていた（daa49db で区間の外の戻しを足した時に入った）
     const visibleAxis=hand.getWorldPosition(new THREE.Vector3()).sub(S).normalize();
+    // 肩と手首が重なって軸が作れないコマ（通常は起きない。Codex 第108回の指摘）は、肘を回さず手首も戻さず、前の角度を持ち越す
+    const axisOk=Number.isFinite(visibleAxis.x+visibleAxis.y+visibleAxis.z)&&visibleAxis.lengthSq()>.5;
     let deg=0;
-    if(weight&&previous&&t>=previous.t){
+    if(!axisOk){
+      deg=previous&&t>=previous.t?previous.deg:0;
+    }else if(weight&&previous&&t>=previous.t){
       if(t===previous.t) deg=previous.deg;
       else {
         // KI-11 で貫通を減らせなかった肘の回しと同じ方法。ここでは肩と手首を固定し、手首の曲げを減らす。
@@ -12665,7 +12669,7 @@ function p97Arm(s,b,t){
       deg=previous.deg-Math.sign(previous.deg)*Math.min(Math.abs(previous.deg),480*(t-previous.t));
     }
     b.wristFit={t,deg};
-    if(deg){
+    if(deg&&axisOk){
       const rot=new THREE.Quaternion().setFromAxisAngle(visibleAxis,deg*D2R);
       const qp=arm.parent.getWorldQuaternion(new THREE.Quaternion()), qf=fore.getWorldQuaternion(new THREE.Quaternion());
       arm.quaternion.premultiply(qp.clone().invert().multiply(rot).multiply(qp));
