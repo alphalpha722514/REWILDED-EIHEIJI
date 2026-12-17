@@ -37,11 +37,14 @@ INIT = r"""
   const slash=btn('parSlashV',()=>'斬撃エフェクト：'+['0 前の F2','1 弧を長く','2 体越し・強い縁','3 ＋はっきりした命中の印','4 三日月の弧'][PAR_SLASH.v]+(PAR_SLASH.v===%SV%?'（採用）':''),()=>{ PAR_SLASH.v=(PAR_SLASH.v+1)%5; });
   const aim=btn('parAimV',()=>'照準の補助：'+(AIM_AST.v?'微強化（届く範囲の獣は 50°）':'前の補助（40°）'),()=>{ AIM_AST.v=AIM_AST.v?0:1; });
   if(OPT.includes('clav')) btn('parClavV',()=>'骨格：'+(!PAR_CLAV.on?'現行':PAR_CLAV.keepWrist?'鎖骨あり（手首を保つ）':'鎖骨あり（腕ごと動く）'),()=>{ if(!PAR_CLAV.on){ PAR_CLAV.on=true; PAR_CLAV.keepWrist=true; } else if(PAR_CLAV.keepWrist) PAR_CLAV.keepWrist=false; else { PAR_CLAV.on=false; PAR_CLAV.keepWrist=true; } });
-  if(OPT.includes('n2')){ // PA-R Phase N2-W：C 重量と C-W1 を同じ条件で比較する。保存しない。
+  if(OPT.includes('n2')){ // PA-R Phase N2-P：現行 C-W1 と改良試作を同じ条件で比較する。保存しない。
     const C={v:3,link:'B',connect:.18,fx:2,gh:2,snd:2,hol:0};
-    const CW1={...C,v:6,hol:1,fx:4}; // 2026-12-16（Claude の比較の後）：C-W1 の組み合わせは動き v6・鞘の逃がし・重量の弧 fx 4
-    const cName='C重量原版（総監督の選択）', cw1Name='C重量改良版（C-W1）';
-    const MV={0:'基準（今の2段目。体の左手へ持ち替わる）',1:'前回の候補 D の動き（A 連続）',4:"改良候補 A' 切り上げ",5:"A'' 切り上げ＋腰と胸を大きく回す",2:'B 鋭さ（前回の比較案）',3:'C 重量（原版）',6:'C-W1 重量改良'}, ORD=[4,5,1,0,2,3,6];
+    const CW1={...C,v:6,hol:1,fx:4};
+    const CW1P={...CW1,v:9};
+    const cName='C重量原版（総監督の選択）', cw1Name='現行 C-W1', cw1pName='C-W1-P（改良）';
+    const MV={0:'基準（今の2段目。体の左手へ持ち替わる）',1:'前回の候補 D の動き（A 連続）',4:"改良候補 A' 切り上げ",5:"A'' 切り上げ＋腰と胸を大きく回す",2:'B 鋭さ（前回の比較案）',3:'C 重量（原版）',6:'C-W1 重量改良',
+      7:'C-W1-P 手首の制動',8:'C-W1-F 左足の踏み込み',9:'C-W1-PF 手首＋左足'};
+    const ORD=[4,5,1,0,2,3,6,7,8,9];
     const L={A:'A 今の時刻（0.16秒）で移る',B:'B 1段目の振りを見せてから移る',C:'C 今の時刻のまま1段目の振り出しを挟む（前回の比較案）'};
     const fx4=typeof P2_FX4==='undefined'?null:P2_FX4;
     const fx4Parts=fx4?[fx4.tail,fx4.mark,fx4.night]:[];
@@ -53,22 +56,24 @@ INIT = r"""
     box.append(status,details);
     const devRow=details.querySelector('.btns');
     devRow.append(slash,aim);
-    const cBtn=btn('parN2C',()=>cName,()=>apply(C));
+    const cBtn=btn('parN2C',()=>cName,()=>apply(C),devRow);
     const cw1Btn=btn('parN2CW1',()=>cw1Name,()=>apply(CW1));
+    const cw1pBtn=btn('parN2CW1P',()=>cw1pName,()=>apply(CW1P));
     const labs=[];
     const lb=(id,lab,fn)=>{ const b=btn(id,lab,()=>{ fn(); relabel(); },devRow); labs.push([b,lab]); };
     const matches=preset=>Object.entries(preset).every(([key,value])=>PAR_N2[key]===value)&&
-      (preset!==CW1||!!fx4&&fx4Parts.every(part=>part.on===1));
+      (preset.fx!==4||!!fx4&&fx4Parts.every(part=>part.on===1));
     function relabel(){
       for(const [b,lab] of labs) b.textContent=lab();
-      const isC=matches(C), isCW1=matches(CW1);
+      const isC=matches(C), isCW1=matches(CW1), isCW1P=matches(CW1P);
       cBtn.setAttribute('aria-pressed',String(isC));
       cw1Btn.setAttribute('aria-pressed',String(isCW1));
-      status.textContent='現在：'+(isC?cName:isCW1?cw1Name:'開発者用の設定（'+MV[PAR_N2.v]+'）');
+      cw1pBtn.setAttribute('aria-pressed',String(isCW1P));
+      status.textContent='現在：'+(isC?cName:isCW1?cw1Name:isCW1P?cw1pName:'開発者用の設定（'+MV[PAR_N2.v]+'）');
     }
     function apply(preset){
       Object.assign(PAR_N2,preset);
-      if(preset===C||preset===CW1) for(const part of fx4Parts) part.on=1;
+      if(preset===C||preset.fx===4) for(const part of fx4Parts) part.on=1;
       relabel();
     }
     lb('parN2V',()=>'2段目の動き：'+MV[PAR_N2.v],()=>{ PAR_N2.v=ORD[(ORD.indexOf(PAR_N2.v)+1)%ORD.length]; });
@@ -83,7 +88,7 @@ INIT = r"""
     }
     lb('parN2Gh',()=>'2段目の始まりの1段目の弧：'+['すぐ消す（前回）','止めたまま薄く消す','流しながら消す（改良）'][PAR_N2.gh],()=>{ PAR_N2.gh=(PAR_N2.gh+1)%3; });
     lb('parN2Snd',()=>'2段目の打撃音：'+['案C（1段目と同じ）','短く鋭い（比べる案）','少し重い（比べる案）'][PAR_N2.snd],()=>{ PAR_N2.snd=(PAR_N2.snd+1)%3; });
-    lb('parN2Hol',()=>'鞘の逃がし（C-W1 のみ）：'+(PAR_N2.hol?'あり':'なし'),()=>{ PAR_N2.hol=PAR_N2.hol?0:1; });
+    lb('parN2Hol',()=>'鞘の逃がし（C-W1 系のみ）：'+(PAR_N2.hol?'あり':'なし'),()=>{ PAR_N2.hol=PAR_N2.hol?0:1; });
     btn('parN2A',()=>'基準版にする（今の2段目・今のつなぎ）',()=>apply({v:0,link:'A'}),devRow);
     btn('parN2Prev',()=>'前回の候補 D にする（A 連続・つなぎ B 0.20秒・前回の弧）',()=>apply({v:1,link:'B',connect:.20,fx:3,snd:0,gh:0,hol:0}),devRow);
     btn('parN2D',()=>"前回の改良候補にする（A' 切り上げ・つなぎ B 0.18秒・返しの弧）",()=>apply({v:4,link:'B',connect:.18,fx:2,snd:0,gh:2,hol:0}),devRow);
