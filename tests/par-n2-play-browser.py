@@ -8,7 +8,9 @@
 - 本物の一時停止の画面（Escape）で A・B・C・D のボタンを押し、「再開」を押す。
 - 通常の描画の更新（requestAnimationFrame の frame）のまま、マウスの左クリックで攻撃する。
 - 命中・空振り・連打・遅い2回目を、案を何度も切り替えながら行う。
-- 2回流す：ブラウザーのふつうの requestAnimationFrame と、約 144Hz の画面のように速く呼ぶ requestAnimationFrame（1コマの時間が短く、揺れる）。
+- 2回流す：ブラウザーのふつうの requestAnimationFrame と、7ミリ秒ごとに呼ぶ requestAnimationFrame。
+  注意：画面のない Chromium（SwiftShader）は描くのが遅く、実際の1コマはどちらも約 110〜660ミリ秒（中央 約 140〜150）で揺れる。
+  本物の 144Hz にはならない（ゲームは長いコマを 0.05秒以下に分けて進める）。決まった 144Hz と揺れる刻みは tests/par-n2-browser.py の §10 で確かめる。
 - JavaScript の例外 0・「起動できませんでした」の画面が出ない・遊び続けられる（S.mode が playing）。
 - 空回りで合格しないように：2段目が出たこと、命中で敵の体力が減ったこと、B・D では手首の肘解きが実際に動いたことも確かめる。
 準備として ev で行うのは、敵を目の前に置いて動けなくすること（体力を多く）と、主人公の体力を戻すことだけ。攻撃・切り替え・再開は本物の入力。
@@ -36,16 +38,20 @@ ORDER = ['parN2CW1P', 'parN2B', 'parN2Cf', 'parN2F', 'parN2B', 'parN2F', 'parN2C
 WATCH = r"""(()=>{ window.__errs=[]; window.addEventListener('error',e=>{ window.__errs.push(String(e.error&&e.error.stack||e.message).slice(0,600)); });
   window.addEventListener('unhandledrejection',e=>{ window.__errs.push('rejection '+String(e.reason&&e.reason.stack||e.reason).slice(0,600)); });
   window.__seen={}; window.__act={n2:0,n2hit:0};
-  // 2026-12-17（Codex 第108回の指摘）：操作ごとにも数える（2段目が始まった回数・2段目の間に敵の体力が減った回数）
-  setInterval(()=>{ try{ const v=PAR_N2.v, s=window.__seen[v]||(window.__seen[v]={n2:0,fit:0,maxDeg:0,cross:0}); const id=P.atk&&P.atk.id; if(id==='N2'&&s.last!=='N2'){ s.n2++; window.__act.n2++; } s.last=id;
-    const e=enemies.find(o=>o.mode==='duel'&&!o.removed&&o.state!=='dead'); if(e){ if(id==='N2'&&window.__act.hp!=null&&e.hp<window.__act.hp) window.__act.n2hit++; window.__act.hp=e.hp; }
+  const seenOf=v=>window.__seen[v]||(window.__seen[v]={n2:0,n2hit:0,fit:0,maxDeg:0,cross:0});
+  // 2026-12-17（Codex 第108回の指摘）：操作ごとにも数える。画面のない Chromium は1コマが長く、時間ごとに見ると2段目を丸ごと見落とすので、
+  // P.atk に入る値を見る（読み書きはそのまま通す。ゲームの動きは変えない）
+  let atk=P.atk; Object.defineProperty(P,'atk',{configurable:true,enumerable:true,get(){ return atk; },set(v){ if(v&&v.id==='N2'&&(!atk||atk.id!=='N2')){ seenOf(PAR_N2.v).n2++; window.__act.n2++; } atk=v; }});
+  // 敵の体力も、減った時に2段目の間かどうかを数える（SETUP で付ける）
+  window.__hookHp=e=>{ if(e.__hpHook) return; e.__hpHook=1; let hp=e.hp; Object.defineProperty(e,'hp',{configurable:true,enumerable:true,get(){ return hp; },set(v){ if(v<hp&&atk&&atk.id==='N2'){ window.__act.n2hit++; seenOf(PAR_N2.v).n2hit++; } hp=v; }}); };
+  setInterval(()=>{ try{ const s=seenOf(PAR_N2.v);
     const b=pm.par93&&pm.par93.b97; if(b&&b.n2&&b.n2.wristFit&&b.wristFit&&b.wristFit.deg){ s.fit++; s.maxDeg=Math.max(s.maxDeg,Math.abs(b.wristFit.deg)); if(b.wristFit.t>=b.n2.wristFit.t[3]) s.cross++; } }catch(_){} },4);
   // 描画の1コマの時間（requestAnimationFrame の間隔）を記録する
   window.__dts=[]; let last=performance.now(); const tick=()=>{ const n=performance.now(); window.__dts.push(n-last); last=n; if(window.__dts.length<4000) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
   return true; })()"""
-FAST_RAF = "window.requestAnimationFrame=cb=>setTimeout(()=>cb(performance.now()),7);"  # 約 144Hz の画面（1コマ 7ミリ秒、描く時間しだいで揺れる）
+FAST_RAF = "window.requestAnimationFrame=cb=>setTimeout(()=>cb(performance.now()),7);"  # 7ミリ秒ごとに呼ぶ（実際の1コマは描く時間しだい。記録を出す）
 # 敵を目の前（1.9m。空振りの時は 9m）に置いて動けなくし、主人公の体力を戻す。返すのは、敵の方へ向けるクリックの画面の座標
-SETUP = r"""((far)=>{ const e=enemies.find(o=>o.mode==='duel'&&!o.removed&&o.state!=='dead'); if(!e) return null; e.maxHp=e.hp=99999; setState(e,'stun'); e.stunT=999;
+SETUP = r"""((far)=>{ const e=enemies.find(o=>o.mode==='duel'&&!o.removed&&o.state!=='dead'); if(!e) return null; window.__hookHp&&window.__hookHp(e); e.maxHp=e.hp=99999; setState(e,'stun'); e.stunT=999;
   P.hp=P.maxHp||P.hp; P.st=100; const d=far?9:1.9; e.x=P.x+Math.sin(P.facing)*d; e.z=P.z+Math.cos(P.facing)*d; if(e.mesh) e.mesh.position.set(e.x,e.mesh.position.y,e.z);
   // 照準はカーソルの光線と groundPlane（mouseGround）の交点の方向。その平面の上で向きの先の点のうち、画面の内側に映る最初の点を選ぶ
   const y=-groundPlane.constant, scr=a=>{ for(let d=2;d<80;d+=0.5){ const v=new THREE.Vector3(P.x+Math.sin(a)*d,y,P.z+Math.cos(a)*d).project(camera); const sx=(v.x+1)/2*innerWidth, sy=(1-v.y)/2*innerHeight;
@@ -74,7 +80,7 @@ async def play(pg, perr, label):
             x, y = s['to']  # 空振りは敵を 9m 先（届かない所）へ置いて、同じく前へ振る
             top = await ev(pg, f"(document.elementFromPoint({x},{y})||{{}}).id")
             check(top == 'cv', f'{tag} {kind}：クリックする所はゲームの画面 #cv（{top}）')
-            await ev(pg, "(window.__act.n2=0, window.__act.n2hit=0, window.__act.hp=null, 0)")
+            await ev(pg, "(window.__act.n2=0, window.__act.n2hit=0, 0)")
             await pg.mouse.move(x, y)
             if kind == '連打':
                 for _ in range(8):
@@ -83,14 +89,16 @@ async def play(pg, perr, label):
                 await pg.mouse.click(x, y); await pg.wait_for_timeout(300); await pg.mouse.click(x, y)
             else:
                 await pg.mouse.click(x, y); await pg.wait_for_timeout(110); await pg.mouse.click(x, y)
-            await pg.wait_for_timeout(1000)
+            await pg.wait_for_timeout(1500)
             act = await ev(pg, "({n2:window.__act.n2,n2hit:window.__act.n2hit})")
             hp1 = await ev(pg, "(enemies.find(o=>o.mode==='duel'&&!o.removed&&o.state!=='dead')||{}).hp")
             check(act['n2'] >= 1, f'{tag} {kind}：この操作で2段目が出た（{act["n2"]}回）')
             if kind == '空振り':
                 check(hp1 == s['hp'] and act['n2hit'] == 0, f'{tag} 空振り：敵の体力は減らない（{s["hp"]}→{hp1}）')
             else:
-                check(hp1 is not None and hp1 < s['hp'] and act['n2hit'] >= 1, f'{tag} {kind}：2段目が当たって敵の体力が減った（{s["hp"]}→{hp1}・2段目の間に減った回数 {act["n2hit"]}）')
+                # 1段目の当たりで敵が押されたり、画面のない Chromium の1コマが長かったりして、2段目だけ外れることがある（例外とは関係ない）。
+                # 操作ごとには体力が減ったこと（どの段でも）を見て、2段目が当たったことは案ごとにまとめて見る（下）
+                check(hp1 is not None and hp1 < s['hp'], f'{tag} {kind}：敵の体力が減った（{s["hp"]}→{hp1}・2段目の間に減った回数 {act["n2hit"]}）')
             r = await state(pg)
             check(not r['fatal'] and r['mode'] == 'playing' and not r['errs'] and not perr,
                   f'{tag} {kind}：例外なし・「起動できませんでした」の画面なし・遊び続けている {r} {perr[:1]}')
@@ -99,7 +107,8 @@ async def play(pg, perr, label):
     print(f'記録 {label}：描画の1コマの時間（ミリ秒）{dts}・肘を回したまま 0.30秒を越えたのを見たコマ B {(seen.get("10") or {}).get("cross")}・D {(seen.get("12") or {}).get("cross")}（4ミリ秒ごとに見た数。合否には使わない）', flush=True)
     for v, name in ((7, 'A'), (10, 'B'), (11, 'C'), (12, 'D')):
         s = seen.get(str(v)) or {}
-        check(s.get('n2', 0) >= 4, f'{label} {name}（v{v}）：2段目が出た（{s.get("n2", 0)}回）')
+        check(s.get('n2', 0) >= 8, f'{label} {name}（v{v}）：2段目が出た（{s.get("n2", 0)}回）')
+        check(s.get('n2hit', 0) >= 1, f'{label} {name}（v{v}）：2段目が当たった（{s.get("n2hit", 0)}回）')
         if v in (10, 12):
             check(s.get('fit', 0) > 0 and s.get('maxDeg', 0) > 5, f'{label} {name}（v{v}）：手首の肘解きが実際に動いた（最大 {s.get("maxDeg")}°）')
         else:
@@ -109,7 +118,7 @@ async def play(pg, perr, label):
 async def main():
     async with async_playwright() as pw:
         b = await pw.chromium.launch(chromium_sandbox=os.environ.get('SHOP_CHROMIUM_SANDBOX') != '0', args=ARGS)
-        for label, fast in (('ふつうの描画', False), ('約144Hz の描画', True)):
+        for label, fast in (('ふつうの描画', False), ('速く呼ぶ描画', True)):
             ctx, pg, perr = await start(b, ROOT, 1280, 720, 'duel1', preview='par-n2')
             if fast:
                 await pg.evaluate(f"()=>{{{FAST_RAF}}}")
