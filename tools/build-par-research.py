@@ -40,8 +40,8 @@ INIT = r"""
   if(OPT.includes('n2')){ // PA-R Phase N2-P：現行 C-W1 と改良試作を同じ条件で比較する。保存しない。
     const C={v:3,link:'B',connect:.18,fx:2,gh:2,snd:2,hol:0};
     const CW1={...C,v:6,hol:1,fx:4};
-    const CW1P={...CW1,v:9};
-    const cName='C重量原版（総監督の選択）', cw1Name='現行 C-W1', cw1pName='C-W1-P（改良）';
+    const CW1P={...CW1,v:7}; // 2026-12-17（Claude の測定の後）：改良は手首の制動だけ（v7）。左足の踏み込み（v8・v9）は戦闘カメラから違いがはっきりせず、開発者用の比較に残す
+    const cName='C重量原版（総監督の選択）', cw1Name='現行 C-W1', cw1pName='C-W1-P（改良：手首の制動）';
     const MV={0:'基準（今の2段目。体の左手へ持ち替わる）',1:'前回の候補 D の動き（A 連続）',4:"改良候補 A' 切り上げ",5:"A'' 切り上げ＋腰と胸を大きく回す",2:'B 鋭さ（前回の比較案）',3:'C 重量（原版）',6:'C-W1 重量改良',
       7:'C-W1-P 手首の制動',8:'C-W1-F 左足の踏み込み',9:'C-W1-PF 手首＋左足'};
     const ORD=[4,5,1,0,2,3,6,7,8,9];
@@ -92,7 +92,7 @@ INIT = r"""
     btn('parN2A',()=>'基準版にする（今の2段目・今のつなぎ）',()=>apply({v:0,link:'A'}),devRow);
     btn('parN2Prev',()=>'前回の候補 D にする（A 連続・つなぎ B 0.20秒・前回の弧）',()=>apply({v:1,link:'B',connect:.20,fx:3,snd:0,gh:0,hol:0}),devRow);
     btn('parN2D',()=>"前回の改良候補にする（A' 切り上げ・つなぎ B 0.18秒・返しの弧）",()=>apply({v:4,link:'B',connect:.18,fx:2,snd:0,gh:2,hol:0}),devRow);
-    apply(CW1);
+    apply(CW1P);
   }
   if(OPT.includes('cam')) btn('parCamV',()=>'カメラ：'+({0:'A 前の真後ろ','-25':'B 左後方25°','25':'C 右後方25°（採用）'}[CAM_CMP.yawOff]),()=>{ CAM_CMP.yawOff={0:-25,'-25':25,25:0}[CAM_CMP.yawOff]; });
   const anchor=document.getElementById('n1Cmp'); const resp=document.getElementById('combatRespawn'); const area=resp&&resp.closest('.btns'); // 2026-12-15：1段目の比較は開発者用の欄へ移ったので、出し直しのボタンの欄の前に置く

@@ -12437,16 +12437,15 @@ P2_SET[5]={name:"A'' 腰で返す",swingN:[-.15,-.92,.37],plan:P2_SET[1].plan,
 P2_SET[6]=Object.assign({},P2_SET[3],{name:'C-W1 重量改良',
   plan:Object.assign({},P2_SET[3].plan,{L:[Object.assign({},P2_SET[3].plan.L[0],{dz:.03})]}),
   K:Object.assign({},P2_SET[3].K,{bladeEl:[[.0167,-20],...P2_SET[3].K.bladeEl]})});
-P2_SET[7]=Object.assign({},P2_SET[6],{name:'C-W1-P 手首の制動',wristBrake:{t0:.22,t1:.32,k:.40}});
+P2_SET[7]=Object.assign({},P2_SET[6],{name:'C-W1-P 手首の制動',wristBrake:{t0:.22,t1:.42,k:.40}}); // 2026-12-17（Claude の測定の後）：t1 .32→.42。.32 では手首が戻る速さが1コマ 14°（約840°/秒、C-W1 の最大 430°/秒の2倍）で、制動ではなく「はね戻り」になった
+// 2026-12-17（Claude の測定の後、2回目）：Codex 第103回の最初の案（左足 dz .08・dx .015・h .09＋骨盤の前と沈み・胸の前傾）は、腕と頭の貫通 3.6cm（20Hz では武器と胴 6.0cm）が新しく出たので撤回した。
+// 骨盤の前と沈み・胸の前傾は C-W1 のまま（頭が腕の通り道へ出ないように）、左足への荷重（pelX）と、踏み出しそのもの（前へ・外へ・高く）と、左→右に分けた戻りだけにする。
 P2_SET[8]=Object.assign({},P2_SET[6],{name:'C-W1-F 左足の踏み込み',
   plan:Object.assign({},P2_SET[6].plan,{
-    L:[{t:[.02,.145],dz:.08,dx:.015,h:.09}],
+    L:[{t:[.02,.145],dz:.10,dx:.02,h:.10}],
     settleFeet:{L:{t:[.40,.54],h:.030},R:{t:[.54,.66],h:.022}}}),
   K:Object.assign({},P2_SET[6].K,{
-    pelZ:[[0,0],[.06,.05],[.14,.28],[.20,.38],[.30,.40],[.45,.37],[.62,.35]],
-    pelX:[[0,.03],[.08,.06],[.14,.06],[.20,-.02],[.30,-.06],[.45,-.02],[.62,0]],
-    pelY:[[0,-.12],[.06,-.06],[.12,-.055],[.18,-.17],[.26,-.18],[.40,-.10],[.62,0]],
-    chPit:[[0,4],[.10,-6],[.17,12],[.26,12],[.46,3],[.60,0]]})});
+    pelX:[[0,.03],[.08,.06],[.14,.06],[.20,-.02],[.30,-.06],[.45,-.02],[.62,0]]})});
 P2_SET[9]=Object.assign({},P2_SET[8],{name:'C-W1-PF 手首＋左足',wristBrake:P2_SET[7].wristBrake});
 const P2_CH=['pelX','pelZ','pelY','pelPit','pelYaw','pelRol','chPit','chYaw','chRol','frX','frZ','frE'];
 function p2On(a){ return !!a&&a.id==='N2'&&typeof PAR_N2!=='undefined'&&PAR_N2.v>0&&!!P2_SET[PAR_N2.v]&&PAR.on&&PAR_BODYE.on&&PAR_BODYE.v>=1&&P.weapon==='nata2'; }
