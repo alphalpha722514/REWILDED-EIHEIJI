@@ -12475,11 +12475,12 @@ P2_SET[12]={...P2_SET[11],name:'C-W1-P＋全身＋手首',wristFit:P2_SET[10].wr
 const P2_FREE_L1={
   baseV:11,
   wr:[[.040,[-.25,-.09,1.00]],[.080,[-.20,-.23,.96]],[.105,[-.22,-.19,.96]],
-    [.130,[-.25,-.15,.97]],[.155,[-.32,-.005,1.01]],[.185,[-.46,.37,1.075]],
+    [.130,[-.33,-.15,1.00]],[.155,[-.42,-.005,1.03]],[.185,[-.46,.37,1.075]], // 2026-12-18（Claude の測定）：第109回の .130 [-.25,-.15,.97]・.155 [-.32,-.005,1.01] は、振り下ろしで前腕が左腰の鞘に 4.8〜6.0cm 入ったので、体の左へ 0.08〜0.10m 寄せた
     [.218,[-.50,.62,1.07]],[.255,[-.47,.71,1.01]],[.300,[-.45,.635,.95]],
     [.370,[-.445,.49,.89]],[.460,[-.42,.305,.84]],[.540,[-.41,.19,.81]],[.620,[-.41,.13,.81]]],
   poleDeg:[[.040,195],[.080,230],[.105,275],[.130,322],[.150,354],[.178,391],
-    [.210,407],[.250,415],[.300,405],[.370,395],[.430,365],[.490,315],[.540,263],[.620,217]]
+    [.210,407],[.250,415],[.300,405],[.370,395],[.430,365],[.490,315],[.540,263],[.620,217]],
+  guardT:[.48,.70] // 2026-12-18（Claude の測定）：第109回の .540〜.620 では、構えへ戻る終わりで腕が速まって 3〜4コマで止まったので、渡す区間を広げて減速を 12コマへ
 };
 const P2_FREE_L1_D={...P2_FREE_L1,baseV:12};
 P2_SET[13]={...P2_SET[11],name:'L1 左腕の返し',freeL:P2_FREE_L1};
@@ -12634,8 +12635,9 @@ function p2FreeLPose(s,b,t,dt){
   const L=b.freeL, table=b.n2.freeL, sm=THREE.MathUtils.smoothstep;
   const bones=P2_FREE_L_BONES.map(name=>s.work[name]), [arm,fore,hand]=bones;
   if(!Number.isFinite(t)) return p2FreeLFail('nonfinite');
-  const guard=t>=.540?p2FreeLGuard(s,dt):null;
-  if(t>.620){
+  const [g0,g1]=table.guardT||[.540,.620]; // 構えへ渡す区間（2026-12-18：表で変えられるように）
+  const guard=t>=g0?p2FreeLGuard(s,dt):null;
+  if(t>g1){
     if(!p2FreeLFinite(...guard)) return p2FreeLFail('nonfinite');
     p2FreeLApply(bones,guard,'applied');
     return;
@@ -12648,7 +12650,7 @@ function p2FreeLPose(s,b,t,dt){
   const v=p97VCurve(wr,t,new THREE.Vector3());
   const w=origin.sub(shoulder).addScaledVector(L.right,v.x).addScaledVector(L.forward,v.y).addScaledVector(_p97.up,v.z);
   let deg=p97Curve(poles,t);
-  const entryWeight=1-sm(t,L.tEnter,.080), guardWeight=sm(t,.540,.620);
+  const entryWeight=1-sm(t,L.tEnter,.080), guardWeight=sm(t,g0,g1);
   const baseHand=new THREE.Euler().setFromQuaternion(hand.quaternion,'XYZ');
   const euler=baseHand.clone();
   euler.x-=.35*sm(t,.12,.21)*(1-sm(t,.37,.60));
