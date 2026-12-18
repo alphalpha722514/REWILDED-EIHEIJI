@@ -1,0 +1,11 @@
+{
+  "fps": 60,
+  "baseline": {"v": 12, "link": "B", "connect": 0.18, "fx": 4, "gh": 2, "snd": 2, "hol": 1},
+  "poses": [
+    {"id": "P0", "tick": 0, "xyzDeg": null},
+    {"id": "P1", "tick": 6, "xyzDeg": {"armR": [12, 20, 48], "foreR": [-67, 0, 0], "handR": [28, 8, 20]}},
+    {"id": "P2", "tick": 10, "xyzDeg": {"armR": [28, 10, 39], "foreR": [-59, 0, 0], "handR": [28, 8, 20]}},
+    {"id": "P3", "tick": 15, "xyzDeg": {"armR": [44, 19, 37], "foreR": [-60, 0, 0], "handR": [28, 8, 20]}},
+    {"id": "P4", "tick": 36, "xyzDeg": null}
+  ]
+}
