@@ -138,7 +138,7 @@ L1_TEST = r"""(()=>{
           }
           coverage.end ||= prev.active&&!a&&t>=.35&&t<=.48;
         }
-        coverage.guard ||= n2&&t>=.540&&t<=.620;
+        const gT=P2_SET[PAR_N2.v]?.freeL?.guardT||[.540,.620]; coverage.guard ||= n2&&t>=gT[0]&&t<=gT[1];
         coverage.tail ||= n2&&t>=.72&&t<=.78;
         coverage.after ||= !!prev?.n2&&!n2&&prev.t>=.72&&!a;
         prev={t,active,n2,arm,stop:S.hitstop};
@@ -158,10 +158,11 @@ L1_TEST = r"""(()=>{
   function isolate(){
     const cases=[];
     for(let v=0;v<=12;v++) cases.push({v});
-    cases.push({v:13,on:false},{v:13,weapon:'nata1'},{v:13,id:'N1'},{v:13,id:'N3'},{v:13,id:'NH1',kind:'heavy'});
+    cases.push({v:13,on:false},{v:13,weapon:'nata1'},{v:13,id:'N1'},{v:13,id:'N3'},{v:13,id:'NH1',kind:'heavy'},{v:13,id:'NH0',kind:'heavy'});
     return cases.map(c=>{
       reset(c.v,c);
       if(c.id==='N3'){ P.lastMv='N2'; P.lastMvEnd=S.time; }
+      else if(c.id==='NH1'){ P.lastMv='N1'; P.lastMvEnd=S.time; } // 2026-12-18（Claude）：1段目の直後の強攻撃（NH1）。前は直前の技を置かず NH0 が出ていた
       else if(!c.id||c.id!=='N1'&&!c.kind){ P.lastMv='N1'; P.lastMvEnd=S.time; }
       tryAttack(c.kind||'light',P.facing);
       const id=P.atk?.id;
@@ -184,7 +185,8 @@ L1_TEST = r"""(()=>{
         maxW=Math.max(maxW,hand.getWorldPosition(new THREE.Vector3()).sub(origin).distanceTo(solved.wrist));
         maxE=Math.max(maxE,fore.getWorldPosition(new THREE.Vector3()).sub(origin).distanceTo(solved.e));
       }
-      if(t>=.619&&t<=.621){
+      const g1=(b.n2.freeL.guardT||[.540,.620])[1]; // 2026-12-18（Claude）：構えへ渡す区間は表で決まる（L1 は .48〜.70）
+      if(t>=g1-1e-3&&t<=g1+.02){
         const qs=p2FreeLGuard(s,dt), ref=p2FreeLFkRef(arm,fore,hand,qs,b.freeL.forward,217);
         nearW=Math.max(nearW,hand.getWorldPosition(new THREE.Vector3()).sub(origin).distanceTo(ref.w));
         nearE=Math.max(nearE,fore.getWorldPosition(new THREE.Vector3()).sub(origin).distanceTo(ref.e));
@@ -194,7 +196,8 @@ L1_TEST = r"""(()=>{
       return solved;
     };
     const before=diagnostics();
-    try{ for(let i=0;i<400&&pm.par93?.b97?.t<.635;i++) f11Sim(.002); } finally { p2FreeLPose=saved; }
+    const gEnd=(P2_SET[PAR_N2.v]?.freeL?.guardT||[.540,.620])[1]+.015; // 2026-12-18（Claude）：前は .635 で止めていた（構えへ渡す区間の終わり .62 の後）
+    try{ for(let i=0;i<400&&pm.par93?.b97?.t<gEnd;i++) f11Sim(.002); } finally { p2FreeLPose=saved; }
     while(P.atk) f11Sim(1/120);
     keys.add('w');
     let earlyWalk=false;
@@ -292,7 +295,7 @@ async def check_l1(browser):
                 end = await ev(pg, 'window.__n2lTest.ending()')
                 check(end and end['n'] > 0 and max(end['maxW'], end['maxE']) <= .001, f'IK と表示の手首・肘が 1mm 以内 {end}')
                 check(end['guard'] and max(end['nearW'], end['nearE']) <= .001 and end['guardQ'] <= .5,
-                      f'.620秒の構えへ手首・肘 1mm、回転 .5° 以内でつながる {end}')
+                      f'構えへ渡す区間の終わり（L1 は .70秒）で構えへ手首・肘 1mm、回転 .5° 以内でつながる {end}')
                 check(end['earlyWalk'] and end['exit'] > 0 and end['cleared'], f'歩き出しの出口 IK と消去 {end}')
                 for r in await ev(pg, 'window.__n2lTest.degeneracies()'):
                     fail = r['test'] in ('zero length', 'nonfinite', 'double degeneration')
