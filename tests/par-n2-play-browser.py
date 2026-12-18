@@ -5,8 +5,8 @@
 総監督の PC で「B 手首の肘解き」を選んで2段目を出すと「起動できませんでした」の画面になった不具合（09d1f21）の再発を防ぐ。
 今までの tests/par-n2-browser.py は F11.hold・tryAttack()・f11Sim() で、決まった刻み（20/30/60/120Hz）で流していた。
 このテストは、それを使わない：
-- 本物の一時停止の画面（Escape）で A・B・C・D のボタンを押し、「再開」を押す。
-- 通常の描画の更新（requestAnimationFrame の frame）のまま、マウスの左クリックで攻撃する。
+- 本物の一時停止の画面で D・L1 と開発者欄の A・B・C・D＋L1 を選び、「再開」を押す。
+- 通常の描画の更新のまま、マウスの左クリックまたはタッチの攻撃ボタンで攻撃する。
 - 命中・空振り・連打・遅い2回目を、案を何度も切り替えながら行う。
 - 2回流す：ブラウザーのふつうの requestAnimationFrame と、7ミリ秒ごとに呼ぶ requestAnimationFrame。
   注意：画面のない Chromium（SwiftShader）は描くのが遅く、実際の1コマはどちらも約 110〜660ミリ秒（中央 約 140〜150）で揺れる。
@@ -32,8 +32,11 @@ def check(ok, msg):
         raise SystemExit(f'不合格 {msg}')
 
 
-BTN = {'parN2CW1P': (7, 'A 現行'), 'parN2B': (10, 'B 手首'), 'parN2Cf': (11, 'C 全身'), 'parN2F': (12, 'D 全身＋手首')}
-ORDER = ['parN2CW1P', 'parN2B', 'parN2Cf', 'parN2F', 'parN2B', 'parN2F', 'parN2CW1P', 'parN2Cf', 'parN2F', 'parN2B']
+BTN = {'parN2CW1P': (7, 'A 現行'), 'parN2B': (10, 'B 手首'), 'parN2Cf': (11, 'C 全身'),
+       'parN2F': (12, 'D 比較基準'), 'parN2L1': (13, 'L1 左腕の改良'), 'parN2L1D': (14, 'D＋L1')}
+ORDER = ['parN2CW1P', 'parN2F', 'parN2L1', 'parN2B', 'parN2Cf', 'parN2L1D', 'parN2CW1P',
+         'parN2F', 'parN2B', 'parN2F', 'parN2CW1P', 'parN2Cf', 'parN2F', 'parN2B', 'parN2L1D', 'parN2L1']
+MAIN = ('parN2F', 'parN2L1')
 # 例外と致命的な画面を記録する。2段目・手首の肘解き・敵の体力は 4ミリ秒ごとに見る（描画の更新には手を入れない）
 WATCH = r"""(()=>{ window.__errs=[]; window.addEventListener('error',e=>{ window.__errs.push(String(e.error&&e.error.stack||e.message).slice(0,600)); });
   window.addEventListener('unhandledrejection',e=>{ window.__errs.push('rejection '+String(e.reason&&e.reason.stack||e.reason).slice(0,600)); });
@@ -42,6 +45,9 @@ WATCH = r"""(()=>{ window.__errs=[]; window.addEventListener('error',e=>{ window
   // 2026-12-17（Codex 第108回の指摘）：操作ごとにも数える。画面のない Chromium は1コマが長く、時間ごとに見ると2段目を丸ごと見落とすので、
   // P.atk に入る値を見る（読み書きはそのまま通す。ゲームの動きは変えない）
   let atk=P.atk; Object.defineProperty(P,'atk',{configurable:true,enumerable:true,get(){ return atk; },set(v){ if(v&&v.id==='N2'&&(!atk||atk.id!=='N2')){ seenOf(PAR_N2.v).n2++; window.__act.n2++; } atk=v; }});
+  let dodge=P.dodge; window.__dodges=0;
+  Object.defineProperty(P,'dodge',{configurable:true,enumerable:true,get(){ return dodge; },
+    set(v){ if(v&&!dodge) window.__dodges++; dodge=v; }});
   // 敵の体力も、減った時に2段目の間かどうかを数える（SETUP で付ける）
   window.__hookHp=e=>{ if(e.__hpHook) return; e.__hpHook=1; let hp=e.hp; Object.defineProperty(e,'hp',{configurable:true,enumerable:true,get(){ return hp; },set(v){ if(v<hp&&atk&&atk.id==='N2'){ window.__act.n2hit++; seenOf(PAR_N2.v).n2hit++; } hp=v; }}); };
   setInterval(()=>{ try{ const s=seenOf(PAR_N2.v);
@@ -63,34 +69,64 @@ async def state(pg):
     return await ev(pg, "({fatal:!$('fatal').hidden,mode:S.mode,errs:window.__errs.slice(0,3),v:PAR_N2.v})")
 
 
-async def play(pg, perr, label):
-    for k, btn in enumerate(ORDER):
+async def play(pg, perr, label, touch=False):
+    order = list(BTN) if touch else ORDER
+
+    async def button(selector):
+        if touch:
+            await pg.locator(selector).tap()
+        else:
+            await pg.locator(selector).click()
+
+    for k, btn in enumerate(order):
         v, name = BTN[btn]
         tag = f'{label} {k + 1}回目 {name}'
-        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(250)
-        check(await ev(pg, "!$('pause').hidden&&S.mode==='paused'"), f'{tag}：Escape で一時停止の画面が開く')
-        await pg.locator('#' + btn).click()
+        if touch:
+            await button('#tbPause')
+        else:
+            await pg.keyboard.press('Escape')
+        await pg.wait_for_timeout(250)
+        check(await ev(pg, "!$('pause').hidden&&S.mode==='paused'"), f'{tag}：一時停止の画面が開く')
+        if btn not in MAIN and not await ev(pg, "$('parN2DevCmp').open"):
+            await button('#parN2DevCmp > summary')
+        elif btn in MAIN and await ev(pg, "$('parN2DevCmp').open"):
+            await button('#parN2DevCmp > summary')
+        await button('#' + btn)
         st = await ev(pg, "({v:PAR_N2.v,st:$('parN2Status').textContent})")
         check(st['v'] == v and name.split()[0] in st['st'], f'{tag}：ボタンで案が切り替わる {st}')
-        await pg.locator('#btnResume').click(); await pg.wait_for_timeout(250)
+        await button('#btnResume'); await pg.wait_for_timeout(250)
         check(await ev(pg, "S.mode==='playing'&&$('pause').hidden"), f'{tag}：「再開」で遊びに戻る')
         for kind in ('命中', '空振り', '連打', '遅い2回目'):
             s = await ev(pg, f"({SETUP})({'true' if kind == '空振り' else 'false'})")
-            check(s is not None and s['to'], f'{tag} {kind}：決闘の敵がいて、クリックする所が画面の中にある {s}')
-            x, y = s['to']  # 空振りは敵を 9m 先（届かない所）へ置いて、同じく前へ振る
-            top = await ev(pg, f"(document.elementFromPoint({x},{y})||{{}}).id")
-            check(top == 'cv', f'{tag} {kind}：クリックする所はゲームの画面 #cv（{top}）')
-            await ev(pg, "(window.__act.n2=0, window.__act.n2hit=0, 0)")
-            await pg.mouse.move(x, y)
+            check(s is not None and (touch or s['to']), f'{tag} {kind}：決闘の敵と攻撃の入力位置 {s}')
+            if touch:
+                top = await ev(pg, "(()=>{ const r=$('tbAtk').getBoundingClientRect(); return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.id; })()")
+                check(top == 'tbAtk', f'{tag} {kind}：タッチ位置は攻撃ボタン（{top}）')
+            else:
+                x, y = s['to']
+                top = await ev(pg, f"(document.elementFromPoint({x},{y})||{{}}).id")
+                check(top == 'cv', f'{tag} {kind}：クリックする所はゲームの画面 #cv（{top}）')
+                await pg.mouse.move(x, y)
+            before = await ev(pg, "(window.__act.n2=0,window.__act.n2hit=0,PAR_N2_FREEL_STAT.applied)")
+
+            async def attack():
+                if touch:
+                    await button('#tbAtk')
+                else:
+                    await pg.mouse.click(x, y)
+
             if kind == '連打':
                 for _ in range(8):
-                    await pg.mouse.click(x, y); await pg.wait_for_timeout(45)
-            elif kind == '遅い2回目':
-                await pg.mouse.click(x, y); await pg.wait_for_timeout(300); await pg.mouse.click(x, y)
+                    await attack()
+                    await pg.wait_for_timeout(45)
             else:
-                await pg.mouse.click(x, y); await pg.wait_for_timeout(110); await pg.mouse.click(x, y)
+                await attack()
+                await pg.wait_for_timeout(300 if kind == '遅い2回目' else 110)
+                await attack()
             await pg.wait_for_timeout(1500)
             act = await ev(pg, "({n2:window.__act.n2,n2hit:window.__act.n2hit})")
+            applied = await ev(pg, "PAR_N2_FREEL_STAT.applied") - before
+            check((applied > 0 if v in (13, 14) else applied == 0), f'{tag} {kind}：L1 の実適用コマ {applied}')
             hp1 = await ev(pg, "(enemies.find(o=>o.mode==='duel'&&!o.removed&&o.state!=='dead')||{}).hp")
             check(act['n2'] >= 1, f'{tag} {kind}：この操作で2段目が出た（{act["n2"]}回）')
             if kind == '空振り':
@@ -102,16 +138,43 @@ async def play(pg, perr, label):
             r = await state(pg)
             check(not r['fatal'] and r['mode'] == 'playing' and not r['errs'] and not perr,
                   f'{tag} {kind}：例外なし・「起動できませんでした」の画面なし・遊び続けている {r} {perr[:1]}')
+        if v in (13, 14):
+            # 描画の速さで押す時刻が揺れるため、回避入力が受理されたことは状態への書き込みで確認する。
+            before = await ev(pg, 'window.__dodges')
+            await attack()
+            await pg.wait_for_timeout(110)
+            await attack()
+            if touch:
+                await button('#tbDodge')
+            else:
+                await pg.keyboard.press('Space')
+            await pg.wait_for_timeout(1200)
+            check(await ev(pg, 'window.__dodges') > before, f'{tag}：ゲーム入力で回避を開始')
+            if not touch:
+                start = await ev(pg, '[P.x,P.z]')
+                await attack()
+                await pg.wait_for_timeout(110)
+                await attack()
+                await pg.keyboard.down('w')
+                try:
+                    await pg.wait_for_timeout(1000)
+                finally:
+                    await pg.keyboard.up('w')
+                point = await ev(pg, '[P.x,P.z]')
+                check(sum((a-b)**2 for a,b in zip(start,point)) > .35**2, f'{tag}：攻撃後に移動入力で歩き出す')
+            r = await state(pg)
+            check(not r['fatal'] and r['mode'] == 'playing' and not r['errs'] and not perr,
+                  f'{tag}：回避・移動の後も例外なし・#fatal なし {r} {perr[:1]}')
     seen = await ev(pg, "JSON.parse(JSON.stringify(window.__seen))")
     dts = await ev(pg, "(()=>{ const d=window.__dts.slice(20).sort((a,b)=>a-b); return d.length?{n:d.length,med:+d[d.length>>1].toFixed(1),p90:+d[Math.floor(d.length*.9)].toFixed(1),max:+d[d.length-1].toFixed(1),min:+d[0].toFixed(1)}:null; })()")
     print(f'記録 {label}：描画の1コマの時間（ミリ秒）{dts}・肘を回したまま 0.30秒を越えたのを見たコマ B {(seen.get("10") or {}).get("cross")}・D {(seen.get("12") or {}).get("cross")}（4ミリ秒ごとに見た数。合否には使わない）', flush=True)
-    for v, name in ((7, 'A'), (10, 'B'), (11, 'C'), (12, 'D')):
+    for v, name in ((7, 'A'), (10, 'B'), (11, 'C'), (12, 'D'), (13, 'L1'), (14, 'D＋L1')):
         s = seen.get(str(v)) or {}
-        check(s.get('n2', 0) >= 8, f'{label} {name}（v{v}）：2段目が出た（{s.get("n2", 0)}回）')
+        check(s.get('n2', 0) >= (4 if touch else 8), f'{label} {name}（v{v}）：2段目が出た（{s.get("n2", 0)}回）')
         check(s.get('n2hit', 0) >= 1, f'{label} {name}（v{v}）：2段目が当たった（{s.get("n2hit", 0)}回）')
-        if v in (10, 12):
+        if v in (10, 12) or (v == 14 and not touch):
             check(s.get('fit', 0) > 0 and s.get('maxDeg', 0) > 5, f'{label} {name}（v{v}）：手首の肘解きが実際に動いた（最大 {s.get("maxDeg")}°）')
-        else:
+        elif v not in (10, 12, 14):
             check(not s.get('fit'), f'{label} {name}（v{v}）：手首の肘解きは動かない')
 
 
@@ -123,9 +186,14 @@ async def main():
             if fast:
                 await pg.evaluate(f"()=>{{{FAST_RAF}}}")
             await ev(pg, WATCH)
-            check(await ev(pg, "PAR_N2.v===7&&$('parN2Status').textContent.includes('A 現行')"), f'{label}：研究版は A 現行で始まる')
+            check(await ev(pg, "PAR_N2.v===12&&$('parN2Status').textContent.includes('D 比較基準')"), f'{label}：研究版は D 比較基準で始まる')
             await play(pg, perr, label)
             await ctx.close()
+        ctx, pg, perr = await start(b, ROOT, 844, 390, 'duel1', touch=True, preview='par-n2')
+        await ev(pg, '(enableTouch(), true)')
+        await ev(pg, WATCH)
+        await play(pg, perr, 'タッチ横画面', touch=True)
+        await ctx.close()
         await b.close()
     print(f'合格 第二段攻撃の研究版をふつうに遊ぶ（{len(results)}項目。画面のない Chromium・実機ではない）')
 
