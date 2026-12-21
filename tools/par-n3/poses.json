@@ -1,0 +1,83 @@
+{
+  "fps": 60,
+  "baseline": {"v":12,"link":"B","connect":0.18,"fx":4,"gh":2,"snd":2,"hol":1},
+  "scenario": {"pressAt":0.05,"distance":1.9,"targetX":0,"follow":false},
+  "coordinates": {
+    "meters": "[身体の左+, 上+, 攻撃の前+]。bodyM はゲームの現在位置の地面から骨盤骨原点まで。足のつま先はN3開始位置を基準にした支持点",
+    "degrees": "骨盤・胸の回転順 YXZ。頭は攻撃方向相対の世界向き。刃の方位は前0・左+、仰角は上+、roll は刃の長軸まわり",
+    "sides": "right は体の右（コードL）、left は体の左（コードR）。各手首の座標は現在位置基準、pole は肩→手首から肘が出る方角",
+    "anchors": "entry は切替直前のDから全15骨・握り・鞘を採取。guard は同じ場面で復帰済みの全15骨・握り・鞘を採取"
+  },
+  "poses": [
+    {"id":"P0","seconds":0},
+    {"id":"P1","seconds":0.1},
+    {"id":"P2","event":"firstHitstop"},
+    {"id":"P2b","seconds":0.16666666666666666},
+    {"id":"P3","seconds":0.25},
+    {"id":"P4","afterEndSeconds":0.13333333333333333}
+  ],
+  "A": {
+    "P0":{"anchor":"entry"},
+    "P1":{
+      "bodyM":[-0.04,-0.11,-0.02],"pelvisDeg":[8,-26,4],"chestDeg":[-7,-16,5],"headDeg":[-2,-5,0],
+      "right":{"wrist":[-0.65,1.09,0.1],"pole":[-0.48,-1,0.2],"blade":[-113,-14,5]},
+      "left":{"wrist":[0.35,0.86,0.29],"pole":[0.92,-0.32,-0.36],"handDeg":[27,12,19]},
+      "rightFoot":{"toe":[-0.25,0.062,0.57],"yaw":-10,"pitch":-9},
+      "leftFoot":{"toe":[0.13,0.016,0.356],"yaw":0,"pitch":0},"sheathOffsetM":0.028
+    },
+    "P2":{
+      "bodyM":[-0.06,-0.11,0.07],"pelvisDeg":[12,-7,3],"chestDeg":[-3,-12,9],"headDeg":[-2,-2,1],
+      "right":{"wrist":[-0.58,1.19,0.37],"pole":[-0.53,-1,-0.31],"blade":[-75,-20,8]},
+      "left":{"wrist":[0.37,0.81,0.37],"pole":[0.96,-0.28,-0.38],"handDeg":[26,10,18]},
+      "rightFoot":{"toe":[-0.25,0.016,0.57],"yaw":-10,"pitch":0},
+      "leftFoot":{"toe":[0.13,0.016,0.356],"yaw":0,"pitch":14},"sheathOffsetM":0.02
+    },
+    "P2b":{
+      "bodyM":[-0.02,-0.1,0.06],"pelvisDeg":[10,22,-4],"chestDeg":[-4,19,-4],"headDeg":[-3,4,1],
+      "right":{"wrist":[0.16,1.24,0.67],"pole":[-0.52,-1,0.49],"blade":[20,9,-15]},
+      "left":{"wrist":[0.51,0.81,0.24],"pole":[0.91,-0.3,-0.38],"handDeg":[27,9,18]},
+      "rightFoot":{"toe":[-0.25,0.016,0.57],"yaw":-10,"pitch":0},
+      "leftFoot":{"toe":[0.13,0.016,0.356],"yaw":0,"pitch":22},"sheathOffsetM":0.013
+    },
+    "P3":{
+      "bodyM":[0.04,-0.13,0.01],"pelvisDeg":[7,36,-7],"chestDeg":[-8,26,-3],"headDeg":[1,8,0],
+      "right":{"wrist":[0.37,1.38,0.48],"pole":[-0.33,-1,0.76],"blade":[78,40,-18]},
+      "left":{"wrist":[0.54,0.8,0.13],"pole":[0.86,-0.38,-0.42],"handDeg":[30,10,19]},
+      "rightFoot":{"toe":[-0.25,0.016,0.57],"yaw":-10,"pitch":0},
+      "leftFoot":{"toe":[0.2,0.061,0.6],"yaw":0,"pitch":-9},"sheathOffsetM":0.004
+    },
+    "P4":{"anchor":"guard"}
+  },
+  "B": {
+    "P0":{"anchor":"entry"},
+    "P1":{
+      "bodyM":[-0.06,-0.16,-0.08],"pelvisDeg":[13,-34,7],"chestDeg":[-18,-12,-2],"headDeg":[-4,-5,-2],
+      "right":{"wrist":[-0.68,1.29,0.11],"pole":[-0.32,-0.84,-0.38],"blade":[-125,23,2]},
+      "left":{"wrist":[0.27,0.87,0.26],"pole":[0.93,-0.39,-0.22],"handDeg":[24,9,18]},
+      "rightFoot":{"toe":[-0.29,0.096,0.67],"yaw":-16,"pitch":-9},
+      "leftFoot":{"toe":[0.13,0.016,0.356],"yaw":0,"pitch":0},"sheathOffsetM":0.028
+    },
+    "P2":{
+      "bodyM":[-0.065,-0.2,0.1],"pelvisDeg":[17,11,-5],"chestDeg":[0,-19,13],"headDeg":[1,-1,2],
+      "right":{"wrist":[-0.43,1.34,0.34],"pole":[-0.4,-1,-0.23],"blade":[-68,-22,4]},
+      "left":{"wrist":[0.51,0.77,0.31],"pole":[0.93,-0.36,-0.27],"handDeg":[27,9,20]},
+      "rightFoot":{"toe":[-0.29,0.016,0.67],"yaw":-16,"pitch":0},
+      "leftFoot":{"toe":[0.13,0.016,0.356],"yaw":0,"pitch":14},"sheathOffsetM":0.02
+    },
+    "P2b":{
+      "bodyM":[0.035,-0.11,0.12],"pelvisDeg":[8,32,-9],"chestDeg":[-9,21,-8],"headDeg":[-3,5,1],
+      "right":{"wrist":[0.15,1.42,0.63],"pole":[-0.47,-1,0.54],"blade":[24,13,-11]},
+      "left":{"wrist":[0.59,0.79,0.32],"pole":[0.91,-0.38,-0.29],"handDeg":[29,10,21]},
+      "rightFoot":{"toe":[-0.29,0.016,0.67],"yaw":-16,"pitch":0},
+      "leftFoot":{"toe":[0.13,0.016,0.356],"yaw":0,"pitch":22},"sheathOffsetM":0.013
+    },
+    "P3":{
+      "bodyM":[0.09,-0.09,0.05],"pelvisDeg":[3,44,-5],"chestDeg":[-14,25,-10],"headDeg":[2,9,1],
+      "right":{"wrist":[0.43,1.49,0.5],"pole":[-0.33,-0.85,0.87],"blade":[83,49,-17]},
+      "left":{"wrist":[0.6,0.81,0.12],"pole":[0.87,-0.46,-0.27],"handDeg":[31,12,22]},
+      "rightFoot":{"toe":[-0.29,0.016,0.67],"yaw":-16,"pitch":0},
+      "leftFoot":{"toe":[0.23,0.079,0.61],"yaw":0,"pitch":-9},"sheathOffsetM":0.004
+    },
+    "P4":{"anchor":"guard"}
+  }
+}
