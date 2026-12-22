@@ -1,0 +1,60 @@
+{
+ "0": {
+  "worstMm": 0,
+  "bone": "foreR",
+  "meshOver": {}
+ },
+ "5": {
+  "worstMm": 0,
+  "bone": "foreL",
+  "meshOver": {}
+ },
+ "10": {
+  "worstMm": 0,
+  "bone": "armL",
+  "meshOver": {}
+ },
+ "15": {
+  "worstMm": 0,
+  "bone": "foreR",
+  "meshOver": {}
+ },
+ "20": {
+  "worstMm": 0,
+  "bone": "shinL",
+  "meshOver": {}
+ },
+ "box": [
+  {
+   "path": [
+    "Group",
+    "chest",
+    "body"
+   ],
+   "visible": true,
+   "matVisible": true,
+   "colorWrite": true,
+   "opacity": 1,
+   "transparent": false,
+   "type": "MeshToonMaterial",
+   "layers": 1,
+   "userData": [],
+   "geomType": "BoxGeometry"
+  },
+  {
+   "path": [
+    "Group",
+    "body"
+   ],
+   "visible": false,
+   "matVisible": true,
+   "colorWrite": true,
+   "opacity": 1,
+   "transparent": false,
+   "type": "MeshToonMaterial",
+   "layers": 1,
+   "userData": [],
+   "geomType": "BoxGeometry"
+  }
+ ]
+}
