@@ -1,0 +1,135 @@
+{
+  "map": {
+    "cellM": 0.05,
+    "states": 293,
+    "tipCells": 292,
+    "cellsWithMultipleStates": 1,
+    "example": {
+      "cell": [
+        -7,
+        25,
+        -27
+      ],
+      "states": [
+        "p1693",
+        "p2522"
+      ],
+      "tipDistanceM": 0.034829625216538034,
+      "maxJointDeg": 45.74431302804856,
+      "boneIndex": 1,
+      "roles": [
+        {
+          "load": false,
+          "front": false,
+          "finish": false
+        },
+        {
+          "load": false,
+          "front": false,
+          "finish": false
+        }
+      ],
+      "support": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    "supportCounts": {
+      "0,1": 272,
+      "1": 10,
+      "0": 11
+    },
+    "bladeBaseBoundsXYZ": [
+      [
+        -1.27070496,
+        0.68285983
+      ],
+      [
+        0.55889799,
+        1.84861822
+      ],
+      [
+        -1.06643665,
+        1.07588164
+      ]
+    ],
+    "bladeTipBoundsXYZ": [
+      [
+        -1.75234008,
+        1.14879326
+      ],
+      [
+        0.13841164,
+        2.34255782
+      ],
+      [
+        -1.53745082,
+        1.54269001
+      ]
+    ]
+  },
+  "paths": {
+    "strict-edge": {
+      "overAtStart": [],
+      "aboveLimitAgainAfterClearing": {}
+    },
+    "between-valid-endpoints": {
+      "overAtStart": [],
+      "aboveLimitAgainAfterClearing": {}
+    },
+    "inlet-early": {
+      "overAtStart": [
+        "armL_head",
+        "loL_torso",
+        "upL_torso",
+        "weapon_torso"
+      ],
+      "aboveLimitAgainAfterClearing": {}
+    },
+    "inlet-normal": {
+      "overAtStart": [
+        "upL_torso",
+        "weapon_torso"
+      ],
+      "aboveLimitAgainAfterClearing": {}
+    },
+    "inlet-late": {
+      "overAtStart": [],
+      "aboveLimitAgainAfterClearing": {}
+    },
+    "timed-inlet-early": {
+      "overAtStart": [
+        "armL_head",
+        "loL_torso",
+        "upL_torso",
+        "weapon_torso"
+      ],
+      "aboveLimitAgainAfterClearing": {}
+    },
+    "timed-inlet-normal": {
+      "overAtStart": [
+        "upL_torso",
+        "weapon_torso"
+      ],
+      "aboveLimitAgainAfterClearing": {}
+    },
+    "timed-inlet-late": {
+      "overAtStart": [],
+      "aboveLimitAgainAfterClearing": {}
+    },
+    "load-to-finish": {
+      "overAtStart": [],
+      "aboveLimitAgainAfterClearing": {}
+    },
+    "front-to-finish": {
+      "overAtStart": [],
+      "aboveLimitAgainAfterClearing": {}
+    }
+  }
+}

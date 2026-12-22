@@ -1,0 +1,78 @@
+{
+ "chestRestY": -5.784,
+ "paths": {
+  "strict-edge": {
+   "frames": 25,
+   "over": 0,
+   "maxCm": 1.2,
+   "depthDiffVsChromium": 0,
+   "thresholdDiffVsChromium": 0
+  },
+  "between-valid-endpoints": {
+   "frames": 49,
+   "over": 8,
+   "maxCm": 3.6,
+   "depthDiffVsChromium": 0,
+   "thresholdDiffVsChromium": 0
+  },
+  "inlet-early": {
+   "frames": 45,
+   "over": 25,
+   "maxCm": 6,
+   "depthDiffVsChromium": 10,
+   "thresholdDiffVsChromium": 4
+  },
+  "inlet-normal": {
+   "frames": 44,
+   "over": 11,
+   "maxCm": 3.6,
+   "depthDiffVsChromium": 8,
+   "thresholdDiffVsChromium": 2
+  },
+  "inlet-late": {
+   "frames": 44,
+   "over": 14,
+   "maxCm": 2.4,
+   "depthDiffVsChromium": 1,
+   "thresholdDiffVsChromium": 0
+  },
+  "timed-inlet-early": {
+   "frames": 45,
+   "over": 25,
+   "maxCm": 6,
+   "depthDiffVsChromium": 10,
+   "thresholdDiffVsChromium": 4
+  },
+  "timed-inlet-normal": {
+   "frames": 44,
+   "over": 11,
+   "maxCm": 3.6,
+   "depthDiffVsChromium": 8,
+   "thresholdDiffVsChromium": 2
+  },
+  "timed-inlet-late": {
+   "frames": 44,
+   "over": 14,
+   "maxCm": 2.4,
+   "depthDiffVsChromium": 1,
+   "thresholdDiffVsChromium": 0
+  },
+  "load-to-finish": {
+   "frames": 48,
+   "over": 21,
+   "maxCm": 7.2,
+   "depthDiffVsChromium": 0,
+   "thresholdDiffVsChromium": 0
+  },
+  "front-to-finish": {
+   "frames": 51,
+   "over": 41,
+   "maxCm": 8.4,
+   "depthDiffVsChromium": 0,
+   "thresholdDiffVsChromium": 0
+  }
+ },
+ "total": 439,
+ "depthDiff": 38,
+ "thresholdDiff": 12
+}

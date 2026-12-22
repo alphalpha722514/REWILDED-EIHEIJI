@@ -1,0 +1,4396 @@
+{
+  "classification": "D",
+  "errors": [
+    "guard 姿勢・装備・肌精度、または 1.2cm の判定不一致",
+    "guard 対照の部位別深さが不一致",
+    "n3r-early-0667 姿勢・装備・肌精度、または 1.2cm の判定不一致",
+    "n3r-early-0667 対照の部位別深さが不一致",
+    "near-012 姿勢・装備・肌精度、または 1.2cm の判定不一致",
+    "near-012 対照の部位別深さが不一致",
+    "multikey-0 姿勢・装備・肌精度、または 1.2cm の判定不一致",
+    "multikey-10 姿勢・装備・肌精度、または 1.2cm の判定不一致",
+    "multikey-20 姿勢・装備・肌精度、または 1.2cm の判定不一致",
+    "lockey-0 姿勢・装備・肌精度、または 1.2cm の判定不一致",
+    "lockey-5 姿勢・装備・肌精度、または 1.2cm の判定不一致",
+    "lockey-10 姿勢・装備・肌精度、または 1.2cm の判定不一致",
+    "lockey-15 姿勢・装備・肌精度、または 1.2cm の判定不一致",
+    "lockey-20 姿勢・装備・肌精度、または 1.2cm の判定不一致",
+    "between-valid-endpoints 校正の差または画像不足",
+    "inlet-early 校正の差または画像不足",
+    "inlet-normal 校正の差または画像不足",
+    "inlet-late 校正の差または画像不足",
+    "timed-inlet-early 校正の差または画像不足",
+    "timed-inlet-normal 校正の差または画像不足",
+    "timed-inlet-late 校正の差または画像不足",
+    "load-to-finish 校正の差または画像不足",
+    "front-to-finish 校正の差または画像不足"
+  ],
+  "comparisons": {
+    "guard": {
+      "depth": {
+        "sheath_torso": [
+          0,
+          0.012
+        ]
+      },
+      "pointCounts": {
+        "sheath_torso": [
+          0,
+          2
+        ]
+      },
+      "classificationChanges": [],
+      "max": [
+        0,
+        0.012
+      ],
+      "bladeM": 6.667220102975371e-13,
+      "soleM": 0.0,
+      "footHeightM": 0.0,
+      "footTargetsM": 0.0,
+      "gearParents": true,
+      "gearPositionM": 0.0,
+      "gearLinearMax": 0.0,
+      "gridAndModel": false,
+      "skinM": 0.0,
+      "localPositionM": 0.0,
+      "localScale": 0.0,
+      "localRotation": 0.0,
+      "fine": {
+        "depth": {},
+        "pointCounts": {},
+        "classificationChanges": []
+      },
+      "site": {
+        "maxVertexTranslationResidualM": 0.0002873982541810896,
+        "maxAfterWeightResidualM": 2.3532484652940128e-12,
+        "comparedToOrigin": {
+          "depth": {},
+          "pointCounts": {},
+          "classificationChanges": []
+        }
+      },
+      "absoluteOffsetReplay": true
+    },
+    "n3r-early-0667": {
+      "depth": {
+        "loL_torso": [
+          0.096,
+          0.084
+        ]
+      },
+      "pointCounts": {
+        "loL_torso": [
+          67,
+          79
+        ],
+        "weapon_torso": [
+          178,
+          416
+        ]
+      },
+      "classificationChanges": [],
+      "max": [
+        0.108,
+        0.108
+      ],
+      "bladeM": 6.668915366236437e-13,
+      "soleM": 0.0,
+      "footHeightM": 0.0,
+      "footTargetsM": 0.0,
+      "gearParents": true,
+      "gearPositionM": 0.0,
+      "gearLinearMax": 0.0,
+      "gridAndModel": false,
+      "skinM": 0.0,
+      "localPositionM": 0.0,
+      "localScale": 0.0,
+      "localRotation": 0.0,
+      "fine": {
+        "depth": {
+          "weapon_torso": [
+            0.09,
+            0.096
+          ]
+        },
+        "pointCounts": {
+          "weapon_torso": [
+            150,
+            324
+          ]
+        },
+        "classificationChanges": []
+      },
+      "site": {
+        "maxVertexTranslationResidualM": 0.00028739825366282156,
+        "maxAfterWeightResidualM": 2.426252195613131e-12,
+        "comparedToOrigin": {
+          "depth": {},
+          "pointCounts": {},
+          "classificationChanges": []
+        }
+      },
+      "absoluteOffsetReplay": true
+    },
+    "near-012": {
+      "depth": {
+        "sheath_torso": [
+          0,
+          0.024
+        ]
+      },
+      "pointCounts": {
+        "sheath_torso": [
+          0,
+          50
+        ]
+      },
+      "classificationChanges": [
+        "sheath_torso"
+      ],
+      "max": [
+        0.012,
+        0.024
+      ],
+      "bladeM": 6.66888486972299e-13,
+      "soleM": 0.0,
+      "footHeightM": 0.0,
+      "footTargetsM": 0.0,
+      "gearParents": true,
+      "gearPositionM": 0.0,
+      "gearLinearMax": 0.0,
+      "gridAndModel": false,
+      "skinM": 0.0,
+      "localPositionM": 0.0,
+      "localScale": 0.0,
+      "localRotation": 0.0,
+      "fine": {
+        "depth": {},
+        "pointCounts": {},
+        "classificationChanges": []
+      },
+      "site": {
+        "maxVertexTranslationResidualM": 0.00028739825473796696,
+        "maxAfterWeightResidualM": 3.0023952540145223e-12,
+        "comparedToOrigin": {
+          "depth": {},
+          "pointCounts": {},
+          "classificationChanges": []
+        }
+      },
+      "absoluteOffsetReplay": true
+    },
+    "multikey-0": {
+      "depth": {
+        "loL_torso": [
+          0,
+          0.012
+        ],
+        "weapon_torso": [
+          0,
+          0.012
+        ]
+      },
+      "pointCounts": {
+        "loL_torso": [
+          0,
+          1
+        ],
+        "weapon_torso": [
+          0,
+          4
+        ]
+      },
+      "classificationChanges": [],
+      "max": [
+        0,
+        0.012
+      ],
+      "bladeM": 6.668142744906563e-13,
+      "soleM": 0.0,
+      "footHeightM": 0.0,
+      "footTargetsM": 0.0,
+      "gearParents": true,
+      "gearPositionM": 0.0,
+      "gearLinearMax": 0.0,
+      "gridAndModel": false,
+      "skinM": 0.0,
+      "localPositionM": 0.0,
+      "localScale": 0.0,
+      "localRotation": 0.0,
+      "fine": {
+        "depth": {
+          "weapon_torso": [
+            0,
+            0.006
+          ]
+        },
+        "pointCounts": {},
+        "classificationChanges": []
+      },
+      "site": {
+        "maxVertexTranslationResidualM": 0.0002873982549471737,
+        "maxAfterWeightResidualM": 2.859865508757455e-12,
+        "comparedToOrigin": {
+          "depth": {},
+          "pointCounts": {},
+          "classificationChanges": []
+        }
+      },
+      "absoluteOffsetReplay": true
+    },
+    "multikey-10": {
+      "depth": {},
+      "pointCounts": {},
+      "classificationChanges": [],
+      "max": [
+        0,
+        0
+      ],
+      "bladeM": 6.667785798971221e-13,
+      "soleM": 0.0,
+      "footHeightM": 0.0,
+      "footTargetsM": 0.0,
+      "gearParents": true,
+      "gearPositionM": 0.0,
+      "gearLinearMax": 0.0,
+      "gridAndModel": false,
+      "skinM": 0.0,
+      "localPositionM": 0.0,
+      "localScale": 0.0,
+      "localRotation": 0.0,
+      "fine": {
+        "depth": {},
+        "pointCounts": {},
+        "classificationChanges": []
+      },
+      "site": {
+        "maxVertexTranslationResidualM": 0.0002873982545836026,
+        "maxAfterWeightResidualM": 3.215963169539309e-12,
+        "comparedToOrigin": {
+          "depth": {},
+          "pointCounts": {},
+          "classificationChanges": []
+        }
+      },
+      "absoluteOffsetReplay": true
+    },
+    "multikey-20": {
+      "depth": {},
+      "pointCounts": {},
+      "classificationChanges": [],
+      "max": [
+        0,
+        0
+      ],
+      "bladeM": 6.667482179725627e-13,
+      "soleM": 0.0,
+      "footHeightM": 0.0,
+      "footTargetsM": 0.0,
+      "gearParents": true,
+      "gearPositionM": 0.0,
+      "gearLinearMax": 0.0,
+      "gridAndModel": false,
+      "skinM": 0.0,
+      "localPositionM": 0.0,
+      "localScale": 0.0,
+      "localRotation": 0.0,
+      "fine": {
+        "depth": {},
+        "pointCounts": {},
+        "classificationChanges": []
+      },
+      "site": {
+        "maxVertexTranslationResidualM": 0.00028739825519210835,
+        "maxAfterWeightResidualM": 2.461018682734562e-12,
+        "comparedToOrigin": {
+          "depth": {},
+          "pointCounts": {},
+          "classificationChanges": []
+        }
+      },
+      "absoluteOffsetReplay": true
+    },
+    "lockey-0": {
+      "depth": {
+        "weapon_torso": [
+          0,
+          0.012
+        ]
+      },
+      "pointCounts": {
+        "weapon_torso": [
+          0,
+          14
+        ]
+      },
+      "classificationChanges": [],
+      "max": [
+        0,
+        0.012
+      ],
+      "bladeM": 6.668142744906563e-13,
+      "soleM": 0.0,
+      "footHeightM": 0.0,
+      "footTargetsM": 0.0,
+      "gearParents": true,
+      "gearPositionM": 0.0,
+      "gearLinearMax": 0.0,
+      "gridAndModel": false,
+      "skinM": 0.0,
+      "localPositionM": 0.0,
+      "localScale": 0.0,
+      "localRotation": 0.0,
+      "fine": {
+        "depth": {
+          "weapon_torso": [
+            0.006,
+            0.012
+          ]
+        },
+        "pointCounts": {
+          "weapon_torso": [
+            0,
+            4
+          ]
+        },
+        "classificationChanges": []
+      },
+      "site": {
+        "maxVertexTranslationResidualM": 0.00028739825524908116,
+        "maxAfterWeightResidualM": 2.979573043312965e-12,
+        "comparedToOrigin": {
+          "depth": {},
+          "pointCounts": {},
+          "classificationChanges": []
+        }
+      },
+      "absoluteOffsetReplay": true
+    },
+    "lockey-5": {
+      "depth": {},
+      "pointCounts": {},
+      "classificationChanges": [],
+      "max": [
+        0,
+        0
+      ],
+      "bladeM": 6.666787576392745e-13,
+      "soleM": 0.0,
+      "footHeightM": 0.0,
+      "footTargetsM": 0.0,
+      "gearParents": true,
+      "gearPositionM": 0.0,
+      "gearLinearMax": 0.0,
+      "gridAndModel": false,
+      "skinM": 0.0,
+      "localPositionM": 0.0,
+      "localScale": 0.0,
+      "localRotation": 0.0,
+      "fine": {
+        "depth": {},
+        "pointCounts": {},
+        "classificationChanges": []
+      },
+      "site": {
+        "maxVertexTranslationResidualM": 0.00028739825407973334,
+        "maxAfterWeightResidualM": 3.0964038358761146e-12,
+        "comparedToOrigin": {
+          "depth": {},
+          "pointCounts": {},
+          "classificationChanges": []
+        }
+      },
+      "absoluteOffsetReplay": true
+    },
+    "lockey-10": {
+      "depth": {},
+      "pointCounts": {},
+      "classificationChanges": [],
+      "max": [
+        0.012,
+        0.012
+      ],
+      "bladeM": 6.668761865703138e-13,
+      "soleM": 0.0,
+      "footHeightM": 0.0,
+      "footTargetsM": 0.0,
+      "gearParents": true,
+      "gearPositionM": 0.0,
+      "gearLinearMax": 0.0,
+      "gridAndModel": false,
+      "skinM": 0.0,
+      "localPositionM": 0.0,
+      "localScale": 0.0,
+      "localRotation": 0.0,
+      "fine": {
+        "depth": {},
+        "pointCounts": {},
+        "classificationChanges": []
+      },
+      "site": {
+        "maxVertexTranslationResidualM": 0.000287398254324339,
+        "maxAfterWeightResidualM": 2.909771499543093e-12,
+        "comparedToOrigin": {
+          "depth": {},
+          "pointCounts": {},
+          "classificationChanges": []
+        }
+      },
+      "absoluteOffsetReplay": true
+    },
+    "lockey-15": {
+      "depth": {},
+      "pointCounts": {},
+      "classificationChanges": [],
+      "max": [
+        0,
+        0
+      ],
+      "bladeM": 6.668485030492361e-13,
+      "soleM": 0.0,
+      "footHeightM": 0.0,
+      "footTargetsM": 0.0,
+      "gearParents": true,
+      "gearPositionM": 0.0,
+      "gearLinearMax": 0.0,
+      "gridAndModel": false,
+      "skinM": 0.0,
+      "localPositionM": 0.0,
+      "localScale": 0.0,
+      "localRotation": 0.0,
+      "fine": {
+        "depth": {},
+        "pointCounts": {},
+        "classificationChanges": []
+      },
+      "site": {
+        "maxVertexTranslationResidualM": 0.00028739825417701035,
+        "maxAfterWeightResidualM": 2.956867541041496e-12,
+        "comparedToOrigin": {
+          "depth": {},
+          "pointCounts": {},
+          "classificationChanges": []
+        }
+      },
+      "absoluteOffsetReplay": true
+    },
+    "lockey-20": {
+      "depth": {},
+      "pointCounts": {},
+      "classificationChanges": [],
+      "max": [
+        0,
+        0
+      ],
+      "bladeM": 6.667912697170368e-13,
+      "soleM": 0.0,
+      "footHeightM": 0.0,
+      "footTargetsM": 0.0,
+      "gearParents": true,
+      "gearPositionM": 0.0,
+      "gearLinearMax": 0.0,
+      "gridAndModel": false,
+      "skinM": 0.0,
+      "localPositionM": 0.0,
+      "localScale": 0.0,
+      "localRotation": 0.0,
+      "fine": {
+        "depth": {},
+        "pointCounts": {},
+        "classificationChanges": []
+      },
+      "site": {
+        "maxVertexTranslationResidualM": 0.00028739825404163903,
+        "maxAfterWeightResidualM": 2.1886206006449593e-12,
+        "comparedToOrigin": {
+          "depth": {},
+          "pointCounts": {},
+          "classificationChanges": []
+        }
+      },
+      "absoluteOffsetReplay": true
+    }
+  },
+  "paths": {
+    "strict-edge": {
+      "samples": 25,
+      "nodeStrict": true,
+      "nodeTiming": true,
+      "nodeFailures": {},
+      "meshOver": 0,
+      "depthPairsChanged": 19,
+      "pointCountPairsChanged": 19,
+      "changes": [],
+      "firstOver": null,
+      "max": 0.012,
+      "shotCount": 3,
+      "strictUnderResearchConstraints": true
+    },
+    "between-valid-endpoints": {
+      "samples": 49,
+      "nodeStrict": false,
+      "nodeTiming": false,
+      "nodeFailures": {
+        "mesh": {
+          "count": 18,
+          "first": 0.1,
+          "last": 0.17083333
+        }
+      },
+      "meshOver": 8,
+      "depthPairsChanged": 21,
+      "pointCountPairsChanged": 26,
+      "changes": [
+        {
+          "t": 0.1,
+          "comparison": {
+            "depth": {
+              "loR_torso": [
+                0.024,
+                0.012
+              ]
+            },
+            "pointCounts": {
+              "loR_torso": [
+                5,
+                4
+              ]
+            },
+            "classificationChanges": [
+              "loR_torso"
+            ],
+            "max": [
+              0.024,
+              0.012
+            ],
+            "bladeM": 6.668571486864163e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.1375,
+          "comparison": {
+            "depth": {
+              "loR_torso": [
+                0.048,
+                0.012
+              ]
+            },
+            "pointCounts": {
+              "loR_torso": [
+                18,
+                4
+              ]
+            },
+            "classificationChanges": [
+              "loR_torso"
+            ],
+            "max": [
+              0.048,
+              0.012
+            ],
+            "bladeM": 6.669481282289599e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.14166667,
+          "comparison": {
+            "depth": {
+              "loR_torso": [
+                0.048,
+                0.012
+              ]
+            },
+            "pointCounts": {
+              "loR_torso": [
+                16,
+                3
+              ]
+            },
+            "classificationChanges": [
+              "loR_torso"
+            ],
+            "max": [
+              0.048,
+              0.012
+            ],
+            "bladeM": 6.66764308110379e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.14583333,
+          "comparison": {
+            "depth": {
+              "loR_torso": [
+                0.036,
+                0.012
+              ]
+            },
+            "pointCounts": {
+              "loR_torso": [
+                19,
+                1
+              ]
+            },
+            "classificationChanges": [
+              "loR_torso"
+            ],
+            "max": [
+              0.036,
+              0.012
+            ],
+            "bladeM": 6.667830528739063e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.15,
+          "comparison": {
+            "depth": {
+              "loR_torso": [
+                0.036,
+                0
+              ]
+            },
+            "pointCounts": {
+              "loR_torso": [
+                15,
+                0
+              ]
+            },
+            "classificationChanges": [
+              "loR_torso"
+            ],
+            "max": [
+              0.036,
+              0
+            ],
+            "bladeM": 6.668937453018192e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.15416667,
+          "comparison": {
+            "depth": {
+              "loR_torso": [
+                0.036,
+                0
+              ]
+            },
+            "pointCounts": {
+              "loR_torso": [
+                19,
+                0
+              ]
+            },
+            "classificationChanges": [
+              "loR_torso"
+            ],
+            "max": [
+              0.036,
+              0
+            ],
+            "bladeM": 6.66783977158278e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.15833333,
+          "comparison": {
+            "depth": {
+              "loR_torso": [
+                0.036,
+                0
+              ]
+            },
+            "pointCounts": {
+              "loR_torso": [
+                16,
+                0
+              ]
+            },
+            "classificationChanges": [
+              "loR_torso"
+            ],
+            "max": [
+              0.036,
+              0
+            ],
+            "bladeM": 6.668605773939836e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.1625,
+          "comparison": {
+            "depth": {
+              "loR_torso": [
+                0.036,
+                0
+              ]
+            },
+            "pointCounts": {
+              "loR_torso": [
+                15,
+                0
+              ]
+            },
+            "classificationChanges": [
+              "loR_torso"
+            ],
+            "max": [
+              0.036,
+              0
+            ],
+            "bladeM": 6.668087290171851e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.16666667,
+          "comparison": {
+            "depth": {
+              "loR_torso": [
+                0.024,
+                0
+              ]
+            },
+            "pointCounts": {
+              "loR_torso": [
+                14,
+                0
+              ]
+            },
+            "classificationChanges": [
+              "loR_torso"
+            ],
+            "max": [
+              0.024,
+              0
+            ],
+            "bladeM": 6.667052420214699e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.17083333,
+          "comparison": {
+            "depth": {
+              "loR_torso": [
+                0.024,
+                0
+              ]
+            },
+            "pointCounts": {
+              "loR_torso": [
+                12,
+                0
+              ]
+            },
+            "classificationChanges": [
+              "loR_torso"
+            ],
+            "max": [
+              0.024,
+              0
+            ],
+            "bladeM": 6.667567379603418e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        }
+      ],
+      "firstOver": 0.10416667,
+      "max": 0.036,
+      "shotCount": 5,
+      "strictUnderResearchConstraints": false
+    },
+    "inlet-early": {
+      "samples": 45,
+      "nodeStrict": false,
+      "nodeTiming": false,
+      "nodeFailures": {
+        "joints": {
+          "count": 41,
+          "first": 0,
+          "last": 0.0875
+        },
+        "mesh": {
+          "count": 25,
+          "first": 0,
+          "last": 0.05416667
+        },
+        "ik": {
+          "count": 9,
+          "first": 0.01041667,
+          "last": 0.02708333
+        }
+      },
+      "meshOver": 28,
+      "depthPairsChanged": 10,
+      "pointCountPairsChanged": 17,
+      "changes": [
+        {
+          "t": 0.02291667,
+          "comparison": {
+            "depth": {
+              "weapon_torso": [
+                0.012,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "weapon_torso": [
+                10,
+                28
+              ]
+            },
+            "classificationChanges": [
+              "weapon_torso"
+            ],
+            "max": [
+              0.048,
+              0.048
+            ],
+            "bladeM": 6.668503743956526e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.0875,
+          "comparison": {
+            "depth": {
+              "weapon_head": [
+                0.012,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "weapon_head": [
+                1,
+                7
+              ]
+            },
+            "classificationChanges": [
+              "weapon_head"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.668615408483953e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.09583333,
+          "comparison": {
+            "depth": {
+              "weapon_head": [
+                0.012,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "weapon_head": [
+                2,
+                8
+              ]
+            },
+            "classificationChanges": [
+              "weapon_head"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.668149214595572e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.1,
+          "comparison": {
+            "depth": {
+              "weapon_head": [
+                0.012,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "weapon_head": [
+                1,
+                7
+              ]
+            },
+            "classificationChanges": [
+              "weapon_head"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.668060949011304e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        }
+      ],
+      "firstOver": 0,
+      "max": 0.06,
+      "shotCount": 5,
+      "strictUnderResearchConstraints": false
+    },
+    "inlet-normal": {
+      "samples": 44,
+      "nodeStrict": false,
+      "nodeTiming": false,
+      "nodeFailures": {
+        "joints": {
+          "count": 31,
+          "first": 0,
+          "last": 0.06666667
+        },
+        "mesh": {
+          "count": 11,
+          "first": 0,
+          "last": 0.025
+        },
+        "ik": {
+          "count": 10,
+          "first": 0.01041667,
+          "last": 0.02916667
+        }
+      },
+      "meshOver": 11,
+      "depthPairsChanged": 27,
+      "pointCountPairsChanged": 34,
+      "changes": [
+        {
+          "t": 0.01458333,
+          "comparison": {
+            "depth": {
+              "weapon_torso": [
+                0.012,
+                0.024
+              ],
+              "sheath_torso": [
+                0,
+                0.012
+              ]
+            },
+            "pointCounts": {
+              "weapon_torso": [
+                6,
+                21
+              ],
+              "sheath_torso": [
+                0,
+                1
+              ]
+            },
+            "classificationChanges": [
+              "weapon_torso"
+            ],
+            "max": [
+              0.024,
+              0.024
+            ],
+            "bladeM": 6.668990313136075e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.01666667,
+          "comparison": {
+            "depth": {
+              "weapon_torso": [
+                0.012,
+                0.024
+              ],
+              "sheath_torso": [
+                0,
+                0.012
+              ]
+            },
+            "pointCounts": {
+              "weapon_torso": [
+                2,
+                7
+              ],
+              "sheath_torso": [
+                0,
+                1
+              ]
+            },
+            "classificationChanges": [
+              "weapon_torso"
+            ],
+            "max": [
+              0.024,
+              0.024
+            ],
+            "bladeM": 6.668169547863019e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        }
+      ],
+      "firstOver": 0,
+      "max": 0.048,
+      "shotCount": 4,
+      "strictUnderResearchConstraints": false
+    },
+    "inlet-late": {
+      "samples": 44,
+      "nodeStrict": false,
+      "nodeTiming": false,
+      "nodeFailures": {
+        "joints": {
+          "count": 17,
+          "first": 0,
+          "last": 0.0375
+        },
+        "ik": {
+          "count": 10,
+          "first": 0.01041667,
+          "last": 0.02916667
+        }
+      },
+      "meshOver": 14,
+      "depthPairsChanged": 41,
+      "pointCountPairsChanged": 47,
+      "changes": [
+        {
+          "t": 0,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                50
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.668192931043935e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.00416667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                51
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.668191174997623e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.00833333,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                52
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.668323986247777e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.01041667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                50
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.668454576776747e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.0125,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                53
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.667322245037777e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.01458333,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                50
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.667863802916482e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.01666667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                44
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.668253837837732e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.01875,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                39
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.667111326891069e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.02083333,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                32
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.667887094741878e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.02291667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                36
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.667565993121037e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.025,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                34
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.668641169846499e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.02708333,
+          "comparison": {
+            "depth": {
+              "blade_arms": [
+                0,
+                0.012
+              ],
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "blade_arms": [
+                0,
+                1
+              ],
+              "sheath_torso": [
+                0,
+                32
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.667915654845304e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.02916667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "blade_arms": [
+                1,
+                2
+              ],
+              "sheath_torso": [
+                0,
+                27
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.668255224177095e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.03125,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "blade_arms": [
+                1,
+                2
+              ],
+              "sheath_torso": [
+                0,
+                20
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.668574929442391e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        }
+      ],
+      "firstOver": 0,
+      "max": 0.024,
+      "shotCount": 4,
+      "strictUnderResearchConstraints": false
+    },
+    "timed-inlet-early": {
+      "samples": 45,
+      "nodeStrict": false,
+      "nodeTiming": false,
+      "nodeFailures": {
+        "joints": {
+          "count": 41,
+          "first": 0,
+          "last": 0.0875
+        },
+        "mesh": {
+          "count": 25,
+          "first": 0,
+          "last": 0.05416667
+        },
+        "ik": {
+          "count": 11,
+          "first": 0.00416667,
+          "last": 0.02708333
+        },
+        "slip": {
+          "count": 7,
+          "first": 0.00833333,
+          "last": 0.02083333
+        }
+      },
+      "meshOver": 28,
+      "depthPairsChanged": 10,
+      "pointCountPairsChanged": 17,
+      "changes": [
+        {
+          "t": 0.02291667,
+          "comparison": {
+            "depth": {
+              "weapon_torso": [
+                0.012,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "weapon_torso": [
+                10,
+                28
+              ]
+            },
+            "classificationChanges": [
+              "weapon_torso"
+            ],
+            "max": [
+              0.048,
+              0.048
+            ],
+            "bladeM": 6.668503743956526e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.0875,
+          "comparison": {
+            "depth": {
+              "weapon_head": [
+                0.012,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "weapon_head": [
+                1,
+                7
+              ]
+            },
+            "classificationChanges": [
+              "weapon_head"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.668615408483953e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.09583333,
+          "comparison": {
+            "depth": {
+              "weapon_head": [
+                0.012,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "weapon_head": [
+                2,
+                8
+              ]
+            },
+            "classificationChanges": [
+              "weapon_head"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.668149214595572e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.1,
+          "comparison": {
+            "depth": {
+              "weapon_head": [
+                0.012,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "weapon_head": [
+                1,
+                7
+              ]
+            },
+            "classificationChanges": [
+              "weapon_head"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.668060949011304e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        }
+      ],
+      "firstOver": 0,
+      "max": 0.06,
+      "shotCount": 2,
+      "strictUnderResearchConstraints": false
+    },
+    "timed-inlet-normal": {
+      "samples": 44,
+      "nodeStrict": false,
+      "nodeTiming": false,
+      "nodeFailures": {
+        "joints": {
+          "count": 31,
+          "first": 0,
+          "last": 0.06666667
+        },
+        "mesh": {
+          "count": 11,
+          "first": 0,
+          "last": 0.025
+        },
+        "ik": {
+          "count": 12,
+          "first": 0.00416667,
+          "last": 0.02916667
+        }
+      },
+      "meshOver": 11,
+      "depthPairsChanged": 27,
+      "pointCountPairsChanged": 34,
+      "changes": [
+        {
+          "t": 0.01458333,
+          "comparison": {
+            "depth": {
+              "weapon_torso": [
+                0.012,
+                0.024
+              ],
+              "sheath_torso": [
+                0,
+                0.012
+              ]
+            },
+            "pointCounts": {
+              "weapon_torso": [
+                6,
+                21
+              ],
+              "sheath_torso": [
+                0,
+                1
+              ]
+            },
+            "classificationChanges": [
+              "weapon_torso"
+            ],
+            "max": [
+              0.024,
+              0.024
+            ],
+            "bladeM": 6.668990313136075e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.01666667,
+          "comparison": {
+            "depth": {
+              "weapon_torso": [
+                0.012,
+                0.024
+              ],
+              "sheath_torso": [
+                0,
+                0.012
+              ]
+            },
+            "pointCounts": {
+              "weapon_torso": [
+                2,
+                7
+              ],
+              "sheath_torso": [
+                0,
+                1
+              ]
+            },
+            "classificationChanges": [
+              "weapon_torso"
+            ],
+            "max": [
+              0.024,
+              0.024
+            ],
+            "bladeM": 6.667650845311642e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        }
+      ],
+      "firstOver": 0,
+      "max": 0.048,
+      "shotCount": 2,
+      "strictUnderResearchConstraints": false
+    },
+    "timed-inlet-late": {
+      "samples": 44,
+      "nodeStrict": false,
+      "nodeTiming": false,
+      "nodeFailures": {
+        "joints": {
+          "count": 16,
+          "first": 0,
+          "last": 0.03541667
+        },
+        "ik": {
+          "count": 12,
+          "first": 0.00416667,
+          "last": 0.02916667
+        }
+      },
+      "meshOver": 14,
+      "depthPairsChanged": 41,
+      "pointCountPairsChanged": 47,
+      "changes": [
+        {
+          "t": 0,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                50
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.66888486972299e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.00416667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                51
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.668237779385782e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.00833333,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                52
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.668323986247777e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.01041667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                50
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.668327683113211e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.0125,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                53
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.667991537244259e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.01458333,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                50
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.668797353196416e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.01666667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                44
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.667378815352867e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.01875,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                39
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.667914915426693e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.02083333,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                32
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.667887094741878e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.02291667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                36
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.666952122832239e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.025,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                34
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.668333528777498e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.02708333,
+          "comparison": {
+            "depth": {
+              "blade_arms": [
+                0,
+                0.012
+              ],
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "blade_arms": [
+                0,
+                1
+              ],
+              "sheath_torso": [
+                0,
+                32
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.666974608989526e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.02916667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "blade_arms": [
+                1,
+                2
+              ],
+              "sheath_torso": [
+                0,
+                27
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.667823873883654e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.03125,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "blade_arms": [
+                1,
+                2
+              ],
+              "sheath_torso": [
+                0,
+                20
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.666602687907524e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        }
+      ],
+      "firstOver": 0,
+      "max": 0.024,
+      "shotCount": 2,
+      "strictUnderResearchConstraints": false
+    },
+    "load-to-finish": {
+      "samples": 48,
+      "nodeStrict": true,
+      "nodeTiming": true,
+      "nodeFailures": {},
+      "meshOver": 21,
+      "depthPairsChanged": 27,
+      "pointCountPairsChanged": 27,
+      "changes": [
+        {
+          "t": 0.1125,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                18
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.024
+            ],
+            "bladeM": 6.666982791401398e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.11666667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                22
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.024
+            ],
+            "bladeM": 6.668006269108831e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.12083333,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                42
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.024
+            ],
+            "bladeM": 6.667289620986907e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.125,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                67
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.024
+            ],
+            "bladeM": 6.668053185280972e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.12916667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.036
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                85
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.036
+            ],
+            "bladeM": 6.66807425824227e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.13333333,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.036
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                107
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.036
+            ],
+            "bladeM": 6.667186086085974e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.1375,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.048
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                114
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.048
+            ],
+            "bladeM": 6.667931020869754e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.14166667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.048
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                148
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.048
+            ],
+            "bladeM": 6.66762542674038e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.14583333,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.048
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                161
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.048
+            ],
+            "bladeM": 6.667517928220263e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.15,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.048
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                188
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.048
+            ],
+            "bladeM": 6.66833664800338e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.15416667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.048
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                196
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.048
+            ],
+            "bladeM": 6.667745332223769e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.15833333,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.06
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                209
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.06
+            ],
+            "bladeM": 6.668090178450668e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.1625,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.06
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                217
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.06
+            ],
+            "bladeM": 6.667884968904045e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.16666667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.072
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                231
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.072
+            ],
+            "bladeM": 6.667529020151195e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.17083333,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.072
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                240
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.072
+            ],
+            "bladeM": 6.669300349622845e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.175,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.072
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                246
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.072
+            ],
+            "bladeM": 6.668394064604374e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.17916667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.072
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                250
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.072
+            ],
+            "bladeM": 6.667857148094282e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.18333333,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.072
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                248
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.072
+            ],
+            "bladeM": 6.668874704187517e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.1875,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.072
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                245
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.072
+            ],
+            "bladeM": 6.667922309609112e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.19166667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.072
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                248
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.072
+            ],
+            "bladeM": 6.667994402457995e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.2,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.072
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                247
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.072
+            ],
+            "bladeM": 6.667939316197559e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        }
+      ],
+      "firstOver": 0.1125,
+      "max": 0.072,
+      "shotCount": 3,
+      "strictUnderResearchConstraints": false
+    },
+    "front-to-finish": {
+      "samples": 51,
+      "nodeStrict": true,
+      "nodeTiming": true,
+      "nodeFailures": {},
+      "meshOver": 41,
+      "depthPairsChanged": 51,
+      "pointCountPairsChanged": 51,
+      "changes": [
+        {
+          "t": 0.04166667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                32
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.024
+            ],
+            "bladeM": 6.66758253845864e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.05,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                43
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.024
+            ],
+            "bladeM": 6.668098381155689e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.05416667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                53
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.024
+            ],
+            "bladeM": 6.667288690849595e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.05833333,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                51
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.024
+            ],
+            "bladeM": 6.668065316105643e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.0625,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                58
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.024
+            ],
+            "bladeM": 6.66811751305945e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.06666667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                74
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.024
+            ],
+            "bladeM": 6.667709082359234e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.07083333,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.036
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                74
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.036
+            ],
+            "bladeM": 6.668439905109169e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.075,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.036
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                99
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.036
+            ],
+            "bladeM": 6.6679134860523e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.07916667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.036
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                116
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.036
+            ],
+            "bladeM": 6.667910226182148e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.08333333,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.036
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                129
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.036
+            ],
+            "bladeM": 6.66799685752927e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.0875,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.048
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                150
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.048
+            ],
+            "bladeM": 6.666428079136462e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.09166667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.048
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                156
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.048
+            ],
+            "bladeM": 6.66756811906057e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.09375,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.048
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                166
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.048
+            ],
+            "bladeM": 6.668049881071571e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.09583333,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.048
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                178
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.048
+            ],
+            "bladeM": 6.667920669025596e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.09791667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.036
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                175
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.036
+            ],
+            "bladeM": 6.668403306666993e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.1,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.048
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                185
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.048
+            ],
+            "bladeM": 6.667330587340721e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.10208333,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.048
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                186
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.048
+            ],
+            "bladeM": 6.667756701064991e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.10416667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.048
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                207
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.048
+            ],
+            "bladeM": 6.668020859413756e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.10625,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.048
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                215
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.048
+            ],
+            "bladeM": 6.668078417371499e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.10833333,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.048
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                218
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.048
+            ],
+            "bladeM": 6.6675042481467e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.1125,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.06
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                237
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.06
+            ],
+            "bladeM": 6.667985275361567e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.11666667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.048
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                242
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.048
+            ],
+            "bladeM": 6.667717395293792e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.12083333,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.06
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                242
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.06
+            ],
+            "bladeM": 6.667865333755718e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.125,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.06
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                248
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.06
+            ],
+            "bladeM": 6.667794781920393e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.12916667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.06
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                248
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.06
+            ],
+            "bladeM": 6.667704847900052e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.13333333,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.06
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                245
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.06
+            ],
+            "bladeM": 6.667214857175621e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.1375,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.06
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                232
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.06
+            ],
+            "bladeM": 6.668390011089431e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.14166667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.072
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                236
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.072
+            ],
+            "bladeM": 6.668181747793727e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.14583333,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.072
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                242
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.072
+            ],
+            "bladeM": 6.667414269767475e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.15,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.072
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                244
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.072
+            ],
+            "bladeM": 6.66813535096858e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.15416667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.072
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                247
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.072
+            ],
+            "bladeM": 6.667608789077629e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.15833333,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.072
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                247
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.072
+            ],
+            "bladeM": 6.667899503151356e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.1625,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.072
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                248
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.072
+            ],
+            "bladeM": 6.667432057563909e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.16666667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.072
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                251
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.072
+            ],
+            "bladeM": 6.66733458517195e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.17083333,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.084
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                251
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.084
+            ],
+            "bladeM": 6.668250233354042e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.175,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.084
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                248
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.084
+            ],
+            "bladeM": 6.668309037027272e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.17916667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.072
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                250
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.072
+            ],
+            "bladeM": 6.668828774256798e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.18333333,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.072
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                248
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.072
+            ],
+            "bladeM": 6.667607957193402e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.1875,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.072
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                247
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.072
+            ],
+            "bladeM": 6.668744768796522e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.19166667,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.072
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                249
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.072
+            ],
+            "bladeM": 6.667696251881872e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.2,
+          "comparison": {
+            "depth": {
+              "sheath_torso": [
+                0,
+                0.072
+              ]
+            },
+            "pointCounts": {
+              "sheath_torso": [
+                0,
+                247
+              ]
+            },
+            "classificationChanges": [
+              "sheath_torso"
+            ],
+            "max": [
+              0,
+              0.072
+            ],
+            "bladeM": 6.667939316197559e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        }
+      ],
+      "firstOver": 0.04166667,
+      "max": 0.084,
+      "shotCount": 3,
+      "strictUnderResearchConstraints": false
+    }
+  },
+  "blender": {
+    "version": "5.3.0",
+    "skin": {
+      "0": {
+        "blenderVerts": 27466,
+        "points": 3924,
+        "maxMm": 0.0004,
+        "p99Mm": 0.0003
+      },
+      "10": {
+        "blenderVerts": 27466,
+        "points": 3924,
+        "maxMm": 0.0005,
+        "p99Mm": 0.0004
+      }
+    },
+    "rigid": {
+      "root": "Armature",
+      "objects": [
+        "Armature",
+        "Mesh_3",
+        "Mesh_4",
+        "Node_0",
+        "Node_20",
+        "Node_21",
+        "Node_4",
+        "Node_5",
+        "rig0_",
+        "rig1_",
+        "rig3_"
+      ],
+      "rigid": {
+        "rig0_": {
+          "blender_obj": "rig0_",
+          "parent": "Node_4",
+          "parent_type": "OBJECT",
+          "parent_bone": "",
+          "dpos_mm": 0.0003,
+          "dang_deg": 0.0,
+          "scale_b": [
+            0.6025,
+            0.6025,
+            0.6025
+          ],
+          "scale_t": [
+            0.6025,
+            0.6025,
+            0.6025
+          ]
+        },
+        "rig1_": {
+          "blender_obj": "rig1_",
+          "parent": "rig0_",
+          "parent_type": "OBJECT",
+          "parent_bone": "",
+          "dpos_mm": 0.0003,
+          "dang_deg": 0.0,
+          "scale_b": [
+            0.6025,
+            0.6025,
+            0.6025
+          ],
+          "scale_t": [
+            0.6025,
+            0.6025,
+            0.6025
+          ]
+        },
+        "rig2_": "not found",
+        "rig3_": {
+          "blender_obj": "rig3_",
+          "parent": "Node_20",
+          "parent_type": "OBJECT",
+          "parent_bone": "",
+          "dpos_mm": 0.0002,
+          "dang_deg": 0.0,
+          "scale_b": [
+            1.08,
+            0.9,
+            1.125
+          ],
+          "scale_t": [
+            1.08,
+            0.9,
+            1.125
+          ]
+        }
+      },
+      "follow_hand": {
+        "dpos_mm": 0.0002,
+        "dang_deg": 0.0
+      }
+    }
+  },
+  "technicalAcceptance": "未判定（研究用の近似条件）",
+  "visualAcceptance": "未審査",
+  "physicalDeviceAcceptance": "未検証"
+}

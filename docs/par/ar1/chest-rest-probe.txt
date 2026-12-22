@@ -1,0 +1,1 @@
+{'geoYmin': -0.012, 'geoYmax': 2.279, 'chestGeoY': 1.147, 'chestRestYtool': -5.784, 'bindMatrixT': [0, 0, 0], 'skinWorldY': 6.238}

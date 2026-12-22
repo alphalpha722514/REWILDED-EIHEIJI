@@ -1,0 +1,1081 @@
+{
+  "classification": "D",
+  "errors": [
+    "inlet-early 校正の差または画像不足",
+    "inlet-normal 校正の差または画像不足",
+    "timed-inlet-early 校正の差または画像不足",
+    "timed-inlet-normal 校正の差または画像不足"
+  ],
+  "comparisons": {
+    "guard": {
+      "depth": {},
+      "pointCounts": {},
+      "classificationChanges": [],
+      "max": [
+        0,
+        0
+      ],
+      "bladeM": 6.667220102975371e-13,
+      "soleM": 0.0,
+      "footHeightM": 0.0,
+      "footTargetsM": 0.0,
+      "gearParents": true,
+      "gearPositionM": 0.0,
+      "gearLinearMax": 0.0,
+      "gridAndModel": true,
+      "skinM": 0.0,
+      "localPositionM": 0.0,
+      "localScale": 0.0,
+      "localRotation": 0.0,
+      "fine": {
+        "depth": {},
+        "pointCounts": {},
+        "classificationChanges": []
+      },
+      "site": {
+        "maxVertexTranslationResidualM": 0.0002873982541810896,
+        "maxAfterWeightResidualM": 2.3532484652940128e-12,
+        "comparedToOrigin": {
+          "depth": {},
+          "pointCounts": {},
+          "classificationChanges": []
+        }
+      },
+      "absoluteOffsetReplay": true
+    },
+    "n3r-early-0667": {
+      "depth": {},
+      "pointCounts": {
+        "weapon_torso": [
+          178,
+          372
+        ]
+      },
+      "classificationChanges": [],
+      "max": [
+        0.108,
+        0.108
+      ],
+      "bladeM": 6.668915366236437e-13,
+      "soleM": 0.0,
+      "footHeightM": 0.0,
+      "footTargetsM": 0.0,
+      "gearParents": true,
+      "gearPositionM": 0.0,
+      "gearLinearMax": 0.0,
+      "gridAndModel": true,
+      "skinM": 0.0,
+      "localPositionM": 0.0,
+      "localScale": 0.0,
+      "localRotation": 0.0,
+      "fine": {
+        "depth": {
+          "weapon_torso": [
+            0.09,
+            0.096
+          ]
+        },
+        "pointCounts": {
+          "weapon_torso": [
+            150,
+            324
+          ]
+        },
+        "classificationChanges": []
+      },
+      "site": {
+        "maxVertexTranslationResidualM": 0.00028739825366282156,
+        "maxAfterWeightResidualM": 2.426252195613131e-12,
+        "comparedToOrigin": {
+          "depth": {},
+          "pointCounts": {
+            "loL_torso": [
+              67,
+              66
+            ]
+          },
+          "classificationChanges": []
+        }
+      },
+      "absoluteOffsetReplay": true
+    },
+    "near-012": {
+      "depth": {},
+      "pointCounts": {},
+      "classificationChanges": [],
+      "max": [
+        0.012,
+        0.012
+      ],
+      "bladeM": 6.66888486972299e-13,
+      "soleM": 0.0,
+      "footHeightM": 0.0,
+      "footTargetsM": 0.0,
+      "gearParents": true,
+      "gearPositionM": 0.0,
+      "gearLinearMax": 0.0,
+      "gridAndModel": true,
+      "skinM": 0.0,
+      "localPositionM": 0.0,
+      "localScale": 0.0,
+      "localRotation": 0.0,
+      "fine": {
+        "depth": {},
+        "pointCounts": {},
+        "classificationChanges": []
+      },
+      "site": {
+        "maxVertexTranslationResidualM": 0.00028739825473796696,
+        "maxAfterWeightResidualM": 3.0023952540145223e-12,
+        "comparedToOrigin": {
+          "depth": {},
+          "pointCounts": {},
+          "classificationChanges": []
+        }
+      },
+      "absoluteOffsetReplay": true
+    },
+    "multikey-0": {
+      "depth": {
+        "weapon_torso": [
+          0,
+          0.012
+        ]
+      },
+      "pointCounts": {
+        "weapon_torso": [
+          0,
+          6
+        ]
+      },
+      "classificationChanges": [],
+      "max": [
+        0,
+        0.012
+      ],
+      "bladeM": 6.668142744906563e-13,
+      "soleM": 0.0,
+      "footHeightM": 0.0,
+      "footTargetsM": 0.0,
+      "gearParents": true,
+      "gearPositionM": 0.0,
+      "gearLinearMax": 0.0,
+      "gridAndModel": true,
+      "skinM": 0.0,
+      "localPositionM": 0.0,
+      "localScale": 0.0,
+      "localRotation": 0.0,
+      "fine": {
+        "depth": {
+          "weapon_torso": [
+            0,
+            0.006
+          ]
+        },
+        "pointCounts": {},
+        "classificationChanges": []
+      },
+      "site": {
+        "maxVertexTranslationResidualM": 0.0002873982549471737,
+        "maxAfterWeightResidualM": 2.859865508757455e-12,
+        "comparedToOrigin": {
+          "depth": {},
+          "pointCounts": {},
+          "classificationChanges": []
+        }
+      },
+      "absoluteOffsetReplay": true
+    },
+    "multikey-10": {
+      "depth": {},
+      "pointCounts": {},
+      "classificationChanges": [],
+      "max": [
+        0,
+        0
+      ],
+      "bladeM": 6.667785798971221e-13,
+      "soleM": 0.0,
+      "footHeightM": 0.0,
+      "footTargetsM": 0.0,
+      "gearParents": true,
+      "gearPositionM": 0.0,
+      "gearLinearMax": 0.0,
+      "gridAndModel": true,
+      "skinM": 0.0,
+      "localPositionM": 0.0,
+      "localScale": 0.0,
+      "localRotation": 0.0,
+      "fine": {
+        "depth": {},
+        "pointCounts": {},
+        "classificationChanges": []
+      },
+      "site": {
+        "maxVertexTranslationResidualM": 0.0002873982545836026,
+        "maxAfterWeightResidualM": 3.215963169539309e-12,
+        "comparedToOrigin": {
+          "depth": {},
+          "pointCounts": {},
+          "classificationChanges": []
+        }
+      },
+      "absoluteOffsetReplay": true
+    },
+    "multikey-20": {
+      "depth": {},
+      "pointCounts": {},
+      "classificationChanges": [],
+      "max": [
+        0,
+        0
+      ],
+      "bladeM": 6.667482179725627e-13,
+      "soleM": 0.0,
+      "footHeightM": 0.0,
+      "footTargetsM": 0.0,
+      "gearParents": true,
+      "gearPositionM": 0.0,
+      "gearLinearMax": 0.0,
+      "gridAndModel": true,
+      "skinM": 0.0,
+      "localPositionM": 0.0,
+      "localScale": 0.0,
+      "localRotation": 0.0,
+      "fine": {
+        "depth": {},
+        "pointCounts": {},
+        "classificationChanges": []
+      },
+      "site": {
+        "maxVertexTranslationResidualM": 0.00028739825519210835,
+        "maxAfterWeightResidualM": 2.461018682734562e-12,
+        "comparedToOrigin": {
+          "depth": {},
+          "pointCounts": {},
+          "classificationChanges": []
+        }
+      },
+      "absoluteOffsetReplay": true
+    },
+    "lockey-0": {
+      "depth": {
+        "weapon_torso": [
+          0,
+          0.012
+        ]
+      },
+      "pointCounts": {
+        "weapon_torso": [
+          0,
+          14
+        ]
+      },
+      "classificationChanges": [],
+      "max": [
+        0,
+        0.012
+      ],
+      "bladeM": 6.668142744906563e-13,
+      "soleM": 0.0,
+      "footHeightM": 0.0,
+      "footTargetsM": 0.0,
+      "gearParents": true,
+      "gearPositionM": 0.0,
+      "gearLinearMax": 0.0,
+      "gridAndModel": true,
+      "skinM": 0.0,
+      "localPositionM": 0.0,
+      "localScale": 0.0,
+      "localRotation": 0.0,
+      "fine": {
+        "depth": {
+          "weapon_torso": [
+            0.006,
+            0.012
+          ]
+        },
+        "pointCounts": {
+          "weapon_torso": [
+            0,
+            4
+          ]
+        },
+        "classificationChanges": []
+      },
+      "site": {
+        "maxVertexTranslationResidualM": 0.00028739825524908116,
+        "maxAfterWeightResidualM": 2.979573043312965e-12,
+        "comparedToOrigin": {
+          "depth": {},
+          "pointCounts": {},
+          "classificationChanges": []
+        }
+      },
+      "absoluteOffsetReplay": true
+    },
+    "lockey-5": {
+      "depth": {},
+      "pointCounts": {},
+      "classificationChanges": [],
+      "max": [
+        0,
+        0
+      ],
+      "bladeM": 6.666787576392745e-13,
+      "soleM": 0.0,
+      "footHeightM": 0.0,
+      "footTargetsM": 0.0,
+      "gearParents": true,
+      "gearPositionM": 0.0,
+      "gearLinearMax": 0.0,
+      "gridAndModel": true,
+      "skinM": 0.0,
+      "localPositionM": 0.0,
+      "localScale": 0.0,
+      "localRotation": 0.0,
+      "fine": {
+        "depth": {},
+        "pointCounts": {},
+        "classificationChanges": []
+      },
+      "site": {
+        "maxVertexTranslationResidualM": 0.00028739825407973334,
+        "maxAfterWeightResidualM": 3.0964038358761146e-12,
+        "comparedToOrigin": {
+          "depth": {},
+          "pointCounts": {},
+          "classificationChanges": []
+        }
+      },
+      "absoluteOffsetReplay": true
+    },
+    "lockey-10": {
+      "depth": {},
+      "pointCounts": {},
+      "classificationChanges": [],
+      "max": [
+        0.012,
+        0.012
+      ],
+      "bladeM": 6.668761865703138e-13,
+      "soleM": 0.0,
+      "footHeightM": 0.0,
+      "footTargetsM": 0.0,
+      "gearParents": true,
+      "gearPositionM": 0.0,
+      "gearLinearMax": 0.0,
+      "gridAndModel": true,
+      "skinM": 0.0,
+      "localPositionM": 0.0,
+      "localScale": 0.0,
+      "localRotation": 0.0,
+      "fine": {
+        "depth": {},
+        "pointCounts": {},
+        "classificationChanges": []
+      },
+      "site": {
+        "maxVertexTranslationResidualM": 0.000287398254324339,
+        "maxAfterWeightResidualM": 2.909771499543093e-12,
+        "comparedToOrigin": {
+          "depth": {},
+          "pointCounts": {},
+          "classificationChanges": []
+        }
+      },
+      "absoluteOffsetReplay": true
+    },
+    "lockey-15": {
+      "depth": {},
+      "pointCounts": {},
+      "classificationChanges": [],
+      "max": [
+        0,
+        0
+      ],
+      "bladeM": 6.668485030492361e-13,
+      "soleM": 0.0,
+      "footHeightM": 0.0,
+      "footTargetsM": 0.0,
+      "gearParents": true,
+      "gearPositionM": 0.0,
+      "gearLinearMax": 0.0,
+      "gridAndModel": true,
+      "skinM": 0.0,
+      "localPositionM": 0.0,
+      "localScale": 0.0,
+      "localRotation": 0.0,
+      "fine": {
+        "depth": {},
+        "pointCounts": {},
+        "classificationChanges": []
+      },
+      "site": {
+        "maxVertexTranslationResidualM": 0.00028739825417701035,
+        "maxAfterWeightResidualM": 2.956867541041496e-12,
+        "comparedToOrigin": {
+          "depth": {},
+          "pointCounts": {},
+          "classificationChanges": []
+        }
+      },
+      "absoluteOffsetReplay": true
+    },
+    "lockey-20": {
+      "depth": {},
+      "pointCounts": {},
+      "classificationChanges": [],
+      "max": [
+        0,
+        0
+      ],
+      "bladeM": 6.667912697170368e-13,
+      "soleM": 0.0,
+      "footHeightM": 0.0,
+      "footTargetsM": 0.0,
+      "gearParents": true,
+      "gearPositionM": 0.0,
+      "gearLinearMax": 0.0,
+      "gridAndModel": true,
+      "skinM": 0.0,
+      "localPositionM": 0.0,
+      "localScale": 0.0,
+      "localRotation": 0.0,
+      "fine": {
+        "depth": {},
+        "pointCounts": {},
+        "classificationChanges": []
+      },
+      "site": {
+        "maxVertexTranslationResidualM": 0.00028739825404163903,
+        "maxAfterWeightResidualM": 2.1886206006449593e-12,
+        "comparedToOrigin": {
+          "depth": {},
+          "pointCounts": {},
+          "classificationChanges": []
+        }
+      },
+      "absoluteOffsetReplay": true
+    }
+  },
+  "paths": {
+    "strict-edge": {
+      "samples": 25,
+      "nodeStrict": true,
+      "nodeTiming": true,
+      "nodeFailures": {},
+      "meshOver": 0,
+      "depthPairsChanged": 0,
+      "pointCountPairsChanged": 0,
+      "changes": [],
+      "firstOver": null,
+      "max": 0,
+      "shotCount": 3,
+      "strictUnderResearchConstraints": true
+    },
+    "between-valid-endpoints": {
+      "samples": 49,
+      "nodeStrict": false,
+      "nodeTiming": false,
+      "nodeFailures": {
+        "mesh": {
+          "count": 18,
+          "first": 0.1,
+          "last": 0.17083333
+        }
+      },
+      "meshOver": 18,
+      "depthPairsChanged": 0,
+      "pointCountPairsChanged": 0,
+      "changes": [],
+      "firstOver": 0.1,
+      "max": 0.048,
+      "shotCount": 5,
+      "strictUnderResearchConstraints": false
+    },
+    "inlet-early": {
+      "samples": 45,
+      "nodeStrict": false,
+      "nodeTiming": false,
+      "nodeFailures": {
+        "joints": {
+          "count": 41,
+          "first": 0,
+          "last": 0.0875
+        },
+        "mesh": {
+          "count": 25,
+          "first": 0,
+          "last": 0.05416667
+        },
+        "ik": {
+          "count": 9,
+          "first": 0.01041667,
+          "last": 0.02708333
+        }
+      },
+      "meshOver": 28,
+      "depthPairsChanged": 10,
+      "pointCountPairsChanged": 17,
+      "changes": [
+        {
+          "t": 0.02291667,
+          "comparison": {
+            "depth": {
+              "weapon_torso": [
+                0.012,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "weapon_torso": [
+                10,
+                28
+              ]
+            },
+            "classificationChanges": [
+              "weapon_torso"
+            ],
+            "max": [
+              0.048,
+              0.048
+            ],
+            "bladeM": 6.668503743956526e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.0875,
+          "comparison": {
+            "depth": {
+              "weapon_head": [
+                0.012,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "weapon_head": [
+                1,
+                7
+              ]
+            },
+            "classificationChanges": [
+              "weapon_head"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.668615408483953e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.09583333,
+          "comparison": {
+            "depth": {
+              "weapon_head": [
+                0.012,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "weapon_head": [
+                2,
+                8
+              ]
+            },
+            "classificationChanges": [
+              "weapon_head"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.668149214595572e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.1,
+          "comparison": {
+            "depth": {
+              "weapon_head": [
+                0.012,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "weapon_head": [
+                1,
+                7
+              ]
+            },
+            "classificationChanges": [
+              "weapon_head"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.668060949011304e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        }
+      ],
+      "firstOver": 0,
+      "max": 0.06,
+      "shotCount": 5,
+      "strictUnderResearchConstraints": false
+    },
+    "inlet-normal": {
+      "samples": 44,
+      "nodeStrict": false,
+      "nodeTiming": false,
+      "nodeFailures": {
+        "joints": {
+          "count": 31,
+          "first": 0,
+          "last": 0.06666667
+        },
+        "mesh": {
+          "count": 11,
+          "first": 0,
+          "last": 0.025
+        },
+        "ik": {
+          "count": 10,
+          "first": 0.01041667,
+          "last": 0.02916667
+        }
+      },
+      "meshOver": 11,
+      "depthPairsChanged": 8,
+      "pointCountPairsChanged": 15,
+      "changes": [
+        {
+          "t": 0.01458333,
+          "comparison": {
+            "depth": {
+              "weapon_torso": [
+                0.012,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "weapon_torso": [
+                6,
+                21
+              ]
+            },
+            "classificationChanges": [
+              "weapon_torso"
+            ],
+            "max": [
+              0.024,
+              0.024
+            ],
+            "bladeM": 6.668990313136075e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.01666667,
+          "comparison": {
+            "depth": {
+              "weapon_torso": [
+                0.012,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "weapon_torso": [
+                2,
+                7
+              ]
+            },
+            "classificationChanges": [
+              "weapon_torso"
+            ],
+            "max": [
+              0.024,
+              0.024
+            ],
+            "bladeM": 6.668169547863019e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        }
+      ],
+      "firstOver": 0,
+      "max": 0.048,
+      "shotCount": 4,
+      "strictUnderResearchConstraints": false
+    },
+    "inlet-late": {
+      "samples": 44,
+      "nodeStrict": false,
+      "nodeTiming": false,
+      "nodeFailures": {
+        "joints": {
+          "count": 17,
+          "first": 0,
+          "last": 0.0375
+        },
+        "ik": {
+          "count": 10,
+          "first": 0.01041667,
+          "last": 0.02916667
+        }
+      },
+      "meshOver": 0,
+      "depthPairsChanged": 1,
+      "pointCountPairsChanged": 7,
+      "changes": [],
+      "firstOver": null,
+      "max": 0.012,
+      "shotCount": 4,
+      "strictUnderResearchConstraints": false
+    },
+    "timed-inlet-early": {
+      "samples": 45,
+      "nodeStrict": false,
+      "nodeTiming": false,
+      "nodeFailures": {
+        "joints": {
+          "count": 41,
+          "first": 0,
+          "last": 0.0875
+        },
+        "mesh": {
+          "count": 25,
+          "first": 0,
+          "last": 0.05416667
+        },
+        "ik": {
+          "count": 11,
+          "first": 0.00416667,
+          "last": 0.02708333
+        },
+        "slip": {
+          "count": 7,
+          "first": 0.00833333,
+          "last": 0.02083333
+        }
+      },
+      "meshOver": 28,
+      "depthPairsChanged": 10,
+      "pointCountPairsChanged": 17,
+      "changes": [
+        {
+          "t": 0.02291667,
+          "comparison": {
+            "depth": {
+              "weapon_torso": [
+                0.012,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "weapon_torso": [
+                10,
+                28
+              ]
+            },
+            "classificationChanges": [
+              "weapon_torso"
+            ],
+            "max": [
+              0.048,
+              0.048
+            ],
+            "bladeM": 6.668503743956526e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.0875,
+          "comparison": {
+            "depth": {
+              "weapon_head": [
+                0.012,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "weapon_head": [
+                1,
+                7
+              ]
+            },
+            "classificationChanges": [
+              "weapon_head"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.668615408483953e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.09583333,
+          "comparison": {
+            "depth": {
+              "weapon_head": [
+                0.012,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "weapon_head": [
+                2,
+                8
+              ]
+            },
+            "classificationChanges": [
+              "weapon_head"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.668149214595572e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.1,
+          "comparison": {
+            "depth": {
+              "weapon_head": [
+                0.012,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "weapon_head": [
+                1,
+                7
+              ]
+            },
+            "classificationChanges": [
+              "weapon_head"
+            ],
+            "max": [
+              0.012,
+              0.024
+            ],
+            "bladeM": 6.668060949011304e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        }
+      ],
+      "firstOver": 0,
+      "max": 0.06,
+      "shotCount": 2,
+      "strictUnderResearchConstraints": false
+    },
+    "timed-inlet-normal": {
+      "samples": 44,
+      "nodeStrict": false,
+      "nodeTiming": false,
+      "nodeFailures": {
+        "joints": {
+          "count": 31,
+          "first": 0,
+          "last": 0.06666667
+        },
+        "mesh": {
+          "count": 11,
+          "first": 0,
+          "last": 0.025
+        },
+        "ik": {
+          "count": 12,
+          "first": 0.00416667,
+          "last": 0.02916667
+        }
+      },
+      "meshOver": 11,
+      "depthPairsChanged": 8,
+      "pointCountPairsChanged": 15,
+      "changes": [
+        {
+          "t": 0.01458333,
+          "comparison": {
+            "depth": {
+              "weapon_torso": [
+                0.012,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "weapon_torso": [
+                6,
+                21
+              ]
+            },
+            "classificationChanges": [
+              "weapon_torso"
+            ],
+            "max": [
+              0.024,
+              0.024
+            ],
+            "bladeM": 6.668990313136075e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        },
+        {
+          "t": 0.01666667,
+          "comparison": {
+            "depth": {
+              "weapon_torso": [
+                0.012,
+                0.024
+              ]
+            },
+            "pointCounts": {
+              "weapon_torso": [
+                2,
+                7
+              ]
+            },
+            "classificationChanges": [
+              "weapon_torso"
+            ],
+            "max": [
+              0.024,
+              0.024
+            ],
+            "bladeM": 6.667650845311642e-13,
+            "soleM": 0.0,
+            "footHeightM": 0.0,
+            "footTargetsM": 0.0,
+            "gearParents": true,
+            "gearPositionM": 0.0,
+            "gearLinearMax": 0.0
+          }
+        }
+      ],
+      "firstOver": 0,
+      "max": 0.048,
+      "shotCount": 2,
+      "strictUnderResearchConstraints": false
+    },
+    "timed-inlet-late": {
+      "samples": 44,
+      "nodeStrict": false,
+      "nodeTiming": false,
+      "nodeFailures": {
+        "joints": {
+          "count": 16,
+          "first": 0,
+          "last": 0.03541667
+        },
+        "ik": {
+          "count": 12,
+          "first": 0.00416667,
+          "last": 0.02916667
+        }
+      },
+      "meshOver": 0,
+      "depthPairsChanged": 1,
+      "pointCountPairsChanged": 7,
+      "changes": [],
+      "firstOver": null,
+      "max": 0.012,
+      "shotCount": 2,
+      "strictUnderResearchConstraints": false
+    },
+    "load-to-finish": {
+      "samples": 48,
+      "nodeStrict": true,
+      "nodeTiming": true,
+      "nodeFailures": {},
+      "meshOver": 0,
+      "depthPairsChanged": 0,
+      "pointCountPairsChanged": 0,
+      "changes": [],
+      "firstOver": null,
+      "max": 0.012,
+      "shotCount": 3,
+      "strictUnderResearchConstraints": true
+    },
+    "front-to-finish": {
+      "samples": 51,
+      "nodeStrict": true,
+      "nodeTiming": true,
+      "nodeFailures": {},
+      "meshOver": 0,
+      "depthPairsChanged": 0,
+      "pointCountPairsChanged": 0,
+      "changes": [],
+      "firstOver": null,
+      "max": 0,
+      "shotCount": 3,
+      "strictUnderResearchConstraints": true
+    }
+  },
+  "blender": null,
+  "technicalAcceptance": "未判定（研究用の近似条件）",
+  "visualAcceptance": "未審査",
+  "physicalDeviceAcceptance": "未検証"
+}

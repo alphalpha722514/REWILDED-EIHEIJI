@@ -1,0 +1,40 @@
+{
+  "seed": 1172026,
+  "maxSeconds": 4800,
+  "pilot": {"global": 60, "local": 30, "roadmapVertices": 25, "roadmapEdges": 42, "portalsPerEntry": 6},
+  "search": {"global": 1800, "local": 1000, "roadmapVertices": 100, "roadmapEdges": 230, "portalsPerEntry": 24},
+  "poseLimit": 0.012,
+  "soleFloor": -0.008,
+  "soleContact": 0.018,
+  "soleAirMax": 0.14,
+  "ikError": 0.006,
+  "plantSlip": 0.020,
+  "supportSideM": 0.34,
+  "gazeDeg": 60,
+  "jointDegPerSec": {"armL":760,"foreL":740,"handL":600,"armR":690,"foreR":700,"handR":600},
+  "degreesYXZ": {
+    "body":[[-32,35],[-105,105],[-28,28]],
+    "chest":[[-40,45],[-78,78],[-33,33]],
+    "head":[[-42,39],[-62,62],[-33,33]],
+    "armL":[[-135,85],[-110,110],[-115,55]],
+    "foreL":[[-140,10],[-48,48],[-45,45]],
+    "handL":[[-55,55],[-48,48],[-54,54]],
+    "armR":[[-115,68],[-97,97],[-52,110]],
+    "foreR":[[-141,10],[-55,55],[-45,45]],
+    "handR":[[-56,56],[-52,52],[-56,56]],
+    "legL":[[-75,65],[-38,38],[-39,39]],
+    "shinL":[[-5,119],[-55,55],[-43,43]],
+    "footL":[[-69,67],[-70,70],[-50,50]],
+    "legR":[[-75,65],[-38,38],[-39,39]],
+    "shinR":[[-5,119],[-55,55],[-43,43]],
+    "footR":[[-69,67],[-70,70],[-50,50]]
+  },
+  "guide": {
+    "bladeLoadTipMaxX": -0.45,
+    "bladeLoadForwardMaxZ": 0.45,
+    "bladeFinishTipMinX": 0.16,
+    "bladeFinishTipMinY": 0.92,
+    "bladeWindowBaseMinZ": 0.08,
+    "bladeWindowTipMinZ": 0.50
+  }
+}

@@ -1,0 +1,77 @@
+{
+ "root": "Armature",
+ "objects": [
+  "Armature",
+  "Mesh_3",
+  "Mesh_4",
+  "Node_0",
+  "Node_20",
+  "Node_21",
+  "Node_4",
+  "Node_5",
+  "rig0_",
+  "rig1_",
+  "rig3_"
+ ],
+ "rigid": {
+  "rig0_": {
+   "blender_obj": "rig0_",
+   "parent": "Node_4",
+   "parent_type": "OBJECT",
+   "parent_bone": "",
+   "dpos_mm": 0.0003,
+   "dang_deg": 0.0,
+   "scale_b": [
+    0.6025,
+    0.6025,
+    0.6025
+   ],
+   "scale_t": [
+    0.6025,
+    0.6025,
+    0.6025
+   ]
+  },
+  "rig1_": {
+   "blender_obj": "rig1_",
+   "parent": "rig0_",
+   "parent_type": "OBJECT",
+   "parent_bone": "",
+   "dpos_mm": 0.0003,
+   "dang_deg": 0.0,
+   "scale_b": [
+    0.6025,
+    0.6025,
+    0.6025
+   ],
+   "scale_t": [
+    0.6025,
+    0.6025,
+    0.6025
+   ]
+  },
+  "rig2_": "not found",
+  "rig3_": {
+   "blender_obj": "rig3_",
+   "parent": "Node_20",
+   "parent_type": "OBJECT",
+   "parent_bone": "",
+   "dpos_mm": 0.0002,
+   "dang_deg": 0.0,
+   "scale_b": [
+    1.08,
+    0.9,
+    1.125
+   ],
+   "scale_t": [
+    1.08,
+    0.9,
+    1.125
+   ]
+  }
+ },
+ "follow_hand": {
+  "dpos_mm": 0.0002,
+  "dang_deg": 0.0
+ }
+}

@@ -1,0 +1,26 @@
+AR-1 D、技術検収 未判定（研究用の近似条件）
+guard [0, 0] 深さ差 0 点数差 0 頂点差 0.0000000mm
+n3r-early-0667 [0.108, 0.108] 深さ差 0 点数差 1 頂点差 0.0000000mm
+near-012 [0.012, 0.012] 深さ差 0 点数差 0 頂点差 0.0000000mm
+multikey-0 [0, 0.012] 深さ差 1 点数差 1 頂点差 0.0000000mm
+multikey-10 [0, 0] 深さ差 0 点数差 0 頂点差 0.0000000mm
+multikey-20 [0, 0] 深さ差 0 点数差 0 頂点差 0.0000000mm
+lockey-0 [0, 0.012] 深さ差 1 点数差 1 頂点差 0.0000000mm
+lockey-5 [0, 0] 深さ差 0 点数差 0 頂点差 0.0000000mm
+lockey-10 [0.012, 0.012] 深さ差 0 点数差 0 頂点差 0.0000000mm
+lockey-15 [0, 0] 深さ差 0 点数差 0 頂点差 0.0000000mm
+lockey-20 [0, 0] 深さ差 0 点数差 0 頂点差 0.0000000mm
+strict-edge 25点 超過 0 最大 0.0cm 判定差 0
+between-valid-endpoints 49点 超過 18 最大 4.8cm 判定差 0
+inlet-early 45点 超過 28 最大 6.0cm 判定差 4
+inlet-normal 44点 超過 11 最大 4.8cm 判定差 2
+inlet-late 44点 超過 0 最大 1.2cm 判定差 0
+timed-inlet-early 45点 超過 28 最大 6.0cm 判定差 4
+timed-inlet-normal 44点 超過 11 最大 4.8cm 判定差 2
+timed-inlet-late 44点 超過 0 最大 1.2cm 判定差 0
+load-to-finish 48点 超過 0 最大 1.2cm 判定差 0
+front-to-finish 51点 超過 0 最大 0.0cm 判定差 0
+資料不足 inlet-early 校正の差または画像不足
+資料不足 inlet-normal 校正の差または画像不足
+資料不足 timed-inlet-early 校正の差または画像不足
+資料不足 timed-inlet-normal 校正の差または画像不足
