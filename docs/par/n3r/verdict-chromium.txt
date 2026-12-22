@@ -1,0 +1,23 @@
+固定仕様と既存挙動 合格
+技術条件 不合格
+  early60 update 25 / t=0.066667 loL_torso 8.4cm
+  early60 update 23 / t=0.033333 upL_torso 6.0cm
+  early60 update 25 / t=0.066667 weapon_torso 10.8cm
+PA-05・02・11 全体 不合格
+  early60 PA-05／02／11 で1.2cm超過
+  normal60 PA-05／02／11 で1.2cm超過
+  late60 PA-05／02／11 で1.2cm超過
+判定と表示の同期 合格
+バランス 資料不足
+  cause の性能事前審査
+  close の性能事前審査
+  range の性能事前審査
+匿名審査資料 資料不足
+  early60 の4視点の原画・拡大と2動画
+  normal60 の4視点の原画・拡大と2動画
+  late60 の4視点の原画・拡大と2動画
+技術審査 不合格
+
+metrics.json SHA-256 3e05509bcfd875f74c9266d01dd4c258f6c74f7161c4542ff0296452db78da4c（40,111,746 バイト。リポジトリには入れていない）
+index.html SHA-256 5bccb9230d429cef15508cf656c56a706fda703ccbd0b76229e491321a95ed0d（作業前と同じ）
+命令：python3 -B tools/par-n3r/capture.py tools/par-n3r/run116（15分12秒）／python3 -B tools/par-n3r/verdict.py tools/par-n3r/run116/metrics.json（終了コード 1＝不合格）

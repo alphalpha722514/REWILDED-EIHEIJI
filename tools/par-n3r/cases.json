@@ -1,0 +1,218 @@
+{
+  "early60": {
+    "pressAt": 0.05,
+    "dt": [
+      0.016666666666666666
+    ],
+    "shots": true
+  },
+  "normal60": {
+    "pressAt": 0.2,
+    "dt": [
+      0.016666666666666666
+    ],
+    "shots": true
+  },
+  "late60": {
+    "pressAt": 0.32,
+    "dt": [
+      0.016666666666666666
+    ],
+    "shots": true
+  },
+  "early20": {
+    "pressAt": 0.05,
+    "dt": [
+      0.05
+    ]
+  },
+  "early30": {
+    "pressAt": 0.05,
+    "dt": [
+      0.03333333333333333
+    ]
+  },
+  "early120": {
+    "pressAt": 0.05,
+    "dt": [
+      0.008333333333333333
+    ]
+  },
+  "early144": {
+    "pressAt": 0.05,
+    "dt": [
+      0.006944444444444444
+    ]
+  },
+  "early240": {
+    "pressAt": 0.05,
+    "dt": [
+      0.004166666666666667
+    ]
+  },
+  "irregular": {
+    "pressAt": 0.05,
+    "dt": [
+      0.006944444444444444,
+      0.023,
+      0.016666666666666666,
+      0.007,
+      0.031
+    ]
+  },
+  "long": {
+    "pressAt": 0.05,
+    "dt": [
+      0.016666666666666666,
+      0.12,
+      0.033,
+      0.25,
+      0.008
+    ]
+  },
+  "afterN2": {
+    "pressAt": 0.32,
+    "dt": [
+      0.016666666666666666
+    ],
+    "after": true
+  },
+  "turn": {
+    "pressAt": 0.2,
+    "dt": [
+      0.016666666666666666
+    ],
+    "turn": 0.4
+  },
+  "earlyN1": {
+    "pressAt": 0.05,
+    "dt": [
+      0.016666666666666666
+    ],
+    "next": 0.08
+  },
+  "miss": {
+    "pressAt": 0.05,
+    "dt": [
+      0.016666666666666666
+    ],
+    "distance": 5
+  },
+  "approach": {
+    "pressAt": 0.05,
+    "dt": [
+      0.016666666666666666
+    ],
+    "shots": false,
+    "motion": [
+      0,
+      -1.25
+    ]
+  },
+  "retreat": {
+    "pressAt": 0.05,
+    "dt": [
+      0.016666666666666666
+    ],
+    "shots": false,
+    "motion": [
+      0,
+      1.25
+    ]
+  },
+  "cross": {
+    "pressAt": 0.05,
+    "dt": [
+      0.016666666666666666
+    ],
+    "shots": false,
+    "motion": [
+      2.2,
+      0
+    ],
+    "side": -0.7
+  },
+  "multiple": {
+    "pressAt": 0.05,
+    "dt": [
+      0.016666666666666666
+    ],
+    "shots": false,
+    "extra": [
+      [
+        0.65,
+        1.85
+      ],
+      [
+        -0.75,
+        2.1
+      ]
+    ]
+  },
+  "close": {
+    "pressAt": 0.05,
+    "dt": [
+      0.016666666666666666
+    ],
+    "shots": false,
+    "distance": 0.8
+  },
+  "rear": {
+    "pressAt": 0.05,
+    "dt": [
+      0.016666666666666666
+    ],
+    "shots": false,
+    "distance": -1.55
+  },
+  "slope": {
+    "pressAt": 0.05,
+    "dt": [
+      0.016666666666666666
+    ],
+    "shots": false,
+    "terrain": "slope"
+  },
+  "step": {
+    "pressAt": 0.05,
+    "dt": [
+      0.016666666666666666
+    ],
+    "shots": false,
+    "terrain": "step"
+  },
+  "fence": {
+    "pressAt": 0.05,
+    "dt": [
+      0.016666666666666666
+    ],
+    "shots": false,
+    "barrier": "fence"
+  },
+  "wall": {
+    "pressAt": 0.05,
+    "dt": [
+      0.016666666666666666
+    ],
+    "shots": false,
+    "barrier": "wall"
+  },
+  "mash": {
+    "pressAt": 0.05,
+    "dt": [
+      0.016666666666666666
+    ],
+    "shots": false,
+    "mash": true,
+    "next": 0.08
+  },
+  "duelAI": {
+    "pressAt": 0.05,
+    "dt": [
+      0.016666666666666666
+    ],
+    "shots": false,
+    "ai": true,
+    "distance": 2.4
+  }
+}

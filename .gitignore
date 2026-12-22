@@ -4,3 +4,4 @@ node_modules/
 tools/models/node_modules
 .qa-cache/
 qa-logs/
+tools/par-n3r/run*/
