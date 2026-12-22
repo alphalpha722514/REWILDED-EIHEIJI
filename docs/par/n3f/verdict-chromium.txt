@@ -1,0 +1,52 @@
+案A 技術審査 不合格 / PA-05 全体 不合格
+  (1) 性能の保護 資料不足
+      候補を表示更新に適用した走行と旧版の全行比較が未提出
+  (2) 保持と鞘 資料不足
+      afterN2 の切替その瞬間の装備資料が不足
+      afterN2 の出口の候補資料が不足
+      afterN2 の装備の連続資料が不足
+      earlyN1 の切替その瞬間の装備資料が不足
+  (3) 刃と判定の整合 不合格
+      early60 rootM が旧N3より悪化 (0.9269)
+      early60 tipM が旧N3より悪化 (1.178)
+      early60 angleDeg が旧N3より悪化 (23.59)
+      early60 hausdorffM が旧N3より悪化 (1.178)
+  (4) PA-05・02・11 の貫通 不合格
+      early60 の新規超過 (upR_torso, loL_torso, upL_torso, weapon_torso)
+      normal60 の新規超過 (upR_torso, upL_torso, weapon_torso)
+      late60 の新規超過 (upR_torso)
+      early20 の新規超過 (upR_torso, loL_torso, upL_torso, weapon_torso)
+  (5) 連続性 資料不足
+      実フレームへの候補の適用、停止解除と復帰の実測が未提出
+      afterN2 に 1/120 秒以下の補間資料が不足
+      earlyN1 に 1/120 秒以下の補間資料が不足
+  (6) Chromium 実現性 資料不足
+      early60 の命中姿勢・原画・同視点拡大が不足
+      normal60 の命中姿勢・原画・同視点拡大が不足
+      late60 の命中姿勢・原画・同視点拡大が不足
+案B 技術審査 不合格 / PA-05 全体 不合格
+  (1) 性能の保護 資料不足
+      候補を表示更新に適用した走行と旧版の全行比較が未提出
+  (2) 保持と鞘 資料不足
+      afterN2 の切替その瞬間の装備資料が不足
+      afterN2 の出口の候補資料が不足
+      afterN2 の装備の連続資料が不足
+      earlyN1 の切替その瞬間の装備資料が不足
+  (3) 刃と判定の整合 不合格
+      early60 rootM が旧N3より悪化 (0.7608)
+      early60 tipM が旧N3より悪化 (0.9247)
+      early60 angleDeg が旧N3より悪化 (13.99)
+      early60 hausdorffM が旧N3より悪化 (0.9247)
+  (4) PA-05・02・11 の貫通 不合格
+      early60 の新規超過 (upR_torso, loL_torso, upL_torso, weapon_torso)
+      normal60 の新規超過 (upR_torso, upL_torso, weapon_torso)
+      late60 の新規超過 (upR_torso)
+      early20 の新規超過 (upR_torso, loL_torso, upL_torso, weapon_torso)
+  (5) 連続性 資料不足
+      実フレームへの候補の適用、停止解除と復帰の実測が未提出
+      afterN2 に 1/120 秒以下の補間資料が不足
+      earlyN1 に 1/120 秒以下の補間資料が不足
+  (6) Chromium 実現性 資料不足
+      early60 の命中姿勢・原画・同視点拡大が不足
+      normal60 の命中姿勢・原画・同視点拡大が不足
+      late60 の命中姿勢・原画・同視点拡大が不足
