@@ -43,7 +43,10 @@
     const vols={}; for(const [k,b] of Object.entries(VOL)) vols[k]=buildVol(geo,tris,b);
     const qv={}; for(const k in QRY) qv[k]=[]; for(let i=0;i<used.length;i+=2){ if(!used[i]) continue; const b=domBone(geo,i); for(const [k,bs] of Object.entries(QRY)) if(bs.includes(b)) qv[k].push(i); }
     // 胴は body と chest の2本の骨。休みの姿勢で chest の骨より上は chest、下は body の動きで戻す
-    const chestRestY=new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(sk.skeleton.boneInverses[1]).invert()).applyMatrix4(sk.bindMatrixInverse).y;
+    // 2026-12-22（KI-16）：three r128 の SkinnedMesh は updateMatrixWorld のたびに bindMatrixInverse を「今の matrixWorld の逆」で上書きする（bindMode 'attached'）。
+    // そのため旧式（bindMatrixInverse を掛ける）は主人公の今の位置・向きに左右され、上志比では -5.784 になり分け目が体の外へ出ていた。
+    // 骨の休みの位置（boneInverses の逆＝バインドした時の世界）をジオメトリの座標へ戻すには、バインドした時の行列 bindMatrix の逆を使う。
+    const chestRestY=new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(sk.skeleton.boneInverses[1]).invert()).applyMatrix4(new THREE.Matrix4().copy(sk.bindMatrix).invert()).y;
     S={sk,geo,vols,qv,chestRestY};
   }
   // 世界の点を、骨 b の動きの逆で休みの姿勢（ジオメトリの座標）へ戻す

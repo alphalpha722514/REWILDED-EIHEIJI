@@ -1,0 +1,416 @@
+{
+ "environment": "chromium",
+ "variant": "new",
+ "errors": [],
+ "cases": {
+  "N1-0": {
+   "kind": "N1",
+   "src": "docs/par/ar1/map.json.gz p0001（AR-1 の参照 N1-0）",
+   "t": 0,
+   "parts": {
+    "loR_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "loL_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "upR_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "upL_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "armR_head": {
+     "d": 0,
+     "n": 0
+    },
+    "armL_head": {
+     "d": 0,
+     "n": 0
+    },
+    "loR_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_head": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "arms_cross": {
+     "d": 0,
+     "n": 0
+    },
+    "blade_arms": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_arms": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_sheath": {
+     "d": 0,
+     "n": 0
+    }
+   },
+   "max": 0,
+   "chestRestY": 1.147,
+   "chestRestYFine": 1.147,
+   "heroWorld": [
+    0,
+    0,
+    0
+   ]
+  },
+  "D-early": {
+   "kind": "D",
+   "src": "docs/par/ar1/replay.json.gz paths.inlet-early.frames[0]（最後に表示した D）",
+   "t": 0,
+   "parts": {
+    "loR_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "loL_torso": {
+     "d": 0.036,
+     "n": 40
+    },
+    "upR_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "upL_torso": {
+     "d": 0.048,
+     "n": 51
+    },
+    "armR_head": {
+     "d": 0,
+     "n": 0
+    },
+    "armL_head": {
+     "d": 0.036,
+     "n": 8
+    },
+    "loR_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_torso": {
+     "d": 0.048,
+     "n": 202
+    },
+    "weapon_head": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "arms_cross": {
+     "d": 0,
+     "n": 0
+    },
+    "blade_arms": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_arms": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_sheath": {
+     "d": 0,
+     "n": 0
+    }
+   },
+   "max": 0.048,
+   "chestRestY": 1.147,
+   "chestRestYFine": 1.147,
+   "heroWorld": [
+    0,
+    0,
+    0.5833333333333334
+   ]
+  },
+  "D-normal": {
+   "kind": "D",
+   "src": "docs/par/ar1/replay.json.gz paths.inlet-normal.frames[0]",
+   "t": 0,
+   "parts": {
+    "loR_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "loL_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "upR_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "upL_torso": {
+     "d": 0.024,
+     "n": 7
+    },
+    "armR_head": {
+     "d": 0,
+     "n": 0
+    },
+    "armL_head": {
+     "d": 0,
+     "n": 0
+    },
+    "loR_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_torso": {
+     "d": 0.048,
+     "n": 126
+    },
+    "weapon_head": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "arms_cross": {
+     "d": 0,
+     "n": 0
+    },
+    "blade_arms": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_arms": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_sheath": {
+     "d": 0,
+     "n": 0
+    }
+   },
+   "max": 0.048,
+   "chestRestY": 1.147,
+   "chestRestYFine": 1.147,
+   "heroWorld": [
+    0,
+    0,
+    0.6708333333333334
+   ]
+  },
+  "D-late": {
+   "kind": "D",
+   "src": "docs/par/ar1/replay.json.gz paths.inlet-late.frames[0]",
+   "t": 0,
+   "parts": {
+    "loR_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "loL_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "upR_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "upL_torso": {
+     "d": 0.012,
+     "n": 3
+    },
+    "armR_head": {
+     "d": 0,
+     "n": 0
+    },
+    "armL_head": {
+     "d": 0,
+     "n": 0
+    },
+    "loR_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_head": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "arms_cross": {
+     "d": 0,
+     "n": 0
+    },
+    "blade_arms": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_arms": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_sheath": {
+     "d": 0,
+     "n": 0
+    }
+   },
+   "max": 0.012,
+   "chestRestY": 1.147,
+   "chestRestYFine": 1.147,
+   "heroWorld": [
+    0,
+    0,
+    0.6708333333333334
+   ]
+  },
+  "N3R-early-0667": {
+   "kind": "不合格例",
+   "src": "docs/par/ar1/replay.json.gz calibration.n3r-early-0667",
+   "t": 0.06666666666666667,
+   "parts": {
+    "loR_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "loL_torso": {
+     "d": 0.096,
+     "n": 67
+    },
+    "upR_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "upL_torso": {
+     "d": 0.012,
+     "n": 3
+    },
+    "armR_head": {
+     "d": 0,
+     "n": 0
+    },
+    "armL_head": {
+     "d": 0,
+     "n": 0
+    },
+    "loR_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_torso": {
+     "d": 0.108,
+     "n": 372
+    },
+    "weapon_head": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "arms_cross": {
+     "d": 0,
+     "n": 0
+    },
+    "blade_arms": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_arms": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_sheath": {
+     "d": 0,
+     "n": 0
+    }
+   },
+   "max": 0.108,
+   "chestRestY": 1.147,
+   "chestRestYFine": 1.147,
+   "heroWorld": [
+    0,
+    0,
+    0.7943181818181817
+   ]
+  }
+ },
+ "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.36 Safari/537.36",
+ "setup": {
+  "revision": "128",
+  "yaw": 25,
+  "guard": {
+   "v": 12,
+   "link": "B",
+   "connect": 0.18,
+   "fx": 4,
+   "snd": 2,
+   "gh": 2,
+   "hol": 1
+  }
+ }
+}

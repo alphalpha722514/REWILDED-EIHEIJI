@@ -1,0 +1,549 @@
+{
+ "cases": {
+  "N1-0": {
+   "kind": "N1",
+   "src": "docs/par/ar1/map.json.gz p0001（AR-1 の参照 N1-0）",
+   "t": 0,
+   "parts": {
+    "sheath_torso": {
+     "node-old": {
+      "d": 0,
+      "n": 0
+     },
+     "node-new": {
+      "d": 0,
+      "n": 0
+     },
+     "chromium-old": {
+      "d": 0.012,
+      "n": 1
+     },
+     "chromium-new": {
+      "d": 0,
+      "n": 0
+     }
+    }
+   },
+   "node-old": {
+    "max": 0,
+    "fail": false,
+    "chestRestY": 1.147,
+    "over": []
+   },
+   "node-new": {
+    "max": 0,
+    "fail": false,
+    "chestRestY": 1.147,
+    "over": []
+   },
+   "chromium-old": {
+    "max": 0.012,
+    "fail": false,
+    "chestRestY": -5.784,
+    "over": []
+   },
+   "chromium-new": {
+    "max": 0,
+    "fail": false,
+    "chestRestY": 1.147,
+    "over": []
+   },
+   "changedByFix": {
+    "node": false,
+    "chromium": false
+   },
+   "nodeVsChromium": {
+    "old": {
+     "max": [
+      0,
+      0.012
+     ],
+     "sameVerdict": true,
+     "sameParts": false
+    },
+    "new": {
+     "max": [
+      0,
+      0
+     ],
+     "sameVerdict": true,
+     "sameParts": true
+    }
+   }
+  },
+  "D-early": {
+   "kind": "D",
+   "src": "docs/par/ar1/replay.json.gz paths.inlet-early.frames[0]（最後に表示した D）",
+   "t": 0,
+   "parts": {
+    "armL_head": {
+     "node-old": {
+      "d": 0.036,
+      "n": 8
+     },
+     "node-new": {
+      "d": 0.036,
+      "n": 8
+     },
+     "chromium-old": {
+      "d": 0.036,
+      "n": 8
+     },
+     "chromium-new": {
+      "d": 0.036,
+      "n": 8
+     }
+    },
+    "loL_torso": {
+     "node-old": {
+      "d": 0.036,
+      "n": 40
+     },
+     "node-new": {
+      "d": 0.036,
+      "n": 40
+     },
+     "chromium-old": {
+      "d": 0.036,
+      "n": 40
+     },
+     "chromium-new": {
+      "d": 0.036,
+      "n": 40
+     }
+    },
+    "upL_torso": {
+     "node-old": {
+      "d": 0.048,
+      "n": 51
+     },
+     "node-new": {
+      "d": 0.048,
+      "n": 51
+     },
+     "chromium-old": {
+      "d": 0.048,
+      "n": 51
+     },
+     "chromium-new": {
+      "d": 0.048,
+      "n": 51
+     }
+    },
+    "weapon_torso": {
+     "node-old": {
+      "d": 0.036,
+      "n": 99
+     },
+     "node-new": {
+      "d": 0.036,
+      "n": 99
+     },
+     "chromium-old": {
+      "d": 0.048,
+      "n": 202
+     },
+     "chromium-new": {
+      "d": 0.048,
+      "n": 202
+     }
+    }
+   },
+   "node-old": {
+    "max": 0.048,
+    "fail": true,
+    "chestRestY": 1.147,
+    "over": [
+     "armL_head",
+     "loL_torso",
+     "upL_torso",
+     "weapon_torso"
+    ]
+   },
+   "node-new": {
+    "max": 0.048,
+    "fail": true,
+    "chestRestY": 1.147,
+    "over": [
+     "armL_head",
+     "loL_torso",
+     "upL_torso",
+     "weapon_torso"
+    ]
+   },
+   "chromium-old": {
+    "max": 0.048,
+    "fail": true,
+    "chestRestY": -5.784,
+    "over": [
+     "armL_head",
+     "loL_torso",
+     "upL_torso",
+     "weapon_torso"
+    ]
+   },
+   "chromium-new": {
+    "max": 0.048,
+    "fail": true,
+    "chestRestY": 1.147,
+    "over": [
+     "armL_head",
+     "loL_torso",
+     "upL_torso",
+     "weapon_torso"
+    ]
+   },
+   "changedByFix": {
+    "node": false,
+    "chromium": false
+   },
+   "nodeVsChromium": {
+    "old": {
+     "max": [
+      0.048,
+      0.048
+     ],
+     "sameVerdict": true,
+     "sameParts": false
+    },
+    "new": {
+     "max": [
+      0.048,
+      0.048
+     ],
+     "sameVerdict": true,
+     "sameParts": false
+    }
+   }
+  },
+  "D-normal": {
+   "kind": "D",
+   "src": "docs/par/ar1/replay.json.gz paths.inlet-normal.frames[0]",
+   "t": 0,
+   "parts": {
+    "sheath_torso": {
+     "node-old": {
+      "d": 0,
+      "n": 0
+     },
+     "node-new": {
+      "d": 0,
+      "n": 0
+     },
+     "chromium-old": {
+      "d": 0.012,
+      "n": 2
+     },
+     "chromium-new": {
+      "d": 0,
+      "n": 0
+     }
+    },
+    "upL_torso": {
+     "node-old": {
+      "d": 0.024,
+      "n": 7
+     },
+     "node-new": {
+      "d": 0.024,
+      "n": 7
+     },
+     "chromium-old": {
+      "d": 0.024,
+      "n": 7
+     },
+     "chromium-new": {
+      "d": 0.024,
+      "n": 7
+     }
+    },
+    "weapon_torso": {
+     "node-old": {
+      "d": 0.036,
+      "n": 62
+     },
+     "node-new": {
+      "d": 0.036,
+      "n": 62
+     },
+     "chromium-old": {
+      "d": 0.048,
+      "n": 126
+     },
+     "chromium-new": {
+      "d": 0.048,
+      "n": 126
+     }
+    }
+   },
+   "node-old": {
+    "max": 0.036,
+    "fail": true,
+    "chestRestY": 1.147,
+    "over": [
+     "upL_torso",
+     "weapon_torso"
+    ]
+   },
+   "node-new": {
+    "max": 0.036,
+    "fail": true,
+    "chestRestY": 1.147,
+    "over": [
+     "upL_torso",
+     "weapon_torso"
+    ]
+   },
+   "chromium-old": {
+    "max": 0.048,
+    "fail": true,
+    "chestRestY": -5.784,
+    "over": [
+     "upL_torso",
+     "weapon_torso"
+    ]
+   },
+   "chromium-new": {
+    "max": 0.048,
+    "fail": true,
+    "chestRestY": 1.147,
+    "over": [
+     "upL_torso",
+     "weapon_torso"
+    ]
+   },
+   "changedByFix": {
+    "node": false,
+    "chromium": false
+   },
+   "nodeVsChromium": {
+    "old": {
+     "max": [
+      0.036,
+      0.048
+     ],
+     "sameVerdict": true,
+     "sameParts": false
+    },
+    "new": {
+     "max": [
+      0.036,
+      0.048
+     ],
+     "sameVerdict": true,
+     "sameParts": false
+    }
+   }
+  },
+  "D-late": {
+   "kind": "D",
+   "src": "docs/par/ar1/replay.json.gz paths.inlet-late.frames[0]",
+   "t": 0,
+   "parts": {
+    "sheath_torso": {
+     "node-old": {
+      "d": 0,
+      "n": 0
+     },
+     "node-new": {
+      "d": 0,
+      "n": 0
+     },
+     "chromium-old": {
+      "d": 0.024,
+      "n": 50
+     },
+     "chromium-new": {
+      "d": 0,
+      "n": 0
+     }
+    },
+    "upL_torso": {
+     "node-old": {
+      "d": 0.012,
+      "n": 3
+     },
+     "node-new": {
+      "d": 0.012,
+      "n": 3
+     },
+     "chromium-old": {
+      "d": 0.012,
+      "n": 3
+     },
+     "chromium-new": {
+      "d": 0.012,
+      "n": 3
+     }
+    }
+   },
+   "node-old": {
+    "max": 0.012,
+    "fail": false,
+    "chestRestY": 1.147,
+    "over": []
+   },
+   "node-new": {
+    "max": 0.012,
+    "fail": false,
+    "chestRestY": 1.147,
+    "over": []
+   },
+   "chromium-old": {
+    "max": 0.024,
+    "fail": true,
+    "chestRestY": -5.784,
+    "over": [
+     "sheath_torso"
+    ]
+   },
+   "chromium-new": {
+    "max": 0.012,
+    "fail": false,
+    "chestRestY": 1.147,
+    "over": []
+   },
+   "changedByFix": {
+    "node": false,
+    "chromium": true
+   },
+   "nodeVsChromium": {
+    "old": {
+     "max": [
+      0.012,
+      0.024
+     ],
+     "sameVerdict": false,
+     "sameParts": false
+    },
+    "new": {
+     "max": [
+      0.012,
+      0.012
+     ],
+     "sameVerdict": true,
+     "sameParts": true
+    }
+   }
+  },
+  "N3R-early-0667": {
+   "kind": "不合格例",
+   "src": "docs/par/ar1/replay.json.gz calibration.n3r-early-0667",
+   "t": 0.06666666666666667,
+   "parts": {
+    "loL_torso": {
+     "node-old": {
+      "d": 0.096,
+      "n": 67
+     },
+     "node-new": {
+      "d": 0.096,
+      "n": 67
+     },
+     "chromium-old": {
+      "d": 0.084,
+      "n": 79
+     },
+     "chromium-new": {
+      "d": 0.096,
+      "n": 67
+     }
+    },
+    "upL_torso": {
+     "node-old": {
+      "d": 0.012,
+      "n": 3
+     },
+     "node-new": {
+      "d": 0.012,
+      "n": 3
+     },
+     "chromium-old": {
+      "d": 0.012,
+      "n": 3
+     },
+     "chromium-new": {
+      "d": 0.012,
+      "n": 3
+     }
+    },
+    "weapon_torso": {
+     "node-old": {
+      "d": 0.108,
+      "n": 178
+     },
+     "node-new": {
+      "d": 0.108,
+      "n": 178
+     },
+     "chromium-old": {
+      "d": 0.108,
+      "n": 416
+     },
+     "chromium-new": {
+      "d": 0.108,
+      "n": 372
+     }
+    }
+   },
+   "node-old": {
+    "max": 0.108,
+    "fail": true,
+    "chestRestY": 1.147,
+    "over": [
+     "loL_torso",
+     "weapon_torso"
+    ]
+   },
+   "node-new": {
+    "max": 0.108,
+    "fail": true,
+    "chestRestY": 1.147,
+    "over": [
+     "loL_torso",
+     "weapon_torso"
+    ]
+   },
+   "chromium-old": {
+    "max": 0.108,
+    "fail": true,
+    "chestRestY": -5.784,
+    "over": [
+     "loL_torso",
+     "weapon_torso"
+    ]
+   },
+   "chromium-new": {
+    "max": 0.108,
+    "fail": true,
+    "chestRestY": 1.147,
+    "over": [
+     "loL_torso",
+     "weapon_torso"
+    ]
+   },
+   "changedByFix": {
+    "node": false,
+    "chromium": false
+   },
+   "nodeVsChromium": {
+    "old": {
+     "max": [
+      0.108,
+      0.108
+     ],
+     "sameVerdict": true,
+     "sameParts": false
+    },
+    "new": {
+     "max": [
+      0.108,
+      0.108
+     ],
+     "sameVerdict": true,
+     "sameParts": false
+    }
+   }
+  }
+ }
+}

@@ -645,3 +645,13 @@ Claude Code で `THREE_JS` に手元の r128、`OLD_HTML` に v0.90 本編を指
   - 本来の値に直すと、Codex の Node の結果（成立）と一致。
 - 結論は **D（道具の扱いが決まるまで公式の判定を確定できない）**。道具を直せば B。どちらでも A ではない。
 - index.html・試遊版・本編の既定・mesh-check.js は変えていない。第118回は起動していない。記録：[par/ar1.md](par/ar1.md)。
+
+### 2026-12-22 PA-R Phase AR-QA：KI-16 の限られた修正と比較（Claude Code。Codex は起動せず、累計 117/120）
+- 原因：three r128 の SkinnedMesh は bindMatrixInverse を毎回「今の位置の逆」で上書きする。mesh-check.js の胴の分け目がそれを使っていたため、主人公の位置で値が変わり、上志比では体の外（-5.784）になっていた。
+- 修正：分け目をバインドした時の行列（bindMatrix）の逆から求める1行。Node・Chromium とも 1.147。1.2cm の基準・除外条件は同じ。
+- 保存済みの5ケース（N1-0・D の早押し／通常／遅押しの入口・N3-R の不合格例）で、新旧の道具・Node／Chromium を比べた。
+  - Chromium の鞘と胴の値が消え、D 遅押しが不合格→合格になった。
+  - N3-R の例は右前腕と胴が 8.4→9.6cm（Node と同じになった）。
+  - D 早押し・通常は鉈と胴の値が Node と Chromium で食い違うため、合否を保留。
+  - N1 の途中のコマは保存データに無く欠測。
+- index.html・試遊版・本編の既定は変えていない。記録：[par/arqa.md](par/arqa.md)。
