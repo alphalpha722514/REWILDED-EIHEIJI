@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """AR-2：dense.cjs（Node）と run-chromium.py（Chromium）の全部の点を照合する。1つでも違う・欠ける・壊れていれば「不一致」。
-使い方：python3 -B tools/par-ar2/match.py <出力.json> [--sheath=証拠.json] <node.json.gz>=<chromium.json.gz> …
-見る物：実行ID・版・形（輪郭線1つ・格子・分け目）・点の数・姿勢・正式な検査の全部位（深さ・点の数・場所）・検査点と部位の行列のハッシュ・内訳・足。数は丸めず、差 0 を求める（足の向きだけは atan2 の最後の桁の2つ分まで）。"""
-import gzip, hashlib, json, math, sys
+使い方：python3 -B tools/par-ar2/match.py <出力.json> [--sheath=証拠.json] [--at=コミット] <node.json.gz>=<chromium.json.gz> …
+見る物：実行ID・版・形（輪郭線1つ・格子・分け目）・点の数・姿勢・正式な検査の全部位（深さ・点の数・場所）・検査点と部位の行列のハッシュ・内訳・足。数は丸めず、差 0 を求める（足の向きだけは atan2 の最後の桁の2つ分まで）。
+--at は、測定の後で道具が変わったとき、測った時の版（コミット）と比べる。"""
+import gzip, hashlib, json, math, subprocess, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sha = lambda b: hashlib.sha256(b).hexdigest()
 manifest = json.loads((ROOT/'docs/par/arqa-r/manifest.json').read_text(encoding='utf-8'))
 PARTS, VALUES, LIMIT = manifest['parts'], manifest['values'], .012
+AT = [None]
+version = lambda p: subprocess.run(['git', 'show', f'{AT[0]}:{p}'], cwd=ROOT, check=True, capture_output=True).stdout if AT[0] else (ROOT/p).read_bytes()
 fin = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
@@ -53,7 +56,7 @@ def match(npath, cpath, sheath=None):
     need(n.get('done') is True and c.get('done') is True, '完了していない')
     need(c.get('sourceRunId') == n.get('runId') and c.get('sourceSHA256') == sha(raw) and c.get('name') == n.get('name'), '別の実行の結果を渡している')
     need(c.get('errors') == [], f"読み込みのエラー {c.get('errors')}")
-    need(c['sha256'] == {p: sha((ROOT/p).read_bytes()) for p in c['sha256']} and c['sha256']['index.html'] == manifest['sha256']['index.html'] and c['sha256']['tools/qa/mesh-check.js'] == manifest['sha256']['tools/qa/mesh-check.js'], '版が違う')
+    need(c['sha256'] == {p: sha(version(p)) for p in c['sha256']} and c['sha256']['index.html'] == manifest['sha256']['index.html'] and c['sha256']['tools/qa/mesh-check.js'] == manifest['sha256']['tools/qa/mesh-check.js'], '版が違う')
     need(c['three'] == manifest['sha256']['three'], 'three.js が違う')
     s = c['setup']
     need(s['revision'] == '128' and s['weapon'] == 'nata2' and s['sheath'] == 'sheath' and s['yaw'] == 25 and all(s['guard'].get(k) == v for k, v in manifest['baseline'].items()), '本編の条件が違う')
@@ -68,7 +71,7 @@ def match(npath, cpath, sheath=None):
             bad.append(f'{i} 正式な値の形が壊れている')
             continue
         yaw = [[f.pop('yaw') for f in r['feet']] for r in (a, b)]
-        d = {'正式な値': gap(x, y), '姿勢': b['poseGap'], '診断': gap(a['detail'], b['detail']), '足': gap(a['feet'], b['feet']), '最大': gap(a['max'], b['max'])}
+        d = {'正式な値': gap(x, y), '姿勢': b['poseGap'], '診断': gap(a['detail'], b['detail']), '足': gap(a['feet'], b['feet']), '最大': gap(a['max'], b['max'])} | ({'超えた点': gap(a.get('deep', {}), b['deep'])} if 'deep' in b else {})
         for k, v in d.items():
             if v != 0:
                 bad.append(f"{i} t={a['t']} {k} の差 {v}")
@@ -85,6 +88,8 @@ def match(npath, cpath, sheath=None):
 if __name__ == '__main__':
     args = sys.argv[2:]
     sheath = json.loads(Path(args.pop(0)[9:]).read_text(encoding='utf-8')) if args[0].startswith('--sheath=') else None
+    if args[0].startswith('--at='):
+        AT[0] = args.pop(0)[5:]
     rows = [match(*p.split('='), sheath) for p in args]
     Path(sys.argv[1]).write_text(json.dumps(rows, ensure_ascii=False, indent=1)+'\n', encoding='utf-8')
     for r in rows:
