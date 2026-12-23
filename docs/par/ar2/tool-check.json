@@ -1,0 +1,41 @@
+{
+ "name": "道具の確かめ（候補の作り方・引き継ぎの分類）",
+ "limits": {
+  "farMm": 3,
+  "contactMm": 1.5,
+  "minSeconds": 1e-05,
+  "maxRounds": 9,
+  "reserve": 0.04,
+  "maxSeconds": 300
+ },
+ "jobs": {
+  "still": {
+   "file": "docs/par/ar2/tool-check-cand.json",
+   "key": "still",
+   "budget": 60
+  },
+  "swing": {
+   "file": "docs/par/ar2/tool-check-cand.json",
+   "key": "swing",
+   "budget": 60
+  },
+  "late": {
+   "file": "docs/par/ar2/tool-check-cand.json",
+   "key": "late",
+   "budget": 60,
+   "inherit": true
+  },
+  "early": {
+   "file": "docs/par/ar2/tool-check-cand.json",
+   "key": "early",
+   "budget": 40,
+   "inherit": true
+  },
+  "normal": {
+   "file": "docs/par/ar2/tool-check-cand.json",
+   "key": "normal",
+   "budget": 40,
+   "inherit": true
+  }
+ }
+}

@@ -1,0 +1,89 @@
+{
+ "name": "AR-2 工程C〜E 新しい候補（Codex 第118回の起動前に固定した上限）",
+ "codex": {
+  "runs": 1,
+  "number": 118,
+  "totalMinutes": 100,
+  "searchMinutes": 45,
+  "searchPoints": 8192,
+  "policies": 2,
+  "connectionsPerPolicy": 6,
+  "finals": 2,
+  "parallel": 3,
+  "sameCauseFailures": 2,
+  "stagesDE": "固定位置の接続が成り立った時だけ。経路の点は探索の 8,192点に含める",
+  "counting": "mesh-check を呼んだ回数（1姿勢＝1点）。関節・足・速さだけの下見（めり込みを測らない）は数えないが、件数を書く"
+ },
+ "verify": {
+  "about": "Claude が高密度の検査を Node と Chromium で行う上限（各環境 4,096点・合計60分）",
+  "budgets": {
+   "final-1": 1000,
+   "final-2": 600,
+   "whole-late": 1300,
+   "whole-normal": 590,
+   "whole-early": 590
+  },
+  "limits": {
+   "farMm": 3,
+   "contactMm": 1.5,
+   "minSeconds": 1e-05,
+   "maxRounds": 12,
+   "reserve": 0.04,
+   "maxSeconds": 900,
+   "baseHz": 240,
+   "maxSplit": 4
+  },
+  "note": "無い候補の分は、ほかの候補に回してよい（合計は 4,096点を超えない）。割り振りを変えたら記録する"
+ },
+ "criteria": {
+  "poseLimitM": 0.012,
+  "ikErrorM": 0.006,
+  "plantSlipM": 0.02,
+  "soleM": [
+   -0.008,
+   0.018
+  ],
+  "soleAirMaxM": 0.14,
+  "supportSideM": 0.34,
+  "gazeDeg": 60,
+  "jointDegPerSec": {
+   "armL": 760,
+   "foreL": 740,
+   "handL": 600,
+   "armR": 690,
+   "foreR": 700,
+   "handR": 600
+  },
+  "domain": "tools/par-ar1/domain.json"
+ },
+ "oldN3": {
+  "durationSec": 0.46,
+  "window": [
+   0.12,
+   0.22
+  ],
+  "chain": 0.3,
+  "mul": 1.5,
+  "lungeM": 0.6,
+  "speed": 1.0,
+  "measuredMoveM": {
+   "early": 0.6201,
+   "normal": 0.5909,
+   "late": 0.5909
+  }
+ },
+ "pre": "docs/par/ar2/pre-c-result.json（Claude の下調べ。Codex の探索の点には含めない。Node で known-fail 260点＋各150点×6）",
+ "sha256": {
+  "index.html": "5bccb9230d429cef15508cf656c56a706fda703ccbd0b76229e491321a95ed0d",
+  "tools/qa/mesh-check.js": "2ddac56b4d162c1739fb9dc0d06959ceb29ef2e0854f57c21ff6a84f53abfc84",
+  "tools/par-ar1/domain.json": "0277f70c4917fd1ed190465ccd6f80b6cdb59275d4098c0c59bcb59107f3e789",
+  "tools/par-ar1/constraints.cjs": "f50e52cc407c71edf9011ae1fbaf90c00098e439e28010eda51ed51be5d83b2f",
+  "tools/par-ar1/runtime.cjs": "1f32e92a85ac9693046b15ec72d06de31b419d4cb039c2f9f8b65811c14c3624",
+  "tools/par-ar1/nata-outline.cjs": "27e13577f08a27a8e6e3b210b4bf0bdad8419ddd66a8a03ed22181d9def4c4f8",
+  "tools/par-ar2/sample.js": "a92d8f3543d4f293c784aebb0646d86a7c2af92cf94f2c9fe0e2b3f25606328d",
+  "tools/par-ar2/lib.cjs": "5aafa3905438bf054c984aa8112dbd8085b5c2d1b2ad0ffcacc645fbf665c506",
+  "tools/par-ar2/dense.cjs": "823af18fbbcedc1f558c48d584824ef8d5effabc75fec7dc4522aaa114edfd45",
+  "tools/par-ar2/candidate.cjs": "03265215a12616359d9fe17b14d974afd894c84a884a46d84e73b3105ab78f84",
+  "tools/par-ar2/lineage.cjs": "f08c781f9d8f8925176699910953c7026504ce97c9a7a4c73b24bd1d1e2a37a1"
+ }
+}

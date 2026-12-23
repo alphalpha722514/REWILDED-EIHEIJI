@@ -1,0 +1,70 @@
+{
+ "name": "工程C の前の下調べ（構えと振り抜きの終点を、AR-1 の元の式でそのまま結ぶ）",
+ "limits": {
+  "farMm": 3,
+  "contactMm": 1.5,
+  "minSeconds": 1e-05,
+  "maxRounds": 12,
+  "reserve": 0.04,
+  "maxSeconds": 300,
+  "baseHz": 240,
+  "maxSplit": 4
+ },
+ "jobs": {
+  "known-fail": {
+   "pair": [
+    "p2638",
+    "p2277"
+   ],
+   "budget": 260
+  },
+  "p2194-p0000": {
+   "pair": [
+    "p2194",
+    "p0000"
+   ],
+   "duration": 0.24,
+   "budget": 150
+  },
+  "p2194-p2611": {
+   "pair": [
+    "p2194",
+    "p2611"
+   ],
+   "duration": 0.24,
+   "budget": 150
+  },
+  "p2194-p2358": {
+   "pair": [
+    "p2194",
+    "p2358"
+   ],
+   "duration": 0.24,
+   "budget": 150
+  },
+  "p2738-p0000": {
+   "pair": [
+    "p2738",
+    "p0000"
+   ],
+   "duration": 0.24,
+   "budget": 150
+  },
+  "p2194-p2738": {
+   "pair": [
+    "p2194",
+    "p2738"
+   ],
+   "duration": 0.24,
+   "budget": 150
+  },
+  "p0916-p0000": {
+   "pair": [
+    "p0916",
+    "p0000"
+   ],
+   "duration": 0.24,
+   "budget": 150
+  }
+ }
+}

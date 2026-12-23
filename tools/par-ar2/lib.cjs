@@ -41,9 +41,14 @@ function maker(env,a,b,duration,{inlet=false,motion=null,plan=null}={}){
     if(slip>domain.plantSlip) failures.push('slip');
     if(u>0&&u<1&&!item.check.support.some(j=>walk(u,j).p[1]<=Math.max(starts[j].p[1],ends[j].p[1])+.008)) failures.push('plantPhase');
     const s=env.probe.state(), d=clean(env.probe.detail(s,item.o.mesh));
-    return {u,time,p,residual,o:item.o,check:item.check,role:item.role,failures,slip,state:{frames:s.frames,pts:s.pts,skip:s.skip,blade:s.blade},detail:d}; }
+    const deep=item.o.max>domain.poseLimit?clean(env.probe.deep(s,item.o.mesh)):{};
+    return {deep,u,time,p,residual,o:item.o,check:item.check,role:item.role,failures,slip,state:{frames:s.frames,pts:s.pts,skip:s.skip,blade:s.blade},detail:d}; }
   // 必ず測る進み：足の離れ・着きの設計の時刻と、IK をなじませ終える時刻
   const events=[...new Set([...[0,1].filter(i=>changes[i]).flatMap(windowOf),...(inlet?[.35]:[])])].filter(u=>u>0&&u<1).sort((x,y)=>x-y);
   return {A,B,duration,pose,measure,events,changes,reverse,walk,windows:[0,1].map(i=>changes[i]?windowOf(i):null)};
 }
-module.exports={environment,maker,gz,file,clean,read,root,sha,domain,round,smooth,flatDistance,mix,lerp};
+// 旧N3 の実際の主人公の移動（世界）。t は N3 の時計ではなく、最後に D を表示した時からの秒。AR-1 の motion-check.cjs と同じ採り方（表示の D＝0、N3 の時計 0 以降の行、終わりは recovery）
+function oldMotion(env,key){ const run=env.runs[key], src=run.n3.filter((v,i,l)=>!i||v.clock.t>l[i-1].clock.t), d=src[0].clock.dur, sp=src[0].clock.sp, tr=[{t:0,p:run.entry.hero.p}]; for(const r of src) if(r.clock.t>tr.at(-1).t) tr.push({t:r.clock.t,p:r.pose.hero.p}); if(d>tr.at(-1).t+1e-9) tr.push({t:d,p:run.recovery.hero.p});
+  const at=t=>{ const i=tr.findIndex(x=>x.t>=t-1e-10); if(i<=0) return tr[i===0?0:tr.length-1].p.slice(); const a=tr[i-1],b=tr[i]; return mix(a.p,b.p,Math.min(1,Math.max(0,(t-a.t)/(b.t-a.t)))); };
+  return {at,duration:d,sp,entry:run.entry,display:run.entrySource.clock,trigger:run.contact,moved:Math.hypot(at(d)[0]-tr[0].p[0],at(d)[2]-tr[0].p[2]),timeline:tr}; }
+module.exports={oldMotion,environment,maker,gz,file,clean,read,root,sha,domain,round,smooth,flatDistance,mix,lerp};
