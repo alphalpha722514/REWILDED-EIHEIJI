@@ -1,0 +1,527 @@
+{
+ "pass": true,
+ "cases": 48,
+ "rows": [
+  {
+   "name": "NaN（正式な深さ）",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    9
+   ],
+   "first": "node：load-to-finish-000.stage.official.weapon_torso.d の値が不正：nan",
+   "ok": true
+  },
+  {
+   "name": "NaN（骨の位置）",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    1
+   ],
+   "first": "node：load-to-finish-000.snap.bones[3].p[1] の値が不正：nan",
+   "ok": true
+  },
+  {
+   "name": "無限大（鉈の行列）",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    1
+   ],
+   "first": "node：load-to-finish-000.stage.gear.weapon[12] の値が不正：inf",
+   "ok": true
+  },
+  {
+   "name": "必須の値が無い（chestRestY）",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    1
+   ],
+   "first": "node：load-to-finish-000.stage の項目が違う：['chestRestY']",
+   "ok": true
+  },
+  {
+   "name": "必須の値が空（格子の中身）",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    1
+   ],
+   "first": "node：load-to-finish-000.stage.grid.dist の値が不正：None",
+   "ok": true
+  },
+  {
+   "name": "必須の値が空（本体の法線）",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    1
+   ],
+   "first": "node：load-to-finish-000.stage.meshes[1].arrays.normal の値が不正：None",
+   "ok": true
+  },
+  {
+   "name": "両方とも部位が欠測",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    1,
+    9
+   ],
+   "first": "node：load-to-finish-000.frame.mesh の項目が違う：['blade_arms']",
+   "ok": true
+  },
+  {
+   "name": "片方だけ部位が欠測",
+   "broken": "chromium",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    9
+   ],
+   "first": "chromium：load-to-finish-000.stage.official の項目が違う：['weapon_legs']",
+   "ok": true
+  },
+  {
+   "name": "めり込みがあるのに場所が空",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    9
+   ],
+   "first": "node：load-to-finish-000 upR_torso の深さ・点の数・場所が食い違う：{'d': 0.012, 'n': 0, 'at': None}",
+   "ok": true
+  },
+  {
+   "name": "めり込みが無いのに点の数がある",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    9
+   ],
+   "first": "node：load-to-finish-000 upR_torso の深さ・点の数・場所が食い違う：{'d': 0, 'n': 3, 'at': None}",
+   "ok": true
+  },
+  {
+   "name": "配列の長さ（骨が14本）",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    1
+   ],
+   "first": "node：load-to-finish-000.snap.bones の長さが違う：14",
+   "ok": true
+  },
+  {
+   "name": "構造（数の所が文字）",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    1
+   ],
+   "first": "node：load-to-finish-000.stage.hands.hdR の長さが違う：str",
+   "ok": true
+  },
+  {
+   "name": "余分な項目",
+   "broken": "chromium",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    1
+   ],
+   "first": "chromium：load-to-finish-000.stage の項目が違う：['extra']",
+   "ok": true
+  },
+  {
+   "name": "経路が欠ける",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    1
+   ],
+   "first": "node：経路が違う：['strict-edge', 'front-to-finish', 'load-to-finish']",
+   "ok": true
+  },
+  {
+   "name": "別の経路の名前（timed-inlet-late）",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    1
+   ],
+   "first": "node：経路が違う：['strict-edge', 'front-to-finish', 'load-to-finish', 'timed-inlet-late']",
+   "ok": true
+  },
+  {
+   "name": "経路の順番と重複（strict-edge の中身で上書き）",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    1
+   ],
+   "first": "node：inlet-late の点の数が違う：25",
+   "ok": true
+  },
+  {
+   "name": "点が1つ欠ける",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    1
+   ],
+   "first": "node：load-to-finish の点の数が違う：47",
+   "ok": true
+  },
+  {
+   "name": "同じ点が2回",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    1,
+    2
+   ],
+   "first": "node：load-to-finish の時刻に欠け・重複・逆転・違いがある",
+   "ok": true
+  },
+  {
+   "name": "点の順序が逆",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    1,
+    2,
+    3
+   ],
+   "first": "node：load-to-finish の時刻に欠け・重複・逆転・違いがある",
+   "ok": true
+  },
+  {
+   "name": "時刻を一定の間隔に直した",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    1
+   ],
+   "first": "node：load-to-finish の時刻に欠け・重複・逆転・違いがある",
+   "ok": true
+  },
+  {
+   "name": "輪郭線が無い",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    1
+   ],
+   "first": "node：load-to-finish-000.stage.meshes の長さが違う：2",
+   "ok": true
+  },
+  {
+   "name": "輪郭線が2つ",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    1
+   ],
+   "first": "node：load-to-finish-000.stage.meshes の長さが違う：4",
+   "ok": true
+  },
+  {
+   "name": "輪郭線が非表示",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    4
+   ],
+   "first": "node：load-to-finish-000 メッシュの親子・可視・輪郭線の数が違う",
+   "ok": true
+  },
+  {
+   "name": "輪郭線の形が違う",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    4
+   ],
+   "first": "node：load-to-finish-000 メッシュ 2 の形・数・局所の変換が違う",
+   "ok": true
+  },
+  {
+   "name": "輪郭線の縮尺が二重",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    4
+   ],
+   "first": "node：load-to-finish-000 メッシュ 2 の形・数・局所の変換が違う",
+   "ok": true
+  },
+  {
+   "name": "本体の形が変わった",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    4
+   ],
+   "first": "node：load-to-finish-000 メッシュ 1 の形・数・局所の変換が違う",
+   "ok": true
+  },
+  {
+   "name": "輪郭線の設定が無い",
+   "broken": "node",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    0
+   ],
+   "first": "node：輪郭線の設定が指定されていない",
+   "ok": true
+  },
+  {
+   "name": "格子が 6mm",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    6
+   ],
+   "first": "node：load-to-finish-000 胴の格子が違う（差 0.006）",
+   "ok": true
+  },
+  {
+   "name": "格子の情報が 6mm の側",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    6
+   ],
+   "first": "node：load-to-finish-000 正式な検査の格子の情報が違う（差 80）",
+   "ok": true
+  },
+  {
+   "name": "格子の中身が違う",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    6
+   ],
+   "first": "node：load-to-finish-000 胴の格子が違う（差 inf）",
+   "ok": true
+  },
+  {
+   "name": "分け目が KI-16 の修正前",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    5
+   ],
+   "first": "node：load-to-finish-000 chestRestYが違う（差 6.9308）",
+   "ok": true
+  },
+  {
+   "name": "検査の道具の版が違う",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    0
+   ],
+   "first": "node：本編・保存データ・検査の道具・three.js の版がマニフェストと違う",
+   "ok": true
+  },
+  {
+   "name": "測定の道具の版が違う",
+   "broken": "chromium",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    0
+   ],
+   "first": "chromium：測定の道具の版が今のファイルと違う",
+   "ok": true
+  },
+  {
+   "name": "本編の版が違う",
+   "broken": "chromium",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    0
+   ],
+   "first": "chromium：本編・保存データ・検査の道具・three.js の版がマニフェストと違う",
+   "ok": true
+  },
+  {
+   "name": "試しの測定",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    0
+   ],
+   "first": "node：環境の名前が違う、または試し用の測定",
+   "ok": true
+  },
+  {
+   "name": "姿勢が保存した値と違う（1e-12）",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    2
+   ],
+   "first": "node：load-to-finish-000 保存した骨の局所の値が違う（差 9.999778782798785e-13）",
+   "ok": true
+  },
+  {
+   "name": "途中でゲームの時間が進んだ",
+   "broken": "chromium",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    0
+   ],
+   "first": "chromium：load-to-finish-005 測定の間にゲームの時間が進んだ",
+   "ok": true
+  },
+  {
+   "name": "検査した頂点の番号が違う",
+   "broken": "chromium",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    11
+   ],
+   "first": "load-to-finish-000 stage（差 inf）",
+   "ok": true
+  },
+  {
+   "name": "世界の座標のハッシュが違う",
+   "broken": "chromium",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    11
+   ],
+   "first": "load-to-finish-000 stage（差 inf）",
+   "ok": true
+  },
+  {
+   "name": "足の向きが 0.001 違う（許容の外）",
+   "broken": "chromium",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    11
+   ],
+   "first": "load-to-finish-000 足の向き（差 0.001）",
+   "ok": true
+  },
+  {
+   "name": "足のかかとが 1e-12 違う（向き以外は差 0）",
+   "broken": "chromium",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    11
+   ],
+   "first": "load-to-finish-000 frame（差 1.0000056338554941e-12）",
+   "ok": true
+  },
+  {
+   "name": "握りの除外の数が違う",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    7
+   ],
+   "first": "node：load-to-finish-000 検査した頂点の数・除外の数が合わない",
+   "ok": true
+  },
+  {
+   "name": "片方だけ点の数が違う",
+   "broken": "chromium",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    10,
+    11
+   ],
+   "first": "load-to-finish-000 frame（差 1）",
+   "ok": true
+  },
+  {
+   "name": "内訳が正式な値と違う",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    8
+   ],
+   "first": "node：load-to-finish-000 点ごとの記録と内訳が合わない",
+   "ok": true
+  },
+  {
+   "name": "鉈と関係の無い部位が前の記録と違う",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    10
+   ],
+   "first": "load-to-finish-000 upR_torso：鉈と関係の無い部位が AR-1 の Node の記録と違う",
+   "ok": true
+  },
+  {
+   "name": "壊していない",
+   "broken": null,
+   "expected": "C 以外",
+   "got": "A",
+   "items": [],
+   "first": "",
+   "ok": true
+  },
+  {
+   "name": "深さ 1.2cm・5点",
+   "expected": "A",
+   "got": "A",
+   "ok": true
+  },
+  {
+   "name": "深さ 2.4cm・5点",
+   "expected": "B",
+   "got": "B",
+   "ok": true
+  }
+ ]
+}

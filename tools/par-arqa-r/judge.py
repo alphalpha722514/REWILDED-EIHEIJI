@@ -88,6 +88,7 @@ def spec_none(f):
     f = {**f, 'frame': {k: v for k, v in f['frame'].items()}, 'stage': dict(f['stage'])}
     seen = lambda o: {k: ({**v, 'at': '貫通なし'} if isinstance(v, dict) and v['at'] is None and v['d'] == 0 and v['n'] == 0 else v) for k, v in o.items()}
     f['frame']['mesh'] = seen(f['frame']['mesh'])
+    f['frame']['feet'] = [dict(t) for t in f['frame']['feet']]
     f['stage'].update({k: seen(f['stage'][k]) for k in ('official', 'diagCopy')})
     f['stage']['meshes'] = [{**{k: v for k, v in m.items() if k != 'interleaved'}, 'drawRange': '全部', 'arrays': {**m['arrays'], 'normal': m['arrays']['normal'] or '法線なし'}} for m in f['stage']['meshes']]
     return {k: v for k, v in f.items() if k not in ('time', 'after')}
@@ -205,7 +206,7 @@ def judge(node, chrom, m, pack, before, broken):
         shared = [p for p in node['tools'] if p in chrom['tools']]
         if len(shared) != 3 or any(node['tools'][p] != chrom['tools'][p] for p in shared):
             bad(0, '両方で使う道具の版が違う')
-        ref = {'blade': 0, 'ar1': 0}
+        ref = {'blade': 0, 'footYaw': 0, 'footYawCount': 0, 'ar1': 0}
         for name, p in m['paths'].items():
             rows = list(zip(node['paths'][name], chrom['paths'][name], pack['paths'][name]['frames'], before['paths'][name], broken['paths'][name]))
             if len(rows) != p['samples']:
@@ -220,6 +221,13 @@ def judge(node, chrom, m, pack, before, broken):
                 ref['blade'] = max(ref['blade'], blade)
                 if not blade <= 5e-7:
                     bad(11, f'{at} 刃先の参考の座標（差 {blade}）')
+                # 足の向き（yaw）も検査に入らない参考の値。同じ入力でも atan2 の最後の桁が Node と Chromium で違う（2026-12-23、最初の判定の後に確かめて足した。
+                # 336件中82件・最大 2.8e-17）。向きだけを分け、かかと・つま先・靴底・目標の位置は今までどおり差 0 を求める
+                yaw = [[t.pop('yaw') for t in f['frame']['feet']] for f in (x, y)]
+                turn = gap(*yaw)
+                ref['footYaw'], ref['footYawCount'] = max(ref['footYaw'], turn), ref['footYawCount']+sum(a != b for a, b in zip(*yaw))
+                if not turn <= 5e-7:
+                    bad(11, f'{at} 足の向き（差 {turn}）')
                 for k in x:
                     d = gap(x[k], y[k])
                     diffs[k] = max(diffs.get(k, 0), d)

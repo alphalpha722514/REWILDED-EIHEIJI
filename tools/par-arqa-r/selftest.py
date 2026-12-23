@@ -69,6 +69,8 @@ CASES = [  # 名前, どちらを壊すか, 壊し方, 期待する分類, 見�
     ('途中でゲームの時間が進んだ', C, lambda r: setv(fr(r, 5)['after'], 0, 99.), 'C', 0),
     ('検査した頂点の番号が違う', C, lambda r: setv(st(r)['meshes'][2]['points'], 'ids', '5'*64), 'C', 11),
     ('世界の座標のハッシュが違う', C, lambda r: setv(st(r)['meshes'][1]['points']['fields'], 'world', '6'*64), 'C', 11),
+    ('足の向きが 0.001 違う（許容の外）', C, lambda r: setv(fr(r)['frame']['feet'][0], 'yaw', fr(r)['frame']['feet'][0]['yaw']+1e-3), 'C', None),
+    ('足のかかとが 1e-12 違う（向き以外は差 0）', C, lambda r: setv(fr(r)['frame']['feet'][0]['heel'], 0, fr(r)['frame']['feet'][0]['heel'][0]+1e-12), 'C', 11),
     ('握りの除外の数が違う', BOTH, lambda r: setv(st(r)['meshes'][1]['points'], 'inHand', 0), 'C', 7),
     ('片方だけ点の数が違う', C, lambda r: [setv(o['upL_torso'], 'n', o['upL_torso']['n']+1) for o in (st(r)['official'], st(r)['diagCopy'], fr(r)['frame']['mesh'])], 'C', None),
     ('内訳が正式な値と違う', BOTH, lambda r: setv(fr(r)['weapon'][1]['weapon_torso']['torso'], 'n', 7), 'C', 8),

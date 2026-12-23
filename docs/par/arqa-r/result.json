@@ -1,0 +1,1001 @@
+{
+ "classification": "A",
+ "checks": {
+  "0 条件・道具の版": "合格",
+  "1 経路・点の番号・時刻": "合格",
+  "2 骨の局所の値": "合格",
+  "3 主人公と装備の行列": "合格",
+  "4 鉈と輪郭線の形・親子": "合格",
+  "5 chestRestY": "合格",
+  "6 1.2cm の格子": "合格",
+  "7 検査した頂点と除外": "合格",
+  "8 本体・輪郭線の内訳": "合格",
+  "9 正式な検査の全部位": "合格",
+  "10 前の記録との照合": "合格",
+  "11 Node と Chromium の一致": "合格"
+ },
+ "problems": [],
+ "paths": {
+  "strict-edge": {
+   "label": "構え周辺",
+   "samples": 25,
+   "brokenChromium": {
+    "maxCm": 1.2,
+    "over": 0
+   },
+   "oldNode": {
+    "maxCm": 0,
+    "over": 0
+   },
+   "oldChromium": {
+    "maxCm": 0,
+    "over": 0
+   },
+   "node": {
+    "maxCm": 0,
+    "over": 0
+   },
+   "chromium": {
+    "maxCm": 0,
+    "over": 0
+   },
+   "pass": true,
+   "over": [],
+   "changedFromOldNode": [],
+   "touching": [],
+   "keptOldEvaluation": {
+    "failures": {},
+    "overspeed": [],
+    "timing": true,
+    "strict": true
+   }
+  },
+  "front-to-finish": {
+   "label": "前方から左上への振り抜き",
+   "samples": 51,
+   "brokenChromium": {
+    "maxCm": 8.4,
+    "over": 41
+   },
+   "oldNode": {
+    "maxCm": 0,
+    "over": 0
+   },
+   "oldChromium": {
+    "maxCm": 0,
+    "over": 0
+   },
+   "node": {
+    "maxCm": 0,
+    "over": 0
+   },
+   "chromium": {
+    "maxCm": 0,
+    "over": 0
+   },
+   "pass": true,
+   "over": [],
+   "changedFromOldNode": [],
+   "touching": [],
+   "keptOldEvaluation": {
+    "failures": {},
+    "overspeed": [],
+    "timing": true,
+    "strict": true
+   }
+  },
+  "load-to-finish": {
+   "label": "溜めから左上への振り抜き",
+   "samples": 48,
+   "brokenChromium": {
+    "maxCm": 7.2,
+    "over": 21
+   },
+   "oldNode": {
+    "maxCm": 1.2,
+    "over": 0
+   },
+   "oldChromium": {
+    "maxCm": 1.2,
+    "over": 0
+   },
+   "node": {
+    "maxCm": 1.2,
+    "over": 0
+   },
+   "chromium": {
+    "maxCm": 1.2,
+    "over": 0
+   },
+   "pass": true,
+   "over": [],
+   "changedFromOldNode": [],
+   "touching": [
+    {
+     "id": "load-to-finish-000",
+     "t": 0,
+     "part": "sheath_arms",
+     "d": 0.012,
+     "n": 2,
+     "old": {
+      "d": 0.012,
+      "n": 2
+     },
+     "at": [
+      -0.273,
+      1.018,
+      -0.205
+     ]
+    },
+    {
+     "id": "load-to-finish-000",
+     "t": 0,
+     "part": "upL_torso",
+     "d": 0.012,
+     "n": 1,
+     "old": {
+      "d": 0.012,
+      "n": 1
+     },
+     "at": [
+      -0.157,
+      1.065,
+      -0.06
+     ]
+    },
+    {
+     "id": "load-to-finish-001",
+     "t": 0.00416667,
+     "part": "sheath_arms",
+     "d": 0.012,
+     "n": 2,
+     "old": {
+      "d": 0.012,
+      "n": 2
+     },
+     "at": [
+      -0.273,
+      1.018,
+      -0.205
+     ]
+    },
+    {
+     "id": "load-to-finish-001",
+     "t": 0.00416667,
+     "part": "upL_torso",
+     "d": 0.012,
+     "n": 1,
+     "old": {
+      "d": 0.012,
+      "n": 1
+     },
+     "at": [
+      -0.157,
+      1.065,
+      -0.06
+     ]
+    },
+    {
+     "id": "load-to-finish-002",
+     "t": 0.00833333,
+     "part": "sheath_arms",
+     "d": 0.012,
+     "n": 2,
+     "old": {
+      "d": 0.012,
+      "n": 2
+     },
+     "at": [
+      -0.272,
+      1.017,
+      -0.206
+     ]
+    },
+    {
+     "id": "load-to-finish-002",
+     "t": 0.00833333,
+     "part": "upL_torso",
+     "d": 0.012,
+     "n": 1,
+     "old": {
+      "d": 0.012,
+      "n": 1
+     },
+     "at": [
+      -0.157,
+      1.065,
+      -0.061
+     ]
+    },
+    {
+     "id": "load-to-finish-003",
+     "t": 0.0125,
+     "part": "upL_torso",
+     "d": 0.012,
+     "n": 1,
+     "old": {
+      "d": 0.012,
+      "n": 1
+     },
+     "at": [
+      -0.156,
+      1.066,
+      -0.062
+     ]
+    },
+    {
+     "id": "load-to-finish-004",
+     "t": 0.01666667,
+     "part": "upL_torso",
+     "d": 0.012,
+     "n": 1,
+     "old": {
+      "d": 0.012,
+      "n": 1
+     },
+     "at": [
+      -0.155,
+      1.066,
+      -0.063
+     ]
+    },
+    {
+     "id": "load-to-finish-005",
+     "t": 0.02083333,
+     "part": "sheath_arms",
+     "d": 0.012,
+     "n": 1,
+     "old": {
+      "d": 0.012,
+      "n": 1
+     },
+     "at": [
+      -0.267,
+      1.035,
+      -0.21
+     ]
+    },
+    {
+     "id": "load-to-finish-005",
+     "t": 0.02083333,
+     "part": "upL_torso",
+     "d": 0.012,
+     "n": 1,
+     "old": {
+      "d": 0.012,
+      "n": 1
+     },
+     "at": [
+      -0.154,
+      1.067,
+      -0.065
+     ]
+    },
+    {
+     "id": "load-to-finish-006",
+     "t": 0.025,
+     "part": "sheath_arms",
+     "d": 0.012,
+     "n": 1,
+     "old": {
+      "d": 0.012,
+      "n": 1
+     },
+     "at": [
+      -0.264,
+      1.035,
+      -0.212
+     ]
+    },
+    {
+     "id": "load-to-finish-007",
+     "t": 0.02916667,
+     "part": "sheath_arms",
+     "d": 0.012,
+     "n": 1,
+     "old": {
+      "d": 0.012,
+      "n": 1
+     },
+     "at": [
+      -0.26,
+      1.034,
+      -0.215
+     ]
+    }
+   ],
+   "keptOldEvaluation": {
+    "failures": {},
+    "overspeed": [],
+    "timing": true,
+    "strict": true
+   }
+  },
+  "inlet-late": {
+   "label": "D 遅押しからの接続",
+   "samples": 44,
+   "brokenChromium": {
+    "maxCm": 2.4,
+    "over": 14
+   },
+   "oldNode": {
+    "maxCm": 1.2,
+    "over": 0
+   },
+   "oldChromium": {
+    "maxCm": 1.2,
+    "over": 0
+   },
+   "node": {
+    "maxCm": 1.2,
+    "over": 0
+   },
+   "chromium": {
+    "maxCm": 1.2,
+    "over": 0
+   },
+   "pass": true,
+   "over": [],
+   "changedFromOldNode": [
+    {
+     "id": "inlet-late-011",
+     "t": 0.02708333,
+     "part": "blade_arms",
+     "old": {
+      "d": 0,
+      "n": 0
+     },
+     "new": {
+      "d": 0.012,
+      "n": 1
+     },
+     "body": {
+      "d": 0,
+      "n": 0
+     },
+     "outline": {
+      "d": 0.012,
+      "n": 1
+     }
+    },
+    {
+     "id": "inlet-late-012",
+     "t": 0.02916667,
+     "part": "blade_arms",
+     "old": {
+      "d": 0.012,
+      "n": 1
+     },
+     "new": {
+      "d": 0.012,
+      "n": 2
+     },
+     "body": {
+      "d": 0.012,
+      "n": 1
+     },
+     "outline": {
+      "d": 0.012,
+      "n": 1
+     }
+    },
+    {
+     "id": "inlet-late-013",
+     "t": 0.03125,
+     "part": "blade_arms",
+     "old": {
+      "d": 0.012,
+      "n": 1
+     },
+     "new": {
+      "d": 0.012,
+      "n": 2
+     },
+     "body": {
+      "d": 0.012,
+      "n": 1
+     },
+     "outline": {
+      "d": 0.012,
+      "n": 1
+     }
+    },
+    {
+     "id": "inlet-late-014",
+     "t": 0.03333333,
+     "part": "blade_arms",
+     "old": {
+      "d": 0.012,
+      "n": 1
+     },
+     "new": {
+      "d": 0.012,
+      "n": 2
+     },
+     "body": {
+      "d": 0.012,
+      "n": 1
+     },
+     "outline": {
+      "d": 0.012,
+      "n": 1
+     }
+    },
+    {
+     "id": "inlet-late-015",
+     "t": 0.03541667,
+     "part": "blade_arms",
+     "old": {
+      "d": 0.012,
+      "n": 1
+     },
+     "new": {
+      "d": 0.012,
+      "n": 2
+     },
+     "body": {
+      "d": 0.012,
+      "n": 1
+     },
+     "outline": {
+      "d": 0.012,
+      "n": 1
+     }
+    },
+    {
+     "id": "inlet-late-016",
+     "t": 0.0375,
+     "part": "blade_arms",
+     "old": {
+      "d": 0.012,
+      "n": 1
+     },
+     "new": {
+      "d": 0.012,
+      "n": 2
+     },
+     "body": {
+      "d": 0.012,
+      "n": 1
+     },
+     "outline": {
+      "d": 0.012,
+      "n": 1
+     }
+    },
+    {
+     "id": "inlet-late-017",
+     "t": 0.03958333,
+     "part": "blade_arms",
+     "old": {
+      "d": 0.012,
+      "n": 1
+     },
+     "new": {
+      "d": 0.012,
+      "n": 2
+     },
+     "body": {
+      "d": 0.012,
+      "n": 1
+     },
+     "outline": {
+      "d": 0.012,
+      "n": 1
+     }
+    }
+   ],
+   "touching": [
+    {
+     "id": "inlet-late-000",
+     "t": 0,
+     "part": "upL_torso",
+     "d": 0.012,
+     "n": 3,
+     "old": {
+      "d": 0.012,
+      "n": 3
+     },
+     "at": [
+      -0.181,
+      1.179,
+      1.028
+     ]
+    },
+    {
+     "id": "inlet-late-001",
+     "t": 0.00416667,
+     "part": "upL_torso",
+     "d": 0.012,
+     "n": 3,
+     "old": {
+      "d": 0.012,
+      "n": 3
+     },
+     "at": [
+      -0.181,
+      1.18,
+      1.027
+     ]
+    },
+    {
+     "id": "inlet-late-002",
+     "t": 0.00833333,
+     "part": "upL_torso",
+     "d": 0.012,
+     "n": 3,
+     "old": {
+      "d": 0.012,
+      "n": 3
+     },
+     "at": [
+      -0.18,
+      1.184,
+      1.025
+     ]
+    },
+    {
+     "id": "inlet-late-003",
+     "t": 0.01041667,
+     "part": "upL_torso",
+     "d": 0.012,
+     "n": 2,
+     "old": {
+      "d": 0.012,
+      "n": 2
+     },
+     "at": [
+      -0.233,
+      1.061,
+      0.952
+     ]
+    },
+    {
+     "id": "inlet-late-004",
+     "t": 0.0125,
+     "part": "upL_torso",
+     "d": 0.012,
+     "n": 3,
+     "old": {
+      "d": 0.012,
+      "n": 3
+     },
+     "at": [
+      -0.233,
+      1.063,
+      0.951
+     ]
+    },
+    {
+     "id": "inlet-late-005",
+     "t": 0.01458333,
+     "part": "upL_torso",
+     "d": 0.012,
+     "n": 2,
+     "old": {
+      "d": 0.012,
+      "n": 2
+     },
+     "at": [
+      -0.223,
+      0.993,
+      0.927
+     ]
+    },
+    {
+     "id": "inlet-late-006",
+     "t": 0.01666667,
+     "part": "upL_torso",
+     "d": 0.012,
+     "n": 2,
+     "old": {
+      "d": 0.012,
+      "n": 2
+     },
+     "at": [
+      -0.224,
+      0.996,
+      0.926
+     ]
+    },
+    {
+     "id": "inlet-late-007",
+     "t": 0.01875,
+     "part": "upL_torso",
+     "d": 0.012,
+     "n": 2,
+     "old": {
+      "d": 0.012,
+      "n": 2
+     },
+     "at": [
+      -0.224,
+      1,
+      0.926
+     ]
+    },
+    {
+     "id": "inlet-late-008",
+     "t": 0.02083333,
+     "part": "upL_torso",
+     "d": 0.012,
+     "n": 2,
+     "old": {
+      "d": 0.012,
+      "n": 2
+     },
+     "at": [
+      -0.224,
+      1.004,
+      0.926
+     ]
+    },
+    {
+     "id": "inlet-late-009",
+     "t": 0.02291667,
+     "part": "upL_torso",
+     "d": 0.012,
+     "n": 2,
+     "old": {
+      "d": 0.012,
+      "n": 2
+     },
+     "at": [
+      -0.224,
+      1.008,
+      0.925
+     ]
+    },
+    {
+     "id": "inlet-late-010",
+     "t": 0.025,
+     "part": "upL_torso",
+     "d": 0.012,
+     "n": 1,
+     "old": {
+      "d": 0.012,
+      "n": 1
+     },
+     "at": [
+      -0.224,
+      1.012,
+      0.924
+     ]
+    },
+    {
+     "id": "inlet-late-011",
+     "t": 0.02708333,
+     "part": "blade_arms",
+     "d": 0.012,
+     "n": 1,
+     "old": {
+      "d": 0,
+      "n": 0
+     },
+     "at": [
+      -0.565,
+      0.655,
+      0.967
+     ],
+     "body": {
+      "d": 0,
+      "n": 0
+     },
+     "outline": {
+      "d": 0.012,
+      "n": 1
+     }
+    },
+    {
+     "id": "inlet-late-011",
+     "t": 0.02708333,
+     "part": "upL_torso",
+     "d": 0.012,
+     "n": 1,
+     "old": {
+      "d": 0.012,
+      "n": 1
+     },
+     "at": [
+      -0.225,
+      1.017,
+      0.924
+     ]
+    },
+    {
+     "id": "inlet-late-012",
+     "t": 0.02916667,
+     "part": "blade_arms",
+     "d": 0.012,
+     "n": 2,
+     "old": {
+      "d": 0.012,
+      "n": 1
+     },
+     "at": [
+      -0.569,
+      0.664,
+      0.97
+     ],
+     "body": {
+      "d": 0.012,
+      "n": 1
+     },
+     "outline": {
+      "d": 0.012,
+      "n": 1
+     }
+    },
+    {
+     "id": "inlet-late-012",
+     "t": 0.02916667,
+     "part": "upL_torso",
+     "d": 0.012,
+     "n": 1,
+     "old": {
+      "d": 0.012,
+      "n": 1
+     },
+     "at": [
+      -0.225,
+      1.022,
+      0.923
+     ]
+    },
+    {
+     "id": "inlet-late-013",
+     "t": 0.03125,
+     "part": "blade_arms",
+     "d": 0.012,
+     "n": 2,
+     "old": {
+      "d": 0.012,
+      "n": 1
+     },
+     "at": [
+      -0.569,
+      0.672,
+      0.98
+     ],
+     "body": {
+      "d": 0.012,
+      "n": 1
+     },
+     "outline": {
+      "d": 0.012,
+      "n": 1
+     }
+    },
+    {
+     "id": "inlet-late-013",
+     "t": 0.03125,
+     "part": "upL_torso",
+     "d": 0.012,
+     "n": 1,
+     "old": {
+      "d": 0.012,
+      "n": 1
+     },
+     "at": [
+      -0.225,
+      1.028,
+      0.922
+     ]
+    },
+    {
+     "id": "inlet-late-014",
+     "t": 0.03333333,
+     "part": "blade_arms",
+     "d": 0.012,
+     "n": 2,
+     "old": {
+      "d": 0.012,
+      "n": 1
+     },
+     "at": [
+      -0.569,
+      0.68,
+      0.991
+     ],
+     "body": {
+      "d": 0.012,
+      "n": 1
+     },
+     "outline": {
+      "d": 0.012,
+      "n": 1
+     }
+    },
+    {
+     "id": "inlet-late-014",
+     "t": 0.03333333,
+     "part": "upL_torso",
+     "d": 0.012,
+     "n": 1,
+     "old": {
+      "d": 0.012,
+      "n": 1
+     },
+     "at": [
+      -0.225,
+      1.034,
+      0.922
+     ]
+    },
+    {
+     "id": "inlet-late-015",
+     "t": 0.03541667,
+     "part": "blade_arms",
+     "d": 0.012,
+     "n": 2,
+     "old": {
+      "d": 0.012,
+      "n": 1
+     },
+     "at": [
+      -0.569,
+      0.689,
+      1.002
+     ],
+     "body": {
+      "d": 0.012,
+      "n": 1
+     },
+     "outline": {
+      "d": 0.012,
+      "n": 1
+     }
+    },
+    {
+     "id": "inlet-late-016",
+     "t": 0.0375,
+     "part": "blade_arms",
+     "d": 0.012,
+     "n": 2,
+     "old": {
+      "d": 0.012,
+      "n": 1
+     },
+     "at": [
+      -0.568,
+      0.699,
+      1.012
+     ],
+     "body": {
+      "d": 0.012,
+      "n": 1
+     },
+     "outline": {
+      "d": 0.012,
+      "n": 1
+     }
+    },
+    {
+     "id": "inlet-late-017",
+     "t": 0.03958333,
+     "part": "blade_arms",
+     "d": 0.012,
+     "n": 2,
+     "old": {
+      "d": 0.012,
+      "n": 1
+     },
+     "at": [
+      -0.567,
+      0.709,
+      1.023
+     ],
+     "body": {
+      "d": 0.012,
+      "n": 1
+     },
+     "outline": {
+      "d": 0.012,
+      "n": 1
+     }
+    },
+    {
+     "id": "inlet-late-018",
+     "t": 0.04166667,
+     "part": "blade_arms",
+     "d": 0.012,
+     "n": 1,
+     "old": {
+      "d": 0.012,
+      "n": 1
+     },
+     "at": [
+      -0.566,
+      0.72,
+      1.033
+     ],
+     "body": {
+      "d": 0.012,
+      "n": 1
+     },
+     "outline": {
+      "d": 0,
+      "n": 0
+     }
+    },
+    {
+     "id": "inlet-late-019",
+     "t": 0.04375,
+     "part": "blade_arms",
+     "d": 0.012,
+     "n": 1,
+     "old": {
+      "d": 0.012,
+      "n": 1
+     },
+     "at": [
+      -0.564,
+      0.731,
+      1.044
+     ],
+     "body": {
+      "d": 0.012,
+      "n": 1
+     },
+     "outline": {
+      "d": 0,
+      "n": 0
+     }
+    }
+   ],
+   "keptOldEvaluation": {
+    "failures": {
+     "joints": {
+      "count": 17,
+      "first": 0,
+      "last": 0.0375
+     },
+     "ik": {
+      "count": 10,
+      "first": 0.01041667,
+      "last": 0.02916667
+     }
+    },
+    "overspeed": [
+     "handL",
+     "armR"
+    ],
+    "timing": false,
+    "strict": false
+   }
+  }
+ },
+ "maxDifference": {
+  "id": 0,
+  "i": 0,
+  "t": 0,
+  "snap": 0,
+  "frame": 0,
+  "stage": 0,
+  "weapon": 0,
+  "inputs": 0,
+  "volumes": 0,
+  "blade": 6.652456363553938e-13,
+  "footYaw": 2.7755575615628914e-17,
+  "footYawCount": 82,
+  "ar1": 0
+ },
+ "evidence": {
+  "strict-edge": {
+   "id": "strict-edge-000",
+   "ok": true
+  },
+  "front-to-finish": {
+   "id": "front-to-finish-000",
+   "ok": true
+  },
+  "load-to-finish": {
+   "id": "load-to-finish-000",
+   "ok": true
+  },
+  "inlet-late": {
+   "id": "inlet-late-000",
+   "ok": true
+  }
+ }
+}
