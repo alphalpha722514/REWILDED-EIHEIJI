@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """AR-QA-R：わざと壊した測定の記録を判定の道具に渡し、見逃さないかを確かめる（作業用のメモリーの中だけ。測定の記録は変えない）。
-使い方：python3 -B tools/par-arqa-r/selftest.py <node.json.gz> <chromium.json.gz> <出力.json>
+使い方：python3 -B tools/par-arqa-r/selftest.py <node.json.gz> <chromium.json.gz> <出力.json> <node の証拠.json.gz>
 「両方」は、Node と Chromium を同じように壊す（比べるだけの道具なら見逃す壊し方）。"""
 import copy, json, math, multiprocessing, sys
 from pathlib import Path
@@ -67,9 +67,22 @@ CASES = [  # 名前, どちらを壊すか, 壊し方, 期待する分類, 見�
     ('試しの測定', BOTH, lambda r: setv(r, 'trial', True), 'C', 0),
     ('姿勢が保存した値と違う（1e-12）', BOTH, lambda r: setv(fr(r)['snap']['bones'][3]['q'], 0, fr(r)['snap']['bones'][3]['q'][0]+1e-12), 'C', 2),
     ('途中でゲームの時間が進んだ', C, lambda r: setv(fr(r, 5)['after'], 0, 99.), 'C', 0),
-    ('検査した頂点の番号が違う', C, lambda r: setv(st(r)['meshes'][2]['points'], 'ids', '5'*64), 'C', 11),
-    ('世界の座標のハッシュが違う', C, lambda r: setv(st(r)['meshes'][1]['points']['fields'], 'world', '6'*64), 'C', 11),
+    ('検査した頂点の番号が違う', C, lambda r: setv(st(r)['meshes'][2]['points'], 'ids', '5'*64), 'C', 7),
+    ('世界の座標のハッシュが違う', C, lambda r: setv(st(r)['meshes'][1]['points']['fields'], 'world', '6'*64), 'C', 7),
     ('足の向きが 0.001 違う（許容の外）', C, lambda r: setv(fr(r)['frame']['feet'][0], 'yaw', fr(r)['frame']['feet'][0]['yaw']+1e-3), 'C', None),
+    ('足の向きが 1e-12 違う（最後の桁より大きい）', C, lambda r: setv(fr(r)['frame']['feet'][0], 'yaw', fr(r)['frame']['feet'][0]['yaw']+1e-12), 'C', 11),
+    ('腕の検査点の数が 0', BOTH, lambda r: setv(fr(r)['inputs']['arms']['upL'], 'count', 0), 'C', 7),
+    ('鞘の検査点の数が 0', BOTH, lambda r: setv(fr(r)['inputs']['sheath'], 'count', 0), 'C', 7),
+    ('腕の検査点の番号が途中で変わる', BOTH, lambda r: setv(fr(r, 9)['inputs']['arms']['loL'], 'ids', '7'*64), 'C', 7),
+    ('腕の格子の実体が違う', BOTH, lambda r: setv(fr(r)['volumes']['body']['farmL'], 'dist', '8'*64), 'C', 6),
+    ('胴の格子の実体が違う', BOTH, lambda r: setv(fr(r)['volumes']['body']['torso'], 'dist', '9'*64), 'C', 6),
+    ('骨の世界の行列が違う（1e-9）', BOTH, lambda r: setv(st(r)['bones'][5]['world'], 12, st(r)['bones'][5]['world'][12]+1e-9), 'C', 2),
+    ('鉈の世界の行列が違う（1e-9）', BOTH, lambda r: setv(st(r)['gear']['weapon'], 13, st(r)['gear']['weapon'][13]+1e-9), 'C', 3),
+    ('手の位置が違う（1e-9）', BOTH, lambda r: setv(st(r)['hands']['hdL'], 0, st(r)['hands']['hdL'][0]+1e-9), 'C', 3),
+    ('輪郭線の頂点の番号が違う（両方）', BOTH, lambda r: setv(st(r)['meshes'][2]['points'], 'ids', 'a'*64), 'C', 7),
+    ('輪郭線の世界の座標が違う（両方）', BOTH, lambda r: setv(st(r)['meshes'][2]['points']['fields'], 'world', 'b'*64), 'C', 7),
+    ('握りの除外の中身が違う（両方）', BOTH, lambda r: setv(st(r)['meshes'][1]['points']['fields'], 'hand', 'c'*64), 'C', 7),
+    ('内訳の超えた点の数だけ違う（両方）', BOTH, lambda r: setv(fr(r)['weapon'][1]['blade_arms']['farmL'], 'over', 2), 'C', 8),
     ('足のかかとが 1e-12 違う（向き以外は差 0）', C, lambda r: setv(fr(r)['frame']['feet'][0]['heel'], 0, fr(r)['frame']['feet'][0]['heel'][0]+1e-12), 'C', 11),
     ('握りの除外の数が違う', BOTH, lambda r: setv(st(r)['meshes'][1]['points'], 'inHand', 0), 'C', 7),
     ('片方だけ点の数が違う', C, lambda r: [setv(o['upL_torso'], 'n', o['upL_torso']['n']+1) for o in (st(r)['official'], st(r)['diagCopy'], fr(r)['frame']['mesh'])], 'C', None),
@@ -103,6 +116,12 @@ def threshold():
         pack['paths'][P]['frames'][0]['node']['mesh']['upR_torso'] = before['paths'][P][0]['mesh']['upR_torso'] = {'d': d, 'n': 5, 'at': [0, 1, 0]}
         got = J.judge(n, c, m, pack, before, broken)['classification']
         out.append({'name': f'深さ {d*100:.1f}cm・5点', 'expected': base if want == 'same' else want, 'got': got, 'ok': got == (base if want == 'same' else want)})
+    m, node, ev = J.refs()[0], J.gz(sys.argv[1]), J.gz(sys.argv[4])
+    for name, f in (('証拠が正しい', lambda e: None), ('証拠のメッシュが空', lambda e: setv(e[P], 'meshes', [])), ('証拠のメッシュが1つ', lambda e: e[P]['meshes'].pop()), ('証拠の分け目が違う', lambda e: setv(e[P], 'chestRestY', -5.784))):
+        x = copy.deepcopy(ev)
+        f(x)
+        got = all(v['ok'] for v in J.evidence_ok(x, node, m).values())
+        out.append({'name': name, 'expected': str(name == '証拠が正しい'), 'got': str(got), 'ok': got == (name == '証拠が正しい')})
     return out
 
 

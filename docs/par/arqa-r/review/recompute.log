@@ -1,0 +1,5 @@
+格子の実体のハッシュ=記録 True True 肌 True True True bindMode attached 親 [-1, 0, 1, 1, 3, 4, 1, 6, 7, 0, 9, 10, 0, 12, 13]
+鞘のメッシュ [(True, False, 3932)]
+部位ごとの一致（168が満点） {'loR_torso': 168, 'loL_torso': 168, 'upR_torso': 168, 'upL_torso': 168, 'armR_head': 168, 'armL_head': 168, 'loR_legs': 168, 'weapon_torso': 168, 'weapon_head': 168, 'weapon_legs': 168, 'arms_cross': 168, 'blade_arms': 168, 'sheath_legs': 168, 'sheath_arms': 168, 'sheath_torso': 168, 'weapon_sheath': 168} 部位数 16
+違い 0 []
+触れている点の数 28 2.4cm の判定になるまでの最短の距離 mm： [(np.float64(5.19), 'inlet-late-019'), (np.float64(5.99), 'inlet-late-012'), (np.float64(6.13), 'inlet-late-018'), (np.float64(6.39), 'inlet-late-000'), (np.float64(6.61), 'inlet-late-013'), (np.float64(6.65), 'inlet-late-001'), (np.float64(6.77), 'inlet-late-017'), (np.float64(6.95), 'load-to-finish-005'), (np.float64(7.02), 'inlet-late-014'), (np.float64(7.04), 'load-to-finish-000'), (np.float64(7.12), 'inlet-late-016'), (np.float64(7.2), 'inlet-late-015')]

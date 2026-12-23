@@ -17,6 +17,13 @@
  "problems": [],
  "paths": {
   "strict-edge": {
+   "stepMm": {
+    "median": 21.2,
+    "max": 28.4,
+    "from": "strict-edge-012",
+    "over12mm": 18,
+    "steps": 24
+   },
    "label": "構え周辺",
    "samples": 25,
    "brokenChromium": {
@@ -51,6 +58,13 @@
    }
   },
   "front-to-finish": {
+   "stepMm": {
+    "median": 40.1,
+    "max": 64.1,
+    "from": "front-to-finish-020",
+    "over12mm": 48,
+    "steps": 50
+   },
    "label": "前方から左上への振り抜き",
    "samples": 51,
    "brokenChromium": {
@@ -85,6 +99,13 @@
    }
   },
   "load-to-finish": {
+   "stepMm": {
+    "median": 28.0,
+    "max": 38.5,
+    "from": "load-to-finish-020",
+    "over12mm": 39,
+    "steps": 47
+   },
    "label": "溜めから左上への振り抜き",
    "samples": 48,
    "brokenChromium": {
@@ -312,6 +333,13 @@
    }
   },
   "inlet-late": {
+   "stepMm": {
+    "median": 26.7,
+    "max": 33.5,
+    "from": "inlet-late-022",
+    "over12mm": 40,
+    "steps": 43
+   },
    "label": "D 遅押しからの接続",
    "samples": 44,
    "brokenChromium": {
@@ -979,6 +1007,36 @@
   "footYaw": 2.7755575615628914e-17,
   "footYawCount": 82,
   "ar1": 0
+ },
+ "judgeSHA256": {
+  "tools/par-arqa-r/judge.py": "a490c91279914accf1431f405b587e102bfc0ea62adb967a09acee0ee8d4e810",
+  "tools/par-arqa-r/selftest.py": "affbbe85517d5eda8436985f5885462c83206ab7225db8ec18cc3431123f4056"
+ },
+ "knownDifferences": {
+  "setup.base（主人公の元の地点。測定は両方とも原点で行うので使わない）": [
+   [
+    6385,
+    6.5,
+    748
+   ],
+   [
+    6385.32,
+    6.237850121259677,
+    748.04
+   ]
+  ],
+  "interleaved（配列の持ち方。値は同じ）": [
+   [
+    false,
+    false,
+    false
+   ],
+   [
+    true,
+    true,
+    false
+   ]
+  ]
  },
  "evidence": {
   "strict-edge": {

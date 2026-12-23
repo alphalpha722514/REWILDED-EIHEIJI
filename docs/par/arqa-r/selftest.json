@@ -1,6 +1,6 @@
 {
  "pass": true,
- "cases": 48,
+ "cases": 65,
  "rows": [
   {
    "name": "NaN（正式な深さ）",
@@ -197,7 +197,9 @@
    "got": "C",
    "items": [
     1,
-    2
+    2,
+    3,
+    4
    ],
    "first": "node：load-to-finish の時刻に欠け・重複・逆転・違いがある",
    "ok": true
@@ -210,7 +212,8 @@
    "items": [
     1,
     2,
-    3
+    3,
+    4
    ],
    "first": "node：load-to-finish の時刻に欠け・重複・逆転・違いがある",
    "ok": true
@@ -419,9 +422,9 @@
    "expected": "C",
    "got": "C",
    "items": [
-    11
+    7
    ],
-   "first": "load-to-finish-000 stage（差 inf）",
+   "first": "chromium：load-to-finish-000 頂点の番号・座標・握りの除外が、形と行列から作り直した値と違う",
    "ok": true
   },
   {
@@ -430,9 +433,9 @@
    "expected": "C",
    "got": "C",
    "items": [
-    11
+    7
    ],
-   "first": "load-to-finish-000 stage（差 inf）",
+   "first": "chromium：load-to-finish-000 頂点の番号・座標・握りの除外が、形と行列から作り直した値と違う",
    "ok": true
   },
   {
@@ -444,6 +447,149 @@
     11
    ],
    "first": "load-to-finish-000 足の向き（差 0.001）",
+   "ok": true
+  },
+  {
+   "name": "足の向きが 1e-12 違う（最後の桁より大きい）",
+   "broken": "chromium",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    11
+   ],
+   "first": "load-to-finish-000 足の向き（差 1.0000000000001e-12）",
+   "ok": true
+  },
+  {
+   "name": "腕の検査点の数が 0",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    7
+   ],
+   "first": "node：load-to-finish-000 腕・鞘の検査点の数が違う",
+   "ok": true
+  },
+  {
+   "name": "鞘の検査点の数が 0",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    7
+   ],
+   "first": "node：load-to-finish-000 腕・鞘の検査点の数が違う",
+   "ok": true
+  },
+  {
+   "name": "腕の検査点の番号が途中で変わる",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    7
+   ],
+   "first": "node：load-to-finish-009 ids が途中で変わった",
+   "ok": true
+  },
+  {
+   "name": "腕の格子の実体が違う",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    6
+   ],
+   "first": "node：load-to-finish-000 volumes が途中で変わった",
+   "ok": true
+  },
+  {
+   "name": "胴の格子の実体が違う",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    6
+   ],
+   "first": "node：load-to-finish-000 各部位の格子の実体が、正式な検査の格子の情報と違う",
+   "ok": true
+  },
+  {
+   "name": "骨の世界の行列が違う（1e-9）",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    2
+   ],
+   "first": "node：load-to-finish-000 骨の世界の行列が、保存した姿勢から作り直した値と違う",
+   "ok": true
+  },
+  {
+   "name": "鉈の世界の行列が違う（1e-9）",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    3
+   ],
+   "first": "node：load-to-finish-000 主人公・装備・手の世界の値が、保存した姿勢から作り直した値と違う",
+   "ok": true
+  },
+  {
+   "name": "手の位置が違う（1e-9）",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    3
+   ],
+   "first": "node：load-to-finish-000 主人公・装備・手の世界の値が、保存した姿勢から作り直した値と違う",
+   "ok": true
+  },
+  {
+   "name": "輪郭線の頂点の番号が違う（両方）",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    7
+   ],
+   "first": "node：load-to-finish-000 頂点の番号・座標・握りの除外が、形と行列から作り直した値と違う",
+   "ok": true
+  },
+  {
+   "name": "輪郭線の世界の座標が違う（両方）",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    7
+   ],
+   "first": "node：load-to-finish-000 頂点の番号・座標・握りの除外が、形と行列から作り直した値と違う",
+   "ok": true
+  },
+  {
+   "name": "握りの除外の中身が違う（両方）",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    7
+   ],
+   "first": "node：load-to-finish-000 頂点の番号・座標・握りの除外が、形と行列から作り直した値と違う",
+   "ok": true
+  },
+  {
+   "name": "内訳の超えた点の数だけ違う（両方）",
+   "broken": "both",
+   "expected": "C",
+   "got": "C",
+   "items": [
+    8
+   ],
+   "first": "node：load-to-finish-000 内訳の深さ・点の数・超えた点の数が食い違う",
    "ok": true
   },
   {
@@ -521,6 +667,30 @@
    "name": "深さ 2.4cm・5点",
    "expected": "B",
    "got": "B",
+   "ok": true
+  },
+  {
+   "name": "証拠が正しい",
+   "expected": "True",
+   "got": "True",
+   "ok": true
+  },
+  {
+   "name": "証拠のメッシュが空",
+   "expected": "False",
+   "got": "False",
+   "ok": true
+  },
+  {
+   "name": "証拠のメッシュが1つ",
+   "expected": "False",
+   "got": "False",
+   "ok": true
+  },
+  {
+   "name": "証拠の分け目が違う",
+   "expected": "False",
+   "got": "False",
    "ok": true
   }
  ]
