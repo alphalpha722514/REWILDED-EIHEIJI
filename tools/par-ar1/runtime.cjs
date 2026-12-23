@@ -18,7 +18,9 @@ const index = read('index.html');
 assert.equal(sha(index), hash);
 assert(index.endsWith('</body></html>'));
 
-function open(data) {
+// nataOutline（KI-17、2026-12-23）：true で、鉈に本編と同じ輪郭線のメッシュを付ける（検査の対象がゲームと同じになる）。
+// 既定の false は AR-1・AR-QA・AR-QA-D の記録を作った時のままで、鉈と胴などの値がゲームより小さく出る。新しい測定では true にする。
+function open(data, {nataOutline=false}={}) {
   process.env.THREE_JS = path.join(data, 'three.min.js');
   const file = path.join(root, 'tools/par-n3/analyze.cjs');
   const parts = fs.readFileSync(file, 'utf8').split('function scenario(');
@@ -27,7 +29,9 @@ function open(data) {
   vm.runInThisContext('(function(require,module,__dirname){'+parts[0]+
     '\nmodule.exports={measure,three,nata,sheath};\n})', {filename:file})(
     createRequire(file), mod, path.dirname(file));
-  const {measure, three, nata, sheath} = mod.exports;
+  const {measure, three, nata: plainNata, sheath} = mod.exports;
+  const outline = nataOutline ? require('./nata-outline.cjs')({root, three, nata:plainNata, index}) : null;
+  const nata = outline ? outline.geometry : plainNata;
   const evalIn = (ctx, src) => vm.runInContext(src, ctx);
   function scenario(pressAt) {
     return measure(false, true, {soles:true, glb:true, distance:1.9, prepare({context}) {
@@ -36,6 +40,7 @@ function open(data) {
       const constants = index.match(/^const (?:CAM_FIX|CAM_CMP|ATK_SND|WPOISE)=.*$/gm);
       assert.equal(constants.length, 4);
       evalIn(context, constants.join('\n')+'\n'+index.match(/^function atk(?:Snd|Hit)P.*$/gm).join('\n'));
+      if (outline) evalIn(context, outline.source); // 鉈を足す前に渡す。本編の parNataLook が輪郭線を作る
       evalIn(context, `
         const foe=enemies[0];foe.hp=9999;foe.poise=20;
         damageEnemy=(e,dmg)=>{e.hp-=dmg;};

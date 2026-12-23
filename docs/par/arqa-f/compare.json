@@ -1,0 +1,1103 @@
+{
+ "pass": true,
+ "checks": 96,
+ "failed": [],
+ "outline": {
+  "outlineOffsetLocal": [
+   0.015999947303961162,
+   0.016000049162453747
+  ]
+ },
+ "table": {
+  "D-early/本体": {
+   "node": {
+    "sampled": 1205,
+    "inHand": 149,
+    "afterHand": 1056,
+    "over": 99,
+    "maxCm": 3.6,
+    "maxVertex": 3144
+   },
+   "chromium": {
+    "sampled": 1205,
+    "inHand": 149,
+    "afterHand": 1056,
+    "over": 99,
+    "maxCm": 3.6,
+    "maxVertex": 3144
+   },
+   "nodeBefore": {
+    "sampled": 1205,
+    "inHand": 149,
+    "afterHand": 1056,
+    "over": 99,
+    "maxCm": 3.6,
+    "maxVertex": 3144
+   }
+  },
+  "D-early/輪郭線": {
+   "node": {
+    "sampled": 1205,
+    "inHand": 133,
+    "afterHand": 1072,
+    "over": 103,
+    "maxCm": 4.8,
+    "maxVertex": 3147
+   },
+   "chromium": {
+    "sampled": 1205,
+    "inHand": 133,
+    "afterHand": 1072,
+    "over": 103,
+    "maxCm": 4.8,
+    "maxVertex": 3147
+   }
+  },
+  "D-early/正式": {
+   "nodeBefore": {
+    "loR_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "loL_torso": {
+     "d": 0.036,
+     "n": 40
+    },
+    "upR_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "upL_torso": {
+     "d": 0.048,
+     "n": 51
+    },
+    "armR_head": {
+     "d": 0,
+     "n": 0
+    },
+    "armL_head": {
+     "d": 0.036,
+     "n": 8
+    },
+    "loR_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_torso": {
+     "d": 0.036,
+     "n": 99
+    },
+    "weapon_head": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "arms_cross": {
+     "d": 0,
+     "n": 0
+    },
+    "blade_arms": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_arms": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_sheath": {
+     "d": 0,
+     "n": 0
+    }
+   },
+   "node": {
+    "loR_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "loL_torso": {
+     "d": 0.036,
+     "n": 40
+    },
+    "upR_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "upL_torso": {
+     "d": 0.048,
+     "n": 51
+    },
+    "armR_head": {
+     "d": 0,
+     "n": 0
+    },
+    "armL_head": {
+     "d": 0.036,
+     "n": 8
+    },
+    "loR_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_torso": {
+     "d": 0.048,
+     "n": 202
+    },
+    "weapon_head": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "arms_cross": {
+     "d": 0,
+     "n": 0
+    },
+    "blade_arms": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_arms": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_sheath": {
+     "d": 0,
+     "n": 0
+    }
+   },
+   "chromium": {
+    "loR_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "loL_torso": {
+     "d": 0.036,
+     "n": 40
+    },
+    "upR_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "upL_torso": {
+     "d": 0.048,
+     "n": 51
+    },
+    "armR_head": {
+     "d": 0,
+     "n": 0
+    },
+    "armL_head": {
+     "d": 0.036,
+     "n": 8
+    },
+    "loR_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_torso": {
+     "d": 0.048,
+     "n": 202
+    },
+    "weapon_head": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "arms_cross": {
+     "d": 0,
+     "n": 0
+    },
+    "blade_arms": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_arms": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_sheath": {
+     "d": 0,
+     "n": 0
+    }
+   },
+   "changedByFix": {
+    "weapon_torso": [
+     {
+      "d": 0.036,
+      "n": 99
+     },
+     {
+      "d": 0.048,
+      "n": 202
+     }
+    ]
+   }
+  },
+  "D-normal/本体": {
+   "node": {
+    "sampled": 1205,
+    "inHand": 149,
+    "afterHand": 1056,
+    "over": 62,
+    "maxCm": 3.6,
+    "maxVertex": 3330
+   },
+   "chromium": {
+    "sampled": 1205,
+    "inHand": 149,
+    "afterHand": 1056,
+    "over": 62,
+    "maxCm": 3.6,
+    "maxVertex": 3330
+   },
+   "nodeBefore": {
+    "sampled": 1205,
+    "inHand": 149,
+    "afterHand": 1056,
+    "over": 62,
+    "maxCm": 3.6,
+    "maxVertex": 3330
+   }
+  },
+  "D-normal/輪郭線": {
+   "node": {
+    "sampled": 1205,
+    "inHand": 133,
+    "afterHand": 1072,
+    "over": 64,
+    "maxCm": 4.8,
+    "maxVertex": 3504
+   },
+   "chromium": {
+    "sampled": 1205,
+    "inHand": 133,
+    "afterHand": 1072,
+    "over": 64,
+    "maxCm": 4.8,
+    "maxVertex": 3504
+   }
+  },
+  "D-normal/正式": {
+   "nodeBefore": {
+    "loR_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "loL_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "upR_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "upL_torso": {
+     "d": 0.024,
+     "n": 7
+    },
+    "armR_head": {
+     "d": 0,
+     "n": 0
+    },
+    "armL_head": {
+     "d": 0,
+     "n": 0
+    },
+    "loR_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_torso": {
+     "d": 0.036,
+     "n": 62
+    },
+    "weapon_head": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "arms_cross": {
+     "d": 0,
+     "n": 0
+    },
+    "blade_arms": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_arms": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_sheath": {
+     "d": 0,
+     "n": 0
+    }
+   },
+   "node": {
+    "loR_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "loL_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "upR_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "upL_torso": {
+     "d": 0.024,
+     "n": 7
+    },
+    "armR_head": {
+     "d": 0,
+     "n": 0
+    },
+    "armL_head": {
+     "d": 0,
+     "n": 0
+    },
+    "loR_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_torso": {
+     "d": 0.048,
+     "n": 126
+    },
+    "weapon_head": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "arms_cross": {
+     "d": 0,
+     "n": 0
+    },
+    "blade_arms": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_arms": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_sheath": {
+     "d": 0,
+     "n": 0
+    }
+   },
+   "chromium": {
+    "loR_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "loL_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "upR_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "upL_torso": {
+     "d": 0.024,
+     "n": 7
+    },
+    "armR_head": {
+     "d": 0,
+     "n": 0
+    },
+    "armL_head": {
+     "d": 0,
+     "n": 0
+    },
+    "loR_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_torso": {
+     "d": 0.048,
+     "n": 126
+    },
+    "weapon_head": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "arms_cross": {
+     "d": 0,
+     "n": 0
+    },
+    "blade_arms": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_legs": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_arms": {
+     "d": 0,
+     "n": 0
+    },
+    "sheath_torso": {
+     "d": 0,
+     "n": 0
+    },
+    "weapon_sheath": {
+     "d": 0,
+     "n": 0
+    }
+   },
+   "changedByFix": {
+    "weapon_torso": [
+     {
+      "d": 0.036,
+      "n": 62
+     },
+     {
+      "d": 0.048,
+      "n": 126
+     }
+    ]
+   }
+  }
+ },
+ "rows": [
+  {
+   "item": 0,
+   "what": "indexSHA256",
+   "ok": true,
+   "detail": "5bccb9230d429cef"
+  },
+  {
+   "item": 0,
+   "what": "meshCheckSHA256",
+   "ok": true,
+   "detail": "2ddac56b4d162c17"
+  },
+  {
+   "item": 0,
+   "what": "replaySHA256",
+   "ok": true,
+   "detail": "b22804e5d3542a67"
+  },
+  {
+   "item": 0,
+   "what": "測ったのは2ケースだけ",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "item": 0,
+   "what": "Chromium の読み込みエラーなし",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "item": 0,
+   "what": "診断の写しは、見出しと内部を出す1行を除き正式な道具と同じ",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "item": 1,
+   "what": "D-early：15本の骨（Node と Chromium、局所・世界）",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 1,
+   "what": "D-early：Node の骨と保存した姿勢",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 1,
+   "what": "D-early：Chromium の骨と保存した姿勢",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 1,
+   "what": "D-early：骨は15本",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "item": 2,
+   "what": "D-early：主人公・肌の行列",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 2,
+   "what": "D-early：装備の行列と親（鉈の軸・鉈・武器の台・鞘）",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 2,
+   "what": "D-early：両手の位置",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 3,
+   "what": "D-early：メッシュの親子・可視・輪郭線・面",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 3,
+   "what": "D-early：輪郭線は1つだけ・見える写しの子・非表示の元には無い",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "item": 3,
+   "what": "D-early：輪郭線の局所の変換は何もしない（縮尺の二重適用なし）",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "item": 4,
+   "what": "D-early：頂点・番号の数、描く範囲、間引き、行列",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 5,
+   "what": "元（非表示）の全頂点の座標（3615頂点、ビットまで）",
+   "ok": true,
+   "detail": "SHA-256 5cfc387d409c5e8b"
+  },
+  {
+   "item": 5,
+   "what": "元（非表示）の全頂点の法線（3615頂点、ビットまで）",
+   "ok": true,
+   "detail": "SHA-256 8c0236864da3d82a"
+  },
+  {
+   "item": 5,
+   "what": "元（非表示）の三角形の番号（3615頂点、ビットまで）",
+   "ok": true,
+   "detail": "SHA-256 9cbd4abb5e28eb31"
+  },
+  {
+   "item": 5,
+   "what": "本体の写しの全頂点の座標（3615頂点、ビットまで）",
+   "ok": true,
+   "detail": "SHA-256 5cfc387d409c5e8b"
+  },
+  {
+   "item": 5,
+   "what": "本体の写しの全頂点の法線（3615頂点、ビットまで）",
+   "ok": true,
+   "detail": "SHA-256 8c0236864da3d82a"
+  },
+  {
+   "item": 5,
+   "what": "本体の写しの三角形の番号（3615頂点、ビットまで）",
+   "ok": true,
+   "detail": "SHA-256 9cbd4abb5e28eb31"
+  },
+  {
+   "item": 5,
+   "what": "輪郭線の全頂点の座標（3615頂点、ビットまで）",
+   "ok": true,
+   "detail": "SHA-256 759c1249a2a80a50"
+  },
+  {
+   "item": 5,
+   "what": "輪郭線の全頂点の法線（3615頂点、ビットまで）",
+   "ok": true,
+   "detail": "SHA-256 なし"
+  },
+  {
+   "item": 5,
+   "what": "輪郭線の三角形の番号（3615頂点、ビットまで）",
+   "ok": true,
+   "detail": "SHA-256 9cbd4abb5e28eb31"
+  },
+  {
+   "item": 5,
+   "what": "修正の前後で本体の写しの座標・番号が同じ",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "item": 7,
+   "what": "D-early：本体：検査した頂点の番号",
+   "ok": true,
+   "detail": "1205点"
+  },
+  {
+   "item": 6,
+   "what": "D-early：本体：頂点の局所座標（全1205点）",
+   "ok": true,
+   "detail": "差の最大 0.0"
+  },
+  {
+   "item": 6,
+   "what": "D-early：本体：頂点の世界座標（全1205点）",
+   "ok": true,
+   "detail": "差の最大 0.0"
+  },
+  {
+   "item": 8,
+   "what": "D-early：本体：握りの除外（全1205点）",
+   "ok": true,
+   "detail": "差の最大 0.0"
+  },
+  {
+   "item": 9,
+   "what": "D-early：本体：胸・腰への逆変換（全1205点）",
+   "ok": true,
+   "detail": "差の最大 0.0"
+  },
+  {
+   "item": 10,
+   "what": "D-early：本体：分け目（胸・腰）（全1205点）",
+   "ok": true,
+   "detail": "差の最大 0.0"
+  },
+  {
+   "item": 11,
+   "what": "D-early：本体：格子の番号（全1205点）",
+   "ok": true,
+   "detail": "差の最大 0.0"
+  },
+  {
+   "item": 12,
+   "what": "D-early：本体：深さ（全1205点）",
+   "ok": true,
+   "detail": "差の最大 0.0"
+  },
+  {
+   "item": 12,
+   "what": "D-early：本体：部品別の点の数と最大",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 7,
+   "what": "D-early：輪郭線：検査した頂点の番号",
+   "ok": true,
+   "detail": "1205点"
+  },
+  {
+   "item": 6,
+   "what": "D-early：輪郭線：頂点の局所座標（全1205点）",
+   "ok": true,
+   "detail": "差の最大 0.0"
+  },
+  {
+   "item": 6,
+   "what": "D-early：輪郭線：頂点の世界座標（全1205点）",
+   "ok": true,
+   "detail": "差の最大 0.0"
+  },
+  {
+   "item": 8,
+   "what": "D-early：輪郭線：握りの除外（全1205点）",
+   "ok": true,
+   "detail": "差の最大 0.0"
+  },
+  {
+   "item": 9,
+   "what": "D-early：輪郭線：胸・腰への逆変換（全1205点）",
+   "ok": true,
+   "detail": "差の最大 0.0"
+  },
+  {
+   "item": 10,
+   "what": "D-early：輪郭線：分け目（胸・腰）（全1205点）",
+   "ok": true,
+   "detail": "差の最大 0.0"
+  },
+  {
+   "item": 11,
+   "what": "D-early：輪郭線：格子の番号（全1205点）",
+   "ok": true,
+   "detail": "差の最大 0.0"
+  },
+  {
+   "item": 12,
+   "what": "D-early：輪郭線：深さ（全1205点）",
+   "ok": true,
+   "detail": "差の最大 0.0"
+  },
+  {
+   "item": 12,
+   "what": "D-early：輪郭線：部品別の点の数と最大",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 12,
+   "what": "D-early：本体の全段階が修正の前後で同じ",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "item": 10,
+   "what": "D-early：分け目 chestRestY",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 11,
+   "what": "D-early：胴の格子（原点・目の数・三角形・中身）",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 13,
+   "what": "D-early：正式な検査の全部位（深さ・点の数・場所）",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 13,
+   "what": "D-early：正式な検査と診断の写しの結果（Node・Chromium）",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 13,
+   "what": "D-early：正式な検査の格子の情報",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 13,
+   "what": "D-early：正式な値＝部品別の点の合計・最大",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "item": 13,
+   "what": "D-early：今回の Chromium と AR-QA の記録（全部位）",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 13,
+   "what": "D-early：修正前の Node と AR-QA の記録（全部位）",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 12,
+   "what": "D-early：本体：修正後の Node と AR-QA-D の Chromium の記録",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "item": 12,
+   "what": "D-early：輪郭線：修正後の Node と AR-QA-D の Chromium の記録",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "item": 1,
+   "what": "D-normal：15本の骨（Node と Chromium、局所・世界）",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 1,
+   "what": "D-normal：Node の骨と保存した姿勢",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 1,
+   "what": "D-normal：Chromium の骨と保存した姿勢",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 1,
+   "what": "D-normal：骨は15本",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "item": 2,
+   "what": "D-normal：主人公・肌の行列",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 2,
+   "what": "D-normal：装備の行列と親（鉈の軸・鉈・武器の台・鞘）",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 2,
+   "what": "D-normal：両手の位置",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 3,
+   "what": "D-normal：メッシュの親子・可視・輪郭線・面",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 3,
+   "what": "D-normal：輪郭線は1つだけ・見える写しの子・非表示の元には無い",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "item": 3,
+   "what": "D-normal：輪郭線の局所の変換は何もしない（縮尺の二重適用なし）",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "item": 4,
+   "what": "D-normal：頂点・番号の数、描く範囲、間引き、行列",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 7,
+   "what": "D-normal：本体：検査した頂点の番号",
+   "ok": true,
+   "detail": "1205点"
+  },
+  {
+   "item": 6,
+   "what": "D-normal：本体：頂点の局所座標（全1205点）",
+   "ok": true,
+   "detail": "差の最大 0.0"
+  },
+  {
+   "item": 6,
+   "what": "D-normal：本体：頂点の世界座標（全1205点）",
+   "ok": true,
+   "detail": "差の最大 0.0"
+  },
+  {
+   "item": 8,
+   "what": "D-normal：本体：握りの除外（全1205点）",
+   "ok": true,
+   "detail": "差の最大 0.0"
+  },
+  {
+   "item": 9,
+   "what": "D-normal：本体：胸・腰への逆変換（全1205点）",
+   "ok": true,
+   "detail": "差の最大 0.0"
+  },
+  {
+   "item": 10,
+   "what": "D-normal：本体：分け目（胸・腰）（全1205点）",
+   "ok": true,
+   "detail": "差の最大 0.0"
+  },
+  {
+   "item": 11,
+   "what": "D-normal：本体：格子の番号（全1205点）",
+   "ok": true,
+   "detail": "差の最大 0.0"
+  },
+  {
+   "item": 12,
+   "what": "D-normal：本体：深さ（全1205点）",
+   "ok": true,
+   "detail": "差の最大 0.0"
+  },
+  {
+   "item": 12,
+   "what": "D-normal：本体：部品別の点の数と最大",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 7,
+   "what": "D-normal：輪郭線：検査した頂点の番号",
+   "ok": true,
+   "detail": "1205点"
+  },
+  {
+   "item": 6,
+   "what": "D-normal：輪郭線：頂点の局所座標（全1205点）",
+   "ok": true,
+   "detail": "差の最大 0.0"
+  },
+  {
+   "item": 6,
+   "what": "D-normal：輪郭線：頂点の世界座標（全1205点）",
+   "ok": true,
+   "detail": "差の最大 0.0"
+  },
+  {
+   "item": 8,
+   "what": "D-normal：輪郭線：握りの除外（全1205点）",
+   "ok": true,
+   "detail": "差の最大 0.0"
+  },
+  {
+   "item": 9,
+   "what": "D-normal：輪郭線：胸・腰への逆変換（全1205点）",
+   "ok": true,
+   "detail": "差の最大 0.0"
+  },
+  {
+   "item": 10,
+   "what": "D-normal：輪郭線：分け目（胸・腰）（全1205点）",
+   "ok": true,
+   "detail": "差の最大 0.0"
+  },
+  {
+   "item": 11,
+   "what": "D-normal：輪郭線：格子の番号（全1205点）",
+   "ok": true,
+   "detail": "差の最大 0.0"
+  },
+  {
+   "item": 12,
+   "what": "D-normal：輪郭線：深さ（全1205点）",
+   "ok": true,
+   "detail": "差の最大 0.0"
+  },
+  {
+   "item": 12,
+   "what": "D-normal：輪郭線：部品別の点の数と最大",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 12,
+   "what": "D-normal：本体の全段階が修正の前後で同じ",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "item": 10,
+   "what": "D-normal：分け目 chestRestY",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 11,
+   "what": "D-normal：胴の格子（原点・目の数・三角形・中身）",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 13,
+   "what": "D-normal：正式な検査の全部位（深さ・点の数・場所）",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 13,
+   "what": "D-normal：正式な検査と診断の写しの結果（Node・Chromium）",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 13,
+   "what": "D-normal：正式な検査の格子の情報",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 13,
+   "what": "D-normal：正式な値＝部品別の点の合計・最大",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "item": 13,
+   "what": "D-normal：今回の Chromium と AR-QA の記録（全部位）",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 13,
+   "what": "D-normal：修正前の Node と AR-QA の記録（全部位）",
+   "ok": true,
+   "detail": "差の最大 0"
+  },
+  {
+   "item": 12,
+   "what": "D-normal：本体：修正後の Node と AR-QA-D の Chromium の記録",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "item": 12,
+   "what": "D-normal：輪郭線：修正後の Node と AR-QA-D の Chromium の記録",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}
