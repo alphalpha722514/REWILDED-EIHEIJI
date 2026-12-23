@@ -1,0 +1,779 @@
+{
+ "whole-late": {
+  "R5cm": [],
+  "R3cm": [],
+  "R8cm": []
+ },
+ "whole-normal": {
+  "R5cm": [
+   {
+    "part": "upL_torso",
+    "kind": "持ち越し",
+    "first": 0,
+    "firstDepth": 0.024,
+    "peak": 0.036,
+    "last": 0.02175676,
+    "rows": 63,
+    "deeperRows": 32,
+    "resolved": 0.02227477,
+    "peakAt": 0.00310811,
+    "peakPoint": "upL:311/torso",
+    "peakPlace": [
+     -0.1247,
+     1.4209,
+     0.1724
+    ]
+   },
+   {
+    "part": "weapon_torso",
+    "kind": "持ち越し",
+    "first": 0,
+    "firstDepth": 0.048,
+    "peak": 0.048,
+    "last": 0.01502252,
+    "rows": 46,
+    "deeperRows": 0,
+    "resolved": 0.01554054,
+    "peakAt": 0,
+    "peakPoint": "weapon:2373/torso",
+    "peakPlace": [
+     -0.0802,
+     1.3647,
+     0.1793
+    ]
+   },
+   {
+    "part": "upL_torso",
+    "kind": "新規",
+    "first": 0.00259009,
+    "firstDepth": 0.024,
+    "peak": 0.036,
+    "last": 0.02279279,
+    "rows": 19,
+    "deeperRows": 3,
+    "resolved": 0.02331081,
+    "peakAt": 0.02175676,
+    "peakPoint": "upL:175/torso",
+    "peakPlace": [
+     -0.1756,
+     1.1491,
+     0.1464
+    ]
+   }
+  ],
+  "R3cm": [
+   {
+    "part": "upL_torso",
+    "kind": "持ち越し",
+    "first": 0,
+    "firstDepth": 0.024,
+    "peak": 0.036,
+    "last": 0.01970721,
+    "rows": 59,
+    "deeperRows": 31,
+    "resolved": 0.02021396,
+    "peakAt": 0.00310811,
+    "peakPoint": "upL:311/torso",
+    "peakPlace": [
+     -0.1247,
+     1.4209,
+     0.1724
+    ]
+   },
+   {
+    "part": "weapon_torso",
+    "kind": "持ち越し",
+    "first": 0,
+    "firstDepth": 0.048,
+    "peak": 0.048,
+    "last": 0.01502252,
+    "rows": 46,
+    "deeperRows": 0,
+    "resolved": 0.01554054,
+    "peakAt": 0,
+    "peakPoint": "weapon:2373/torso",
+    "peakPlace": [
+     -0.0802,
+     1.3647,
+     0.1793
+    ]
+   },
+   {
+    "part": "upL_torso",
+    "kind": "新規",
+    "first": 0.00259009,
+    "firstDepth": 0.024,
+    "peak": 0.036,
+    "last": 0.02279279,
+    "rows": 60,
+    "deeperRows": 4,
+    "resolved": 0.02331081,
+    "peakAt": 0.01554054,
+    "peakPoint": "upL:314/torso",
+    "peakPlace": [
+     -0.155,
+     1.4022,
+     0.1604
+    ]
+   }
+  ],
+  "R8cm": [
+   {
+    "part": "upL_torso",
+    "kind": "持ち越し",
+    "first": 0,
+    "firstDepth": 0.024,
+    "peak": 0.036,
+    "last": 0.02279279,
+    "rows": 65,
+    "deeperRows": 35,
+    "resolved": 0.02331081,
+    "peakAt": 0.00310811,
+    "peakPoint": "upL:311/torso",
+    "peakPlace": [
+     -0.1247,
+     1.4209,
+     0.1724
+    ]
+   },
+   {
+    "part": "weapon_torso",
+    "kind": "持ち越し",
+    "first": 0,
+    "firstDepth": 0.048,
+    "peak": 0.048,
+    "last": 0.01502252,
+    "rows": 46,
+    "deeperRows": 0,
+    "resolved": 0.01554054,
+    "peakAt": 0,
+    "peakPoint": "weapon:2373/torso",
+    "peakPlace": [
+     -0.0802,
+     1.3647,
+     0.1793
+    ]
+   }
+  ]
+ },
+ "whole-early": {
+  "R5cm": [
+   {
+    "part": "armL_head",
+    "kind": "持ち越し",
+    "first": 0,
+    "firstDepth": 0.036,
+    "peak": 0.036,
+    "last": 0.0056982,
+    "rows": 9,
+    "deeperRows": 0,
+    "resolved": 0.00621622,
+    "peakAt": 0,
+    "peakPoint": "loL:60/head",
+    "peakPlace": [
+     0.0923,
+     1.6528,
+     0.1334
+    ]
+   },
+   {
+    "part": "loL_torso",
+    "kind": "持ち越し",
+    "first": 0,
+    "firstDepth": 0.036,
+    "peak": 0.036,
+    "last": 0.01605856,
+    "rows": 36,
+    "deeperRows": 0,
+    "resolved": 0.01657658,
+    "peakAt": 0,
+    "peakPoint": "loL:34/torso",
+    "peakPlace": [
+     0.0545,
+     1.5608,
+     0.1238
+    ]
+   },
+   {
+    "part": "upL_torso",
+    "kind": "持ち越し",
+    "first": 0,
+    "firstDepth": 0.048,
+    "peak": 0.048,
+    "last": 0.02123874,
+    "rows": 48,
+    "deeperRows": 0,
+    "resolved": 0.02175676,
+    "peakAt": 0,
+    "peakPoint": "upL:281/torso",
+    "peakPlace": [
+     -0.0748,
+     1.4045,
+     0.1686
+    ]
+   },
+   {
+    "part": "weapon_torso",
+    "kind": "持ち越し",
+    "first": 0,
+    "firstDepth": 0.048,
+    "peak": 0.048,
+    "last": 0.01970721,
+    "rows": 45,
+    "deeperRows": 0,
+    "resolved": 0.02021396,
+    "peakAt": 0,
+    "peakPoint": "weapon:2254/torso",
+    "peakPlace": [
+     0.0208,
+     1.515,
+     0.1528
+    ]
+   },
+   {
+    "part": "loL_torso",
+    "kind": "新規",
+    "first": 0.00673423,
+    "firstDepth": 0.024,
+    "peak": 0.108,
+    "last": 0.04092342,
+    "rows": 98,
+    "deeperRows": 82,
+    "resolved": 0.04144144,
+    "peakAt": 0.03197072,
+    "peakPoint": "loL:60/torso",
+    "peakPlace": [
+     0.0847,
+     0.9132,
+     -0.1159
+    ]
+   },
+   {
+    "part": "loL_torso",
+    "kind": "再発",
+    "first": 0.012,
+    "firstDepth": 0.024,
+    "peak": 0.048,
+    "last": 0.01920045,
+    "rows": 23,
+    "deeperRows": 13,
+    "resolved": 0.01970721,
+    "peakAt": 0.01920045,
+    "peakPoint": "loL:318/torso",
+    "peakPlace": [
+     0.0716,
+     1.1737,
+     0.1504
+    ]
+   },
+   {
+    "part": "upL_torso",
+    "kind": "新規",
+    "first": 0.01920045,
+    "firstDepth": 0.024,
+    "peak": 0.024,
+    "last": 0.02279279,
+    "rows": 8,
+    "deeperRows": 0,
+    "resolved": 0.02331081,
+    "peakAt": 0.01920045,
+    "peakPoint": "upL:177/torso",
+    "peakPlace": [
+     0.0461,
+     1.1711,
+     0.1231
+    ]
+   },
+   {
+    "part": "weapon_torso",
+    "kind": "新規",
+    "first": 0.02797297,
+    "firstDepth": 0.024,
+    "peak": 0.108,
+    "last": 0.03988739,
+    "rows": 48,
+    "deeperRows": 46,
+    "resolved": 0.04040541,
+    "peakAt": 0.03315315,
+    "peakPoint": "weapon:1967/torso",
+    "peakPlace": [
+     0.0799,
+     0.9015,
+     -0.1241
+    ]
+   },
+   {
+    "part": "weapon_legs",
+    "kind": "新規",
+    "first": 0.02987613,
+    "firstDepth": 0.024,
+    "peak": 0.036,
+    "last": 0.03236486,
+    "rows": 10,
+    "deeperRows": 5,
+    "resolved": 0.03256194,
+    "peakAt": 0.03078829,
+    "peakPoint": "weapon:1544/thighR",
+    "peakPlace": [
+     0.1655,
+     0.6179,
+     -0.0729
+    ]
+   },
+   {
+    "part": "sheath_arms",
+    "kind": "新規",
+    "first": 0.0368018,
+    "firstDepth": 0.024,
+    "peak": 0.06,
+    "last": 0.04713964,
+    "rows": 15,
+    "deeperRows": 10,
+    "resolved": 0.04765766,
+    "peakAt": 0.04195946,
+    "peakPoint": "sheath:58/farmL",
+    "peakPlace": [
+     -0.3683,
+     0.9189,
+     0.0107
+    ]
+   },
+   {
+    "part": "weapon_sheath",
+    "kind": "新規",
+    "first": 0.03781532,
+    "firstDepth": 0.024,
+    "peak": 0.108,
+    "last": 0.04713964,
+    "rows": 19,
+    "deeperRows": 17,
+    "resolved": 0.04765766,
+    "peakAt": 0.04247748,
+    "peakPoint": "weapon:1179/sheath",
+    "peakPlace": [
+     -0.003,
+     -0.6825,
+     0.1112
+    ]
+   },
+   {
+    "part": "sheath_arms",
+    "kind": "再発",
+    "first": 0.03936937,
+    "firstDepth": 0.024,
+    "peak": 0.024,
+    "last": 0.04092342,
+    "rows": 4,
+    "deeperRows": 0,
+    "resolved": 0.04144144,
+    "peakAt": 0.03936937,
+    "peakPoint": "sheath:133/farmL",
+    "peakPlace": [
+     -0.4239,
+     1.053,
+     -0.0283
+    ]
+   }
+  ],
+  "R3cm": [
+   {
+    "part": "armL_head",
+    "kind": "持ち越し",
+    "first": 0,
+    "firstDepth": 0.036,
+    "peak": 0.036,
+    "last": 0.0056982,
+    "rows": 9,
+    "deeperRows": 0,
+    "resolved": 0.00621622,
+    "peakAt": 0,
+    "peakPoint": "loL:60/head",
+    "peakPlace": [
+     0.0923,
+     1.6528,
+     0.1334
+    ]
+   },
+   {
+    "part": "loL_torso",
+    "kind": "持ち越し",
+    "first": 0,
+    "firstDepth": 0.036,
+    "peak": 0.036,
+    "last": 0.01605856,
+    "rows": 36,
+    "deeperRows": 0,
+    "resolved": 0.01657658,
+    "peakAt": 0,
+    "peakPoint": "loL:34/torso",
+    "peakPlace": [
+     0.0545,
+     1.5608,
+     0.1238
+    ]
+   },
+   {
+    "part": "upL_torso",
+    "kind": "持ち越し",
+    "first": 0,
+    "firstDepth": 0.048,
+    "peak": 0.048,
+    "last": 0.02123874,
+    "rows": 48,
+    "deeperRows": 0,
+    "resolved": 0.02175676,
+    "peakAt": 0,
+    "peakPoint": "upL:281/torso",
+    "peakPlace": [
+     -0.0748,
+     1.4045,
+     0.1686
+    ]
+   },
+   {
+    "part": "weapon_torso",
+    "kind": "持ち越し",
+    "first": 0,
+    "firstDepth": 0.048,
+    "peak": 0.048,
+    "last": 0.01920045,
+    "rows": 44,
+    "deeperRows": 0,
+    "resolved": 0.01970721,
+    "peakAt": 0,
+    "peakPoint": "weapon:2254/torso",
+    "peakPlace": [
+     0.0208,
+     1.515,
+     0.1528
+    ]
+   },
+   {
+    "part": "loL_torso",
+    "kind": "新規",
+    "first": 0.00466216,
+    "firstDepth": 0.024,
+    "peak": 0.108,
+    "last": 0.04092342,
+    "rows": 104,
+    "deeperRows": 82,
+    "resolved": 0.04144144,
+    "peakAt": 0.03197072,
+    "peakPoint": "loL:60/torso",
+    "peakPlace": [
+     0.0847,
+     0.9132,
+     -0.1159
+    ]
+   },
+   {
+    "part": "upL_torso",
+    "kind": "新規",
+    "first": 0.01920045,
+    "firstDepth": 0.024,
+    "peak": 0.024,
+    "last": 0.02279279,
+    "rows": 8,
+    "deeperRows": 0,
+    "resolved": 0.02331081,
+    "peakAt": 0.01920045,
+    "peakPoint": "upL:177/torso",
+    "peakPlace": [
+     0.0461,
+     1.1711,
+     0.1231
+    ]
+   },
+   {
+    "part": "weapon_torso",
+    "kind": "新規",
+    "first": 0.01970721,
+    "firstDepth": 0.024,
+    "peak": 0.108,
+    "last": 0.03988739,
+    "rows": 49,
+    "deeperRows": 46,
+    "resolved": 0.04040541,
+    "peakAt": 0.03315315,
+    "peakPoint": "weapon:1967/torso",
+    "peakPlace": [
+     0.0799,
+     0.9015,
+     -0.1241
+    ]
+   },
+   {
+    "part": "weapon_legs",
+    "kind": "新規",
+    "first": 0.02987613,
+    "firstDepth": 0.024,
+    "peak": 0.036,
+    "last": 0.03236486,
+    "rows": 10,
+    "deeperRows": 5,
+    "resolved": 0.03256194,
+    "peakAt": 0.03078829,
+    "peakPoint": "weapon:1544/thighR",
+    "peakPlace": [
+     0.1655,
+     0.6179,
+     -0.0729
+    ]
+   },
+   {
+    "part": "sheath_arms",
+    "kind": "新規",
+    "first": 0.0368018,
+    "firstDepth": 0.024,
+    "peak": 0.06,
+    "last": 0.04713964,
+    "rows": 15,
+    "deeperRows": 10,
+    "resolved": 0.04765766,
+    "peakAt": 0.04195946,
+    "peakPoint": "sheath:58/farmL",
+    "peakPlace": [
+     -0.3683,
+     0.9189,
+     0.0107
+    ]
+   },
+   {
+    "part": "weapon_sheath",
+    "kind": "新規",
+    "first": 0.03781532,
+    "firstDepth": 0.024,
+    "peak": 0.108,
+    "last": 0.04713964,
+    "rows": 19,
+    "deeperRows": 17,
+    "resolved": 0.04765766,
+    "peakAt": 0.04247748,
+    "peakPoint": "weapon:1179/sheath",
+    "peakPlace": [
+     -0.003,
+     -0.6825,
+     0.1112
+    ]
+   },
+   {
+    "part": "sheath_arms",
+    "kind": "再発",
+    "first": 0.03936937,
+    "firstDepth": 0.024,
+    "peak": 0.024,
+    "last": 0.04092342,
+    "rows": 4,
+    "deeperRows": 0,
+    "resolved": 0.04144144,
+    "peakAt": 0.03936937,
+    "peakPoint": "sheath:133/farmL",
+    "peakPlace": [
+     -0.4239,
+     1.053,
+     -0.0283
+    ]
+   }
+  ],
+  "R8cm": [
+   {
+    "part": "armL_head",
+    "kind": "持ち越し",
+    "first": 0,
+    "firstDepth": 0.036,
+    "peak": 0.036,
+    "last": 0.0056982,
+    "rows": 9,
+    "deeperRows": 0,
+    "resolved": 0.00621622,
+    "peakAt": 0,
+    "peakPoint": "loL:60/head",
+    "peakPlace": [
+     0.0923,
+     1.6528,
+     0.1334
+    ]
+   },
+   {
+    "part": "loL_torso",
+    "kind": "持ち越し",
+    "first": 0,
+    "firstDepth": 0.036,
+    "peak": 0.06,
+    "last": 0.02797297,
+    "rows": 61,
+    "deeperRows": 13,
+    "resolved": 0.02849099,
+    "peakAt": 0.01818694,
+    "peakPoint": "loL:290/torso",
+    "peakPlace": [
+     -0.0047,
+     1.1718,
+     0.1477
+    ]
+   },
+   {
+    "part": "upL_torso",
+    "kind": "持ち越し",
+    "first": 0,
+    "firstDepth": 0.048,
+    "peak": 0.048,
+    "last": 0.02123874,
+    "rows": 48,
+    "deeperRows": 0,
+    "resolved": 0.02175676,
+    "peakAt": 0,
+    "peakPoint": "upL:281/torso",
+    "peakPlace": [
+     -0.0748,
+     1.4045,
+     0.1686
+    ]
+   },
+   {
+    "part": "weapon_torso",
+    "kind": "持ち越し",
+    "first": 0,
+    "firstDepth": 0.048,
+    "peak": 0.048,
+    "last": 0.01970721,
+    "rows": 45,
+    "deeperRows": 0,
+    "resolved": 0.02021396,
+    "peakAt": 0,
+    "peakPoint": "weapon:2254/torso",
+    "peakPlace": [
+     0.0208,
+     1.515,
+     0.1528
+    ]
+   },
+   {
+    "part": "loL_torso",
+    "kind": "新規",
+    "first": 0.00875225,
+    "firstDepth": 0.024,
+    "peak": 0.108,
+    "last": 0.04092342,
+    "rows": 57,
+    "deeperRows": 46,
+    "resolved": 0.04144144,
+    "peakAt": 0.03197072,
+    "peakPoint": "loL:60/torso",
+    "peakPlace": [
+     0.0847,
+     0.9132,
+     -0.1159
+    ]
+   },
+   {
+    "part": "upL_torso",
+    "kind": "新規",
+    "first": 0.01920045,
+    "firstDepth": 0.024,
+    "peak": 0.024,
+    "last": 0.02279279,
+    "rows": 8,
+    "deeperRows": 0,
+    "resolved": 0.02331081,
+    "peakAt": 0.01920045,
+    "peakPoint": "upL:177/torso",
+    "peakPlace": [
+     0.0461,
+     1.1711,
+     0.1231
+    ]
+   },
+   {
+    "part": "weapon_torso",
+    "kind": "新規",
+    "first": 0.02797297,
+    "firstDepth": 0.024,
+    "peak": 0.108,
+    "last": 0.03988739,
+    "rows": 48,
+    "deeperRows": 46,
+    "resolved": 0.04040541,
+    "peakAt": 0.03315315,
+    "peakPoint": "weapon:1967/torso",
+    "peakPlace": [
+     0.0799,
+     0.9015,
+     -0.1241
+    ]
+   },
+   {
+    "part": "weapon_legs",
+    "kind": "新規",
+    "first": 0.02987613,
+    "firstDepth": 0.024,
+    "peak": 0.036,
+    "last": 0.03236486,
+    "rows": 10,
+    "deeperRows": 5,
+    "resolved": 0.03256194,
+    "peakAt": 0.03078829,
+    "peakPoint": "weapon:1544/thighR",
+    "peakPlace": [
+     0.1655,
+     0.6179,
+     -0.0729
+    ]
+   },
+   {
+    "part": "sheath_arms",
+    "kind": "新規",
+    "first": 0.0368018,
+    "firstDepth": 0.024,
+    "peak": 0.024,
+    "last": 0.0372973,
+    "rows": 2,
+    "deeperRows": 0,
+    "resolved": 0.03781532,
+    "peakAt": 0.0368018,
+    "peakPoint": "sheath:422/farmL",
+    "peakPlace": [
+     -0.4143,
+     1.0478,
+     -0.0373
+    ]
+   },
+   {
+    "part": "weapon_sheath",
+    "kind": "新規",
+    "first": 0.03781532,
+    "firstDepth": 0.024,
+    "peak": 0.108,
+    "last": 0.04713964,
+    "rows": 19,
+    "deeperRows": 17,
+    "resolved": 0.04765766,
+    "peakAt": 0.04247748,
+    "peakPoint": "weapon:1179/sheath",
+    "peakPlace": [
+     -0.003,
+     -0.6825,
+     0.1112
+    ]
+   },
+   {
+    "part": "sheath_arms",
+    "kind": "再発",
+    "first": 0.03936937,
+    "firstDepth": 0.024,
+    "peak": 0.06,
+    "last": 0.04713964,
+    "rows": 16,
+    "deeperRows": 10,
+    "resolved": 0.04765766,
+    "peakAt": 0.04195946,
+    "peakPoint": "sheath:58/farmL",
+    "peakPlace": [
+     -0.3683,
+     0.9189,
+     0.0107
+    ]
+   }
+  ]
+ }
+}

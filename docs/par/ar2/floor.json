@@ -48,6 +48,27 @@
      }
     ]
    },
+   "withoutRelay": {
+    "total": 0.45417527855816014,
+    "legs": [
+     {
+      "seconds": 0.12265636854917045,
+      "joint": "armR"
+     },
+     {
+      "seconds": 0.10139691584657053,
+      "joint": "armR"
+     },
+     {
+      "seconds": 0.09535058327411958,
+      "joint": "handL"
+     },
+     {
+      "seconds": 0.13477141088829964,
+      "joint": "armL"
+     }
+    ]
+   },
    "withoutLoad": {
     "total": 0.40171258974319446,
     "legs": [
@@ -58,6 +79,36 @@
      {
       "seconds": 0.09535058327411958,
       "joint": "handL"
+     },
+     {
+      "seconds": 0.09179356644821879,
+      "joint": "handL"
+     },
+     {
+      "seconds": 0.0849874957225445,
+      "joint": "armL"
+     }
+    ]
+   },
+   "withoutLoadToFinish": {
+    "total": 0.22493152757243118,
+    "legs": [
+     {
+      "seconds": 0.1295809442983116,
+      "joint": "handL"
+     },
+     {
+      "seconds": 0.09535058327411958,
+      "joint": "handL"
+     }
+    ]
+   },
+   "finishAndRelay": {
+    "total": 0.28156701777445386,
+    "legs": [
+     {
+      "seconds": 0.10478595560369057,
+      "joint": "armL"
      },
      {
       "seconds": 0.09179356644821879,
@@ -85,6 +136,11 @@
    "toFinish": {
     "seconds": 0.10478595560369057,
     "joint": "armL"
+   },
+   "toFinishPlusMeasuredReturn": 0.35698595560369056,
+   "moveLeftIfReturnFits": {
+    "finishAt": 0.20780000000000004,
+    "leftM": 0.024181818181818082
    },
    "finishToGuard": {
     "seconds": 0.13477141088829964,
@@ -164,6 +220,27 @@
      }
     ]
    },
+   "withoutRelay": {
+    "total": 0.567999467689891,
+    "legs": [
+     {
+      "seconds": 0.23648055768090112,
+      "joint": "handL"
+     },
+     {
+      "seconds": 0.10139691584657053,
+      "joint": "armR"
+     },
+     {
+      "seconds": 0.09535058327411958,
+      "joint": "handL"
+     },
+     {
+      "seconds": 0.13477141088829964,
+      "joint": "armL"
+     }
+    ]
+   },
    "withoutLoad": {
     "total": 0.5338400484167947,
     "legs": [
@@ -174,6 +251,36 @@
      {
       "seconds": 0.09535058327411958,
       "joint": "handL"
+     },
+     {
+      "seconds": 0.09179356644821879,
+      "joint": "handL"
+     },
+     {
+      "seconds": 0.0849874957225445,
+      "joint": "armL"
+     }
+    ]
+   },
+   "withoutLoadToFinish": {
+    "total": 0.3570589862460314,
+    "legs": [
+     {
+      "seconds": 0.2617084029719118,
+      "joint": "handL"
+     },
+     {
+      "seconds": 0.09535058327411958,
+      "joint": "handL"
+     }
+    ]
+   },
+   "finishAndRelay": {
+    "total": 0.40732888632919206,
+    "legs": [
+     {
+      "seconds": 0.2305478241584288,
+      "joint": "foreL"
      },
      {
       "seconds": 0.09179356644821879,
@@ -201,6 +308,11 @@
    "toFinish": {
     "seconds": 0.2305478241584288,
     "joint": "foreL"
+   },
+   "toFinishPlusMeasuredReturn": 0.48274782415842876,
+   "moveLeftIfReturnFits": {
+    "finishAt": 0.20780000000000004,
+    "leftM": 0.024181818181818082
    },
    "finishToGuard": {
     "seconds": 0.13477141088829964,
@@ -280,6 +392,27 @@
      }
     ]
    },
+   "withoutRelay": {
+    "total": 0.5744194639254878,
+    "legs": [
+     {
+      "seconds": 0.24290055391649817,
+      "joint": "foreL"
+     },
+     {
+      "seconds": 0.10139691584657053,
+      "joint": "armR"
+     },
+     {
+      "seconds": 0.09535058327411958,
+      "joint": "handL"
+     },
+     {
+      "seconds": 0.13477141088829964,
+      "joint": "armL"
+     }
+    ]
+   },
    "withoutLoad": {
     "total": 0.46726408986893014,
     "legs": [
@@ -290,6 +423,36 @@
      {
       "seconds": 0.09535058327411958,
       "joint": "handL"
+     },
+     {
+      "seconds": 0.09179356644821879,
+      "joint": "handL"
+     },
+     {
+      "seconds": 0.0849874957225445,
+      "joint": "armL"
+     }
+    ]
+   },
+   "withoutLoadToFinish": {
+    "total": 0.29048302769816686,
+    "legs": [
+     {
+      "seconds": 0.19513244442404729,
+      "joint": "armL"
+     },
+     {
+      "seconds": 0.09535058327411958,
+      "joint": "handL"
+     }
+    ]
+   },
+   "finishAndRelay": {
+    "total": 0.368799944529202,
+    "legs": [
+     {
+      "seconds": 0.19201888235843872,
+      "joint": "armL"
      },
      {
       "seconds": 0.09179356644821879,
@@ -317,6 +480,11 @@
    "toFinish": {
     "seconds": 0.19201888235843872,
     "joint": "armL"
+   },
+   "toFinishPlusMeasuredReturn": 0.4442188823584387,
+   "moveLeftIfReturnFits": {
+    "finishAt": 0.20780000000000004,
+    "leftM": 0.024181818181818082
    },
    "finishToGuard": {
     "seconds": 0.13477141088829964,
