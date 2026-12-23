@@ -1,0 +1,1 @@
+  if(C===0.012) window.__mcDiag={inside,toRest,look,meshPts,near,wp,C,BN,S:()=>{ if(!S) setup(); return S; },skinPts,bladePts,sheathVol,worst,worstIn}; // 診断だけ（正式な道具には無い）
