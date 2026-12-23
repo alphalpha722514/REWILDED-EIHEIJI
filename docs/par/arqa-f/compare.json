@@ -1,6 +1,6 @@
 {
  "pass": true,
- "checks": 96,
+ "checks": 108,
  "failed": [],
  "outline": {
   "outlineOffsetLocal": [
@@ -543,6 +543,42 @@
   },
   {
    "item": 0,
+   "what": "同じ道具で測った：tools/par-ar1/browser.js",
+   "ok": true,
+   "detail": "376b7ed6d8bf2686"
+  },
+  {
+   "item": 0,
+   "what": "同じ道具で測った：tools/par-ar1/probe.js",
+   "ok": true,
+   "detail": "c628903969c8fb3d"
+  },
+  {
+   "item": 0,
+   "what": "同じ道具で測った：tools/par-arqa-d/mesh-check-diag.js",
+   "ok": true,
+   "detail": "a99dc07589c8c2d3"
+  },
+  {
+   "item": 0,
+   "what": "同じ道具で測った：tools/par-arqa-f/load-diag.js",
+   "ok": true,
+   "detail": "dd568b4bf8db1baa"
+  },
+  {
+   "item": 0,
+   "what": "同じ道具で測った：tools/par-arqa-f/stages.js",
+   "ok": true,
+   "detail": "153cf7fb717fa7ab"
+  },
+  {
+   "item": 0,
+   "what": "Node の前後の違いは輪郭線の切り替えだけ（道具は同じ）",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "item": 0,
    "what": "測ったのは2ケースだけ",
    "ok": true,
    "detail": ""
@@ -584,6 +620,12 @@
    "detail": ""
   },
   {
+   "item": 1,
+   "what": "D-early：保存した姿勢の時刻（AR-1 の記録。最後に表示した D）",
+   "ok": true,
+   "detail": "N2 0.15"
+  },
+  {
    "item": 2,
    "what": "D-early：主人公・肌の行列",
    "ok": true,
@@ -621,7 +663,13 @@
   },
   {
    "item": 4,
-   "what": "D-early：頂点・番号の数、描く範囲、間引き、行列",
+   "what": "D-early：描く範囲は全部",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "item": 4,
+   "what": "D-early：頂点・番号の数、間引き、行列",
    "ok": true,
    "detail": "差の最大 0"
   },
@@ -669,9 +717,9 @@
   },
   {
    "item": 5,
-   "what": "輪郭線の全頂点の法線（3615頂点、ビットまで）",
+   "what": "輪郭線は法線を持たない（本編の inkGeo は座標と番号だけを作る）",
    "ok": true,
-   "detail": "SHA-256 なし"
+   "detail": ""
   },
   {
    "item": 5,
@@ -825,9 +873,15 @@
   },
   {
    "item": 13,
-   "what": "D-early：正式な検査の格子の情報",
+   "what": "D-early：正式な検査（1.2cm の側）の格子の情報",
    "ok": true,
    "detail": "差の最大 0"
+  },
+  {
+   "item": 13,
+   "what": "D-early：正式な検査の胴の格子は診断と同じ 1.2cm の格子",
+   "ok": true,
+   "detail": ""
   },
   {
    "item": 13,
@@ -884,6 +938,12 @@
    "detail": ""
   },
   {
+   "item": 1,
+   "what": "D-normal：保存した姿勢の時刻（AR-1 の記録。最後に表示した D）",
+   "ok": true,
+   "detail": "N2 0.19999999999999998"
+  },
+  {
    "item": 2,
    "what": "D-normal：主人公・肌の行列",
    "ok": true,
@@ -921,7 +981,13 @@
   },
   {
    "item": 4,
-   "what": "D-normal：頂点・番号の数、描く範囲、間引き、行列",
+   "what": "D-normal：描く範囲は全部",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "item": 4,
+   "what": "D-normal：頂点・番号の数、間引き、行列",
    "ok": true,
    "detail": "差の最大 0"
   },
@@ -1065,9 +1131,15 @@
   },
   {
    "item": 13,
-   "what": "D-normal：正式な検査の格子の情報",
+   "what": "D-normal：正式な検査（1.2cm の側）の格子の情報",
    "ok": true,
    "detail": "差の最大 0"
+  },
+  {
+   "item": 13,
+   "what": "D-normal：正式な検査の胴の格子は診断と同じ 1.2cm の格子",
+   "ok": true,
+   "detail": ""
   },
   {
    "item": 13,

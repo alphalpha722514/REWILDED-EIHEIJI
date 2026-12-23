@@ -13,7 +13,8 @@ evaluate(read('tools/par-ar1/browser.js'));
 evaluate(read('tools/par-arqa-f/load-diag.js').replace('/*DIAG*/',()=>read('tools/par-arqa-d/mesh-check-diag.js')));
 evaluate(read('tools/par-arqa-f/stages.js'));
 const out={environment:'node',which,indexSHA256:sha(fs.readFileSync(path.join(root,'index.html'))),meshCheckSHA256:sha(fs.readFileSync(path.join(root,'tools/qa/mesh-check.js'))),
-  replaySHA256:sha(fs.readFileSync(path.join(root,'docs/par/ar1/replay.json.gz'))),cases:{}};
+  replaySHA256:sha(fs.readFileSync(path.join(root,'docs/par/ar1/replay.json.gz'))),
+  tools:Object.fromEntries(['tools/par-ar1/runtime.cjs','tools/par-ar1/nata-outline.cjs','tools/par-ar1/probe.js','tools/par-ar1/browser.js','tools/par-n3/analyze.cjs','tools/par-arqa-d/mesh-check-diag.js','tools/par-arqa-f/load-diag.js','tools/par-arqa-f/stages.js','tools/par-arqa-f/run-node.cjs'].map(p=>[p,sha(fs.readFileSync(path.join(root,p)))])),cases:{}};
 cases.forEach((c,i)=>{ const m=evaluate('__ar1Browser.frame('+[c.name,c.pose,false,false,false].map(v=>JSON.stringify(v)).join(',')+')');
   out.cases[c.name]={src:c.src,t:c.t,pose:c.pose,frameMesh:m.mesh,stage:evaluate('__arqaF('+(i===0)+')')}; });
 fs.writeFileSync(outFile,zlib.gzipSync(JSON.stringify(out)));

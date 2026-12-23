@@ -23,8 +23,8 @@ window.__arqaF=(withArrays)=>{
       r.points={ids:b64(id), stages:b64(F), fields:18}; }
     return r; });
   return {revision:THREE.REVISION, bones:pm.skin.skeleton.bones.map(b=>({n:b.name,...trs(b),world:m(b)})), hero:{g:m(pm.g),root:m(pm.root),skin:m(pm.skin)},
-    gear:{pivot:m(weaponPivot),weapon:m(weaponMesh),rig:m(weaponRig),hip:m(HOL.hip),sheath:m(HOL.sheath),parents:__ar1.parents?__ar1.parents():null,wglb:weaponMesh.userData.wglb,
+    gear:{pivot:m(weaponPivot),weapon:m(weaponMesh),rig:m(weaponRig),hip:m(HOL.hip),sheath:m(HOL.sheath),sheathParent:HOL.sheath.parent===HOL.hip?'hip':'other', hipParent:HOL.hip.parent===pm.body?'body':'other', wglb:weaponMesh.userData.wglb,
       weaponParent:weaponMesh.parent===weaponPivot?'pivot':weaponMesh.parent===weaponRig?'rig':'other', pivotParent:weaponPivot.parent===pm.armL.userData.hand?'right':'other', weaponVisible:weaponMesh.visible},
-    hands:{hdR,hdL}, chestRestY:S.chestRestY, grid:{C,mn:vol.mn,dims:[vol.nx,vol.ny,vol.nz],tris:vol.tris,dist:withArrays?b64(vol.dist):null},
-    meshes, official:window.__meshCheck(), officialInfo:window.__meshCheckInfo(), diagCopy:window.__arqaFdiag()};
+    hands:{hdR,hdL}, chestRestY:S.chestRestY, grid:{C,mn:vol.mn,dims:[vol.nx,vol.ny,vol.nz],tris:vol.tris,dist:b64(vol.dist)},
+    meshes, official:window.__meshCheck(), officialGrid:__ar1.calibrationSignature().grid, diagCopy:window.__arqaFdiag()};
 };

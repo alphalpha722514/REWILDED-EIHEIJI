@@ -23,7 +23,8 @@ async def main():
     from playwright.async_api import async_playwright
     sys.path.insert(0, str(ROOT/'tools/par101'))
     from gamepage import ARGS, ev, router
-    report = {'environment': 'chromium', 'errors': [], 'indexSHA256': sha('index.html'), 'meshCheckSHA256': sha('tools/qa/mesh-check.js'), 'replaySHA256': sha('docs/par/ar1/replay.json.gz'), 'cases': {}}
+    report = {'environment': 'chromium', 'errors': [], 'indexSHA256': sha('index.html'), 'meshCheckSHA256': sha('tools/qa/mesh-check.js'), 'replaySHA256': sha('docs/par/ar1/replay.json.gz'),
+              'tools': {p: sha(p) for p in ('tools/par-ar1/probe.js', 'tools/par-ar1/browser.js', 'tools/par-ar1/capture.py', 'tools/par-n3/capture.js', 'tools/par-arqa-d/mesh-check-diag.js', 'tools/par-arqa-f/load-diag.js', 'tools/par-arqa-f/stages.js', 'tools/par-arqa-f/run-chromium.py')}, 'cases': {}}
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(args=ARGS, chromium_sandbox=False)
         try:
