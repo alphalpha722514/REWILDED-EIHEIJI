@@ -1,0 +1,52 @@
+{
+ "name": "AR-2 工程B 既存4経路（固定した条件）",
+ "limits": {
+  "farMm": 3,
+  "contactMm": 1.5,
+  "minSeconds": 1e-05,
+  "maxRounds": 9,
+  "reserve": 0.04,
+  "maxSeconds": 900
+ },
+ "note": "farMm・contactMm は研究用の測定の密度の目安で、めり込みの合格の基準ではない。距離は検査の点が相手の部位から見て動く世界の長さ。合計の上限は各環境 4,096点。1経路の時間の上限は 900秒（4つ同時に流す）。判定：正式な深さが 0.012 を超えたら不成立。密度の目安に届かない区間は未検証として残す。",
+ "chromium": {
+  "maxSeconds": 1800
+ },
+ "judge": {
+  "limitM": 0.012
+ },
+ "jobs": {
+  "strict-edge": {
+   "ar1": "strict-edge",
+   "budget": 480
+  },
+  "front-to-finish": {
+   "ar1": "front-to-finish",
+   "budget": 1500
+  },
+  "load-to-finish": {
+   "ar1": "load-to-finish",
+   "budget": 1200
+  },
+  "inlet-late": {
+   "ar1": "inlet-late",
+   "budget": 916
+  }
+ },
+ "sha256": {
+  "index.html": "5bccb9230d429cef15508cf656c56a706fda703ccbd0b76229e491321a95ed0d",
+  "tools/qa/mesh-check.js": "2ddac56b4d162c1739fb9dc0d06959ceb29ef2e0854f57c21ff6a84f53abfc84",
+  "docs/par/ar1/replay.json.gz": "b22804e5d3542a673ec3df67b69ef6b60f422c434f8f4addc233d606e7b3d3ce",
+  "docs/par/ar1/map.json.gz": "1e76a131e7c5d5ae3a668f6a2369a1057facc6cf27334b024b33c8d8c8e4c83f",
+  "tools/par-ar1/runtime.cjs": "1f32e92a85ac9693046b15ec72d06de31b419d4cb039c2f9f8b65811c14c3624",
+  "tools/par-ar1/nata-outline.cjs": "27e13577f08a27a8e6e3b210b4bf0bdad8419ddd66a8a03ed22181d9def4c4f8",
+  "tools/par-ar1/constraints.cjs": "f50e52cc407c71edf9011ae1fbaf90c00098e439e28010eda51ed51be5d83b2f",
+  "tools/par-ar1/probe.js": "c628903969c8fb3d2fd713aeeeacba7396195cc36fe393940fbed6b5206e792e",
+  "tools/par-ar1/browser.js": "376b7ed6d8bf26866c09d59ebdff02a34a147f13812e47fbf678ede2635a05a8",
+  "tools/par-ar1/domain.json": "0277f70c4917fd1ed190465ccd6f80b6cdb59275d4098c0c59bcb59107f3e789",
+  "tools/par-ar2/sample.js": "af582627cd05568d992f9c24209efd5ab1fc9e9fbc662bc4be1ef6d8a91f0e7c",
+  "tools/par-ar2/lib.cjs": "c319f70dac0f2d3c4ef3969a0e12fce752c19c2643059a2f80760393e7a9aad7",
+  "tools/par-ar2/dense.cjs": "116e4aa275a73c203b5b7c62f32c760680bfa5003d35f2fb78fde6811c9c860b",
+  "tools/par-ar2/paths.json": "0113b5fa4ae37ec61ba176b7763c64a6cf6c09ff775c29b4a2fc5d82f4dcb7a0"
+ }
+}

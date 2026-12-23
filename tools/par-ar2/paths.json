@@ -1,0 +1,6 @@
+{
+ "strict-edge": {"label": "構え周辺", "from": "p0000", "to": "p2611"},
+ "front-to-finish": {"label": "前方から左上への振り抜き", "from": "p2738", "to": "p2194"},
+ "load-to-finish": {"label": "溜めから左上への振り抜き", "from": "p0916", "to": "p2194"},
+ "inlet-late": {"label": "D 遅押しからの接続", "from": null, "to": null, "inlet": true}
+}

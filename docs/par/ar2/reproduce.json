@@ -1,0 +1,132 @@
+{
+ "setupSeconds": 20.308091719,
+ "msPerSample": 128.30634248214284,
+ "samples": 168,
+ "ok": false,
+ "paths": {
+  "strict-edge": {
+   "samples": 25,
+   "poseDiff": 1.6653345369377348e-15,
+   "timeDiff": 0,
+   "failureDiff": 0,
+   "meshDiff": 0,
+   "feetDiff": 4.3021142204224816e-16,
+   "reverse": false,
+   "windows": [
+    null,
+    null
+   ],
+   "events": []
+  },
+  "front-to-finish": {
+   "samples": 51,
+   "poseDiff": 0,
+   "timeDiff": 0,
+   "failureDiff": 0,
+   "meshDiff": 0,
+   "feetDiff": 0,
+   "reverse": true,
+   "windows": [
+    [
+     0.52,
+     0.94
+    ],
+    [
+     0.06,
+     0.48
+    ]
+   ],
+   "events": [
+    0.06,
+    0.48,
+    0.52,
+    0.94
+   ]
+  },
+  "load-to-finish": {
+   "samples": 48,
+   "poseDiff": 0,
+   "timeDiff": 0,
+   "failureDiff": 0,
+   "meshDiff": 0,
+   "feetDiff": 0,
+   "reverse": false,
+   "windows": [
+    [
+     0.06,
+     0.48
+    ],
+    [
+     0.52,
+     0.94
+    ]
+   ],
+   "events": [
+    0.06,
+    0.48,
+    0.52,
+    0.94
+   ]
+  },
+  "inlet-late": {
+   "samples": 44,
+   "poseDiff": 1.1102230246251565e-15,
+   "timeDiff": 0,
+   "failureDiff": 0,
+   "meshDiff": 0,
+   "feetDiff": 6.661338147750939e-16,
+   "reverse": false,
+   "windows": [
+    [
+     0.06,
+     0.48
+    ],
+    [
+     0.52,
+     0.94
+    ]
+   ],
+   "events": [
+    0.06,
+    0.35,
+    0.48,
+    0.52,
+    0.94
+   ]
+  }
+ },
+ "fixed": {
+  "C": 0.012,
+  "chestRestY": 1.1468,
+  "torso": {
+   "mn": [
+    -0.2821772451400757,
+    0.6478255038261413,
+    -0.253499200463295
+   ],
+   "dims": [
+    49,
+    83,
+    44
+   ]
+  },
+  "grids": {
+   "torso": "2f4469fd729f848a",
+   "head": "cbea10c6e10cad62",
+   "thighL": "2a8cdba9661e798c",
+   "shinL": "1a2868dee6be37ba",
+   "thighR": "04c7a848fabaaa1a",
+   "shinR": "06435920b393e58f",
+   "uarmL": "fe137bac92db3b64",
+   "farmL": "5e2943681d2e57b1",
+   "uarmR": "093de8442497e367",
+   "farmR": "dd04465b3de05d3b",
+   "sheath": "e5b2845aaf70d1c5"
+  },
+  "shapes": {
+   "body": "5c3f1da06b9bc3b7",
+   "outline": "400960eea6d032a4",
+   "skin": "905afc85ed55d5ed"
+  }
+ }
+}

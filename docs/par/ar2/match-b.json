@@ -1,0 +1,62 @@
+[
+ {
+  "name": "strict-edge",
+  "match": true,
+  "samples": 463,
+  "maxCm": 0,
+  "over": 0,
+  "worstDifference": 0,
+  "nodeRun": "47292eb5-2ec1-4796-9cbe-56d54f7cf43c",
+  "chromiumRun": "c678b67f-f60c-4bca-9691-4192b6ec5143",
+  "nodeSHA256": "ace7062181d909c0298e856d3d4cd9b3650fd849f56172885cae4fa8db356c9a",
+  "chromiumSeconds": 55.1,
+  "nodeSeconds": 76.9,
+  "problems": [],
+  "problemCount": 0
+ },
+ {
+  "name": "front-to-finish",
+  "match": true,
+  "samples": 1500,
+  "maxCm": 0,
+  "over": 0,
+  "worstDifference": 0,
+  "nodeRun": "0296cc70-c42c-42ad-a73d-270e4392a9fc",
+  "chromiumRun": "06fb6856-e48c-42f3-8d9f-93797a01091a",
+  "nodeSHA256": "5cb31871a4adc911d52a809771d46b45adc317db067e943ebe1aadc8a0f15a8d",
+  "chromiumSeconds": 72.2,
+  "nodeSeconds": 236.8,
+  "problems": [],
+  "problemCount": 0
+ },
+ {
+  "name": "load-to-finish",
+  "match": true,
+  "samples": 1200,
+  "maxCm": 1.2,
+  "over": 0,
+  "worstDifference": 0,
+  "nodeRun": "5c5b1383-ef40-4662-acef-8d2043a822aa",
+  "chromiumRun": "c6fbff38-4513-4186-9fa7-edd8d22f956a",
+  "nodeSHA256": "638e0c578ac1833ec3690ae02fa1a2564e7060bd50b6ed712819d5447f4c56d5",
+  "chromiumSeconds": 65.3,
+  "nodeSeconds": 202.4,
+  "problems": [],
+  "problemCount": 0
+ },
+ {
+  "name": "inlet-late",
+  "match": true,
+  "samples": 916,
+  "maxCm": 1.2,
+  "over": 0,
+  "worstDifference": 0,
+  "nodeRun": "477ee6d2-92cb-4657-9efc-cee317dab8e4",
+  "chromiumRun": "e0697e93-5eed-4750-a6c8-bd7cbe3a7694",
+  "nodeSHA256": "16289233adf5cdb5ce1800880586e9428feb32fb7aa205bf12b399429e086ff2",
+  "chromiumSeconds": 72.2,
+  "nodeSeconds": 143.1,
+  "problems": [],
+  "problemCount": 0
+ }
+]
