@@ -1,0 +1,688 @@
+{
+ "limitSeconds": 0.46,
+ "window": [
+  0.12,
+  0.22
+ ],
+ "entries": {
+  "late": {
+   "codexKeys": {
+    "total": 0.4961849298406238,
+    "legs": [
+     {
+      "seconds": 0.12265636854917045,
+      "joint": "armR"
+     },
+     {
+      "seconds": 0.10139691584657053,
+      "joint": "armR"
+     },
+     {
+      "seconds": 0.09535058327411958,
+      "joint": "handL"
+     },
+     {
+      "seconds": 0.09179356644821879,
+      "joint": "handL"
+     },
+     {
+      "seconds": 0.0849874957225445,
+      "joint": "armL"
+     }
+    ]
+   },
+   "codexKeysToFinish": {
+    "total": 0.3194038676698605,
+    "legs": [
+     {
+      "seconds": 0.12265636854917045,
+      "joint": "armR"
+     },
+     {
+      "seconds": 0.10139691584657053,
+      "joint": "armR"
+     },
+     {
+      "seconds": 0.09535058327411958,
+      "joint": "handL"
+     }
+    ]
+   },
+   "withoutLoad": {
+    "total": 0.40171258974319446,
+    "legs": [
+     {
+      "seconds": 0.1295809442983116,
+      "joint": "handL"
+     },
+     {
+      "seconds": 0.09535058327411958,
+      "joint": "handL"
+     },
+     {
+      "seconds": 0.09179356644821879,
+      "joint": "handL"
+     },
+     {
+      "seconds": 0.0849874957225445,
+      "joint": "armL"
+     }
+    ]
+   },
+   "onlyFinish": {
+    "total": 0.23955736649199022,
+    "legs": [
+     {
+      "seconds": 0.10478595560369057,
+      "joint": "armL"
+     },
+     {
+      "seconds": 0.13477141088829964,
+      "joint": "armL"
+     }
+    ]
+   },
+   "toFinish": {
+    "seconds": 0.10478595560369057,
+    "joint": "armL"
+   },
+   "finishToGuard": {
+    "seconds": 0.13477141088829964,
+    "joint": "armL"
+   },
+   "finishToActualEnd": {
+    "seconds": 0.11771930267845816,
+    "joint": "armR"
+   },
+   "actualEndToGuard": {
+    "seconds": 0.0775520147411898,
+    "joint": "handL"
+   },
+   "otherFinishes": {
+    "count": 21,
+    "reachBy22": 20,
+    "sumWithin46": 21,
+    "shortest": [
+     {
+      "id": "p2681",
+      "reach": 0.08800800533366432,
+      "back": 0.10598511032355114
+     },
+     {
+      "id": "p2386",
+      "reach": 0.08348278714515159,
+      "back": 0.1191935582218412
+     },
+     {
+      "id": "p2502",
+      "reach": 0.09143397247890754,
+      "back": 0.11224252738159694
+     }
+    ]
+   }
+  },
+  "normal": {
+   "codexKeys": {
+    "total": 0.6100091189723545,
+    "legs": [
+     {
+      "seconds": 0.23648055768090112,
+      "joint": "handL"
+     },
+     {
+      "seconds": 0.10139691584657053,
+      "joint": "armR"
+     },
+     {
+      "seconds": 0.09535058327411958,
+      "joint": "handL"
+     },
+     {
+      "seconds": 0.09179356644821879,
+      "joint": "handL"
+     },
+     {
+      "seconds": 0.0849874957225445,
+      "joint": "armL"
+     }
+    ]
+   },
+   "codexKeysToFinish": {
+    "total": 0.43322805680159127,
+    "legs": [
+     {
+      "seconds": 0.23648055768090112,
+      "joint": "handL"
+     },
+     {
+      "seconds": 0.10139691584657053,
+      "joint": "armR"
+     },
+     {
+      "seconds": 0.09535058327411958,
+      "joint": "handL"
+     }
+    ]
+   },
+   "withoutLoad": {
+    "total": 0.5338400484167947,
+    "legs": [
+     {
+      "seconds": 0.2617084029719118,
+      "joint": "handL"
+     },
+     {
+      "seconds": 0.09535058327411958,
+      "joint": "handL"
+     },
+     {
+      "seconds": 0.09179356644821879,
+      "joint": "handL"
+     },
+     {
+      "seconds": 0.0849874957225445,
+      "joint": "armL"
+     }
+    ]
+   },
+   "onlyFinish": {
+    "total": 0.3653192350467285,
+    "legs": [
+     {
+      "seconds": 0.2305478241584288,
+      "joint": "foreL"
+     },
+     {
+      "seconds": 0.13477141088829964,
+      "joint": "armL"
+     }
+    ]
+   },
+   "toFinish": {
+    "seconds": 0.2305478241584288,
+    "joint": "foreL"
+   },
+   "finishToGuard": {
+    "seconds": 0.13477141088829964,
+    "joint": "armL"
+   },
+   "finishToActualEnd": {
+    "seconds": 0.11741316148912093,
+    "joint": "armR"
+   },
+   "actualEndToGuard": {
+    "seconds": 0.0775520147411898,
+    "joint": "handL"
+   },
+   "otherFinishes": {
+    "count": 21,
+    "reachBy22": 14,
+    "sumWithin46": 21,
+    "shortest": [
+     {
+      "id": "p0769",
+      "reach": 0.20300329253322383,
+      "back": 0.09929461437360096
+     },
+     {
+      "id": "p2596",
+      "reach": 0.20121971767213911,
+      "back": 0.11601590596472237
+     },
+     {
+      "id": "p2397",
+      "reach": 0.1986345356811907,
+      "back": 0.11870169914855616
+     }
+    ]
+   }
+  },
+  "early": {
+   "codexKeys": {
+    "total": 0.6164291152079515,
+    "legs": [
+     {
+      "seconds": 0.24290055391649817,
+      "joint": "foreL"
+     },
+     {
+      "seconds": 0.10139691584657053,
+      "joint": "armR"
+     },
+     {
+      "seconds": 0.09535058327411958,
+      "joint": "handL"
+     },
+     {
+      "seconds": 0.09179356644821879,
+      "joint": "handL"
+     },
+     {
+      "seconds": 0.0849874957225445,
+      "joint": "armL"
+     }
+    ]
+   },
+   "codexKeysToFinish": {
+    "total": 0.43964805303718824,
+    "legs": [
+     {
+      "seconds": 0.24290055391649817,
+      "joint": "foreL"
+     },
+     {
+      "seconds": 0.10139691584657053,
+      "joint": "armR"
+     },
+     {
+      "seconds": 0.09535058327411958,
+      "joint": "handL"
+     }
+    ]
+   },
+   "withoutLoad": {
+    "total": 0.46726408986893014,
+    "legs": [
+     {
+      "seconds": 0.19513244442404729,
+      "joint": "armL"
+     },
+     {
+      "seconds": 0.09535058327411958,
+      "joint": "handL"
+     },
+     {
+      "seconds": 0.09179356644821879,
+      "joint": "handL"
+     },
+     {
+      "seconds": 0.0849874957225445,
+      "joint": "armL"
+     }
+    ]
+   },
+   "onlyFinish": {
+    "total": 0.32679029324673836,
+    "legs": [
+     {
+      "seconds": 0.19201888235843872,
+      "joint": "armL"
+     },
+     {
+      "seconds": 0.13477141088829964,
+      "joint": "armL"
+     }
+    ]
+   },
+   "toFinish": {
+    "seconds": 0.19201888235843872,
+    "joint": "armL"
+   },
+   "finishToGuard": {
+    "seconds": 0.13477141088829964,
+    "joint": "armL"
+   },
+   "finishToActualEnd": {
+    "seconds": 0.11729584033612264,
+    "joint": "armR"
+   },
+   "actualEndToGuard": {
+    "seconds": 0.0775520147411898,
+    "joint": "handL"
+   },
+   "otherFinishes": {
+    "count": 21,
+    "reachBy22": 7,
+    "sumWithin46": 21,
+    "shortest": [
+     {
+      "id": "p0769",
+      "reach": 0.1490213070129111,
+      "back": 0.09929461437360096
+     },
+     {
+      "id": "p2608",
+      "reach": 0.155854551049657,
+      "back": 0.12757342205029387
+     },
+     {
+      "id": "p2209",
+      "reach": 0.18640094696698054,
+      "back": 0.11659573918966018
+     }
+    ]
+   }
+  }
+ },
+ "candidates": {
+  "final-1": {
+   "dt": 0.00002,
+   "peak": {
+    "foreL": {
+     "degPerSec": 511.7482274526725,
+     "at": 0.07125000000000001,
+     "limit": 740
+    },
+    "handL": {
+     "degPerSec": 599.8873984364287,
+     "at": 0.06949000000000001,
+     "limit": 600
+    },
+    "armR": {
+     "degPerSec": 466.94633044826355,
+     "at": 0.18305000000000002,
+     "limit": 690
+    },
+    "foreR": {
+     "degPerSec": 477.1661932889969,
+     "at": 0.18763000000000002,
+     "limit": 700
+    },
+    "armL": {
+     "degPerSec": 744.9215384412397,
+     "at": 0.18575000000000003,
+     "limit": 760
+    },
+    "handR": {
+     "degPerSec": 255.248821951484,
+     "at": 0.06791000000000001,
+     "limit": 600
+    }
+   },
+   "footPeakMps": {
+    "right": 2.65809227450968,
+    "left": 1.8333453142368965
+   },
+   "maxShinStepDeg": {
+    "right": 0.020745878236549345,
+    "left": 0.01477453842891713
+   },
+   "swings": {
+    "right": [
+     {
+      "from": 0.013871,
+      "to": 0.092053,
+      "moveM": 0.031129059877123368
+     }
+    ],
+    "left": [
+     {
+      "from": 0.11475099999999999,
+      "to": 0.23832899999999996,
+      "moveM": 0.06877090933099816
+     }
+    ]
+   }
+  },
+  "final-2": {
+   "dt": 0.00002,
+   "peak": {
+    "foreL": {
+     "degPerSec": 487.02983164976894,
+     "at": 0.07487,
+     "limit": 740
+    },
+    "handL": {
+     "degPerSec": 570.9116897346835,
+     "at": 0.07301,
+     "limit": 600
+    },
+    "armL": {
+     "degPerSec": 708.9404263589711,
+     "at": 0.19517,
+     "limit": 760
+    },
+    "armR": {
+     "degPerSec": 444.3919468741431,
+     "at": 0.19235000000000002,
+     "limit": 690
+    },
+    "foreR": {
+     "degPerSec": 454.1181495650183,
+     "at": 0.19715000000000002,
+     "limit": 700
+    },
+    "handR": {
+     "degPerSec": 242.91983325400292,
+     "at": 0.07135000000000001,
+     "limit": 600
+    }
+   },
+   "footPeakMps": {
+    "right": 2.529701477021325,
+    "left": 1.7447915899434727
+   },
+   "maxShinStepDeg": {
+    "right": 0.01974381240962811,
+    "left": 0.014060899875194694
+   },
+   "swings": {
+    "right": [
+     {
+      "from": 0.014575000000000001,
+      "to": 0.096725,
+      "moveM": 0.031129059877123368
+     }
+    ],
+    "left": [
+     {
+      "from": 0.12057500000000002,
+      "to": 0.250425,
+      "moveM": 0.06877090933099816
+     }
+    ]
+   }
+  },
+  "whole-late": {
+   "dt": 0.0002,
+   "peak": {
+    "armL": {
+     "degPerSec": 1386.4669853972923,
+     "at": 0.031100000000000003,
+     "limit": 760
+    },
+    "foreL": {
+     "degPerSec": 1619.9775677310492,
+     "at": 0.09090000000000001,
+     "limit": 740
+    },
+    "handL": {
+     "degPerSec": 1303.239343472988,
+     "at": 0.032100000000000004,
+     "limit": 600
+    },
+    "armR": {
+     "degPerSec": 2099.9806488912495,
+     "at": 0.0303,
+     "limit": 690
+    },
+    "foreR": {
+     "degPerSec": 1636.3096983882324,
+     "at": 0.09050000000000001,
+     "limit": 700
+    },
+    "handR": {
+     "degPerSec": 620.9095583477097,
+     "at": 0.0313,
+     "limit": 600
+    }
+   },
+   "footPeakMps": {
+    "right": 10.021923333917623,
+    "left": 11.019277713433599
+   },
+   "maxShinStepDeg": {
+    "right": 0.21800087203100627,
+    "left": 0.5757562871013929
+   },
+   "swings": {
+    "right": [
+     {
+      "from": 0.012,
+      "to": 0.15,
+      "moveM": 0.7376173200883396
+     },
+     {
+      "from": 0.2332,
+      "to": 0.3076,
+      "moveM": 0.03112905987712334
+     }
+    ],
+    "left": [
+     {
+      "from": 0.16,
+      "to": 0.216,
+      "moveM": 0.32911527102443083
+     },
+     {
+      "from": 0.3292,
+      "to": 0.4468,
+      "moveM": 0.06877090933099816
+     }
+    ]
+   }
+  },
+  "whole-normal": {
+   "dt": 0.0002,
+   "peak": {
+    "armL": {
+     "degPerSec": 2231.6797622729473,
+     "at": 0.0317,
+     "limit": 760
+    },
+    "foreL": {
+     "degPerSec": 3398.9572049030703,
+     "at": 0.031900000000000005,
+     "limit": 740
+    },
+    "handL": {
+     "degPerSec": 3393.055851088397,
+     "at": 0.0315,
+     "limit": 600
+    },
+    "armR": {
+     "degPerSec": 2188.975328267525,
+     "at": 0.0303,
+     "limit": 690
+    },
+    "foreR": {
+     "degPerSec": 1636.0917661296173,
+     "at": 0.09050000000000001,
+     "limit": 700
+    },
+    "handR": {
+     "degPerSec": 620.9085595326993,
+     "at": 0.0313,
+     "limit": 600
+    }
+   },
+   "footPeakMps": {
+    "right": 10.310712411873341,
+    "left": 11.019277713433599
+   },
+   "maxShinStepDeg": {
+    "right": 0.21800087203100627,
+    "left": 0.5757562870988607
+   },
+   "swings": {
+    "right": [
+     {
+      "from": 0.012,
+      "to": 0.15,
+      "moveM": 0.7588374112058441
+     },
+     {
+      "from": 0.2332,
+      "to": 0.3076,
+      "moveM": 0.03112905987712334
+     }
+    ],
+    "left": [
+     {
+      "from": 0.16,
+      "to": 0.216,
+      "moveM": 0.32911527102443083
+     },
+     {
+      "from": 0.3292,
+      "to": 0.4468,
+      "moveM": 0.06877090933099816
+     }
+    ]
+   }
+  },
+  "whole-early": {
+   "dt": 0.0002,
+   "peak": {
+    "armL": {
+     "degPerSec": 2967.3551563359188,
+     "at": 0.0317,
+     "limit": 760
+    },
+    "foreL": {
+     "degPerSec": 4370.869604475721,
+     "at": 0.0309,
+     "limit": 740
+    },
+    "handL": {
+     "degPerSec": 2893.366659888828,
+     "at": 0.0313,
+     "limit": 600
+    },
+    "armR": {
+     "degPerSec": 1736.4490761039872,
+     "at": 0.030100000000000002,
+     "limit": 690
+    },
+    "foreR": {
+     "degPerSec": 1636.7544092869134,
+     "at": 0.09050000000000001,
+     "limit": 700
+    },
+    "handR": {
+     "degPerSec": 620.907931926677,
+     "at": 0.0313,
+     "limit": 600
+    }
+   },
+   "footPeakMps": {
+    "right": 9.517850780377595,
+    "left": 9.15366698947491
+   },
+   "maxShinStepDeg": {
+    "right": 0.21800087202431886,
+    "left": 0.38328271543806236
+   },
+   "swings": {
+    "right": [
+     {
+      "from": 0.012,
+      "to": 0.15,
+      "moveM": 0.7005173528212291
+     },
+     {
+      "from": 0.2332,
+      "to": 0.3076,
+      "moveM": 0.03112905987712334
+     }
+    ],
+    "left": [
+     {
+      "from": 0.16,
+      "to": 0.216,
+      "moveM": 0.2733927794545095
+     },
+     {
+      "from": 0.3292,
+      "to": 0.4468,
+      "moveM": 0.06877090933099816
+     }
+    ]
+   }
+  }
+ },
+ "sameShape": {
+  "samples": 601,
+  "maxDifference": 5.038973882598441e-8
+ }
+}

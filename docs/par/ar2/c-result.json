@@ -1,0 +1,687 @@
+{
+ "final-1": {
+  "samples": 2646,
+  "codexSamples": 2646,
+  "duration": 0.2522,
+  "maxCm": 0,
+  "over": 0,
+  "parts": {},
+  "failures": {},
+  "jointNames": [],
+  "maxResidualMm": 5.066818149359798e-13,
+  "maxSlipMm": 4.577566798522238e-13,
+  "soleMm": [
+   1.985295871042791,
+   55.59198342170951
+  ],
+  "density": {
+   "maxStepMm": 2.9921508604006233,
+   "maxSeconds": 0.001970309999999975,
+   "unmet": 0,
+   "unmetSeconds": 0,
+   "minMarginMm": 26.887739030617006,
+   "noMargin": 0
+  },
+  "handoff": {
+   "swings": [
+    {
+     "foot": "体の右",
+     "from": 0.013871,
+     "to": 0.092053
+    },
+    {
+     "foot": "体の左",
+     "from": 0.11475099999999999,
+     "to": 0.23832899999999996
+    }
+   ],
+   "minOverlap": 0.022697999999999996,
+   "alwaysSupported": true,
+   "bothSeconds": 0.05038751300728407
+  },
+  "peakDegPerSec960": {
+   "armL": 744.89,
+   "foreL": 511.73,
+   "handL": 599.87,
+   "armR": 466.94,
+   "foreR": 477.13,
+   "handR": 255.24
+  },
+  "lineage": null
+ },
+ "whole-late": {
+  "samples": 641,
+  "codexSamples": 641,
+  "duration": 0.46,
+  "maxCm": 1.2,
+  "over": 0,
+  "parts": {
+   "upL_torso": {
+    "maxCm": 1.2,
+    "at": 0,
+    "touch": [
+     0,
+     0.06997748
+    ],
+    "over": null,
+    "overPoints": 0
+   }
+  },
+  "failures": {
+   "joints": {
+    "from": 0,
+    "to": 0.15041667,
+    "points": 173
+   },
+   "ik": {
+    "from": 0.00233108,
+    "to": 0.02331081,
+    "points": 58
+   },
+   "slip": {
+    "from": 0.00875225,
+    "to": 0.01295045,
+    "points": 17
+   },
+   "position:body": {
+    "from": 0.05242117,
+    "to": 0.05975225,
+    "points": 10
+   },
+   "position:chest": {
+    "from": 0.06027027,
+    "to": 0.06997748,
+    "points": 16
+   }
+  },
+  "jointNames": [
+   "armR",
+   "foreL",
+   "foreR",
+   "handL",
+   "legL",
+   "shinL",
+   "shinR"
+  ],
+  "maxResidualMm": 24.254070718401813,
+  "maxSlipMm": 22.339741533225222,
+  "soleMm": [
+   1.98530758226605,
+   56.9960261019998
+  ],
+  "density": {
+   "maxStepMm": 125.5590789988957,
+   "maxSeconds": 0.002072080000000004,
+   "unmet": 605,
+   "unmetSeconds": 0.4486148599999999,
+   "minMarginMm": 11.492414549451526,
+   "noMargin": 0
+  },
+  "handoff": {
+   "swings": [
+    {
+     "foot": "体の右",
+     "from": 0.012,
+     "to": 0.15
+    },
+    {
+     "foot": "体の左",
+     "from": 0.16,
+     "to": 0.216
+    },
+    {
+     "foot": "体の右",
+     "from": 0.2332,
+     "to": 0.3076
+    },
+    {
+     "foot": "体の左",
+     "from": 0.3292,
+     "to": 0.4468
+    }
+   ],
+   "minOverlap": 0.010000000000000009,
+   "alwaysSupported": true,
+   "bothSeconds": 0.07467221644120708
+  },
+  "peakDegPerSec960": {
+   "armL": 1386.2,
+   "foreL": 1619.77,
+   "handL": 1302.99,
+   "armR": 2099.28,
+   "foreR": 1635.78,
+   "handR": 620.77
+  },
+  "lineage": {
+   "summary": {
+    "inherited": 0,
+    "worse": 0,
+    "new": 0,
+    "recurrence": 0,
+    "unknown": 0,
+    "events": 0,
+    "cleanFrom": 0
+   },
+   "events": []
+  }
+ },
+ "whole-normal": {
+  "samples": 404,
+  "codexSamples": 581,
+  "duration": 0.46,
+  "maxCm": 4.8,
+  "over": 65,
+  "parts": {
+   "upL_torso": {
+    "maxCm": 3.6,
+    "at": 0.00310811,
+    "touch": [
+     0,
+     0.06666667
+    ],
+    "over": [
+     0,
+     0.02279279
+    ],
+    "overPoints": 65
+   },
+   "weapon_torso": {
+    "maxCm": 4.8,
+    "at": 0,
+    "touch": [
+     0,
+     0.01768018
+    ],
+    "over": [
+     0,
+     0.01502252
+    ],
+    "overPoints": 46
+   },
+   "loL_torso": {
+    "maxCm": 1.2,
+    "at": 0.01717342,
+    "touch": [
+     0.01717342,
+     0.02382883
+    ],
+    "over": null,
+    "overPoints": 0
+   },
+   "blade_arms": {
+    "maxCm": 1.2,
+    "at": 0.03531532,
+    "touch": [
+     0.03531532,
+     0.04247748
+    ],
+    "over": null,
+    "overPoints": 0
+   }
+  },
+  "failures": {
+   "joints": {
+    "from": 0,
+    "to": 0.15041667,
+    "points": 136
+   },
+   "mesh": {
+    "from": 0,
+    "to": 0.02279279,
+    "points": 65
+   },
+   "ik": {
+    "from": 0.00259009,
+    "to": 0.02382883,
+    "points": 62
+   },
+   "slip": {
+    "from": 0.00777027,
+    "to": 0.012,
+    "points": 13
+   },
+   "plantPhase": {
+    "from": 0.01205405,
+    "to": 0.01768018,
+    "points": 27
+   },
+   "position:body": {
+    "from": 0.06054054,
+    "to": 0.06371622,
+    "points": 5
+   },
+   "position:chest": {
+    "from": 0.06054054,
+    "to": 0.06997748,
+    "points": 10
+   }
+  },
+  "jointNames": [
+   "armR",
+   "foreL",
+   "foreR",
+   "handL",
+   "legL",
+   "shinL",
+   "shinR"
+  ],
+  "maxResidualMm": 30.354486538632738,
+  "maxSlipMm": 26.062571890007167,
+  "soleMm": [
+   1.98530758226605,
+   60.06488339766078
+  ],
+  "density": {
+   "maxStepMm": 298.3547495428213,
+   "maxSeconds": 0.004144150000000013,
+   "unmet": 386,
+   "unmetSeconds": 0.45270811999999994,
+   "minMarginMm": -8.58778981283603,
+   "noMargin": 70
+  },
+  "handoff": {
+   "swings": [
+    {
+     "foot": "体の右",
+     "from": 0.012,
+     "to": 0.15
+    },
+    {
+     "foot": "体の左",
+     "from": 0.16,
+     "to": 0.216
+    },
+    {
+     "foot": "体の右",
+     "from": 0.2332,
+     "to": 0.3076
+    },
+    {
+     "foot": "体の左",
+     "from": 0.3292,
+     "to": 0.4468
+    }
+   ],
+   "minOverlap": 0.010000000000000009,
+   "alwaysSupported": true,
+   "bothSeconds": 0.07467221644120708
+  },
+  "peakDegPerSec960": {
+   "armL": 2231.48,
+   "foreL": 3398.47,
+   "handL": 3392.71,
+   "armR": 2188.33,
+   "foreR": 1635.57,
+   "handR": 620.77
+  },
+  "lineage": {
+   "summary": {
+    "inherited": 60,
+    "worse": 35,
+    "new": 0,
+    "recurrence": 0,
+    "unknown": 0,
+    "events": 2,
+    "cleanFrom": 0.02331081
+   },
+   "events": [
+    {
+     "part": "upL_torso",
+     "kind": "inherited",
+     "first": 0,
+     "firstDepth": 0.024,
+     "peak": 0.036,
+     "peakAt": 0.00310811,
+     "points": 1,
+     "maxPoints": 12,
+     "resolved": 0.02331081,
+     "worse": 35,
+     "unknown": 0,
+     "samples": 65
+    },
+    {
+     "part": "weapon_torso",
+     "kind": "inherited",
+     "first": 0,
+     "firstDepth": 0.048,
+     "peak": 0.048,
+     "peakAt": 0,
+     "points": 95,
+     "maxPoints": 95,
+     "resolved": 0.01554054,
+     "worse": 0,
+     "unknown": 0,
+     "samples": 46
+    }
+   ]
+  }
+ },
+ "whole-early": {
+  "samples": 404,
+  "codexSamples": 581,
+  "duration": 0.46,
+  "maxCm": 10.8,
+  "over": 122,
+  "parts": {
+   "loL_torso": {
+    "maxCm": 10.8,
+    "at": 0.03197072,
+    "touch": [
+     0,
+     0.04092342
+    ],
+    "over": [
+     0,
+     0.04092342
+    ],
+    "overPoints": 110
+   },
+   "upL_torso": {
+    "maxCm": 4.8,
+    "at": 0,
+    "touch": [
+     0,
+     0.06666667
+    ],
+    "over": [
+     0,
+     0.02279279
+    ],
+    "overPoints": 51
+   },
+   "armL_head": {
+    "maxCm": 3.6,
+    "at": 0,
+    "touch": [
+     0,
+     0.00828829
+    ],
+    "over": [
+     0,
+     0.0056982
+    ],
+    "overPoints": 9
+   },
+   "weapon_torso": {
+    "maxCm": 10.8,
+    "at": 0.03315315,
+    "touch": [
+     0,
+     0.04040541
+    ],
+    "over": [
+     0,
+     0.03988739
+    ],
+    "overPoints": 93
+   },
+   "weapon_legs": {
+    "maxCm": 3.6,
+    "at": 0.03078829,
+    "touch": [
+     0.02962838,
+     0.03256194
+    ],
+    "over": [
+     0.02987613,
+     0.03236486
+    ],
+    "overPoints": 10
+   },
+   "sheath_arms": {
+    "maxCm": 6.0,
+    "at": 0.04195946,
+    "touch": [
+     0.03630631,
+     0.04765766
+    ],
+    "over": [
+     0.0368018,
+     0.04713964
+    ],
+    "overPoints": 18
+   },
+   "weapon_sheath": {
+    "maxCm": 10.8,
+    "at": 0.04247748,
+    "touch": [
+     0.03781532,
+     0.04765766
+    ],
+    "over": [
+     0.03781532,
+     0.04713964
+    ],
+    "overPoints": 19
+   }
+  },
+  "failures": {
+   "joints": {
+    "from": 0,
+    "to": 0.15,
+    "points": 159
+   },
+   "mesh": {
+    "from": 0,
+    "to": 0.04713964,
+    "points": 122
+   },
+   "ik": {
+    "from": 0.00207207,
+    "to": 0.02486486,
+    "points": 54
+   },
+   "slip": {
+    "from": 0.00466216,
+    "to": 0.02072072,
+    "points": 41
+   },
+   "position:body": {
+    "from": 0.06216216,
+    "to": 0.06423423,
+    "points": 2
+   },
+   "position:chest": {
+    "from": 0.06216216,
+    "to": 0.06666667,
+    "points": 4
+   }
+  },
+  "jointNames": [
+   "armR",
+   "foreL",
+   "foreR",
+   "handL",
+   "legL",
+   "shinL"
+  ],
+  "maxResidualMm": 47.71270810421148,
+  "maxSlipMm": 46.59602891033577,
+  "soleMm": [
+   1.9880821585253754,
+   57.11530423770498
+  ],
+  "density": {
+   "maxStepMm": 295.8612914284552,
+   "maxSeconds": 0.004144150000000013,
+   "unmet": 392,
+   "unmetSeconds": 0.45437837999999986,
+   "minMarginMm": -34.89012401813866,
+   "noMargin": 123
+  },
+  "handoff": {
+   "swings": [
+    {
+     "foot": "体の右",
+     "from": 0.012,
+     "to": 0.15
+    },
+    {
+     "foot": "体の左",
+     "from": 0.16,
+     "to": 0.216
+    },
+    {
+     "foot": "体の右",
+     "from": 0.2332,
+     "to": 0.3076
+    },
+    {
+     "foot": "体の左",
+     "from": 0.3292,
+     "to": 0.4468
+    }
+   ],
+   "minOverlap": 0.010000000000000009,
+   "alwaysSupported": true,
+   "bothSeconds": 0.07467221644120708
+  },
+  "peakDegPerSec960": {
+   "armL": 2967.09,
+   "foreL": 4370.23,
+   "handL": 2892.66,
+   "armR": 1735.95,
+   "foreR": 1636.21,
+   "handR": 620.77
+  },
+  "lineage": {
+   "summary": {
+    "inherited": 71,
+    "worse": 50,
+    "new": 27,
+    "recurrence": 62,
+    "unknown": 5,
+    "events": 9,
+    "cleanFrom": 0.04765766
+   },
+   "events": [
+    {
+     "part": "loL_torso",
+     "kind": "inherited",
+     "first": 0,
+     "firstDepth": 0.036,
+     "peak": 0.108,
+     "peakAt": 0.03197072,
+     "points": 16,
+     "maxPoints": 162,
+     "resolved": 0.04144144,
+     "worse": 50,
+     "unknown": 0,
+     "samples": 110
+    },
+    {
+     "part": "upL_torso",
+     "kind": "inherited",
+     "first": 0,
+     "firstDepth": 0.048,
+     "peak": 0.048,
+     "peakAt": 0,
+     "points": 25,
+     "maxPoints": 25,
+     "resolved": 0.02331081,
+     "worse": 0,
+     "unknown": 0,
+     "samples": 51
+    },
+    {
+     "part": "armL_head",
+     "kind": "inherited",
+     "first": 0,
+     "firstDepth": 0.036,
+     "peak": 0.036,
+     "peakAt": 0,
+     "points": 3,
+     "maxPoints": 3,
+     "resolved": 0.00621622,
+     "worse": 0,
+     "unknown": 0,
+     "samples": 9
+    },
+    {
+     "part": "weapon_torso",
+     "kind": "inherited",
+     "first": 0,
+     "firstDepth": 0.048,
+     "peak": 0.048,
+     "peakAt": 0,
+     "points": 114,
+     "maxPoints": 119,
+     "resolved": 0.02021396,
+     "worse": 0,
+     "unknown": 1,
+     "samples": 45
+    },
+    {
+     "part": "weapon_torso",
+     "kind": "recurrence",
+     "first": 0.02797297,
+     "firstDepth": 0.024,
+     "peak": 0.108,
+     "peakAt": 0.03315315,
+     "points": 1,
+     "maxPoints": 678,
+     "resolved": 0.04040541,
+     "worse": 0,
+     "unknown": 0,
+     "samples": 48
+    },
+    {
+     "part": "weapon_legs",
+     "kind": "new",
+     "first": 0.02987613,
+     "firstDepth": 0.024,
+     "peak": 0.036,
+     "peakAt": 0.03078829,
+     "points": 2,
+     "maxPoints": 15,
+     "resolved": 0.03256194,
+     "worse": 0,
+     "unknown": 1,
+     "samples": 10
+    },
+    {
+     "part": "sheath_arms",
+     "kind": "new",
+     "first": 0.0368018,
+     "firstDepth": 0.024,
+     "peak": 0.024,
+     "peakAt": 0.0368018,
+     "points": 1,
+     "maxPoints": 1,
+     "resolved": 0.03781532,
+     "worse": 0,
+     "unknown": 0,
+     "samples": 2
+    },
+    {
+     "part": "weapon_sheath",
+     "kind": "new",
+     "first": 0.03781532,
+     "firstDepth": 0.024,
+     "peak": 0.108,
+     "peakAt": 0.04247748,
+     "points": 3,
+     "maxPoints": 326,
+     "resolved": 0.04765766,
+     "worse": 0,
+     "unknown": 0,
+     "samples": 19
+    },
+    {
+     "part": "sheath_arms",
+     "kind": "recurrence",
+     "first": 0.03936937,
+     "firstDepth": 0.024,
+     "peak": 0.06,
+     "peakAt": 0.04195946,
+     "points": 1,
+     "maxPoints": 38,
+     "resolved": 0.04765766,
+     "worse": 0,
+     "unknown": 0,
+     "samples": 16
+    }
+   ]
+  }
+ }
+}

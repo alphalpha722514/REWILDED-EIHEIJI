@@ -1,0 +1,2160 @@
+{
+  "startUTC": "2026-12-23T16:39:00Z",
+  "totalPoints": 7074,
+  "kinematicSamples": 36802,
+  "commands": [
+    {
+      "mode": "screen",
+      "ids": [
+        "A-load-stop",
+        "A-load-flow",
+        "A-short-finish"
+      ],
+      "start": "2026-12-23T16:42:15.095Z",
+      "meshPoints": 3,
+      "kinematicSamples": 0,
+      "result": "治具の計数を確認できない",
+      "fixtureMeshPoints": 3,
+      "seconds": 18.676,
+      "counting": "初回は計数フックの位置が誤り。acquire()を3入口で各1回実行したことを読み取りで確認し、治具の3点を加算。探索点なし。"
+    },
+    {
+      "mode": "screen",
+      "ids": [
+        "A-load-stop",
+        "A-load-flow",
+        "A-short-finish"
+      ],
+      "start": "2026-12-23T16:42:42.004Z",
+      "meshPoints": 3,
+      "kinematicSamples": 5763,
+      "result": {
+        "A-load-stop": {
+          "minimum": 0.33618221390877223,
+          "joint": "armL",
+          "failures": []
+        },
+        "A-load-flow": {
+          "minimum": 0.32591204223047865,
+          "joint": "armL",
+          "failures": [
+            "joints"
+          ]
+        },
+        "A-short-finish": {
+          "minimum": 0.26601862082754335,
+          "joint": "armL",
+          "failures": []
+        }
+      },
+      "fixtureMeshPoints": 3,
+      "seconds": 27.909
+    },
+    {
+      "mode": "screen",
+      "ids": [
+        "A-short-guard",
+        "A-side-flow",
+        "A-load-moving",
+        "B-load-stop",
+        "B-load-flow",
+        "B-short-finish",
+        "B-short-guard",
+        "B-side-flow",
+        "B-load-moving"
+      ],
+      "start": "2026-12-23T16:43:18.316Z",
+      "meshPoints": 3,
+      "kinematicSamples": 17289,
+      "result": {
+        "A-short-guard": {
+          "minimum": 0.25215565138289425,
+          "joint": "handL",
+          "failures": []
+        },
+        "A-side-flow": {
+          "minimum": 0.39686568490394,
+          "joint": "handL",
+          "failures": [
+            "position:body",
+            "position:armL"
+          ]
+        },
+        "A-load-moving": {
+          "minimum": 0.31159761450773255,
+          "joint": "armL",
+          "failures": [
+            "joints"
+          ]
+        },
+        "B-load-stop": {
+          "minimum": 0.33618221390877223,
+          "joint": "armL",
+          "failures": [
+            "joints"
+          ]
+        },
+        "B-load-flow": {
+          "minimum": 0.32591204223047865,
+          "joint": "armL",
+          "failures": [
+            "joints"
+          ]
+        },
+        "B-short-finish": {
+          "minimum": 0.26601862082754335,
+          "joint": "armL",
+          "failures": []
+        },
+        "B-short-guard": {
+          "minimum": 0.25215565138289425,
+          "joint": "handL",
+          "failures": []
+        },
+        "B-side-flow": {
+          "minimum": 0.39686568490394,
+          "joint": "handL",
+          "failures": [
+            "position:body",
+            "position:armL"
+          ]
+        },
+        "B-load-moving": {
+          "minimum": 0.31159761450773255,
+          "joint": "armL",
+          "failures": [
+            "joints"
+          ]
+        }
+      },
+      "fixtureMeshPoints": 3,
+      "seconds": 45.909
+    },
+    {
+      "mode": "mesh",
+      "ids": [
+        "A-short-guard",
+        "B-short-guard",
+        "A-short-finish",
+        "B-short-finish",
+        "A-load-stop"
+      ],
+      "start": "2026-12-23T16:44:07.070Z",
+      "meshPoints": 513,
+      "kinematicSamples": 0,
+      "result": {
+        "A-short-guard": {
+          "calls": 102,
+          "max": 0,
+          "at": 0,
+          "parts": [],
+          "over": 0
+        },
+        "B-short-guard": {
+          "calls": 102,
+          "max": 0,
+          "at": 0,
+          "parts": [],
+          "over": 0
+        },
+        "A-short-finish": {
+          "calls": 102,
+          "max": 0,
+          "at": 0,
+          "parts": [],
+          "over": 0
+        },
+        "B-short-finish": {
+          "calls": 102,
+          "max": 0,
+          "at": 0,
+          "parts": [],
+          "over": 0
+        },
+        "A-load-stop": {
+          "calls": 102,
+          "max": 0,
+          "at": 0,
+          "parts": [],
+          "over": 0
+        }
+      },
+      "fixtureMeshPoints": 3,
+      "seconds": 39.811
+    },
+    {
+      "mode": "mesh",
+      "ids": [
+        "A-load-moving",
+        "B-load-moving",
+        "A-load-flow",
+        "B-load-flow",
+        "B-load-stop",
+        "A-side-flow",
+        "B-side-flow"
+      ],
+      "start": "2026-12-23T16:45:03.105Z",
+      "meshPoints": 717,
+      "kinematicSamples": 0,
+      "result": {
+        "A-load-moving": {
+          "calls": 102,
+          "max": 0,
+          "at": 0,
+          "parts": [],
+          "over": 0
+        },
+        "B-load-moving": {
+          "calls": 102,
+          "max": 0,
+          "at": 0,
+          "parts": [],
+          "over": 0
+        },
+        "A-load-flow": {
+          "calls": 102,
+          "max": 0,
+          "at": 0,
+          "parts": [],
+          "over": 0
+        },
+        "B-load-flow": {
+          "calls": 102,
+          "max": 0,
+          "at": 0,
+          "parts": [],
+          "over": 0
+        },
+        "B-load-stop": {
+          "calls": 102,
+          "max": 0,
+          "at": 0,
+          "parts": [],
+          "over": 0
+        },
+        "A-side-flow": {
+          "calls": 102,
+          "max": 0.012,
+          "at": 0.16666666666666666,
+          "parts": [
+            "blade_arms"
+          ],
+          "over": 0
+        },
+        "B-side-flow": {
+          "calls": 102,
+          "max": 0.012,
+          "at": 0.16666666666666666,
+          "parts": [
+            "blade_arms"
+          ],
+          "over": 0
+        }
+      },
+      "fixtureMeshPoints": 3,
+      "seconds": 41.728
+    },
+    {
+      "mode": "prepare",
+      "ids": [],
+      "start": "2026-12-23T16:45:57.071Z",
+      "meshPoints": 3,
+      "kinematicSamples": 3013,
+      "result": {
+        "final-1": {
+          "failures": [],
+          "overspeed": [],
+          "floor": [
+            0.09179356644821879,
+            0.08498749555510621
+          ]
+        },
+        "final-2": {
+          "failures": [],
+          "overspeed": [],
+          "floor": [
+            0.09179356644821879,
+            0.08498749555510621
+          ]
+        },
+        "short": {
+          "duration": 0.2521,
+          "hand": {
+            "value": 600.1382888156993,
+            "t": 0.06940563016528925
+          }
+        }
+      },
+      "reserve": 12,
+      "fixtureMeshPoints": 3,
+      "seconds": 23.101
+    },
+    {
+      "mode": "dense",
+      "ids": [
+        "final-1",
+        "0",
+        "4",
+        "250"
+      ],
+      "start": "2026-12-23T16:46:25.611Z",
+      "meshPoints": 253,
+      "kinematicSamples": 0,
+      "result": {
+        "file": "docs/par/ar2/codex118-final-1-slice-0.json.gz",
+        "samples": 250,
+        "max": 0,
+        "stopped": "点の上限（確認用を残す）",
+        "rounds": 2,
+        "checked": 10,
+        "foldBack": 0,
+        "seconds": 49.21432574900001
+      },
+      "reserve": 262,
+      "fixtureMeshPoints": 3,
+      "seconds": 71.787
+    },
+    {
+      "mode": "dense",
+      "ids": [
+        "final-1",
+        "1",
+        "4",
+        "250"
+      ],
+      "start": "2026-12-23T16:46:25.623Z",
+      "meshPoints": 253,
+      "kinematicSamples": 0,
+      "result": {
+        "file": "docs/par/ar2/codex118-final-1-slice-1.json.gz",
+        "samples": 250,
+        "max": 0,
+        "stopped": "点の上限（確認用を残す）",
+        "rounds": 2,
+        "checked": 10,
+        "foldBack": 0,
+        "seconds": 49.346921027
+      },
+      "reserve": 262,
+      "fixtureMeshPoints": 3,
+      "seconds": 71.736
+    },
+    {
+      "mode": "dense",
+      "ids": [
+        "final-1",
+        "2",
+        "4",
+        "250"
+      ],
+      "start": "2026-12-23T16:46:25.643Z",
+      "meshPoints": 253,
+      "kinematicSamples": 0,
+      "result": {
+        "file": "docs/par/ar2/codex118-final-1-slice-2.json.gz",
+        "samples": 250,
+        "max": 0,
+        "stopped": "点の上限（確認用を残す）",
+        "rounds": 2,
+        "checked": 10,
+        "foldBack": 0,
+        "seconds": 48.97264270899999
+      },
+      "reserve": 262,
+      "fixtureMeshPoints": 3,
+      "seconds": 70.228
+    },
+    {
+      "mode": "dense",
+      "ids": [
+        "final-1",
+        "3",
+        "4",
+        "250"
+      ],
+      "start": "2026-12-23T16:47:53.469Z",
+      "meshPoints": 253,
+      "kinematicSamples": 0,
+      "result": {
+        "file": "docs/par/ar2/codex118-final-1-slice-3.json.gz",
+        "samples": 250,
+        "max": 0,
+        "stopped": "点の上限（確認用を残す）",
+        "rounds": 2,
+        "checked": 10,
+        "foldBack": 0,
+        "seconds": 46.346915560999996
+      },
+      "reserve": 262,
+      "fixtureMeshPoints": 3,
+      "seconds": 67.481
+    },
+    {
+      "mode": "dense",
+      "ids": [
+        "final-2",
+        "0",
+        "3",
+        "200"
+      ],
+      "start": "2026-12-23T16:47:53.472Z",
+      "meshPoints": 203,
+      "kinematicSamples": 0,
+      "result": {
+        "file": "docs/par/ar2/codex118-final-2-slice-0.json.gz",
+        "samples": 200,
+        "max": 0,
+        "stopped": "点の上限（確認用を残す）",
+        "rounds": 2,
+        "checked": 8,
+        "foldBack": 0,
+        "seconds": 41.012394958
+      },
+      "reserve": 212,
+      "fixtureMeshPoints": 3,
+      "seconds": 63.867
+    },
+    {
+      "mode": "dense",
+      "ids": [
+        "final-2",
+        "1",
+        "3",
+        "200"
+      ],
+      "start": "2026-12-23T16:47:53.483Z",
+      "meshPoints": 203,
+      "kinematicSamples": 0,
+      "result": {
+        "file": "docs/par/ar2/codex118-final-2-slice-1.json.gz",
+        "samples": 200,
+        "max": 0,
+        "stopped": "点の上限（確認用を残す）",
+        "rounds": 2,
+        "checked": 8,
+        "foldBack": 0,
+        "seconds": 40.043906616
+      },
+      "reserve": 212,
+      "fixtureMeshPoints": 3,
+      "seconds": 62.183
+    },
+    {
+      "mode": "dense",
+      "ids": [
+        "final-2",
+        "2",
+        "3",
+        "200"
+      ],
+      "start": "2026-12-23T16:49:38.244Z",
+      "meshPoints": 203,
+      "kinematicSamples": 0,
+      "result": {
+        "file": "docs/par/ar2/codex118-final-2-slice-2.json.gz",
+        "samples": 200,
+        "max": 0,
+        "stopped": "点の上限（確認用を残す）",
+        "rounds": 2,
+        "checked": 8,
+        "foldBack": 0,
+        "seconds": 34.933434987
+      },
+      "reserve": 212,
+      "fixtureMeshPoints": 3,
+      "seconds": 54.82
+    },
+    {
+      "mode": "render",
+      "ids": [
+        "final-1"
+      ],
+      "start": "2026-12-23T16:49:38.255Z",
+      "meshPoints": 3,
+      "kinematicSamples": 8,
+      "result": {
+        "file": "docs/par/ar2/codex118-final-1-poses.png",
+        "rows": [
+          "斜め後ろ",
+          "側面",
+          "正面"
+        ],
+        "columnsSeconds": [
+          0,
+          0.05044,
+          0.092053,
+          0.11475099999999999,
+          0.13095484999999998,
+          0.171496,
+          0.23832899999999996,
+          0.2522
+        ]
+      },
+      "reserve": 12,
+      "fixtureMeshPoints": 3,
+      "seconds": 21.497
+    },
+    {
+      "mode": "join",
+      "ids": [
+        "final-1",
+        "4"
+      ],
+      "start": "2026-12-23T16:49:38.264Z",
+      "meshPoints": 3,
+      "kinematicSamples": 243,
+      "result": {
+        "file": "docs/par/ar2/codex118-final-1.json.gz",
+        "samples": 997,
+        "maxCm": 0,
+        "overspeed": [],
+        "stepMm": {
+          "max": 22.117420075164695,
+          "median": 5.335752583497103,
+          "unmet": 577,
+          "unmetSeconds": 0.1711383882769814,
+          "worst": [
+            {
+              "from": 0.079305078125,
+              "to": 0.07979765624999999,
+              "mm": 22.12,
+              "who": "weapon/sheath",
+              "safeMm": 41
+            },
+            {
+              "from": 0.07979765624999999,
+              "to": 0.08029023437499999,
+              "mm": 22.07,
+              "who": "weapon/sheath",
+              "safeMm": 41
+            },
+            {
+              "from": 0.08029023437499999,
+              "to": 0.0807828125,
+              "mm": 22.02,
+              "who": "weapon/sheath",
+              "safeMm": 41
+            },
+            {
+              "from": 0.0807828125,
+              "to": 0.081275390625,
+              "mm": 21.97,
+              "who": "weapon/sheath",
+              "safeMm": 41
+            },
+            {
+              "from": 0.081275390625,
+              "to": 0.08176796874999999,
+              "mm": 21.91,
+              "who": "weapon/sheath",
+              "safeMm": 41
+            }
+          ]
+        },
+        "minMarginMm": 26.887739030617006
+      },
+      "reserve": 12,
+      "fixtureMeshPoints": 3,
+      "seconds": 19.445
+    },
+    {
+      "mode": "refine-plan",
+      "ids": [],
+      "start": "2026-12-23T16:50:24.447Z",
+      "meshPoints": 0,
+      "kinematicSamples": 0,
+      "result": {
+        "batches": [
+          196,
+          199,
+          199,
+          200,
+          198,
+          195,
+          200,
+          199,
+          63
+        ],
+        "points": 1649
+      },
+      "reserve": 12,
+      "fixtureMeshPoints": 0,
+      "seconds": 0.125
+    },
+    {
+      "mode": "refine",
+      "ids": [
+        "1"
+      ],
+      "start": "2026-12-23T16:50:34.100Z",
+      "meshPoints": 202,
+      "kinematicSamples": 154,
+      "result": {
+        "file": "docs/par/ar2/codex118-refine-1.json.gz",
+        "points": 199,
+        "max": 0,
+        "unmet": 0
+      },
+      "reserve": 214,
+      "fixtureMeshPoints": 3,
+      "seconds": 63.022
+    },
+    {
+      "mode": "refine",
+      "ids": [
+        "0"
+      ],
+      "start": "2026-12-23T16:50:34.132Z",
+      "meshPoints": 199,
+      "kinematicSamples": 120,
+      "result": {
+        "file": "docs/par/ar2/codex118-refine-0.json.gz",
+        "points": 196,
+        "max": 0,
+        "unmet": 0
+      },
+      "reserve": 214,
+      "fixtureMeshPoints": 3,
+      "seconds": 63.1
+    },
+    {
+      "mode": "join",
+      "ids": [
+        "final-2",
+        "3"
+      ],
+      "start": "2026-12-23T16:50:53.495Z",
+      "meshPoints": 3,
+      "kinematicSamples": 255,
+      "result": {
+        "file": "docs/par/ar2/codex118-final-2.json.gz",
+        "samples": 598,
+        "maxCm": 0,
+        "overspeed": [],
+        "stepMm": {
+          "max": 21.832798847974605,
+          "median": 7.265330736694386,
+          "unmet": 491,
+          "unmetSeconds": 0.2335058207025847,
+          "worst": [
+            {
+              "from": 0.07528409090909091,
+              "to": 0.07578598484848484,
+              "mm": 21.83,
+              "who": "weapon/sheath",
+              "safeMm": 41
+            },
+            {
+              "from": 0.07277462121212122,
+              "to": 0.07327651515151515,
+              "mm": 21.83,
+              "who": "weapon/sheath",
+              "safeMm": 41
+            },
+            {
+              "from": 0.07578598484848484,
+              "to": 0.07628787878787878,
+              "mm": 21.83,
+              "who": "weapon/sheath",
+              "safeMm": 41
+            },
+            {
+              "from": 0.07227272727272727,
+              "to": 0.07277462121212122,
+              "mm": 21.82,
+              "who": "weapon/sheath",
+              "safeMm": 41
+            },
+            {
+              "from": 0.07628787878787878,
+              "to": 0.07678977272727273,
+              "mm": 21.82,
+              "who": "weapon/sheath",
+              "safeMm": 41
+            }
+          ]
+        },
+        "minMarginMm": 26.888020658912044
+      },
+      "reserve": 12,
+      "fixtureMeshPoints": 3,
+      "seconds": 20.718
+    },
+    {
+      "mode": "prepare-whole",
+      "ids": [],
+      "start": "2026-12-23T16:51:52.454Z",
+      "meshPoints": 3,
+      "kinematicSamples": 0,
+      "result": {
+        "whole-late": {
+          "start": [
+            0,
+            0,
+            0.6708333333333334
+          ],
+          "finish": [
+            0,
+            0,
+            1.2617424242424238
+          ],
+          "end": [
+            0,
+            0,
+            1.2617424242424238
+          ],
+          "moved": 0.5909090909090904,
+          "attackDuration": 0.46,
+          "attackSpeed": 1,
+          "entryD": {
+            "id": "N2",
+            "t": 0.3333333333333333,
+            "sp": 1,
+            "dur": 0.36,
+            "a0": 0.11,
+            "a1": 0.2,
+            "chain": 0.16
+          },
+          "pressD": {
+            "id": "N2",
+            "t": 0.35,
+            "sp": 1,
+            "dur": 0.36,
+            "a0": 0.11,
+            "a1": 0.2,
+            "chain": 0.16
+          },
+          "entryTarget": [
+            {
+              "p": [
+                -0.17995914279332054,
+                0.016000000000000042,
+                0.8248910474488553
+              ],
+              "yaw": 7.709882115452476e-17,
+              "roll": 6.424901762877061e-17,
+              "index": 0
+            },
+            {
+              "p": [
+                0.12966397243630126,
+                0.01599999999999986,
+                0.9423791352495453
+              ],
+              "yaw": -1.0793834961633467e-16,
+              "roll": 1.284980352575413e-16,
+              "index": 1
+            }
+          ],
+          "worldFinish": [
+            [
+              -0.205982425673894,
+              0.015999999368973658,
+              1.5620491713560816
+            ],
+            [
+              0.21836323658668305,
+              0.016000000569244374,
+              1.2593165141758331
+            ]
+          ],
+          "worldGuard": [
+            [
+              -0.1799591483113359,
+              0.016000000934736414,
+              1.5449668002049533
+            ],
+            [
+              0.1496639751572519,
+              0.016000003985000802,
+              1.2624548974002092
+            ]
+          ],
+          "keyRoles": {
+            "p2665": "load",
+            "p2738": "front",
+            "p2194": "finish"
+          }
+        },
+        "whole-normal": {
+          "start": [
+            0,
+            0,
+            0.6708333333333334
+          ],
+          "finish": [
+            0,
+            0,
+            1.2617424242424238
+          ],
+          "end": [
+            0,
+            0,
+            1.2617424242424238
+          ],
+          "moved": 0.5909090909090904,
+          "attackDuration": 0.46,
+          "attackSpeed": 1,
+          "entryD": {
+            "id": "N2",
+            "t": 0.19999999999999998,
+            "sp": 1,
+            "dur": 0.36,
+            "a0": 0.11,
+            "a1": 0.2,
+            "chain": 0.16
+          },
+          "pressD": {
+            "id": "N2",
+            "t": 0.21666666666666665,
+            "sp": 1,
+            "dur": 0.36,
+            "a0": 0.11,
+            "a1": 0.2,
+            "chain": 0.16
+          },
+          "entryTarget": [
+            {
+              "p": [
+                -0.19994864919935001,
+                0.02257915412551574,
+                0.8032357488423237
+              ],
+              "yaw": -4.625929269271486e-17,
+              "roll": 6.424901762877065e-17,
+              "index": 0
+            },
+            {
+              "p": [
+                0.1296639724363013,
+                0.016000000000000056,
+                0.9423791352495453
+              ],
+              "yaw": 4.625929269271486e-17,
+              "roll": 2.569960705150826e-16,
+              "index": 1
+            }
+          ],
+          "worldFinish": [
+            [
+              -0.205982425673894,
+              0.015999999368973658,
+              1.5620491713560816
+            ],
+            [
+              0.21836323658668305,
+              0.016000000569244374,
+              1.2593165141758331
+            ]
+          ],
+          "worldGuard": [
+            [
+              -0.1799591483113359,
+              0.016000000934736414,
+              1.5449668002049533
+            ],
+            [
+              0.1496639751572519,
+              0.016000003985000802,
+              1.2624548974002092
+            ]
+          ],
+          "keyRoles": {
+            "p2665": "load",
+            "p2738": "front",
+            "p2194": "finish"
+          }
+        },
+        "whole-early": {
+          "start": [
+            0,
+            0,
+            0.5833333333333334
+          ],
+          "finish": [
+            0,
+            0,
+            1.2034090909090904
+          ],
+          "end": [
+            0,
+            0,
+            1.2034090909090904
+          ],
+          "moved": 0.6200757575757571,
+          "attackDuration": 0.46,
+          "attackSpeed": 1,
+          "entryD": {
+            "id": "N2",
+            "t": 0.15,
+            "sp": 1,
+            "dur": 0.36,
+            "a0": 0.11,
+            "a1": 0.2,
+            "chain": 0.16
+          },
+          "pressD": {
+            "id": "N2",
+            "t": 0.16666666666666666,
+            "sp": 1,
+            "dur": 0.36,
+            "a0": 0.11,
+            "a1": 0.2,
+            "chain": 0.16
+          },
+          "entryTarget": [
+            {
+              "p": [
+                -0.19995914279332064,
+                0.016000000000000014,
+                0.8032243807821885
+              ],
+              "yaw": -1.1564823173178711e-17,
+              "roll": 0,
+              "index": 0
+            },
+            {
+              "p": [
+                0.12966397243630126,
+                0.016000000000000125,
+                0.9423791352495453
+              ],
+              "yaw": -7.709882115452476e-18,
+              "roll": 0,
+              "index": 1
+            }
+          ],
+          "worldFinish": [
+            [
+              -0.205982425673894,
+              0.015999999368973658,
+              1.5037158380227482
+            ],
+            [
+              0.21836323658668305,
+              0.016000000569244374,
+              1.2009831808424998
+            ]
+          ],
+          "worldGuard": [
+            [
+              -0.1799591483113359,
+              0.016000000934736414,
+              1.48663346687162
+            ],
+            [
+              0.1496639751572519,
+              0.016000003985000802,
+              1.2041215640668759
+            ]
+          ],
+          "keyRoles": {
+            "p2665": "load",
+            "p2738": "front",
+            "p2194": "finish"
+          }
+        }
+      },
+      "reserve": 12,
+      "fixtureMeshPoints": 3,
+      "seconds": 21.048,
+      "use": "集計対象外。0.2522秒の経路を1秒の定義として再縮尺した自作補助道具の誤り。点数は上限に算入。"
+    },
+    {
+      "mode": "refine",
+      "ids": [
+        "2"
+      ],
+      "start": "2026-12-23T16:51:52.469Z",
+      "meshPoints": 202,
+      "kinematicSamples": 112,
+      "result": {
+        "file": "docs/par/ar2/codex118-refine-2.json.gz",
+        "points": 199,
+        "max": 0,
+        "unmet": 0
+      },
+      "reserve": 214,
+      "fixtureMeshPoints": 3,
+      "seconds": 59.232
+    },
+    {
+      "mode": "refine",
+      "ids": [
+        "3"
+      ],
+      "start": "2026-12-23T16:51:52.489Z",
+      "meshPoints": 203,
+      "kinematicSamples": 200,
+      "result": {
+        "file": "docs/par/ar2/codex118-refine-3.json.gz",
+        "points": 200,
+        "max": 0,
+        "unmet": 0
+      },
+      "reserve": 214,
+      "fixtureMeshPoints": 3,
+      "seconds": 61.552
+    },
+    {
+      "mode": "inspect",
+      "ids": [
+        "docs/par/ar2/codex118-whole.json",
+        "whole-late"
+      ],
+      "start": "2026-12-23T16:52:37.467Z",
+      "meshPoints": 3,
+      "kinematicSamples": 1935,
+      "result": {
+        "whole-late": {
+          "failures": [
+            "joints",
+            "ik",
+            "slipAllPlanted",
+            "position:body",
+            "position:chest",
+            "gaze",
+            "position:armR"
+          ],
+          "overspeed": [
+            "armL",
+            "foreL",
+            "handL",
+            "armR",
+            "foreR",
+            "handR"
+          ],
+          "floor": [
+            0.12265636854917045,
+            0.10139691584657053,
+            0.09535058327411958,
+            0.09179356644821879,
+            0.08498749555510621
+          ]
+        }
+      },
+      "reserve": 12,
+      "fixtureMeshPoints": 3,
+      "seconds": 22.426,
+      "use": "集計対象外。0.2522秒の経路を1秒の定義として再縮尺した自作補助道具の誤り。点数は上限に算入。"
+    },
+    {
+      "mode": "dense",
+      "ids": [
+        "whole-late",
+        "2",
+        "3",
+        "215"
+      ],
+      "start": "2026-12-23T16:53:04.124Z",
+      "meshPoints": 218,
+      "kinematicSamples": 0,
+      "result": {
+        "file": "docs/par/ar2/codex118-timing-discarded/codex118-whole-late-slice-2.json.gz",
+        "samples": 215,
+        "max": 0,
+        "stopped": "点の上限（確認用を残す）",
+        "rounds": 1,
+        "checked": 9,
+        "foldBack": 0,
+        "seconds": 41.479649296999995
+      },
+      "reserve": 227,
+      "fixtureMeshPoints": 3,
+      "seconds": 62.447,
+      "use": "集計対象外。0.2522秒の経路を1秒の定義として再縮尺した自作補助道具の誤り。点数は上限に算入。"
+    },
+    {
+      "mode": "dense",
+      "ids": [
+        "whole-late",
+        "1",
+        "3",
+        "215"
+      ],
+      "start": "2026-12-23T16:53:04.133Z",
+      "meshPoints": 218,
+      "kinematicSamples": 0,
+      "result": {
+        "file": "docs/par/ar2/codex118-timing-discarded/codex118-whole-late-slice-1.json.gz",
+        "samples": 215,
+        "max": 0,
+        "stopped": "点の上限（確認用を残す）",
+        "rounds": 1,
+        "checked": 9,
+        "foldBack": 0,
+        "seconds": 41.708427188
+      },
+      "reserve": 227,
+      "fixtureMeshPoints": 3,
+      "seconds": 62.238,
+      "use": "集計対象外。0.2522秒の経路を1秒の定義として再縮尺した自作補助道具の誤り。点数は上限に算入。"
+    },
+    {
+      "mode": "dense",
+      "ids": [
+        "whole-late",
+        "0",
+        "3",
+        "215"
+      ],
+      "start": "2026-12-23T16:53:04.152Z",
+      "meshPoints": 218,
+      "kinematicSamples": 0,
+      "result": {
+        "file": "docs/par/ar2/codex118-timing-discarded/codex118-whole-late-slice-0.json.gz",
+        "samples": 215,
+        "max": 0.012,
+        "stopped": "点の上限（確認用を残す）",
+        "rounds": 1,
+        "checked": 9,
+        "foldBack": 0,
+        "seconds": 40.851589805
+      },
+      "reserve": 227,
+      "fixtureMeshPoints": 3,
+      "seconds": 61.349,
+      "use": "集計対象外。0.2522秒の経路を1秒の定義として再縮尺した自作補助道具の誤り。点数は上限に算入。"
+    },
+    {
+      "mode": "refine",
+      "ids": [
+        "4"
+      ],
+      "start": "2026-12-23T16:54:18.519Z",
+      "meshPoints": 201,
+      "kinematicSamples": 140,
+      "result": {
+        "file": "docs/par/ar2/codex118-refine-4.json.gz",
+        "points": 198,
+        "max": 0,
+        "unmet": 0
+      },
+      "reserve": 214,
+      "fixtureMeshPoints": 3,
+      "seconds": 62.175
+    },
+    {
+      "mode": "refine",
+      "ids": [
+        "5"
+      ],
+      "start": "2026-12-23T16:54:18.540Z",
+      "meshPoints": 198,
+      "kinematicSamples": 78,
+      "result": {
+        "file": "docs/par/ar2/codex118-refine-5.json.gz",
+        "points": 195,
+        "max": 0,
+        "unmet": 0
+      },
+      "reserve": 214,
+      "fixtureMeshPoints": 3,
+      "seconds": 59.975
+    },
+    {
+      "mode": "prepare-whole",
+      "ids": [],
+      "start": "2026-12-23T16:54:18.547Z",
+      "meshPoints": 3,
+      "kinematicSamples": 0,
+      "result": {
+        "whole-late": {
+          "moved": 0.5909090909090904,
+          "keyTimes": [
+            0,
+            0.06,
+            0.12,
+            0.22,
+            0.34462000000406234,
+            0.46
+          ],
+          "plants": [
+            [
+              [
+                0,
+                0.012
+              ],
+              [
+                0.15,
+                0.2332
+              ],
+              [
+                0.3076,
+                0.45999999999999996
+              ]
+            ],
+            [
+              [
+                0,
+                0.16
+              ],
+              [
+                0.216,
+                0.3292
+              ],
+              [
+                0.4468,
+                0.45999999999999996
+              ]
+            ]
+          ]
+        },
+        "whole-normal": {
+          "moved": 0.5909090909090904,
+          "keyTimes": [
+            0,
+            0.06,
+            0.12,
+            0.22,
+            0.34462000000406234,
+            0.46
+          ],
+          "plants": [
+            [
+              [
+                0,
+                0.012
+              ],
+              [
+                0.15,
+                0.2332
+              ],
+              [
+                0.3076,
+                0.45999999999999996
+              ]
+            ],
+            [
+              [
+                0,
+                0.16
+              ],
+              [
+                0.216,
+                0.3292
+              ],
+              [
+                0.4468,
+                0.45999999999999996
+              ]
+            ]
+          ]
+        },
+        "whole-early": {
+          "moved": 0.6200757575757571,
+          "keyTimes": [
+            0,
+            0.06,
+            0.12,
+            0.22,
+            0.34462000000406234,
+            0.46
+          ],
+          "plants": [
+            [
+              [
+                0,
+                0.012
+              ],
+              [
+                0.15,
+                0.2332
+              ],
+              [
+                0.3076,
+                0.45999999999999996
+              ]
+            ],
+            [
+              [
+                0,
+                0.16
+              ],
+              [
+                0.216,
+                0.3292
+              ],
+              [
+                0.4468,
+                0.45999999999999996
+              ]
+            ]
+          ]
+        }
+      },
+      "reserve": 12,
+      "fixtureMeshPoints": 3,
+      "seconds": 18.906
+    },
+    {
+      "mode": "dense",
+      "ids": [
+        "whole-late",
+        "0",
+        "3",
+        "215"
+      ],
+      "start": "2026-12-23T16:54:47.165Z",
+      "meshPoints": 218,
+      "kinematicSamples": 0,
+      "result": {
+        "file": "docs/par/ar2/codex118-whole-late-slice-0.json.gz",
+        "samples": 215,
+        "max": 0.012,
+        "stopped": "点の上限（確認用を残す）",
+        "rounds": 1,
+        "checked": 9,
+        "foldBack": 0,
+        "seconds": 39.162622359000004
+      },
+      "reserve": 227,
+      "fixtureMeshPoints": 3,
+      "seconds": 61.077
+    },
+    {
+      "mode": "dense",
+      "ids": [
+        "whole-late",
+        "1",
+        "3",
+        "215"
+      ],
+      "start": "2026-12-23T16:55:21.674Z",
+      "meshPoints": 218,
+      "kinematicSamples": 0,
+      "result": {
+        "file": "docs/par/ar2/codex118-whole-late-slice-1.json.gz",
+        "samples": 215,
+        "max": 0,
+        "stopped": "点の上限（確認用を残す）",
+        "rounds": 1,
+        "checked": 9,
+        "foldBack": 0,
+        "seconds": 33.31557797
+      },
+      "reserve": 227,
+      "fixtureMeshPoints": 3,
+      "seconds": 52.267
+    },
+    {
+      "mode": "dense",
+      "ids": [
+        "whole-late",
+        "2",
+        "3",
+        "215"
+      ],
+      "start": "2026-12-23T16:55:42.514Z",
+      "meshPoints": 218,
+      "kinematicSamples": 0,
+      "result": {
+        "file": "docs/par/ar2/codex118-whole-late-slice-2.json.gz",
+        "samples": 215,
+        "max": 0,
+        "stopped": "点の上限（確認用を残す）",
+        "rounds": 1,
+        "checked": 9,
+        "foldBack": 0,
+        "seconds": 33.048479637999996
+      },
+      "reserve": 227,
+      "fixtureMeshPoints": 3,
+      "seconds": 48.858
+    },
+    {
+      "mode": "inspect",
+      "ids": [
+        "docs/par/ar2/codex118-whole.json",
+        "whole-late"
+      ],
+      "start": "2026-12-23T16:56:02.166Z",
+      "meshPoints": 3,
+      "kinematicSamples": 1935,
+      "result": {
+        "whole-late": {
+          "failures": [
+            "joints",
+            "ik",
+            "slipAllPlanted",
+            "position:body",
+            "position:chest"
+          ],
+          "overspeed": [
+            "armL",
+            "foreL",
+            "handL",
+            "armR",
+            "foreR",
+            "handR"
+          ],
+          "floor": [
+            0.12265636854917045,
+            0.10139691584657053,
+            0.09535058327411958,
+            0.09179356644821879,
+            0.08498749555510621
+          ]
+        }
+      },
+      "reserve": 12,
+      "fixtureMeshPoints": 3,
+      "seconds": 20.631
+    },
+    {
+      "mode": "join",
+      "ids": [
+        "whole-late",
+        "3"
+      ],
+      "start": "2026-12-23T16:56:47.675Z",
+      "meshPoints": 3,
+      "kinematicSamples": 443,
+      "result": {
+        "file": "docs/par/ar2/codex118-whole-late.json.gz",
+        "samples": 642,
+        "maxCm": 1.2,
+        "overspeed": [
+          [
+            "armL",
+            1386
+          ],
+          [
+            "foreL",
+            1620
+          ],
+          [
+            "handL",
+            1303
+          ],
+          [
+            "armR",
+            2099
+          ],
+          [
+            "foreR",
+            1636
+          ],
+          [
+            "handR",
+            621
+          ]
+        ],
+        "stepMm": {
+          "max": 125.5590789988957,
+          "median": 21.330528566350356,
+          "unmet": 605,
+          "unmetSeconds": 0.4486148648648662,
+          "worst": [
+            {
+              "from": 0.07873873873873873,
+              "to": 0.0808108108108108,
+              "mm": 125.56,
+              "who": "weapon/farmR",
+              "safeMm": 40.3
+            },
+            {
+              "from": 0.08333333333333333,
+              "to": 0.08518018018018018,
+              "mm": 123.75,
+              "who": "weapon/farmR",
+              "safeMm": 40.2
+            },
+            {
+              "from": 0.1036036036036036,
+              "to": 0.10567567567567569,
+              "mm": 121.21,
+              "who": "weapon/farmR",
+              "safeMm": 40.7
+            },
+            {
+              "from": 0.07666666666666666,
+              "to": 0.07873873873873873,
+              "mm": 117.63,
+              "who": "weapon/farmR",
+              "safeMm": 40.3
+            },
+            {
+              "from": 0.0372972972972973,
+              "to": 0.03936936936936938,
+              "mm": 113.47,
+              "who": "weapon/farmR",
+              "safeMm": 31.7
+            }
+          ]
+        },
+        "minMarginMm": 11.492414549451526
+      },
+      "reserve": 12,
+      "fixtureMeshPoints": 3,
+      "seconds": 20.736
+    },
+    {
+      "mode": "dense",
+      "ids": [
+        "whole-normal",
+        "0",
+        "3",
+        "195"
+      ],
+      "start": "2026-12-23T16:56:47.694Z",
+      "meshPoints": 198,
+      "kinematicSamples": 0,
+      "result": {
+        "file": "docs/par/ar2/codex118-whole-normal-slice-0.json.gz",
+        "samples": 195,
+        "max": 0.048,
+        "stopped": "点の上限（確認用を残す）",
+        "rounds": 1,
+        "checked": 8,
+        "foldBack": 0,
+        "seconds": 37.175396603
+      },
+      "reserve": 207,
+      "fixtureMeshPoints": 3,
+      "seconds": 58.08
+    },
+    {
+      "mode": "inspect",
+      "ids": [
+        "docs/par/ar2/codex118-whole.json",
+        "whole-normal"
+      ],
+      "start": "2026-12-23T16:56:47.702Z",
+      "meshPoints": 3,
+      "kinematicSamples": 1935,
+      "result": {
+        "whole-normal": {
+          "failures": [
+            "joints",
+            "ik",
+            "slipAllPlanted",
+            "plantContact",
+            "position:body",
+            "position:chest"
+          ],
+          "overspeed": [
+            "armL",
+            "foreL",
+            "handL",
+            "armR",
+            "foreR",
+            "handR"
+          ],
+          "floor": [
+            0.23648055768090112,
+            0.10139691584657053,
+            0.09535058327411958,
+            0.09179356644821879,
+            0.08498749555510621
+          ]
+        }
+      },
+      "reserve": 12,
+      "fixtureMeshPoints": 3,
+      "seconds": 23.551
+    },
+    {
+      "mode": "dense",
+      "ids": [
+        "whole-normal",
+        "1",
+        "3",
+        "195"
+      ],
+      "start": "2026-12-23T16:57:20.851Z",
+      "meshPoints": 198,
+      "kinematicSamples": 0,
+      "result": {
+        "file": "docs/par/ar2/codex118-whole-normal-slice-1.json.gz",
+        "samples": 195,
+        "max": 0,
+        "stopped": "点の上限（確認用を残す）",
+        "rounds": 1,
+        "checked": 8,
+        "foldBack": 0,
+        "seconds": 38.662539764
+      },
+      "reserve": 207,
+      "fixtureMeshPoints": 3,
+      "seconds": 57.497
+    },
+    {
+      "mode": "dense",
+      "ids": [
+        "whole-normal",
+        "2",
+        "3",
+        "195"
+      ],
+      "start": "2026-12-23T16:57:20.860Z",
+      "meshPoints": 198,
+      "kinematicSamples": 0,
+      "result": {
+        "file": "docs/par/ar2/codex118-whole-normal-slice-2.json.gz",
+        "samples": 195,
+        "max": 0,
+        "stopped": "点の上限（確認用を残す）",
+        "rounds": 1,
+        "checked": 8,
+        "foldBack": 0,
+        "seconds": 38.173327318
+      },
+      "reserve": 207,
+      "fixtureMeshPoints": 3,
+      "seconds": 58.95
+    },
+    {
+      "mode": "refine",
+      "ids": [
+        "6"
+      ],
+      "start": "2026-12-23T16:57:54.394Z",
+      "meshPoints": 203,
+      "kinematicSamples": 76,
+      "result": {
+        "file": "docs/par/ar2/codex118-refine-6.json.gz",
+        "points": 200,
+        "max": 0,
+        "unmet": 0
+      },
+      "reserve": 214,
+      "fixtureMeshPoints": 3,
+      "seconds": 57.424
+    },
+    {
+      "mode": "dense",
+      "ids": [
+        "whole-early",
+        "0",
+        "3",
+        "195"
+      ],
+      "start": "2026-12-23T16:58:33.167Z",
+      "meshPoints": 198,
+      "kinematicSamples": 0,
+      "result": {
+        "file": "docs/par/ar2/codex118-whole-early-slice-0.json.gz",
+        "samples": 195,
+        "max": 0.108,
+        "stopped": "点の上限（確認用を残す）",
+        "rounds": 1,
+        "checked": 8,
+        "foldBack": 0,
+        "seconds": 66.82377681400001
+      },
+      "reserve": 207,
+      "fixtureMeshPoints": 3,
+      "seconds": 87.191
+    },
+    {
+      "mode": "dense",
+      "ids": [
+        "whole-early",
+        "1",
+        "3",
+        "195"
+      ],
+      "start": "2026-12-23T16:58:33.182Z",
+      "meshPoints": 198,
+      "kinematicSamples": 0,
+      "result": {
+        "file": "docs/par/ar2/codex118-whole-early-slice-1.json.gz",
+        "samples": 195,
+        "max": 0,
+        "stopped": "点の上限（確認用を残す）",
+        "rounds": 1,
+        "checked": 8,
+        "foldBack": 0,
+        "seconds": 33.449495012
+      },
+      "reserve": 207,
+      "fixtureMeshPoints": 3,
+      "seconds": 54.675
+    },
+    {
+      "mode": "dense",
+      "ids": [
+        "whole-early",
+        "2",
+        "3",
+        "195"
+      ],
+      "start": "2026-12-23T16:58:55.769Z",
+      "meshPoints": 198,
+      "kinematicSamples": 0,
+      "result": {
+        "file": "docs/par/ar2/codex118-whole-early-slice-2.json.gz",
+        "samples": 195,
+        "max": 0,
+        "stopped": "点の上限（確認用を残す）",
+        "rounds": 1,
+        "checked": 8,
+        "foldBack": 0,
+        "seconds": 34.417039945
+      },
+      "reserve": 207,
+      "fixtureMeshPoints": 3,
+      "seconds": 51.905
+    },
+    {
+      "mode": "inspect",
+      "ids": [
+        "docs/par/ar2/codex118-whole.json",
+        "whole-early"
+      ],
+      "start": "2026-12-23T16:59:31.895Z",
+      "meshPoints": 3,
+      "kinematicSamples": 1935,
+      "result": {
+        "whole-early": {
+          "failures": [
+            "joints",
+            "ik",
+            "slipAllPlanted",
+            "position:body",
+            "position:chest"
+          ],
+          "overspeed": [
+            "armL",
+            "foreL",
+            "handL",
+            "armR",
+            "foreR",
+            "handR"
+          ],
+          "floor": [
+            0.24290055391649817,
+            0.10139691584657053,
+            0.09535058327411958,
+            0.09179356644821879,
+            0.08498749555510621
+          ]
+        }
+      },
+      "reserve": 12,
+      "fixtureMeshPoints": 3,
+      "seconds": 24.003
+    },
+    {
+      "mode": "refine",
+      "ids": [
+        "8"
+      ],
+      "start": "2026-12-23T17:00:02.298Z",
+      "meshPoints": 66,
+      "kinematicSamples": 92,
+      "result": {
+        "file": "docs/par/ar2/codex118-refine-8.json.gz",
+        "points": 63,
+        "max": 0,
+        "unmet": 0
+      },
+      "reserve": 214,
+      "fixtureMeshPoints": 3,
+      "seconds": 39.709
+    },
+    {
+      "mode": "refine",
+      "ids": [
+        "7"
+      ],
+      "start": "2026-12-23T17:00:02.331Z",
+      "meshPoints": 202,
+      "kinematicSamples": 182,
+      "result": {
+        "file": "docs/par/ar2/codex118-refine-7.json.gz",
+        "points": 199,
+        "max": 0,
+        "unmet": 0
+      },
+      "reserve": 214,
+      "fixtureMeshPoints": 3,
+      "seconds": 55.598
+    },
+    {
+      "mode": "join",
+      "ids": [
+        "whole-normal",
+        "3"
+      ],
+      "start": "2026-12-23T17:00:13.906Z",
+      "meshPoints": 3,
+      "kinematicSamples": 443,
+      "result": {
+        "file": "docs/par/ar2/codex118-whole-normal.json.gz",
+        "samples": 582,
+        "maxCm": 4.8,
+        "overspeed": [
+          [
+            "armL",
+            2231
+          ],
+          [
+            "foreL",
+            3398
+          ],
+          [
+            "handL",
+            3393
+          ],
+          [
+            "armR",
+            2188
+          ],
+          [
+            "foreR",
+            1636
+          ],
+          [
+            "handR",
+            621
+          ]
+        ],
+        "stepMm": {
+          "max": 149.85066726525991,
+          "median": 22.04058809212856,
+          "unmet": 554,
+          "unmetSeconds": 0.45038288288288364,
+          "worst": [
+            {
+              "from": 0.09117117117117117,
+              "to": 0.09324324324324323,
+              "mm": 149.85,
+              "who": "weapon/farmR",
+              "safeMm": 38.3
+            },
+            {
+              "from": 0.08909909909909912,
+              "to": 0.09117117117117117,
+              "mm": 149.41,
+              "who": "weapon/farmR",
+              "safeMm": 38.1
+            },
+            {
+              "from": 0.09324324324324323,
+              "to": 0.09531531531531531,
+              "mm": 148.84,
+              "who": "weapon/farmR",
+              "safeMm": 37.2
+            },
+            {
+              "from": 0.08702702702702703,
+              "to": 0.08909909909909912,
+              "mm": 147.52,
+              "who": "weapon/farmR",
+              "safeMm": 37.9
+            },
+            {
+              "from": 0.09531531531531531,
+              "to": 0.09738738738738738,
+              "mm": 146.37,
+              "who": "weapon/farmR",
+              "safeMm": 37.1
+            }
+          ]
+        },
+        "minMarginMm": -5.198226271352951
+      },
+      "reserve": 12,
+      "fixtureMeshPoints": 3,
+      "seconds": 20.716
+    },
+    {
+      "mode": "render",
+      "ids": [
+        "final-1"
+      ],
+      "start": "2026-12-23T17:00:53.688Z",
+      "meshPoints": 3,
+      "kinematicSamples": 8,
+      "result": {
+        "file": "docs/par/ar2/codex118-final-1-poses.png",
+        "rows": [
+          "斜め後ろ",
+          "側面",
+          "正面"
+        ],
+        "columnsSeconds": [
+          0,
+          0.05044,
+          0.092053,
+          0.11475099999999999,
+          0.13095484999999998,
+          0.171496,
+          0.23832899999999996,
+          0.2522
+        ]
+      },
+      "reserve": 12,
+      "fixtureMeshPoints": 3,
+      "seconds": 21.425
+    },
+    {
+      "mode": "join",
+      "ids": [
+        "whole-early",
+        "3"
+      ],
+      "start": "2026-12-23T17:00:53.698Z",
+      "meshPoints": 3,
+      "kinematicSamples": 443,
+      "result": {
+        "file": "docs/par/ar2/codex118-whole-early.json.gz",
+        "samples": 582,
+        "maxCm": 10.8,
+        "overspeed": [
+          [
+            "armL",
+            2967
+          ],
+          [
+            "foreL",
+            4370
+          ],
+          [
+            "handL",
+            2893
+          ],
+          [
+            "armR",
+            1736
+          ],
+          [
+            "foreR",
+            1636
+          ],
+          [
+            "handR",
+            621
+          ]
+        ],
+        "stepMm": {
+          "max": 161.28472203641485,
+          "median": 24.608446156198152,
+          "unmet": 559,
+          "unmetSeconds": 0.45099099099099205,
+          "worst": [
+            {
+              "from": 0.05,
+              "to": 0.05193693693693694,
+              "mm": 161.28,
+              "who": "weapon/sheath",
+              "safeMm": 10
+            },
+            {
+              "from": 0.08909909909909912,
+              "to": 0.09117117117117117,
+              "mm": 140.41,
+              "who": "weapon/farmR",
+              "safeMm": 38.6
+            },
+            {
+              "from": 0.09117117117117117,
+              "to": 0.09324324324324323,
+              "mm": 140.04,
+              "who": "weapon/farmR",
+              "safeMm": 37.6
+            },
+            {
+              "from": 0.08702702702702703,
+              "to": 0.08909909909909912,
+              "mm": 139.57,
+              "who": "weapon/farmR",
+              "safeMm": 38.5
+            },
+            {
+              "from": 0.09324324324324323,
+              "to": 0.09531531531531531,
+              "mm": 138.44,
+              "who": "weapon/farmR",
+              "safeMm": 35.9
+            }
+          ]
+        },
+        "minMarginMm": -34.89012401813866
+      },
+      "reserve": 12,
+      "fixtureMeshPoints": 3,
+      "seconds": 19.289
+    },
+    {
+      "mode": "refine-join",
+      "ids": [],
+      "start": "2026-12-23T17:01:18.156Z",
+      "meshPoints": 0,
+      "kinematicSamples": 0,
+      "result": {
+        "file": "docs/par/ar2/codex118-final-1-refined.json.gz",
+        "samples": 2646,
+        "extra": 1649,
+        "overDepth": 0,
+        "maxCm": 0,
+        "failures": 0,
+        "maxStepMm": 2.9921508604006233,
+        "maxDt": 0.0019703125,
+        "minMargin": {
+          "from": 0,
+          "to": 0.00098515625,
+          "dt": 0.00098515625,
+          "stepMm": 0.5955798363112949,
+          "who": "weapon/shinL",
+          "safeMm": 26.887739030617006,
+          "risk": "upR/chest",
+          "goal": 3,
+          "toggle": false,
+          "change": false
+        },
+        "unmet": 0,
+        "noMargin": 0,
+        "uncoveredSeconds": 0
+      },
+      "reserve": 12,
+      "fixtureMeshPoints": 0,
+      "seconds": 0.689
+    },
+    {
+      "mode": "lineage-audit",
+      "ids": [
+        "whole-late",
+        "whole-normal",
+        "whole-early"
+      ],
+      "start": "2026-12-23T17:01:18.159Z",
+      "meshPoints": 0,
+      "kinematicSamples": 0,
+      "result": {
+        "whole-late": {
+          "samples": 642,
+          "meshMaxCm": 1.2,
+          "over": 0,
+          "kinds": {
+            "inherited": {
+              "samples": 0,
+              "first": null,
+              "last": null
+            },
+            "worse": {
+              "samples": 0,
+              "first": null,
+              "last": null
+            },
+            "new": {
+              "samples": 0,
+              "first": null,
+              "last": null
+            },
+            "recurrence": {
+              "samples": 0,
+              "first": null,
+              "last": null
+            },
+            "unknown": {
+              "samples": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "cleanFrom": 0
+        },
+        "whole-normal": {
+          "samples": 582,
+          "meshMaxCm": 4.8,
+          "over": 65,
+          "kinds": {
+            "inherited": {
+              "samples": 60,
+              "first": 0,
+              "last": 0.02123874
+            },
+            "worse": {
+              "samples": 35,
+              "first": 0.00310811,
+              "last": 0.02279279
+            },
+            "new": {
+              "samples": 0,
+              "first": null,
+              "last": null
+            },
+            "recurrence": {
+              "samples": 0,
+              "first": null,
+              "last": null
+            },
+            "unknown": {
+              "samples": 0,
+              "first": null,
+              "last": null
+            }
+          },
+          "cleanFrom": 0.02331081
+        },
+        "whole-early": {
+          "samples": 582,
+          "meshMaxCm": 10.8,
+          "over": 122,
+          "kinds": {
+            "inherited": {
+              "samples": 71,
+              "first": 0,
+              "last": 0.04092342
+            },
+            "worse": {
+              "samples": 50,
+              "first": 0.01768018,
+              "last": 0.03833333
+            },
+            "new": {
+              "samples": 27,
+              "first": 0.02987613,
+              "last": 0.04713964
+            },
+            "recurrence": {
+              "samples": 62,
+              "first": 0.02797297,
+              "last": 0.04713964
+            },
+            "unknown": {
+              "samples": 5,
+              "first": 0.01970721,
+              "last": 0.03236486
+            }
+          },
+          "cleanFrom": 0.04765766
+        }
+      },
+      "reserve": 12,
+      "fixtureMeshPoints": 0,
+      "seconds": 0.219
+    },
+    {
+      "mode": "direction",
+      "ids": [],
+      "start": "2026-12-23T17:01:29.867Z",
+      "meshPoints": 0,
+      "kinematicSamples": 0,
+      "result": {
+        "p0916": {
+          "armL": 0.6793262492476021,
+          "foreL": 0.5344410376842372,
+          "handL": -0.8735022850815253,
+          "armR": 0.7801927913918432,
+          "foreR": 0.40554136213117825,
+          "handR": -0.3045103385591797
+        },
+        "p2738": {
+          "armL": -0.9999999298412783,
+          "foreL": -0.9999999693098023,
+          "handL": -0.9999999854346359,
+          "armR": -0.9999999283516396,
+          "foreR": -0.9999999665045578,
+          "handR": -0.9999999906317455
+        }
+      },
+      "reserve": 12,
+      "fixtureMeshPoints": 0,
+      "seconds": 0.109
+    }
+  ]
+}

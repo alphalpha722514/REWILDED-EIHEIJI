@@ -1,0 +1,43 @@
+{
+ "about": "Codex の利用枠（読むだけの問い合わせ account/rateLimits/read）",
+ "before118": {
+  "ordinaryUsageAllowed": true,
+  "primary": {
+   "usedPercent": 33,
+   "windowDurationMins": 300,
+   "resetsAt": 1798048550
+  },
+  "secondary": {
+   "usedPercent": 63,
+   "windowDurationMins": 10080,
+   "resetsAt": 1798333966
+  },
+  "credits": {
+   "hasCredits": false,
+   "unlimited": false,
+   "balance": null
+  },
+  "spendControlReached": false,
+  "planType": "team"
+ },
+ "after118": {
+  "ordinaryUsageAllowed": true,
+  "primary": {
+   "usedPercent": 49,
+   "windowDurationMins": 300,
+   "resetsAt": 1798048550
+  },
+  "secondary": {
+   "usedPercent": 66,
+   "windowDurationMins": 10080,
+   "resetsAt": 1798333966
+  },
+  "credits": {
+   "hasCredits": false,
+   "unlimited": false,
+   "balance": null
+  },
+  "spendControlReached": false,
+  "planType": "team"
+ }
+}
