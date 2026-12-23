@@ -1,0 +1,153 @@
+{
+ "name": "AR-3 工程E 正式な高密度の検査（候補の凍結の後、測る前に固定）",
+ "base": "c14d83a793be3f9ac8903f8916244967d31b7842",
+ "limits": {
+  "farMm": 3,
+  "contactMm": 3,
+  "minSeconds": 1e-06,
+  "maxRounds": 14,
+  "reserve": 0.04,
+  "maxSeconds": 400,
+  "baseHz": 240,
+  "maxSplit": 4
+ },
+ "goals": {
+  "normalMm": 3,
+  "contactPairMm": 1.5,
+  "note": "測定の密度の目安。合格の基準ではない。接触の近くの 1.5mm は、触れている部位の組の、触れた所から 5cm 以内の検査点の相対の動きで見る。届かない区間は時刻を書いて未検証とする"
+ },
+ "criteria": {
+  "poseLimitM": 0.012,
+  "ikErrorM": 0.006,
+  "plantSlipM": 0.02,
+  "soleM": [
+   -0.008,
+   0.018
+  ],
+  "soleAirMaxM": 0.14,
+  "supportSideM": 0.34,
+  "gazeDeg": 60,
+  "jointDegPerSec": {
+   "armL": 760,
+   "foreL": 740,
+   "handL": 600,
+   "armR": 690,
+   "foreR": 700,
+   "handR": 600
+  },
+  "domain": "tools/par-ar1/domain.json"
+ },
+ "attack": {
+  "durationSec": 0.46,
+  "window": [
+   0.12,
+   0.22
+  ],
+  "windowTail": 0.02,
+  "chain": 0.3,
+  "mul": 1.5,
+  "lungeM": 0.6,
+  "speed": 1.0,
+  "visualTail": 0.72,
+  "visualTailSource": "PAR_BODY97.tail（採用済みの第一段と第二段 D の戻りの続き）",
+  "blendOut": 0.12
+ },
+ "jobs": {
+  "A": {
+   "cuts": [
+    0,
+    0.098,
+    0.128,
+    0.15,
+    0.188,
+    0.274,
+    0.414,
+    0.516,
+    0.72
+   ],
+   "budget": [
+    440,
+    440,
+    440,
+    440,
+    440,
+    440,
+    440,
+    440
+   ]
+  },
+  "B": {
+   "cuts": [
+    0,
+    0.72
+   ],
+   "budget": [
+    360
+   ]
+  },
+  "chain": {
+   "cuts": [
+    0,
+    0.056,
+    0.084,
+    0.12
+   ],
+   "budget": [
+    400,
+    400,
+    400
+   ]
+  },
+  "move": {
+   "cuts": [
+    0,
+    0.054,
+    0.074,
+    0.12
+   ],
+   "budget": [
+    300,
+    300,
+    300
+   ]
+  }
+ },
+ "budget": {
+  "nodeTotal": 8192,
+  "chromiumTotal": 8192,
+  "minutes": 90,
+  "candidates": 2,
+  "codex": 0,
+  "usedBefore": "Node の正式な検査は、設計の下見で約2,000点（look.cjs が数えた1,222点＋数えていない調べ物 約700点）。今回の正式な計測は 5,980点以内（合計 約7,980点）",
+  "plannedNode": 5980,
+  "plannedChromium": 5980,
+  "started": "2026-12-23T22:31Z（設計の開始）"
+ },
+ "reproduce": {
+  "posture": "AR-2 の再現の差（最大 1.7e-15）は、2つの環境で同じ式を計算し直した時の最後の桁。AR-3 では姿勢を Node で一度だけ作り、その値をそのまま Chromium に渡すので、姿勢の差は 0 を求める。足の向き（atan2）だけは、2つ分の最後の桁まで認める（match.py。AR-QA-R で独立確認済み）。深さ・部位・点の数・場所・合否は差 0 を求める"
+ },
+ "sha256": {
+  "index.html": "5bccb9230d429cef15508cf656c56a706fda703ccbd0b76229e491321a95ed0d",
+  "tools/qa/mesh-check.js": "2ddac56b4d162c1739fb9dc0d06959ceb29ef2e0854f57c21ff6a84f53abfc84",
+  "tools/par-ar1/domain.json": "0277f70c4917fd1ed190465ccd6f80b6cdb59275d4098c0c59bcb59107f3e789",
+  "tools/par-ar1/constraints.cjs": "f50e52cc407c71edf9011ae1fbaf90c00098e439e28010eda51ed51be5d83b2f",
+  "tools/par-ar1/runtime.cjs": "1f32e92a85ac9693046b15ec72d06de31b419d4cb039c2f9f8b65811c14c3624",
+  "tools/par-ar1/nata-outline.cjs": "27e13577f08a27a8e6e3b210b4bf0bdad8419ddd66a8a03ed22181d9def4c4f8",
+  "tools/par-ar1/probe.js": "c628903969c8fb3d2fd713aeeeacba7396195cc36fe393940fbed6b5206e792e",
+  "tools/par-ar2/sample.js": "a92d8f3543d4f293c784aebb0646d86a7c2af92cf94f2c9fe0e2b3f25606328d",
+  "tools/par-ar2/lib.cjs": "5aafa3905438bf054c984aa8112dbd8085b5c2d1b2ad0ffcacc645fbf665c506",
+  "tools/par-ar2/dense.cjs": "823af18fbbcedc1f558c48d584824ef8d5effabc75fec7dc4522aaa114edfd45",
+  "tools/par-ar2/replay.js": "8cf48ee242fea6632368a51d45348465fb4f3ca6ce23afa548dcd3a3a608d076",
+  "tools/par-ar2/run-chromium.py": "48c086b262a706b5e54bbb7a6e0f4ae9c1596eee3c8f81cafad2f7206935be42",
+  "tools/par-ar2/match.py": "7445df18a972f133fc1f2acef395ef5571bf2790bb59121a07fd8c71b59dddd8",
+  "tools/par-ar3/env.cjs": "7b08ab50593c4565857b48dc72c27bb79b44d2c974e87f54ae2117a5a8bd3ade",
+  "tools/par-ar3/record.js": "8144b14c001522d30e5fd2146c17aaef3b88ff43ddd6f692b87f6718010f4e3a",
+  "tools/par-ar3/motion.cjs": "2fbaad5f148b53b3b3dd2c9fac734538dbd264e50c938f3c5857f3b5219d3d43",
+  "tools/par-ar3/exits.cjs": "9508b917e7956aa1da8b2e8b3971513ef430460822f427dbcfe8b0d24fe41eb3",
+  "tools/par-ar3/paths.cjs": "4fbf1886668318ffe14a7e5e7827892c278744b6924934cd8778420a958ec1cc",
+  "tools/par-ar3/measure.cjs": "b65f9f9e4fda09cfbb46fc9ffe29c76a8de097725a592a488276e725568ecfd7",
+  "docs/par/ar3/candidates.json": "77b597cbef3ca371a44824c171e046c7f73dfcd0951141a19f4e4c047234f4fb",
+  "docs/par/ar3/entries.json": "a00b73d0c693d20abf24b3e1a50e0e0ec09e6e10592be484c9d21435a9b5885f",
+  "docs/par/ar3/exits-A.json.gz": "20727981c2936abc95f73e5fc0e2ec7a1578be4571d4911208380604c1555e91"
+ }
+}
