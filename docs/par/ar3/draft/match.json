@@ -1,0 +1,32 @@
+[
+ {
+  "name": "draft",
+  "match": true,
+  "samples": 121,
+  "maxCm": 1.2,
+  "over": 0,
+  "worstDifference": 0,
+  "nodeRun": "cdb3df10-79c5-4678-ae15-73bf5a19beae",
+  "chromiumRun": "7425eed3-32b4-457e-a2d3-a3beac60b783",
+  "nodeSHA256": "79776e88abdf3c799f87ea0c2368904d51e718afb2eecd69fef1f1f0d23b5e6c",
+  "chromiumSeconds": 20.6,
+  "nodeSeconds": 0,
+  "problems": [],
+  "problemCount": 0
+ },
+ {
+  "name": "draft-chain",
+  "match": true,
+  "samples": 31,
+  "maxCm": 3.6,
+  "over": 1,
+  "worstDifference": 0,
+  "nodeRun": "32908caa-ee11-4739-8a38-58f05e817b6c",
+  "chromiumRun": "2cc4e609-5a47-4272-9fed-1792eb0eab20",
+  "nodeSHA256": "d11cf6996ca7e2870a310487ea131f14d28cf393134d07dfb2a2fec9597bfaf6",
+  "chromiumSeconds": 18.4,
+  "nodeSeconds": 0,
+  "problems": [],
+  "problemCount": 0
+ }
+]

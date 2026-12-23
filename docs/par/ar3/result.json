@@ -1,0 +1,990 @@
+{
+ "A": {
+  "measured": 3503,
+  "unique": 3496,
+  "duration": 0.72,
+  "maxCm": 1.2,
+  "over": 0,
+  "mesh": {
+   "upL_torso": {
+    "maxCm": 1.2,
+    "at": 0,
+    "touch": [
+     0,
+     0.457095
+    ],
+    "over": 0,
+    "overFrom": null,
+    "overTo": null
+   },
+   "armR_head": {
+    "maxCm": 1.2,
+    "at": 0.07026736,
+    "touch": [
+     0.07026736,
+     0.55867347
+    ],
+    "over": 0,
+    "overFrom": null,
+    "overTo": null
+   },
+   "sheath_torso": {
+    "maxCm": 1.2,
+    "at": 0.15718437,
+    "touch": [
+     0.15718437,
+     0.30047059
+    ],
+    "over": 0,
+    "overFrom": null,
+    "overTo": null
+   },
+   "loL_torso": {
+    "maxCm": 1.2,
+    "at": 0.16864375,
+    "touch": [
+     0.16864375,
+     0.22246825
+    ],
+    "over": 0,
+    "overFrom": null,
+    "overTo": null
+   }
+  },
+  "failures": {
+   "joints": {
+    "points": 63,
+    "from": 0,
+    "to": 0.02603125
+   }
+  },
+  "joints": {
+   "handL": {
+    "points": 63,
+    "from": 0,
+    "to": 0.02603125,
+    "atStart": 11.462,
+    "maxExcessDeg": 11.462,
+    "kind": "持ち越し"
+   },
+   "shinR": {
+    "points": 62,
+    "from": 0,
+    "to": 0.02552083,
+    "atStart": 26.509,
+    "maxExcessDeg": 26.509,
+    "kind": "持ち越し"
+   }
+  },
+  "density": {
+   "maxStepMm": 4.92,
+   "unmet": 522,
+   "unmetSeconds": 0.20496,
+   "unmetIntervals": [
+    [
+     0.00459,
+     0.03267,
+     4.1
+    ],
+    [
+     0.05308,
+     0.05717,
+     3.85
+    ],
+    [
+     0.10175,
+     0.1096,
+     4.16
+    ],
+    [
+     0.16376,
+     0.17209,
+     3.68
+    ],
+    [
+     0.1804,
+     0.18056,
+     3
+    ],
+    [
+     0.23714,
+     0.24,
+     4.15
+    ],
+    [
+     0.26427,
+     0.29459,
+     4.92
+    ],
+    [
+     0.3301,
+     0.35481,
+     4.31
+    ],
+    [
+     0.45106,
+     0.45123,
+     3
+    ],
+    [
+     0.45518,
+     0.45684,
+     4.68
+    ],
+    [
+     0.46602,
+     0.48285,
+     3.55
+    ],
+    [
+     0.49203,
+     0.50784,
+     3.46
+    ],
+    [
+     0.55867,
+     0.62372,
+     3.68
+    ]
+   ],
+   "contactMaxMm": 0.661,
+   "contactUnmet": 0,
+   "minMarginMm": 5.19,
+   "noMargin": 0,
+   "maxGapSeconds": 0.0020816326530612266
+  },
+  "foot": {
+   "residualMm": {
+    "v": 2.090467508788119,
+    "t": 0.4803
+   },
+   "slipMm": {
+    "v": 1.0368641507849348,
+    "t": 0.47979
+   },
+   "plantedSoleMm": [
+    [
+     2.18,
+     5.26
+    ],
+    [
+     1.72,
+     2.98
+    ]
+   ],
+   "airMaxMm": 76.1,
+   "lowestMm": 1.71
+  },
+  "gazeDeg": {
+   "v": 12.03,
+   "t": 0.00076563
+  },
+  "pelvisSupportMm": {
+   "v": 296.1,
+   "t": 0.19260714
+  },
+  "handMm": [
+   55.48,
+   55.48
+  ],
+  "speed": {
+   "body": {
+    "max": 715.7,
+    "at": 0.11783,
+    "limit": null,
+    "acc": 15154
+   },
+   "chest": {
+    "max": 744,
+    "at": 0.12148,
+    "limit": null,
+    "acc": 15774
+   },
+   "head": {
+    "max": 924.6,
+    "at": 0.13684,
+    "limit": null,
+    "acc": 17152
+   },
+   "armL": {
+    "max": 716.5,
+    "at": 0.13189,
+    "limit": 760,
+    "acc": 13225
+   },
+   "foreL": {
+    "max": 588.6,
+    "at": 0.0444,
+    "limit": 740,
+    "acc": 45830
+   },
+   "handL": {
+    "max": 560.2,
+    "at": 0.14075,
+    "limit": 600,
+    "acc": 12672
+   },
+   "armR": {
+    "max": 364.9,
+    "at": 0.1259,
+    "limit": 690,
+    "acc": 5852
+   },
+   "foreR": {
+    "max": 304.7,
+    "at": 0.11835,
+    "limit": 700,
+    "acc": 5234
+   },
+   "handR": {
+    "max": 1.8,
+    "at": 0.0358,
+    "limit": 600,
+    "acc": 122
+   },
+   "legL": {
+    "max": 735.3,
+    "at": 0.45661,
+    "limit": null,
+    "acc": 2154781
+   },
+   "shinL": {
+    "max": 1604.3,
+    "at": 0.45661,
+    "limit": null,
+    "acc": 4565892
+   },
+   "footL": {
+    "max": 1264.7,
+    "at": 0.13267,
+    "limit": null,
+    "acc": 2246098
+   },
+   "legR": {
+    "max": 870.8,
+    "at": 0.21704,
+    "limit": null,
+    "acc": 1409702
+   },
+   "shinR": {
+    "max": 1141.4,
+    "at": 0.21704,
+    "limit": null,
+    "acc": 1646137
+   },
+   "footR": {
+    "max": 833.1,
+    "at": 0.1108,
+    "limit": null,
+    "acc": 657561
+   }
+  },
+  "handoff": {
+   "swings": [
+    {
+     "foot": "体の右",
+     "from": 0.012,
+     "to": 0.135,
+     "moveM": 0.7200757575757571
+    },
+    {
+     "foot": "体の左",
+     "from": 0.165,
+     "to": 0.295,
+     "moveM": 0.320700000916269
+    }
+   ],
+   "minOverlap": 0.03
+  }
+ },
+ "B": {
+  "measured": 360,
+  "unique": 360,
+  "duration": 0.72,
+  "maxCm": 1.2,
+  "over": 0,
+  "mesh": {
+   "upL_torso": {
+    "maxCm": 1.2,
+    "at": 0,
+    "touch": [
+     0,
+     0.09156069
+    ],
+    "over": 0,
+    "overFrom": null,
+    "overTo": null
+   },
+   "armL_head": {
+    "maxCm": 1.2,
+    "at": 0.22265896,
+    "touch": [
+     0.22265896,
+     0.40369942
+    ],
+    "over": 0,
+    "overFrom": null,
+    "overTo": null
+   }
+  },
+  "failures": {
+   "joints": {
+    "points": 21,
+    "from": 0,
+    "to": 0.03745665
+   }
+  },
+  "joints": {
+   "handL": {
+    "points": 19,
+    "from": 0,
+    "to": 0.0332948,
+    "atStart": 11.462,
+    "maxExcessDeg": 11.462,
+    "kind": "持ち越し"
+   },
+   "shinR": {
+    "points": 21,
+    "from": 0,
+    "to": 0.03745665,
+    "atStart": 26.509,
+    "maxExcessDeg": 26.509,
+    "kind": "持ち越し"
+   },
+   "foreL": {
+    "points": 4,
+    "from": 0.012,
+    "to": 0.01456647,
+    "atStart": 0,
+    "maxExcessDeg": 0.093,
+    "kind": "新規"
+   }
+  },
+  "density": {
+   "maxStepMm": 96.37,
+   "unmet": 346,
+   "unmetSeconds": 0.69764,
+   "unmetIntervals": [
+    [
+     0,
+     0.69919,
+     96.37
+    ]
+   ],
+   "contactMaxMm": 5.908,
+   "contactUnmet": 6,
+   "minMarginMm": 0.75,
+   "noMargin": 0,
+   "maxGapSeconds": 0.004161849710982697
+  },
+  "foot": {
+   "residualMm": {
+    "v": 1.6650977463595402,
+    "t": 0.19560694
+   },
+   "slipMm": {
+    "v": 6.713178136967715e-13,
+    "t": 0.35791908
+   },
+   "plantedSoleMm": [
+    [
+     2.39,
+     5.24
+    ],
+    [
+     2.09,
+     2.98
+    ]
+   ],
+   "airMaxMm": 75.2,
+   "lowestMm": 2.09
+  },
+  "gazeDeg": {
+   "v": 12.02,
+   "t": 0.00208092
+  },
+  "pelvisSupportMm": {
+   "v": 270.8,
+   "t": 0.26635838
+  },
+  "handMm": [
+   55.48,
+   55.48
+  ],
+  "speed": {
+   "body": {
+    "max": 631.1,
+    "at": 0.11392,
+    "limit": null,
+    "acc": 16720
+   },
+   "chest": {
+    "max": 553.3,
+    "at": 0.11731,
+    "limit": null,
+    "acc": 12998
+   },
+   "head": {
+    "max": 589.6,
+    "at": 0.11965,
+    "limit": null,
+    "acc": 12115
+   },
+   "armL": {
+    "max": 634.1,
+    "at": 0.11965,
+    "limit": 760,
+    "acc": 9247
+   },
+   "foreL": {
+    "max": 652.6,
+    "at": 0.05533,
+    "limit": 740,
+    "acc": 36088
+   },
+   "handL": {
+    "max": 519,
+    "at": 0.03112,
+    "limit": 600,
+    "acc": 11691
+   },
+   "armR": {
+    "max": 357.8,
+    "at": 0.13788,
+    "limit": 690,
+    "acc": 5350
+   },
+   "foreR": {
+    "max": 285.7,
+    "at": 0.13319,
+    "limit": 700,
+    "acc": 4491
+   },
+   "handR": {
+    "max": 1.4,
+    "at": 0.04023,
+    "limit": 600,
+    "acc": 87
+   },
+   "legL": {
+    "max": 593.8,
+    "at": 0.04804,
+    "limit": null,
+    "acc": 864383
+   },
+   "shinL": {
+    "max": 1440.8,
+    "at": 0.0819,
+    "limit": null,
+    "acc": 122498
+   },
+   "footL": {
+    "max": 1353.6,
+    "at": 0.06966,
+    "limit": null,
+    "acc": 381848
+   },
+   "legR": {
+    "max": 2048.3,
+    "at": 0.18866,
+    "limit": null,
+    "acc": 6277616
+   },
+   "shinR": {
+    "max": 4264.8,
+    "at": 0.18866,
+    "limit": null,
+    "acc": 13180519
+   },
+   "footR": {
+    "max": 2407.2,
+    "at": 0.18866,
+    "limit": null,
+    "acc": 6831180
+   }
+  },
+  "handoff": {
+   "swings": [
+    {
+     "foot": "体の右",
+     "from": 0.012,
+     "to": 0.135,
+     "moveM": 0.7200757575757571
+    },
+    {
+     "foot": "体の左",
+     "from": 0.165,
+     "to": 0.295,
+     "moveM": 0.320700000916269
+    }
+   ],
+   "minOverlap": 0.03
+  }
+ },
+ "chain": {
+  "measured": 1200,
+  "unique": 1198,
+  "duration": 0.12,
+  "maxCm": 3.6,
+  "over": 59,
+  "mesh": {
+   "sheath_torso": {
+    "maxCm": 1.2,
+    "at": 0,
+    "touch": [
+     0,
+     0.0005
+    ],
+    "over": 0,
+    "overFrom": null,
+    "overTo": null
+   },
+   "upR_torso": {
+    "maxCm": 1.2,
+    "at": 0.0495625,
+    "touch": [
+     0.0495625,
+     0.0516875
+    ],
+    "over": 0,
+    "overFrom": null,
+    "overTo": null
+   },
+   "armR_head": {
+    "maxCm": 1.2,
+    "at": 0.05675,
+    "touch": [
+     0.05675,
+     0.05933333
+    ],
+    "over": 0,
+    "overFrom": null,
+    "overTo": null
+   },
+   "upL_torso": {
+    "maxCm": 3.6,
+    "at": 0.1199349,
+    "touch": [
+     0.11723958,
+     0.12
+    ],
+    "over": 59,
+    "overFrom": 0.11890625,
+    "overTo": 0.12
+   }
+  },
+  "failures": {
+   "joints": {
+    "points": 1086,
+    "from": 0.0285,
+    "to": 0.12
+   },
+   "mesh": {
+    "points": 59,
+    "from": 0.11890625,
+    "to": 0.12
+   }
+  },
+  "joints": {
+   "foreL": {
+    "points": 1086,
+    "from": 0.0285,
+    "to": 0.12,
+    "atStart": 0,
+    "maxExcessDeg": 134.991,
+    "kind": "新規"
+   },
+   "handL": {
+    "points": 593,
+    "from": 0.06733333,
+    "to": 0.12,
+    "atStart": 0,
+    "maxExcessDeg": 46.609,
+    "kind": "新規"
+   }
+  },
+  "density": {
+   "maxStepMm": 13.88,
+   "unmet": 726,
+   "unmetSeconds": 0.072,
+   "unmetIntervals": [
+    [
+     0.02833,
+     0.0285,
+     3.06
+    ],
+    [
+     0.031,
+     0.032,
+     3.29
+    ],
+    [
+     0.03333,
+     0.052,
+     7.03
+    ],
+    [
+     0.053,
+     0.056,
+     8.88
+    ],
+    [
+     0.06112,
+     0.06667,
+     7.31
+    ],
+    [
+     0.068,
+     0.07775,
+     7.53
+    ],
+    [
+     0.08,
+     0.11163,
+     6.47
+    ],
+    [
+     0.11667,
+     0.11958,
+     13.88
+    ]
+   ],
+   "contactMaxMm": 0.801,
+   "contactUnmet": 0,
+   "minMarginMm": -0.78,
+   "noMargin": 61,
+   "maxGapSeconds": 0.0006666666666666674
+  },
+  "foot": {
+   "residualMm": {
+    "v": 9.413396663333419e-13,
+    "t": 0.108125
+   },
+   "slipMm": {
+    "v": 7.216449660063518e-13,
+    "t": 0.07866667
+   },
+   "plantedSoleMm": null,
+   "airMaxMm": 102.9,
+   "lowestMm": -5.81
+  },
+  "gazeDeg": {
+   "v": 22.43,
+   "t": 0.06783333
+  },
+  "pelvisSupportMm": {
+   "v": 222.1,
+   "t": 0.12
+  },
+  "handMm": [
+   55.48,
+   55.48
+  ],
+  "speed": {
+   "body": {
+    "max": 1158.4,
+    "at": 0.04985,
+    "limit": null,
+    "acc": 628511
+   },
+   "chest": {
+    "max": 835.7,
+    "at": 0.06651,
+    "limit": null,
+    "acc": 1055924
+   },
+   "head": {
+    "max": 1673.1,
+    "at": 0.04985,
+    "limit": null,
+    "acc": 1130031
+   },
+   "armL": {
+    "max": 10119.7,
+    "at": 0.11987,
+    "limit": 760,
+    "acc": 26588580
+   },
+   "foreL": {
+    "max": 4480,
+    "at": 0.11987,
+    "limit": 740,
+    "acc": 12652141
+   },
+   "handL": {
+    "max": 8608.3,
+    "at": 0.11987,
+    "limit": 600,
+    "acc": 24782167
+   },
+   "armR": {
+    "max": 1678.8,
+    "at": 0.04985,
+    "limit": 690,
+    "acc": 1618882
+   },
+   "foreR": {
+    "max": 535.4,
+    "at": 0.041,
+    "limit": 700,
+    "acc": 212451
+   },
+   "handR": {
+    "max": 1,
+    "at": 0.06364,
+    "limit": 600,
+    "acc": 26
+   },
+   "legL": {
+    "max": 1508.8,
+    "at": 0.0462,
+    "limit": null,
+    "acc": 3964163
+   },
+   "shinL": {
+    "max": 1890.5,
+    "at": 0.06364,
+    "limit": null,
+    "acc": 5596459
+   },
+   "footL": {
+    "max": 2364.4,
+    "at": 0.05037,
+    "limit": null,
+    "acc": 3620299
+   },
+   "legR": {
+    "max": 761.1,
+    "at": 0.08317,
+    "limit": null,
+    "acc": 1073923
+   },
+   "shinR": {
+    "max": 514.2,
+    "at": 0.06651,
+    "limit": null,
+    "acc": 1463368
+   },
+   "footR": {
+    "max": 1145.2,
+    "at": 0.04985,
+    "limit": null,
+    "acc": 524226
+   }
+  },
+  "handoff": null
+ },
+ "move": {
+  "measured": 900,
+  "unique": 898,
+  "duration": 0.12,
+  "maxCm": 1.2,
+  "over": 0,
+  "mesh": {
+   "armR_head": {
+    "maxCm": 1.2,
+    "at": 0,
+    "touch": [
+     0,
+     0.03535897
+    ],
+    "over": 0,
+    "overFrom": null,
+    "overTo": null
+   },
+   "upL_torso": {
+    "maxCm": 1.2,
+    "at": 0.09172917,
+    "touch": [
+     0.09172917,
+     0.09508333
+    ],
+    "over": 0,
+    "overFrom": null,
+    "overTo": null
+   }
+  },
+  "failures": {
+   "plantPhase": {
+    "points": 398,
+    "from": 0.00051923,
+    "to": 0.12
+   },
+   "pelvisSupport": {
+    "points": 213,
+    "from": 0.00908654,
+    "to": 0.04569231
+   },
+   "joints": {
+    "points": 233,
+    "from": 0.02764904,
+    "to": 0.054875
+   },
+   "sole": {
+    "points": 253,
+    "from": 0.05653125,
+    "to": 0.12
+   },
+   "plantContact": {
+    "points": 106,
+    "from": 0.05653125,
+    "to": 0.064375
+   },
+   "position:body": {
+    "points": 195,
+    "from": 0.08853472,
+    "to": 0.12
+   }
+  },
+  "joints": {
+   "shinR": {
+    "points": 233,
+    "from": 0.02764904,
+    "to": 0.054875,
+    "atStart": 0,
+    "maxExcessDeg": 68.72,
+    "kind": "新規"
+   }
+  },
+  "density": {
+   "maxStepMm": 95.33,
+   "unmet": 801,
+   "unmetSeconds": 0.11508,
+   "unmetIntervals": [
+    [
+     0,
+     0.066,
+     15.15
+    ],
+    [
+     0.06937,
+     0.12,
+     95.33
+    ]
+   ],
+   "contactMaxMm": 1.2,
+   "contactUnmet": 0,
+   "minMarginMm": 5.86,
+   "noMargin": 0,
+   "maxGapSeconds": 0.0005192307692307704
+  },
+  "foot": {
+   "residualMm": {
+    "v": 1.3452867236171943e-12,
+    "t": 0.1156875
+   },
+   "slipMm": {
+    "v": 8.881784197001252e-13,
+    "t": 0.064375
+   },
+   "plantedSoleMm": null,
+   "airMaxMm": 191.4,
+   "lowestMm": -32.09
+  },
+  "gazeDeg": {
+   "v": 15.32,
+   "t": 0.12
+  },
+  "pelvisSupportMm": {
+   "v": 446.3,
+   "t": 0.00908654
+  },
+  "handMm": [
+   55.48,
+   55.48
+  ],
+  "speed": {
+   "body": {
+    "max": 354.6,
+    "at": 0.03319,
+    "limit": null,
+    "acc": 826921
+   },
+   "chest": {
+    "max": 578.8,
+    "at": 0.11649,
+    "limit": null,
+    "acc": 1582821
+   },
+   "head": {
+    "max": 560.3,
+    "at": 0.04646,
+    "limit": null,
+    "acc": 227746
+   },
+   "armL": {
+    "max": 884.6,
+    "at": 0.04985,
+    "limit": 760,
+    "acc": 1022635
+   },
+   "foreL": {
+    "max": 540.3,
+    "at": 0.05453,
+    "limit": 740,
+    "acc": 532844
+   },
+   "handL": {
+    "max": 591.3,
+    "at": 0.08317,
+    "limit": 600,
+    "acc": 319862
+   },
+   "armR": {
+    "max": 1695.4,
+    "at": 0.11649,
+    "limit": 690,
+    "acc": 4636009
+   },
+   "foreR": {
+    "max": 445.1,
+    "at": 0.08317,
+    "limit": 700,
+    "acc": 1177667
+   },
+   "handR": {
+    "max": 219.9,
+    "at": 0.08317,
+    "limit": 600,
+    "acc": 61358
+   },
+   "legL": {
+    "max": 12420.8,
+    "at": 0.11987,
+    "limit": null,
+    "acc": 44530953
+   },
+   "shinL": {
+    "max": 24198.9,
+    "at": 0.11987,
+    "limit": null,
+    "acc": 91975749
+   },
+   "footL": {
+    "max": 15532.5,
+    "at": 0.11987,
+    "limit": null,
+    "acc": 58979366
+   },
+   "legR": {
+    "max": 1397.8,
+    "at": 0.06651,
+    "limit": null,
+    "acc": 4328477
+   },
+   "shinR": {
+    "max": 4446.6,
+    "at": 0.05557,
+    "limit": null,
+    "acc": 11253065
+   },
+   "footR": {
+    "max": 3790.2,
+    "at": 0.05037,
+    "limit": null,
+    "acc": 10145503
+   }
+  },
+  "handoff": null
+ }
+}

@@ -1,0 +1,124 @@
+{
+ "N1 の最後の攻撃コマ": {
+  "t": 0.35,
+  "diff": {
+   "body": 28,
+   "chest": 21,
+   "head": 30,
+   "armL": 89,
+   "foreL": 97,
+   "handL": 68,
+   "armR": 43,
+   "foreR": 22,
+   "handR": 0,
+   "legL": 38,
+   "shinL": 40,
+   "footL": 26,
+   "legR": 6,
+   "shinR": 13,
+   "footR": 31
+  },
+  "pelvisMm": 109,
+  "outsideLeftMm": -183,
+  "leanSideDeg": 7.4,
+  "leanFrontDeg": 23.4
+ },
+ "D の最後の攻撃コマ": {
+  "t": 0.35,
+  "diff": {
+   "body": 14,
+   "chest": 17,
+   "head": 27,
+   "armL": 46,
+   "foreL": 30,
+   "handL": 77,
+   "armR": 58,
+   "foreR": 12,
+   "handR": 0,
+   "legL": 19,
+   "shinL": 54,
+   "footL": 47,
+   "legR": 44,
+   "shinR": 55,
+   "footR": 21
+  },
+  "pelvisMm": 140,
+  "outsideLeftMm": -108,
+  "leanSideDeg": -10.2,
+  "leanFrontDeg": 25.9
+ },
+ "A": {
+  "at46": {
+   "t": 0.46041666666666664,
+   "diff": {
+    "body": 28,
+    "chest": 22,
+    "head": 44,
+    "armL": 47,
+    "foreL": 33,
+    "handL": 23,
+    "armR": 13,
+    "foreR": 23,
+    "handR": 0,
+    "legL": 23,
+    "shinL": 22,
+    "footL": 42,
+    "legR": 23,
+    "shinR": 24,
+    "footR": 37
+   },
+   "pelvisMm": 190,
+   "outsideLeftMm": 122,
+   "leanSideDeg": 28.1,
+   "leanFrontDeg": 8.7
+  },
+  "outside": {
+   "from": 0.33229166666666665,
+   "to": 0.5760416666666667,
+   "maxMm": 122
+  },
+  "leanSide": [
+   -19.5,
+   28.7
+  ],
+  "leanBack": -26.5,
+  "leanBackAt": 0.25416666666666665,
+  "tipMps": 53.9,
+  "tipAt": 0.1302
+ },
+ "draft": {
+  "at46": {
+   "t": 0.46041666666666664,
+   "diff": {
+    "body": 24,
+    "chest": 14,
+    "head": 35,
+    "armL": 46,
+    "foreL": 30,
+    "handL": 22,
+    "armR": 12,
+    "foreR": 22,
+    "handR": 0,
+    "legL": 21,
+    "shinL": 27,
+    "footL": 26,
+    "legR": 22,
+    "shinR": 22,
+    "footR": 24
+   },
+   "pelvisMm": 133,
+   "outsideLeftMm": -132,
+   "leanSideDeg": -0.9,
+   "leanFrontDeg": 11.1
+  },
+  "outside": null,
+  "leanSide": [
+   -10.2,
+   2.1
+  ],
+  "leanBack": -11.1,
+  "leanBackAt": 0.2833333333333333,
+  "tipMps": 53.7,
+  "tipAt": 0.1292
+ }
+}

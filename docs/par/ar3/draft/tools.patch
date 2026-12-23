@@ -1,0 +1,48 @@
+--- a/tools/par-ar3/record.js
++++ b/tools/par-ar3/record.js
+@@ -13,7 +13,7 @@
+     for(let i=0;i<60;i++) step();
+     hz=rate; const start=row(), rows=[], q=presses.slice(), starts=[], original=startAttack, finish=endAttack; let ended=0;
+     if(rig?.at==='end') endAttack=a=>{ finish(a); if(a.id==='N3') hand(rig); }; // 攻撃が終わる更新の中で渡す（同じコマの描画から使われる）
+-    startAttack=(...a)=>{ const prev=clock(P.atk), ok=original(...a); if(ok&&rig?.at==='N1'&&prev?.id==='N3') hand(rig); if(ok) starts.push({id:P.atk.id,from:prev,frame:rows.length}); return ok; };
++    startAttack=(...a)=>{ const prev=clock(P.atk); if(rig?.at==='N1'&&prev?.id==='N3'&&rig.guard){ const g=JSON.parse(JSON.stringify(rig.guard)); g.hero.p=[P.x,g.hero.p[1],P.z]; api.apply(g); } /* 第一段（p97Begin）は始まる時の手首と、手→鉈の関係を読む。旧N3 は左手持ちなので、右手の構えに置いてから始める */ const ok=original(...a); if(ok&&rig?.at==='N1'&&prev?.id==='N3') hand(rig); if(ok) starts.push({id:P.atk.id,from:prev,frame:rows.length}); return ok; };
+     try{ tryAttack('light',0); for(let i=0;i<frames;i++){ const a=P.atk; if(q.length&&a&&a.id===q[0].after&&a.t>=q[0].t-1e-8){ tryAttack('light',0); q.shift(); }
+       if(!a) ended++; if(move&&!a&&ended>move.after*hz) inputWorld=()=>({x:move.x,z:move.z,mag:move.mag??1}); step(); rows.push(row()); } }finally{ startAttack=original; endAttack=finish; }
+     return {start,rows,starts,left:q.length};
+--- a/tools/par-ar3/exits.cjs
++++ b/tools/par-ar3/exits.cjs
+@@ -5,7 +5,7 @@
+ const PRESS=[{after:'N1',t:.10},{after:'N2',t:.32}], END=28/60; // 60Hz で攻撃が終わる更新の時計 0.4667秒
+ function toeOf(env,p){ env.api.apply(p); return env.c.targets({feet:env.api.feetInfo()}).map(f=>({toe:f.p,yaw:f.yaw})); }
+ function recordExits(env,data,m){ const rec=recorder(data), a=m.at(.30).pose, b=m.at(END).pose, move={after:0,x:0,z:1};
+-  return {chain:rec({presses:[...PRESS,{after:'N3',t:.10}],frames:110,rig:{at:'N1',feet:toeOf(env,a)}}),move:rec({presses:PRESS,frames:120,rig:{at:'end',feet:toeOf(env,b)},move}),gameMove:rec({presses:PRESS,frames:120,rig:{at:'end',feet:toeOf(env,b),bones:b.bones},move})}; }
++  return {chain:rec({presses:[...PRESS,{after:'N3',t:.10}],frames:110,rig:{at:'N1',feet:toeOf(env,a),guard:env.c.guard}}),move:rec({presses:PRESS,frames:120,rig:{at:'end',feet:toeOf(env,b)},move}),gameMove:rec({presses:PRESS,frames:120,rig:{at:'end',feet:toeOf(env,b),bones:b.bones},move})}; }
+ function exits(env,m,R,{blend=.12}={}){ const {c,api,G}=env, T=G.THREE, last=(x,i,l)=>i===l.length-1||l[i+1].k>x.k;
+   const pick=(rows,from,key)=>rows.slice(from).filter(x=>key(x)!=null).map(x=>({k:key(x),pose:x.pose})).filter(last), cut=R.chain.rows.findIndex((x,i)=>x.clock?.id==='N1'&&i>30), end=r=>r.rows.findIndex((x,i)=>i>30&&!x.clock&&r.rows[i-1].clock?.id==='N3');
+   const e=end(R.move), t0=R.move.rows[e].time, N1=pick(R.chain.rows,cut,x=>x.clock?.id==='N1'?x.clock.t:null), W=pick(R.move.rows,e,x=>x.time-t0);
+--- a/tools/par-ar3/design.cjs
++++ b/tools/par-ar3/design.cjs
+@@ -2,13 +2,13 @@
+ // 当たりは soft.js の目安だけ（正式な検査ではない）。使い方：node tools/par-ar3/design.cjs DATA 意図.json 名前 出力.json 回数 [前の出力]
+ const fs=require('node:fs'), path=require('node:path'), {fork}=require('node:child_process'), {environment,read,gz,root,domain}=require('./env.cjs'), {builder,UPPER}=require('./motion.cjs');
+ const lin=(tab,t)=>{ if(t<=tab[0][0]) return tab[0][1]; for(let i=1;i<tab.length;i++) if(t<=tab[i][0]){ const [a,x]=tab[i-1],[b,y]=tab[i], u=(t-a)/(b-a), w=u*u*(3-2*u); return x+(y-x)*w; } return tab.at(-1)[1]; };
+-const GRID=[...Array.from({length:9},(_,i)=>i*.01),...Array.from({length:22},(_,i)=>+(.085+i*.005).toFixed(4)),...Array.from({length:10},(_,i)=>+(.20+i*.01).toFixed(4)),.30,.33,.36,.40,.46,.53,.60,.66];
++const GRID=[...Array.from({length:9},(_,i)=>i*.01),...Array.from({length:22},(_,i)=>+(.085+i*.005).toFixed(4)),...Array.from({length:10},(_,i)=>+(.20+i*.01).toFixed(4)),.30,.31,.32,.33,.34,.35,.36,.38,.40,.43,.46,.53,.60,.66];
+ function evaluator(data){
+   const env=environment(data), {c,api,G}=env, T=G.THREE, N=c.names; env.evaluate(read('tools/par-ar3/soft.js')); const entries=JSON.parse(read('docs/par/ar3/entries.json')), build=builder(env,entries), ends=env.evaluate('__n3rMotion.endpoints()').map(v=>v.clone()), axes=env.evaluate('p97BladeAxesOr=typeof p97BladeAxes==="function"?p97BladeAxes():null'), mesh=env.evaluate('weaponMesh'), soft=env.evaluate('__ar3Soft'), bones=env.evaluate('pm.skin.skeleton.bones');
+   const edgeLocal=axes?axes.edge.clone():new T.Vector3(0,0,1), wrap=a=>((a+540)%360)-180, yawOf=o=>{ const v=new T.Vector3(0,0,1).applyQuaternion(o.getWorldQuaternion(new T.Quaternion())); return Math.atan2(v.x,v.z)*180/Math.PI; };
+   function sample(m,t,full){ const x=m.at(t), p=x.pose, h=p.hero.p, line=ends.map(v=>mesh.localToWorld(v.clone()).toArray().map((w,i)=>w-h[i])), mid=line[0].map((v,i)=>(v+2*line[1][i])/3), edge=edgeLocal.clone().transformDirection(mesh.matrixWorld).toArray();
+     const fi=api.feetInfo(), s=soft(); return {t,p,res:x.residual,goal:x.goal,line,mid,world:mid.map((v,i)=>v+h[i]),edge,feet:fi,soft:s,body:yawOf(bones[0]),chest:yawOf(bones[1]),gaze:new T.Vector3(0,0,1).applyQuaternion(bones[2].getWorldQuaternion(new T.Quaternion())).toArray(),
+-      pelvis:bones[9].getWorldPosition(new T.Vector3()).lerp(bones[12].getWorldPosition(new T.Vector3()),.5).toArray(),handR:bones[8].getWorldPosition(new T.Vector3()).toArray().map((v,i)=>v-h[i])}; }
++      pelvis:bones[9].getWorldPosition(new T.Vector3()).lerp(bones[12].getWorldPosition(new T.Vector3()),.5).toArray(),handR:bones[8].getWorldPosition(new T.Vector3()).toArray().map((v,i)=>v-h[i]),hero:h,upChest:new T.Vector3(0,1,0).applyQuaternion(bones[1].getWorldQuaternion(new T.Quaternion())).toArray(),upHead:new T.Vector3(0,1,0).applyQuaternion(bones[2].getWorldQuaternion(new T.Quaternion())).toArray()}; }
+   function residual(C,I,want){ const m=build(C), S=GRID.map(t=>sample(m,t)), r=[], note={}; const put=(k,v)=>{ r.push(v); note[k]=(note[k]||0)+v*v; }; const W=I.weight||{}, w=(k,d)=>W[k]??d;
+     S.forEach((s,i)=>{ const a=i?S[i-1]:null, z=i>1?S[i-2]:null, late=s.t>.46;
+       for(let b=0;b<15;b++){ const n=N[b], e=c.euler(s.p.bones[b].q), L=domain.degreesYXZ[n], v=e.reduce((q,x,k)=>q+Math.max(0,L[k][0]+1-x)+Math.max(0,x-L[k][1]+1),0); if(b<9||v||true) put('関節',w('joint',.4)*v*(n==='handL'&&s.t<.04?.5:n==='foreL'&&s.t<.06?6:n==='shinL'&&s.t<.1?5:n==='shinR'&&s.t>.035?4:1)); }
+@@ -16,6 +16,7 @@
+       put('当たり',w('soft',2)*Math.sqrt(s.soft.sum)); put('深い当たり',w('deep',5)*Object.values(s.soft.parts).reduce((q,x)=>q+Math.max(0,x-.85),0)); put('足のIK',Math.max(0,s.res*1000-.5)*.7);
+       const low=s.feet.map((f,j)=>s.goal[j].plant?Math.max(0,f.h-.014)+Math.max(0,-.005-f.h):Math.max(0,f.h-.13)+Math.max(0,-.004-f.h)); put('足裏',(low[0]+low[1])*300);
+       const on=[0,1].filter(j=>s.goal[j].plant), base=on.flatMap(j=>[s.feet[j].heel,s.feet[j].toe]), out=[0,2].map(k=>Math.max(0,Math.min(...base.map(q=>q[k]))-s.pelvis[k],s.pelvis[k]-Math.max(...base.map(q=>q[k])))); put('骨盤と支持',Math.max(0,Math.max(...out)-.29)*60);
++      if(I.pelX){ put('骨盤の左右',(s.pelvis[0]-s.hero[0]-lin(I.pelX,s.t))/w('pelX',.03)); put('胴の横の傾き',Math.max(0,Math.abs(s.upChest[0]-lin(I.leanX||[[0,0]],s.t))-.06)/.05); put('首の横の傾き',Math.max(0,Math.abs(s.upHead[0])-.10)/.05); put('胴の前の傾き',(s.upChest[2]-lin(I.leanZ||[[0,.3],[.72,.24]],s.t))/.14); for(const b of [10,13]){ const e=c.euler(s.p.bones[b].q); put('膝の伸び切り',Math.max(0,12-e[0])/4); } }
+       put('胸の向き',(s.chest-lin(I.chest,s.t))/w('chest',9)); put('骨盤の向き',(s.body-lin(I.body,s.t))/w('body',8)); put('骨盤の高さ',(s.p.bones[0].p[1]-lin(I.drop,s.t))/.02);
+       const az=Math.atan2(s.mid[0],s.mid[2])*180/Math.PI; if(s.t>=.05&&s.t<=.31) put('刃の方位',wrap(az-lin(I.az,s.t))/w('az',12)); if(s.t>=.05&&s.t<=.46) put('刃先の高さ',(s.line[1][1]-lin(I.tipY,s.t))/w('tipY',.12));
+       if(I.tip&&s.t>=I.tip[0][0]-1e-9&&s.t<=I.tip.at(-1)[0]+1e-9) for(let q=0;q<3;q++) put('刃先の位置',(s.line[1][q]-lin(I.tip.map(x=>[x[0],x[1][q]]),s.t))/w('tip',.14));
