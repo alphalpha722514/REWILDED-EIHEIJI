@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+"""AR-4：案を本編の中で再生して撮る。使い方：python3 -B tools/par-ar4/film.py 出力フォルダ 名前=表.json.gz|- … [--screens=pc,sp] [--views=crop,front,side] [--frames=70] [--from=N3|start] [--fx=1|0] [--blade=1] [--hand=.12] [--press=late|chain|…] [--miss=1] [--move=1] [--ui=1]"""
+import asyncio
+from play import *
+PRESS.update(chain=PRESS['late']+[['N3', .10]], chainNormal=PRESS['late']+[['N3', .33]])
+A = [a for a in sys.argv[1:] if not a.startswith('--')]; O = dict(a[2:].split('=', 1) for a in sys.argv[1:] if a.startswith('--'))
+
+
+async def one(b, name, tab, screen):
+    async with game(b, 'film', screen, note=name+' '+json.dumps(O), extra=('tools/par-ar4/film.js',), scenario={'distance': 9 if O.get('miss') else 1.9, 'targetX': 0, 'follow': False}) as page:
+        await page.evaluate('t=>{window.__ar4Table=t}', None if tab == '-' else table(tab))
+        await ev(page, '__ar4Live.set(window.__ar4Table,'+json.dumps({'blade': O.get('blade') == '1' and tab != '-', 'hand': float(O.get('hand', 0))})+');0')
+        move = "(a,r)=>(P.atk||__ar4Stage.left())?{x:0,z:0,mag:0}:{x:0,z:1,mag:1}" if O.get('move') else 'null'
+        await ev(page, f"__ar4Stage.begin({json.dumps(PRESS[O.get('press', 'late')])},{{input:{move}}});0"); rows = []; on = O.get('from') == 'start'; n = 0; d = Path(A[0])/f'{name}-{screen}'; d.mkdir(parents=True, exist_ok=True)
+        views = O.get('views', 'crop').split(','); fx = 'false' if O.get('fx') == '0' else 'true'
+        for i in range(200):
+            r = await ev(page, '__ar4Stage.step()'); on = on or r['id'] == 'N3'
+            if not on: continue
+            shots = await ev(page, '['+','.join(f"__ar4Film.shot('{v}',{{fx:{fx},foe:{'true' if v in ('game', 'crop') else 'false'},w:{ {'game': 1280 if screen == 'pc' else 390*2}.get(v, 480)}}})" for v in views)+']')
+            for v, s in zip(views, shots): (d/f'{v}-{n:03}.jpg').write_bytes(base64.b64decode(s))
+            if O.get('ui') == '1' and n % 4 == 0: await page.screenshot(path=str(d/f'ui-{n:03}.jpg'), type='jpeg', quality=85, scale='css')
+            rows.append(r); n += 1
+            if n >= int(O.get('frames', 60)): break
+        (d/'rows.json').write_text(json.dumps(rows)); print(name, screen, n, 'コマ')
+
+
+async def main():
+    from playwright.async_api import async_playwright
+    async with async_playwright() as pw:
+        b = await pw.chromium.launch(args=ARGS, chromium_sandbox=False)
+        await asyncio.gather(*[one(b, *j.split('=', 1), s) for j in A[1:] for s in O.get('screens', 'pc').split(',')]); await b.close()
+
+asyncio.run(main())

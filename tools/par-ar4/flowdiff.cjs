@@ -1,0 +1,5 @@
+// AR-4：第三段から続けた第一段と、構えから始めた第一段（基準）を、同じ時計で比べる。node tools/par-ar4/flowdiff.cjs flow.json 名前 仕事 [基準の仕事]
+const fs=require('node:fs'), [file,name,job,base='baseN1']=process.argv.slice(2), J=JSON.parse(fs.readFileSync(file)), a=J.find(x=>x.name===name&&x.job===job), b=J.find(x=>x.name===name&&x.job===base)||J.find(x=>x.job===base);
+const third=a.rows.findIndex(x=>x.id==='N3'), from=job.startsWith('chain')?a.rows.findIndex((x,i)=>i>third&&x.id==='N1'):a.rows.findIndex((x,i)=>i>third&&x.id!=='N3'), B=base==='baseN1'&&job.startsWith('chain')?b.rows.findIndex(x=>x.id==='N1'):b.rows.findIndex((x,i)=>i>2&&!x.id&&b.rows[i-1]?.id);
+const f=r=>r?`${(r.key||'-').padEnd(10)} ${JSON.stringify(Object.fromEntries(Object.entries(r.depth).filter(([,v])=>v>.012).map(([k,v])=>[k,Math.round(v*1000)])))} 足裏${r.sole.map(x=>Math.round(x*100))} 足の動き${(r.step||[]).map(x=>Math.round(x*100))} 握り${r.grip} 向き${r.yaw} 速さ${Object.entries(r.dps||{}).filter(([,v])=>v>900).map(([k,v])=>k+v).join(',')}`:'';
+for(let i=-1;i<34;i++) console.log(f(a.rows[from+i]),'\n      基準',f(b.rows[B+i]));

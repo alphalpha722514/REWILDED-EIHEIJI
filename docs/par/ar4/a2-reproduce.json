@@ -1,0 +1,21 @@
+{
+ "points": 121,
+ "worstDifferenceM": 0,
+ "different": 0,
+ "examples": [],
+ "over12mm": 0,
+ "failures": [
+  "joints@0.000",
+  "joints@0.006",
+  "joints@0.012",
+  "joints@0.018",
+  "joints@0.024",
+  "joints@0.030"
+ ],
+ "sha256": {
+  "candidate": "a9ba866e5cf612f49963341b0aea07c7c26c26a16099d37fe6bcc70213a877da",
+  "patch": "d454761c4d886541752b64ac76aed9ddda7e1ad9f6196dd232f26e8c75b52b99",
+  "index": "5bccb9230d429cef15508cf656c56a706fda703ccbd0b76229e491321a95ed0d"
+ },
+ "entryPoseGap": 5.551115123125783e-16
+}
