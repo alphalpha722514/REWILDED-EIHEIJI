@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AR-5：隔離した研究版の HTML を作る（本編の写し＋第二段 D＋第三段の候補＋入口・出口・KI-15 の処理）。リポジトリの index.html・previews には書かない。使い方：python3 tools/par-ar5/build.py 出力.html 表.json.gz [--off]（--off＝研究の処理を何も入れない写し）"""
+"""AR-5：隔離した研究版の HTML を作る（本編の写し＋第二段 D＋第三段の候補＋入口・出口・KI-15 の処理）。リポジトリの index.html・previews には書かない。使い方：python3 tools/par-ar5/build.py 出力.html 表.json.gz [--default0]（--default0＝第二段の既定は本編のまま。D を選んだ時だけ新しい第三段が動く。回帰用）。もとの使い方：python3 tools/par-ar5/build.py 出力.html 表.json.gz [--off]（--off＝研究の処理を何も入れない写し）"""
 import gzip, json, sys
 from pathlib import Path
 R = Path(__file__).resolve().parents[2]; out = Path(sys.argv[1]).resolve(); assert R not in out.parents, 'リポジトリの中には書かない'
@@ -7,5 +7,5 @@ s = (R/'index.html').read_text(encoding='utf-8'); end = 'requestAnimationFrame(f
 if '--off' not in sys.argv:
     t = json.dumps(json.loads(gzip.decompress(Path(sys.argv[2]).read_bytes())), separators=(',', ':')); base = json.dumps(json.loads((R/'tools/par-n3/poses.json').read_text())['baseline'])
     js = '\n'.join((R/f'tools/par-ar5/{f}.js').read_text(encoding='utf-8') for f in ('api', 'live'))
-    s = s.replace(end, '/* AR-5 の隔離した研究版。本編ではない */\n'+js+f"\nObject.assign(PAR_N2,{base});\n__ar5Live.set({t},{{hand:{{torso:.12,arm:.1,head:.08,free:.12}},blendFix:'slerp'}});\n"+end)
+    s = s.replace(end, '/* AR-5 の隔離した研究版。本編ではない */\n'+js+f"\n{'' if "--default0" in sys.argv else f"Object.assign(PAR_N2,{base});"}\n__ar5Live.set({t},{{hand:{{torso:.12,arm:.1,head:.08,free:.12}},blendFix:'slerp'}});\n"+end)
 out.write_text(s, encoding='utf-8'); print(out, len(s))
