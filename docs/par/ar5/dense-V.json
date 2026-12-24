@@ -121,31 +121,36 @@
     "from": 0.26231,
     "to": 0.26238,
     "marginMm": 2.67,
-    "who": "weapon/shinL"
+    "pair": "loL/chest",
+    "moved": "weapon/shinL"
    },
    {
     "from": 0.26225,
     "to": 0.26231,
     "marginMm": 2.67,
-    "who": "weapon/shinL"
+    "pair": "loL/chest",
+    "moved": "weapon/shinL"
    },
    {
     "from": 0.26238,
     "to": 0.26244,
     "marginMm": 2.67,
-    "who": "weapon/shinL"
+    "pair": "loL/chest",
+    "moved": "weapon/shinL"
    },
    {
     "from": 0.26219,
     "to": 0.26225,
     "marginMm": 2.67,
-    "who": "weapon/shinL"
+    "pair": "loL/chest",
+    "moved": "weapon/shinL"
    },
    {
     "from": 0.26244,
     "to": 0.2625,
     "marginMm": 2.67,
-    "who": "weapon/shinL"
+    "pair": "loL/chest",
+    "moved": "weapon/shinL"
    }
   ]
  },

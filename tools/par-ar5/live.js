@@ -31,10 +31,10 @@ window.__ar5Live=(()=>{
   const open=(q,t,T1=n.end,deg=opt.out??12)=>{ const k=deg*Math.PI/180*Math.sin(Math.PI*Math.min(1,t/T1))**2; if(k) q.bones[3]={...q.bones[3],q:new Q4().setFromAxisAngle(new V3(0,0,1),-k).multiply(qa.fromArray(q.bones[3].q)).normalize().toArray()}; return q; }; // 2つの姿勢の間を混ぜると右の上腕・柄が脇や腰を通るので、混ぜる間だけ、上腕を体の外（右）へ少し開く
   function upper(t){ const c=tab(t); return n.entry&&t<n.end&&n.dPose?open(mixPose(n.dPose,c,(n.entry==='off'?slow:soft)((t-n.w0)/(n.end-n.w0))),t):eased(c,t); }
   function begin(was,shown,face){ // 切替の瞬間（startAttack の直後。表示はまだ D の最後のコマ）
-    const d0=was?was.t*was.sp:(D?D.t:.35), late=d0>=.345; n={phase:'n3',a:P.atk,t:0,d0,x0:[P.x,P.z],real:0,moved:0,shown,entry:null,end:0,face,dface:Math.abs(angDiff(face,P.facing))>1e-6?face:null,mesh:weaponMesh};
+    const d0=was?was.t*was.sp:(D?D.t:.35), late=d0>=.295; n={phase:'n3',a:P.atk,t:0,d0,x0:[P.x,P.z],real:0,moved:0,shown,entry:null,end:0,face,dface:Math.abs(angDiff(face,P.facing))>1e-6?face:null,mesh:weaponMesh};
     n.foot=S.feet.map((f,j)=>{ const at=f.toe.clone(), h=at.y-groundH(at.x,at.z)-.016; return {k:0,swing:false,at,yaw:f.yaw,roll:0,h:Math.max(0,h),wait:0}; });
     if(!late){ n.entry='D'; n.w0=opt.w0??0; n.end=opt.w1||.1; }
-    else if(d0>.36||!was){ n.entry='off'; n.w0=0; n.end=opt.offT||.118; const L=n.foot[1]; if(L.h>.004){ L.drop=L.h; n.foot[0].wait=.03; } }
+    else if(d0>.36){ n.entry='off'; n.w0=0; n.end=opt.offT||.118; const L=n.foot[1]; if(L.h>.004){ L.drop=L.h; n.foot[0].wait=.03; } }
     // 踏み込みの順番：D の終わりは体の左足が前に残っている（+0.24m）。構えに近い足（前後の差が小さい）から始まる時は、前へ出る体に左足が置き去りになって脚が伸び切るので、右足を早く着け、左足も早く運ぶ
     const f=P.facing, L=n.foot[1].at, z=(L.x-P.x)*Math.sin(f)+(L.z-P.z)*Math.cos(f), s=late?Math.min(1,Math.max(0,(.24-z)/.24)):0, mixT=(a,b)=>a+(b-a)*s; n.plan=JSON.parse(JSON.stringify(T.feet)); if(s>0){ const [R0,L0]=n.plan, G=opt.stance||[-.3,.1,.104]; R0.plants[0].to=mixT(R0.plants[0].to,0); R0.plants[1].from=mixT(R0.plants[1].from,G[1]); R0.plants[1].dz=mixT(R0.plants[1].dz||0,G[0]); L0.plants[0].to=mixT(L0.plants[0].to,G[2]); L0.plants[1].from=mixT(L0.plants[1].from,.24); } n.stance=+s.toFixed(3); n.push=.45*s; }
   // 続けて出す時に、移動の入力で技の向きを大きく（20°を超えて）変えた場合：体は本編と同じく1コマで向くので、まだ踏み出していない足も、体のまわりを回して 0.09秒で踏み替える（しないと、足だけ元の向きに残る）
@@ -50,7 +50,9 @@ window.__ar5Live=(()=>{
     if(n.entry==='D'&&t<n.end){ // 早い・通常：D の足が着くまでは D の足。体の右足は、体の左足が着いてから出す
       n.foot.forEach((F,j)=>{ const f=S.feet[j], h=f.toe.y-groundH(f.toe.x,f.toe.z)-.016; if(F.k===0&&!F.swing&&!F.free){ F.at.copy(f.toe); F.yaw=f.yaw; F.h=Math.max(0,h); F.roll=0; F.air=h>.004; } }); const L=n.foot[1], R=n.foot[0]; if(!n.go){ if(L.air) R.wait=Math.min(.06,t+dt); else { n.go=true; } } if(n.go) n.foot.forEach(F=>{ F.free=true; }); if(t>.06) n.foot.forEach(F=>{ F.free=true; n.go=true; }); }
     n.shownFace=P.facing; n.now=t; n.dt=dt; footPlan(t); api.apply(place(upper(t))); legs(); n.t=t; S.b97=D; if(n.phase==='n3') slash(n.a,dt); else if(ribbon) fade(dt); else if(slash0) slash0(null,dt); }
-  const hand=()=>{ const s=S; pm.par93=s; s.b97=null; s.b97blend=null; s.step=null; s.strike=null; s.nextFoot=null; if(s.run) s.run.feet=null; s.guard=1; s.pace=0; s.px=P.x; s.pz=P.z; s.pose=[]; s.feet=n.foot.map(F=>({toe:F.at.clone(),from:F.at.clone(),goal:F.at.clone(),yaw:F.yaw,fromYaw:F.yaw})); return s; };
+  // 攻撃の前の歩きで立った印（wasMoving）が残ったまま姿勢を空にすると、本編の「止まり始め」が空の姿勢を写し、0.48秒の間、全部の骨が NaN になって体が消える（独立の再確認で見つかった重大な欠陥）。本編の攻撃の始まりと同じ形にして、姿勢は構えを入れておく
+  const still=s=>{ s.pose=T.guardPose.slice(); s.wasMoving=false; s.stopTime=null; };
+  const hand=()=>{ const s=S; pm.par93=s; s.b97=null; s.b97blend=null; s.step=null; s.strike=null; s.nextFoot=null; if(s.run) s.run.feet=null; s.guard=1; s.pace=0; s.px=P.x; s.pz=P.z; still(s); s.feet=n.foot.map(F=>({toe:F.at.clone(),from:F.at.clone(),goal:F.at.clone(),yaw:F.yaw,fromYaw:F.yaw})); return s; };
   // ---- 第三段 → 第一段：第一段は採用済みの「構えから始めた動き」をそのまま計算し、最初の短い間だけ、続いている第三段の動きから混ぜる
   p97Begin=(s,a,...r)=>{ if(!mix||mix.a!==a||mix.begun) return O.p97Begin(s,a,...r); mix.begun=true; const keep=api.snap(), f=P.facing, sf=Math.sin(f), cf=Math.cos(f); // 第一段は、始まりの足を「戻る先」と踏み込みの元にも使う。広い足幅から始めると踏み込みが伸びて腰が下がるので、予定は構えの足で計算し、実際の足との差は、その足が次に動く間に消す
     mix.off=s.feet.map((F,j)=>{ const q=T.rest[j], to=new V3(P.x+q.x*cf+q.z*sf,0,P.z-q.x*sf+q.z*cf); to.y=groundH(to.x,to.z)+.016; const o={d:F.toe.clone().sub(to),yaw:angDiff(f,F.yaw)}; F.toe.copy(to); F.from.copy(to); F.goal.copy(to); F.yaw=F.fromYaw=f; return o; });
@@ -63,7 +65,7 @@ window.__ar5Live=(()=>{
     else if(live){ if(opt.hand&&P.atk.id==='N1') mix={t:n.t,a:P.atk,face:n.shownFace,mesh:weaponMesh}; hand(); log.push({next:P.atk.id,from:+n.t.toFixed(4),phase:n.phase}); n=null; } return ok; };
   endAttack=a=>{ O.endAttack(a); if(n&&n.phase==='n3'&&a===n.a){ n.phase='tail'; n.t=a.t*a.sp; n.fresh=true; } };
   // 武器の持ち替え・位置の飛び（倒れて拠点で立て直す、場所を移るなど。本編と同じ 0.9m 超）では、続きを作らずに全部捨てて、本編に任せる
-  function drop(why){ log.push({exit:why,t:+((n||mix).t||0).toFixed(4)}); n=mix=null; const s=S; if(s){ s.feet.length=0; s.step=s.nextFoot=s.strike=null; s.b97=s.b97blend=null; if(s.run) s.run.feet=null; } }
+  function drop(why){ log.push({exit:why,t:+((n||mix).t||0).toFixed(4)}); n=mix=null; const s=S; if(s){ s.feet.length=0; s.step=s.nextFoot=s.strike=null; s.b97=s.b97blend=null; if(s.run) s.run.feet=null; still(s); } }
   const lost=()=>P.weapon!=='nata2'||(n||mix).mesh!==weaponMesh?'weapon':S&&S.px!=null&&Math.hypot(P.x-S.px,P.z-S.pz)>.9?'jump':null;
   animatePlayer=(dt,spd)=>{ if(n||mix){ const why=lost(); if(why){ drop(why); return O.animatePlayer(dt,spd); } } if(n){ const busy=P.dodge||P.stagger>0||P.dead, moved=Math.hypot(P.x-(S.px??P.x),P.z-(S.pz??P.z));
       if(n.phase==='n3'&&P.atk===n.a&&!busy) return show(P.atk.t*P.atk.sp,dt,spd);
@@ -78,7 +80,7 @@ window.__ar5Live=(()=>{
     const L=api.ends().map(v=>weaponMesh.localToWorld(v.clone())); api.apply(keep); n.real=was.real; n.moved=was.moved; n.dt=was.dt; n.shift=was.shift; n.foot=was.foot; s[1].copy(L[0]); s[2].copy(L[1]); return s; };
   // ---- 斬撃の流線（既存の SLASH。色・加算・明るさの形・消える速さは変えない。comet:true は、刃の側を一番明るくする本編の既存の形との比較用）。点は判定と同じ＝表示の刃。本編は1コマに1点だけ足すので速い振りでは弧が角ばり、命中で止まる間は同じ点が重なる。第三段だけ、コマの間（1/240秒）の刃も足し、止まっている間は足さない
   // 本編の slashDraw は、番号つきの三角形に「頂点の数」を描く数として渡すので、帯の古い側の約3分の1しか出ない（KI-16）。第三段の帯だけ、全部の帯を描く
-  let inGhost=false, ribbon=false; const draw=()=>{ slashDraw(); if(opt.ribbonFix!==false&&SLASH.mesh.visible) SLASH.geo.setDrawRange(0,Math.max(0,((SLASH.lin?SLASH.cnt:SLASH.cnt*2-1)-1)*6)); }, fade=dt=>{ SLASH.mat.opacity=Math.max(0,SLASH.mat.opacity-dt*3.5); if(SLASH.mat.opacity<=.02){ SLASH.cnt=0; ribbon=false; } draw(); }, slash0=typeof slashTick==='function'?slashTick:null; if(slash0) slashTick=(a,dt,held)=>{ if(inGhost) return; if(ribbon&&!n){ if(!a){ fade(dt); return; } if(a.id==='N1'||p2On(a)) fade(dt); else ribbon=false; } return slash0(a,dt,held); }; // 第一段・第二段は別の帯（SLF）を使い、SLASH に残った第三段の帯を消さない（今の本編も同じ所に残る）。残った分だけをここで薄くする
+  let inGhost=false, ribbon=false; const draw=()=>{ slashDraw(); if(opt.ribbonFix!==false&&SLASH.mesh.visible) SLASH.geo.setDrawRange(0,Math.max(0,((SLASH.lin?SLASH.cnt:SLASH.cnt*2-1)-1)*6)); }, fade=dt=>{ SLASH.mat.opacity=Math.max(0,SLASH.mat.opacity-dt*3.5); if(SLASH.mat.opacity<=.02){ SLASH.cnt=0; ribbon=false; } draw(); }, slash0=typeof slashTick==='function'?slashTick:null; if(slash0) slashTick=(a,dt,held)=>{ if(inGhost) return; if(ribbon&&!n){ if(!a){ fade(dt); return; } if(a.id==='N1'||p2On(a)) fade(dt); else if(a.t<(a.a0||0)){ fade(dt); return; } else ribbon=false; } return slash0(a,dt,held); }; // 第一段・第二段は別の帯（SLF）を使い、SLASH に残った第三段の帯を消さない（今の本編も同じ所に残る）。残った分だけをここで薄くする
   function slash(a,dt){ if(!slash0) return; if(opt.trail===false||typeof SLASH==='undefined'){ slash0(a,dt); return; } const now=a.t*a.sp, end=.235; if(now<.12-1e-9||now>end||a.hit===undefined){ if(n.slash==null||now<.12) slash0(a,dt); else fade(dt); return; }
     slashInit(); if(n.slash==null){ SLASH.cnt=0; SLASH.comet=opt.comet===true; SLASH.lin=false; ribbon=true; n.slash=.12-1/240; if(typeof SLF!=='undefined'&&SLF.mesh&&(SLF.mesh.visible||SLF.accT>0)) slashF2(null,dt); }
     for(let u=n.slash+1/240;u<=now+1e-9;u+=1/240){ const q=SLASH.pts[SLASH.head], w=swingPts(a,u/a.sp,SLASH.out); q.b.copy(w[1]); q.t.copy(w[2]); q.c=[1,.95,.8]; SLASH.head=(SLASH.head+1)%SLASH.n; SLASH.cnt=Math.min(SLASH.cnt+1,SLASH.n); n.slash=u; } SLASH.mat.opacity=1; draw(); }
