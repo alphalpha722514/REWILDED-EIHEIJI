@@ -14,16 +14,17 @@ for n in ('V', 'X'):
         b = rd(p); rows = [{'t': r['t'], 'max': r['max'], 'parts': {k: round(v['d'], 4) for k, v in r['official'].items() if isinstance(v, dict) and v['d'] > 0}, 'failures': r['failures'], 'joints': [j['bone'] if isinstance(j, dict) and 'bone' in j else j for j in r['joints']], 'support': r['support'], 'residual': r['residual'], 'slip': r['slip'], 'sole': [f['h'] for f in r['feet']], 'hash': r['detail']['hash']} for r in b['rows']]
         z(f'c/{n}.{i}.json.gz', {k: b.get(k) for k in ('runId', 'name', 'spec', 'environment', 'nataOutline', 'fixed', 'summary', 'from', 'to')} | {'rows': rows, 'spans': b['spans']})
 # 2. 場面ごとの記録（入口・連携・出口・壁・KI-15・更新の速さ）
-SETS = {'entry': ['FF-entry'], 'chain': ['FF-chain', 'F-chain'], 'exit': ['FF-exit'], 'wall': ['FF-wall', 'F-wall0'], 'ki15': sorted(p.stem for p in S.glob('ki-*.json')), 'hz': [f'hzF{i}' for i in range(1, 8)]+['hzE20', 'hzE30']}
-KEEP = ('key', 'id', 't', 'phase', 'lt', 'stop', 'p', 'max', 'step', 'sole', 'dps', 'joint', 'dodge', 'stag')
+SETS = {'entry': ['FE1', 'FE2', 'FF-entry', 'pre1', 'at1', 'at2', 'dRun'], 'chain': ['FF-chain', 'F-chain', 'G-turn'], 'exit': ['FG-exit', 'FF-exit'], 'wall': ['FF-wall', 'F-wall0'], 'ki15': sorted(p.stem for p in S.glob('ki-*.json'))+['kiX-off', 'kiX-slerp'], 'dir': ['G-dir', 'turnN', 'nan1'], 'hz': [f'hzF{i}' for i in range(1, 8)]+['hzE20', 'hzE30']}
+NOTE = {'FE1': '最後の版の遅い入口・戻りの途中（240Hz）', 'FE2': '曲がる場面・南向き', 'FF-entry': '通常・早い入口はここの値を使う（遅い・戻りの途中は、つなぎを直す前の版）', 'pre1': '歩き・走り込みから（Node）', 'at1': '切り替え時刻を変えた場合（検査なし。0.30〜0.32秒は直す前）', 'at2': '切り替え 0.30〜0.32秒の最後の版（Node）', 'dRun': '走り込みの後の第二段だけ', 'F-chain': '480Hz の連携と、第一段だけの値', 'G-turn': '曲がる場面と、曲がる連携', 'FG-exit': '最後の版の出口・壁・のけぞり', 'FF-exit': 'その前の版の出口', 'FF-wall': 'その前の版の壁', 'F-wall0': '今の本編の壁'}
+KEEP = ('nan', 'off', 'key', 'id', 't', 'phase', 'lt', 'stop', 'p', 'max', 'step', 'sole', 'dps', 'joint', 'dodge', 'stag')
 for k, L in SETS.items():
     o = {}
     for f in L:
         if not (S/f'{f}.json').exists(): print('無い', f); continue
-        o[f] = [{**{q: x.get(q) for q in ('name', 'job', 'wall', 'events', 'log', 'error') if x.get(q) is not None}, 'rows': rnd([{**{q: r[q] for q in (KEEP if k != 'hz' else ('key', 'p', 'step')) if r.get(q) not in (None, False)}, **({'over': {p: r['depth'][p] for p in r['over']}} if r.get('over') else {})} for r in x['rows']])} for x in rd(S/f'{f}.json')]
-    z(f'flow-{k}.json.gz', o)
+        o[f] = [{**{q: x.get(q) for q in ('name', 'job', 'wall', 'events', 'log', 'error') if x.get(q) is not None}, 'rows': rnd([{**{q: r[q] for q in (KEEP if k != 'hz' else ('key', 'p', 'step', 'nan', 'off')) if r.get(q) not in (None, False)}, **({'over': {p: r['depth'][p] for p in r['over']}} if r.get('over') else {})} for r in x['rows']])} for x in rd(S/f'{f}.json')]
+    o['about'] = {f: NOTE[f] for f in o if f in NOTE}; z(f'flow-{k}.json.gz', o)
 # 3. 当たり
-H = rd(S/'hitsG.json'); z('hits.json.gz', H); N = [h['name'] for h in H]
+H = [h for h in rd(S/'hitsG.json') if h['name'] != 'X']+rd(S/'hitsX.json'); z('hits.json.gz', H); N = [h['name'] for h in H]
 T = [{'kind': r['kind'], 'side': r['side'], 'd': r['d'], **{n: (h['one'][i]['hits'][0]['t'] if h['one'][i]['hits'] else None) for n, h in zip(N, H)}} for i, r in enumerate(H[0]['one'])]
 s = {'conditions': len(T), 'hit': {n: sum(bool(t[n]) for t in T) for n in N}, 'lost': {n: [[t['kind'], t['side'], t['d']] for t in T if t['old'] and not t[n]] for n in N[1:]}, 'gained': {n: [[t['kind'], t['side'], t['d']] for t in T if not t['old'] and t[n]] for n in N[1:]},
      'maxHitsPerEnemy': {h['name']: max(sum(q['who'] == k for q in r['hits']) for r in h['one']+list(h['many'].values()) for k in range(8)) for h in H}, 'raw': {h['name']: sorted({q['raw'] for r in h['one'] for q in r['hits']}) for h in H}, 'hpPerHit': {h['name']: sorted({q['hp'] for r in h['one'] for q in r['hits']}) for h in H},
