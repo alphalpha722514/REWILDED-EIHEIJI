@@ -8,8 +8,8 @@ from play import ARGS, ev, router, now, SCREENS
 HTML, OUT = Path(sys.argv[1]), Path(sys.argv[2])
 WATCH = """(()=>{ window.__errs=[]; addEventListener('error',e=>__errs.push(String(e.error&&e.error.stack||e.message).slice(0,500))); addEventListener('unhandledrejection',e=>__errs.push('rejection '+String(e.reason&&e.reason.stack||e.reason).slice(0,500)));
   window.__c={start:{},hit:{},from:[],dodge:0,hurt:0}; let prev=null;  let d=P.dodge; Object.defineProperty(P,'dodge',{configurable:true,enumerable:true,get(){ return d; },set(v){ if(v&&!d) __c.dodge++; d=v; }});
-  const d0=damageEnemy; damageEnemy=(...a)=>{ if(P.atk) __c.hit[P.atk.id]=(__c.hit[P.atk.id]||0)+1; return d0(...a); }; window.__dts=[]; let l=performance.now(); const t=()=>{ const n=performance.now(); __dts.push(n-l); l=n; const a=P.atk; if(a&&(!prev||prev.id!==a.id||a.t<prev.t-1e-6)) __c.start[a.id]=(__c.start[a.id]||0)+1; prev=a?{id:a.id,t:a.t}:null; requestAnimationFrame(t); }; requestAnimationFrame(t); return 0; })()"""
-FOE = """((d,deg,stun)=>{ for(const e of enemies.slice()) if(!e.removed&&Math.hypot(e.x-P.x,e.z-P.z)<30) removeEnemy(e); const w=P.facing+deg*Math.PI/180, e=spawnEnemy('monkey',P.x+Math.sin(w)*d,P.z+Math.cos(w)*d,'duel',{aggro:true}); e.hp=e.maxHp=99999; if(stun){ setState(e,'stun'); e.stunT=999; } P.hp=P.maxHp||100; P.st=100; return 0; })"""
+  const d0=damageEnemy; damageEnemy=(...a)=>{ if(P.atk) __c.hit[P.atk.id]=(__c.hit[P.atk.id]||0)+1; return d0(...a); }; window.__dts=[]; let l=performance.now(); const t=()=>{ const n=performance.now(); __dts.push(n-l); l=n; const a=P.atk; if(a&&(!prev||prev.id!==a.id||a.t<prev.t-1e-6)) __c.start[a.id]=(__c.start[a.id]||0)+1; prev=a?{id:a.id,t:a.t}:null; { const v=new THREE.Vector3(0,0,1).applyQuaternion(pm.g.getWorldQuaternion(new THREE.Quaternion())), d=Math.abs(angDiff(P.facing,Math.atan2(v.x,v.z)))*180/Math.PI; if(!P.dodge&&d>5){ const fresh=P.atk&&P.atk.t===0; __c[fresh?'offFresh':'off']=(__c[fresh?'offFresh':'off']||0)+1; if(!fresh) (__c.offAt??=[]).push([a?a.id+':'+a.t.toFixed(4):'-',Math.round(d),window.__ar5Live?__ar5Live.state().phase:null]); } } requestAnimationFrame(t); }; requestAnimationFrame(t); return 0; })()"""
+FOE = """((d,deg,stun,dir)=>{ P.facing=dir*Math.PI/180; pm.g.rotation.set(0,P.facing,0); __c.off=0; __c.offFresh=0; __c.offAt=[]; for(const e of enemies.slice()) if(!e.removed&&Math.hypot(e.x-P.x,e.z-P.z)<30) removeEnemy(e); const w=P.facing+deg*Math.PI/180, e=spawnEnemy('monkey',P.x+Math.sin(w)*d,P.z+Math.cos(w)*d,'duel',{aggro:true}); e.hp=e.maxHp=99999; if(stun){ setState(e,'stun'); e.stunT=999; } P.hp=P.maxHp||100; P.st=100; return 0; })"""
 
 
 async def run(b, case):
@@ -26,8 +26,8 @@ async def run(b, case):
         if btn: await page.touchscreen.tap(*btn)
         else: await page.mouse.click(w/2+40, h/2-60)
     scenes = [('連打・命中', 1.6, 0, 1, [('hit', 14, 90)]), ('一定の間・命中', 1.6, 0, 1, [('hit', 12, 260)]), ('ゆっくり・命中', 1.6, 0, 1, [('hit', 9, 420)]), ('連打・空振り', 12, 0, 1, [('hit', 14, 100)]), ('攻撃の後に歩く', 1.6, 0, 1, [('hit', 4, 200), ('walk', 900), ('hit', 4, 200), ('walk', 700)]), ('攻撃の途中で回避', 1.6, 0, 1, [('hit', 4, 170), ('dodge',), ('hit', 4, 170), ('dodge',), ('hit', 3, 170)]), ('動く猿と戦う', 4, 20, 0, [('hit', 16, 180)]), ('横の猿', 1.4, -80, 1, [('hit', 10, 200)])]
-    for name, d, deg, stun, acts in scenes:
-        await ev(page, FOE+f'({d},{deg},{stun})'); await page.wait_for_timeout(500); c0 = json.loads(await ev(page, 'JSON.stringify(__c)')); l0 = await ev(page, 'window.__ar5Live?__ar5Live.log().length:0')
+    for q, (name, d, deg, stun, acts) in enumerate(scenes):
+        await ev(page, FOE+f'({d},{deg},{stun},{[180, 90, -90, 135, 0, -135, 45, 180][q % 8]})'); await page.wait_for_timeout(500); c0 = json.loads(await ev(page, 'JSON.stringify(__c)')); l0 = await ev(page, 'window.__ar5Live?__ar5Live.log().length:0')
         for a in acts:
             if a[0] == 'hit':
                 for _ in range(a[1]): await attack(); await page.wait_for_timeout(a[2])
@@ -40,7 +40,7 @@ async def run(b, case):
                 await page.wait_for_timeout(250)
         await page.wait_for_timeout(700); c = json.loads(await ev(page, 'JSON.stringify(__c)')); dif = {k: {q: c[k].get(q, 0)-c0[k].get(q, 0) for q in c[k]} for k in ('start', 'hit')}
         st = json.loads(await ev(page, "JSON.stringify({mode:S.mode,fatal:!$('fatal').hidden,atk:P.atk?.id||null,phase:window.__ar5Live?__ar5Live.state().phase:null,nan:[P.x,P.z,P.facing,...pm.skin.skeleton.bones.flatMap(b=>b.quaternion.toArray())].some(v=>!isFinite(v)),errs:__errs})"))
-        r['scenes'].append({'name': name, **dif, 'dodge': c['dodge']-c0['dodge'], 'live': json.loads(await ev(page, f'JSON.stringify(window.__ar5Live?__ar5Live.log().slice({l0}):[])')), **st})
+        r['scenes'].append({'name': name, **dif, 'dodge': c['dodge']-c0['dodge'], 'off': c.get('off', 0), 'offFresh': c.get('offFresh', 0), 'offAt': c.get('offAt', [])[:4], 'dir': [180, 90, -90, 135, 0, -135, 45, 180][q % 8], 'live': json.loads(await ev(page, f'JSON.stringify(window.__ar5Live?__ar5Live.log().slice({l0}):[])')), **st})
     d = sorted(await page.evaluate('()=>window.__dts')) if False else sorted(json.loads(await ev(page, 'JSON.stringify(__dts)'))); r['frameMs'] = {'n': len(d), 'median': round(d[len(d)//2]), 'p90': round(d[int(len(d)*.9)]), 'max': round(d[-1])}; await ctx.close(); return r
 
 
@@ -53,10 +53,10 @@ async def main():
     for r in res:
         print('\n#', HTML.name, r['screen'], '描かない' if r['blank'] else '描く', '7ms 更新' if r['slowRaf'] else 'ふつうの更新', r['frameMs'])
         for s in r['scenes']:
-            ok = s['mode'] == 'playing' and not s['fatal'] and not s['nan'] and not s['errs']; bad += not ok
+            ok = s['mode'] == 'playing' and not s['fatal'] and not s['nan'] and not s['errs'] and not s['off']; bad += not ok
             k = {}
             for e in s['live']: q = 'N3 '+e['kind'] if 'N3from' in e else '次 '+e['next'] if 'next' in e else '出口 '+e['exit'] if 'exit' in e else 'ほか'; k[q] = k.get(q, 0)+1
-            print('ok' if ok else 'NG', s['name'], '始め', {a: v for a, v in s['start'].items() if v}, '命中', {a: v for a, v in s['hit'].items() if v}, '回避', s['dodge'], '第三段の内訳', k, s['errs'][:1])
+            print('ok' if ok else 'NG', s['name'], f"向き{s['dir']}", '体の向きのずれ', s['off'], 'コマ', s['offAt'], '（攻撃を始めた直後で、まだ描く前', s['offFresh'], '回）', '始め', {a: v for a, v in s['start'].items() if v}, '命中', {a: v for a, v in s['hit'].items() if v}, '回避', s['dodge'], '第三段の内訳', k, s['errs'][:1])
     (ROOT/'docs/par/ar5/ledger.jsonl').open('a').write(json.dumps({'tool': 'play-live', 'note': HTML.name, 'environment': 'chromium', 'start': t, 'end': now(), 'exit': bad, 'officialPoints': 0})+'\n'); print('不合格の場面', bad)
 
 asyncio.run(main())
