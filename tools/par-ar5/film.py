@@ -4,7 +4,7 @@ import asyncio
 from play import *
 PRESS.update(chain=PRESS['late']+[['N3', .10]], chainNormal=PRESS['late']+[['N3', .33]])
 A = [a for a in sys.argv[1:] if not a.startswith('--')]; O = dict(a[2:].split('=', 1) for a in sys.argv[1:] if a.startswith('--'))
-OPT = {'hand': .12, 'blendFix': 'slerp', **json.loads(O.get('opt', '{}'))}  # 研究用の処理（live.js）の既定
+OPT = {'hand': {'torso': .12, 'arm': .1, 'head': .08, 'free': .12}, 'blendFix': 'slerp', **json.loads(O.get('opt', '{}'))}  # 研究用の処理（live.js）の既定
 
 
 async def one(b, name, tab, screen):

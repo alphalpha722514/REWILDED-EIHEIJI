@@ -7,7 +7,7 @@ from play import *
 async def one(b, name, tab, screen, entry, stills):
     async with game(b, 'vis', screen, note=name+':'+entry, extra=('tools/par-ar5/vis.js',)) as page:
         await page.evaluate('t=>{window.__ar5Table=t}', None if tab == '-' else table(tab))
-        await ev(page, '__ar5Live.set(window.__ar5Table,'+json.dumps({} if tab == '-' else {'hand': .12, 'blendFix': 'slerp'})+');0'); await ev(page, f'__ar5Stage.begin({json.dumps(PRESS[entry])});0'); rows = []; third = False
+        await ev(page, '__ar5Live.set(window.__ar5Table,'+json.dumps({} if tab == '-' else {'hand': {'torso': .12, 'arm': .1, 'head': .08, 'free': .12}, 'blendFix': 'slerp'})+');0'); await ev(page, f'__ar5Stage.begin({json.dumps(PRESS[entry])});0'); rows = []; third = False
         for i in range(170):
             r = await ev(page, '__ar5Stage.step()')
             if r['id'] == 'N3': third = True

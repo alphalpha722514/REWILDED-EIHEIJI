@@ -1,0 +1,184 @@
+{
+ "points": {
+  "node": 6999,
+  "unique": 6989,
+  "chromium": 6999
+ },
+ "over12mm": 0,
+ "maxMm": 12.0,
+ "parts": {
+  "loR_torso": {
+   "maxMm": 0,
+   "over": 0,
+   "touch": null
+  },
+  "loL_torso": {
+   "maxMm": 12.0,
+   "over": 0,
+   "touch": [
+    0.1903,
+    0.5229
+   ]
+  },
+  "upR_torso": {
+   "maxMm": 12.0,
+   "over": 0,
+   "touch": [
+    0.184,
+    0.3891
+   ]
+  },
+  "upL_torso": {
+   "maxMm": 12.0,
+   "over": 0,
+   "touch": [
+    0,
+    0.4035
+   ]
+  },
+  "armR_head": {
+   "maxMm": 0,
+   "over": 0,
+   "touch": null
+  },
+  "armL_head": {
+   "maxMm": 0,
+   "over": 0,
+   "touch": null
+  },
+  "loR_legs": {
+   "maxMm": 0,
+   "over": 0,
+   "touch": null
+  },
+  "weapon_torso": {
+   "maxMm": 12.0,
+   "over": 0,
+   "touch": [
+    0.0628,
+    0.0746
+   ]
+  },
+  "weapon_head": {
+   "maxMm": 0,
+   "over": 0,
+   "touch": null
+  },
+  "weapon_legs": {
+   "maxMm": 12.0,
+   "over": 0,
+   "touch": [
+    0.5332,
+    0.5525
+   ]
+  },
+  "arms_cross": {
+   "maxMm": 0,
+   "over": 0,
+   "touch": null
+  },
+  "blade_arms": {
+   "maxMm": 12.0,
+   "over": 0,
+   "touch": [
+    0.2017,
+    0.3939
+   ]
+  },
+  "sheath_legs": {
+   "maxMm": 0,
+   "over": 0,
+   "touch": null
+  },
+  "sheath_arms": {
+   "maxMm": 12.0,
+   "over": 0,
+   "touch": [
+    0.2591,
+    0.2783
+   ]
+  },
+  "sheath_torso": {
+   "maxMm": 0,
+   "over": 0,
+   "touch": null
+  },
+  "weapon_sheath": {
+   "maxMm": 0,
+   "over": 0,
+   "touch": null
+  }
+ },
+ "intervals": {
+  "count": 6991,
+  "normalMaxMm": 2.999,
+  "nearContact": 4243,
+  "nearMaxMm": 1.5,
+  "unmetAfterFill": 0,
+  "filled": 3,
+  "maxGapMs": 2.068,
+  "minMarginMm": 2.28,
+  "marginBelow0": 0,
+  "lowest": [
+   {
+    "from": 0.20202,
+    "to": 0.20205,
+    "marginMm": 2.28,
+    "who": "weapon/shinL"
+   },
+   {
+    "from": 0.20205,
+    "to": 0.20208,
+    "marginMm": 2.28,
+    "who": "weapon/shinL"
+   },
+   {
+    "from": 0.20199,
+    "to": 0.20202,
+    "marginMm": 2.28,
+    "who": "weapon/shinL"
+   },
+   {
+    "from": 0.20208,
+    "to": 0.20212,
+    "marginMm": 2.28,
+    "who": "weapon/shinL"
+   },
+   {
+    "from": 0.20196,
+    "to": 0.20199,
+    "marginMm": 2.28,
+    "who": "weapon/shinL"
+   }
+  ]
+ },
+ "failures": {
+  "joints": {
+   "points": 318,
+   "from": 0,
+   "to": 0.02733333
+  }
+ },
+ "slipMaxMm": 0.0,
+ "ikMaxMm": 0.0,
+ "soleMm": [
+  1.3,
+  82.1
+ ],
+ "lowerSoleMaxMm": 5.2,
+ "handMaxM": 0.05548,
+ "handMinM": 0.05548,
+ "noSupport": 0,
+ "extra": {
+  "pairs": 6999,
+  "official": 0,
+  "detail": 0,
+  "note": "match.py は続いた道を前提に点の数と時刻も見るため「不一致」と出る。値（正式な検査・内訳）はここで直接比べた"
+ },
+ "outline": {
+  "nataOutline": true,
+  "outlineMeshes": [
+   "400960eea6d032a4"
+  ]
+ }
+}

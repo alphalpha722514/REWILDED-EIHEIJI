@@ -1,18 +1,35 @@
 #!/usr/bin/env python3
-"""AR-5（AR-4 の写し）：連携・復帰・入口（flow.py）と当たり（hits.py）の記録を、小さくして docs/par/ar5/ に残す。使い方：python3 tools/par-ar5/pack.py 作業フォルダ"""
+"""AR-5：作業フォルダの測定結果を小さくして docs/par/ar5/ に残す。使い方：python3 -B tools/par-ar5/pack.py 作業フォルダ"""
 import gzip, json, sys
 from pathlib import Path
-S = Path(sys.argv[1]); D = Path(__file__).resolve().parents[2]/'docs/par/ar5'
-w = lambda p, x: (D/p).write_bytes(gzip.compress(json.dumps(x, ensure_ascii=False, separators=(',', ':')).encode(), 9, mtime=0))
-F = [x for f in sorted(S.glob('f-*.json')) for x in json.loads(f.read_text())]
-for x in F: x['rows'] = [{k: v for k, v in {'key': r['key'], 'id': r['id'], 'phase': r['phase'], 'over': {p: r['depth'][p] for p in r['over']} if r.get('over') else None, 'max': r.get('max'), 'dps': r.get('dps'), 'step': r.get('step'), 'sole': r['sole'], 'yaw': r['yaw'], 'grip': r['grip'], 'hand': r['parent']['pivot'], 'dt': round(r['dt'], 6)}.items() if v is not None} for r in x['rows']]
-w('flow.json.gz', F)
-H = json.loads((S/'hits-final.json').read_text()); w('hits.json.gz', H); f = lambda r: [[h['t'], h['hp']] for h in r['hits']]; rad = {'weasel': .23, 'monkey': .45, 'bear': 1.05}
-N = [h['name'] for h in H]; T = []
-for i, r in enumerate(H[0]['one']): T.append({'kind': r['kind'], 'side': r['side'], 'd': r['d'], 'realD': round(sum(v*v for v in r['first'][0])**.5, 2) if r['first'] else None, **{n: (h['one'][i]['hits'][0]['t'] if h['one'][i]['hits'] else None) for n, h in zip(N, H)}})
-s = {'table': T, 'lost': {n: [[t['kind'], t['side'], t['d']] for t in T if t['old'] and not t[n]] for n in N if n != 'old'}, 'gained': {n: [[t['kind'], t['side'], t['d']] for t in T if not t['old'] and t[n]] for n in N if n != 'old'}, 'maxHitsPerEnemy': {h['name']: max(sum(1 for q in r['hits'] if q['who'] == k) for r in h['one']+list(h['many'].values()) for k in range(8)) for h in H},
-     'hpPerHit': {h['name']: sorted({q['hp'] for r in h['one'] for q in r['hits']}) for h in H}, 'poise': {h['name']: sorted({tuple(q['poise']) for r in h['one'] for q in r['hits']}) for h in H}, 'pushM': {h['name']: round(max(((r['end'][0]['at'][0]-(r['first'][0][0] if r['first'] else 0))**2+(r['end'][0]['at'][1]+(r['advance'] or 0)-(r['first'][0][1] if r['first'] else 0))**2)**.5 for r in h['one'] if r['hits']), 2) for h in H}, 'state': {h['name']: sorted({q['state'] for r in h['one'] for q in r['hits']}) for h in H}, 'many': {n: {h['name']: [[q['who'], q['t']] for q in h['many'][n]['hits']] for h in H} for n in H[0]['many']}, 'advanceM': {h['name']: sorted({r['advance'] for r in h['one']}) for h in H}}
-(D/'hits.json').write_text(json.dumps(s, ensure_ascii=False, indent=1)+'\n'); print({k: v for k, v in s.items() if k != 'table'}); print([(p.name, p.stat().st_size) for p in D.iterdir() if p.is_file()])
-# 足した点（fill.cjs）の記録
-n = json.loads(gzip.decompress((S/'m/M.8.json.gz').read_bytes())); (D/'c').mkdir(exist_ok=True)
-(D/'c/M.7+.json.gz').write_bytes(gzip.compress(json.dumps({k: n.get(k) for k in ('runId', 'name', 'of', 'spec', 'todo', 'stepMax', 'minMargin', 'over')} | {'rows': [{'t': r['t'], 'max': r['max'], 'failures': r['failures'], 'hash': r['detail']['hash']} for r in n['rows']], 'spans': n['spans']}, ensure_ascii=False).encode(), 9, mtime=0))
+S = Path(sys.argv[1]); D = Path(__file__).resolve().parents[2]/'docs/par/ar5'; (D/'c').mkdir(exist_ok=True)
+def z(p, x): (D/p).write_bytes(gzip.compress(json.dumps(x, ensure_ascii=False, separators=(',', ':')).encode(), 9, mtime=0))
+rd = lambda p: json.loads(gzip.decompress(p.read_bytes()) if p.suffix == '.gz' else p.read_text())
+rnd = lambda v: round(v, 5) if isinstance(v, float) else [rnd(q) for q in v] if isinstance(v, list) else {k: rnd(q) for k, q in v.items()} if isinstance(v, dict) else v
+# 1. 高密度の検査（姿勢は案と motion.cjs から作り直せるので、判定の値だけを残す）
+for n in ('V', 'X'):
+    for i in range(9):
+        p = S/f'm/{n}.{i}.json.gz'
+        if not p.exists(): continue
+        b = rd(p); rows = [{'t': r['t'], 'max': r['max'], 'parts': {k: round(v['d'], 4) for k, v in r['official'].items() if isinstance(v, dict) and v['d'] > 0}, 'failures': r['failures'], 'joints': [j['bone'] if isinstance(j, dict) and 'bone' in j else j for j in r['joints']], 'support': r['support'], 'residual': r['residual'], 'slip': r['slip'], 'sole': [f['h'] for f in r['feet']], 'hash': r['detail']['hash']} for r in b['rows']]
+        z(f'c/{n}.{i}.json.gz', {k: b.get(k) for k in ('runId', 'name', 'spec', 'environment', 'nataOutline', 'fixed', 'summary', 'from', 'to')} | {'rows': rows, 'spans': b['spans']})
+# 2. 場面ごとの記録（入口・連携・出口・壁・KI-15・更新の速さ）
+SETS = {'entry': ['FF-entry'], 'chain': ['FF-chain', 'F-chain'], 'exit': ['FF-exit'], 'wall': ['FF-wall', 'F-wall0'], 'ki15': sorted(p.stem for p in S.glob('ki-*.json')), 'hz': [f'hzF{i}' for i in range(1, 8)]+['hzE20', 'hzE30']}
+KEEP = ('key', 'id', 't', 'phase', 'lt', 'stop', 'p', 'max', 'step', 'sole', 'dps', 'joint', 'dodge', 'stag')
+for k, L in SETS.items():
+    o = {}
+    for f in L:
+        if not (S/f'{f}.json').exists(): print('無い', f); continue
+        o[f] = [{**{q: x.get(q) for q in ('name', 'job', 'wall', 'events', 'log', 'error') if x.get(q) is not None}, 'rows': rnd([{**{q: r[q] for q in (KEEP if k != 'hz' else ('key', 'p', 'step')) if r.get(q) not in (None, False)}, **({'over': {p: r['depth'][p] for p in r['over']}} if r.get('over') else {})} for r in x['rows']])} for x in rd(S/f'{f}.json')]
+    z(f'flow-{k}.json.gz', o)
+# 3. 当たり
+H = rd(S/'hitsG.json'); z('hits.json.gz', H); N = [h['name'] for h in H]
+T = [{'kind': r['kind'], 'side': r['side'], 'd': r['d'], **{n: (h['one'][i]['hits'][0]['t'] if h['one'][i]['hits'] else None) for n, h in zip(N, H)}} for i, r in enumerate(H[0]['one'])]
+s = {'conditions': len(T), 'hit': {n: sum(bool(t[n]) for t in T) for n in N}, 'lost': {n: [[t['kind'], t['side'], t['d']] for t in T if t['old'] and not t[n]] for n in N[1:]}, 'gained': {n: [[t['kind'], t['side'], t['d']] for t in T if not t['old'] and t[n]] for n in N[1:]},
+     'maxHitsPerEnemy': {h['name']: max(sum(q['who'] == k for q in r['hits']) for r in h['one']+list(h['many'].values()) for k in range(8)) for h in H}, 'raw': {h['name']: sorted({q['raw'] for r in h['one'] for q in r['hits']}) for h in H}, 'hpPerHit': {h['name']: sorted({q['hp'] for r in h['one'] for q in r['hits']}) for h in H},
+     'many': {n: {h['name']: len({q['who'] for q in h['many'][n]['hits']}) for h in H} for n in H[0]['many']}, 'table': T}
+(D/'hits.json').write_text(json.dumps(s, ensure_ascii=False, indent=1)+'\n'); print({k: v for k, v in s.items() if k not in ('table', 'gained')})
+# 4. 小さい記録
+for a, b in (('blend.json', 'blendproof.json'), ('bladeX.json', 'bladecheck-X.json'), ('bladeV.json', 'bladecheck-V.json')): (D/b).write_text(json.dumps(rd(S/a), ensure_ascii=False)+'\n')
+L = {p.stem[3:]: [{**x, 'scenes': [{k: v for k, v in q.items()} for q in x['scenes']]} for x in rd(p)] for p in sorted(S.glob('lv-*.json'))}; L.update({'drawn-'+c: rd(S/f'live-{c}.json') for c in ('pc', 'pc7', 'sp') if (S/f'live-{c}.json').exists()}); z('live.json.gz', L)
+print(sum(p.stat().st_size for p in D.rglob('*') if p.is_file())//1024, 'KB', [(p.name, p.stat().st_size//1024) for p in sorted(D.rglob('*.gz'))])

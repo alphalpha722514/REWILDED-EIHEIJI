@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""AR-5（AR-4 の写し）：匿名審査の資料（一覧の画像と動画）を作る。名前はその場で乱数の記号に替え、対応は別のファイルに置く。使い方：python3 -B tools/par-ar5/blind.py 映像のフォルダ 出力フォルダ 対応.json"""
+"""AR-5：匿名審査の資料（一覧の画像と動画）を作る。名前はその場で乱数の記号に替え、対応は別のファイルに置く。使い方：python3 -B tools/par-ar5/blind.py 映像のフォルダ 出力フォルダ 対応.json"""
 import json, random, subprocess, sys, tempfile, shutil
 from pathlib import Path
 from PIL import Image, ImageDraw
-src, out, mapping = map(Path, sys.argv[1:4]); names = ['old', 'A2', 'M', 'V']; lab = ['ア', 'イ', 'ウ', 'エ']; eng = {'ア': 'a', 'イ': 'i', 'ウ': 'u', 'エ': 'e'}
+src, out, mapping = map(Path, sys.argv[1:4]); names = ['old', 'M', 'V', 'X']; lab = ['ア', 'イ', 'ウ', 'エ']; eng = {'ア': 'a', 'イ': 'i', 'ウ': 'u', 'エ': 'e'}
 m = json.loads(mapping.read_text()) if mapping.exists() else dict(zip(random.SystemRandom().sample(names, 4), lab)); mapping.write_text(json.dumps(m, ensure_ascii=False)); out.mkdir(parents=True, exist_ok=True)
 def clock(r): return f"第{r['id'][1]}段 {r['t']:.3f}秒" if r['id'] else (f"戻り {r['lt']:.3f}秒" if r.get('lt') else '攻撃の後')
 from PIL import ImageFont
@@ -29,13 +29,16 @@ def video(d, view, file, a, b, scale):
         for i in range(a, b):
             for _ in range(rep): (t/f'{n:05}.jpg').symlink_to((d/f'{view}-{i:03}.jpg').resolve()); n += 1
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', '60', '-i', str(t/'%05d.jpg'), '-vf', f'scale={scale}:-2', '-c:v', 'libx264', '-crf', '22', '-pix_fmt', 'yuv420p', str(file)], check=True); shutil.rmtree(t)
+SETS = [('all', 'pc', 'game', '1-pc', (640, 360), 4), ('phone', 'sp', 'game', '2-phone', (312, 675), 8), ('all', 'pc', 'front', '3-front', (320, 320), 8), ('all', 'pc', 'side', '3-side', (320, 320), 8), ('all', 'pc', 'back', '3-back', (320, 320), 8),
+        ('nofx', 'pc', 'game', '4-pc-noeffect', (640, 360), 4), ('miss', 'pc', 'game', '5-miss', (640, 360), 4), ('chain', 'pc', 'game', '6-next-attack', (640, 360), 4), ('chain', 'pc', 'side', '6-next-attack-side', (320, 320), 8), ('walk', 'pc', 'game', '7-walk', (640, 360), 4), ('walk', 'pc', 'side', '7-walk-side', (320, 320), 8)]
 for n, L in m.items():
-    e = eng[L]; d = src/'rv'/f'{n}-pc'; rows, k = frames(d); I = uniq(rows, k-3, len(rows)); I = I[:27]+I[27::3]
-    sheet(d, 'game', out/f'{e}-1-pc-game-1.jpg', (640, 360), 4, I[:16]); sheet(d, 'game', out/f'{e}-1-pc-game-2.jpg', (640, 360), 4, I[16:32]); video(d, 'game', out/f'{e}-1-pc-game.mp4', 0, len(rows), 960)
-    d = src/'rv'/f'{n}-sp'; rows, k = frames(d); I = uniq(rows, k-3, len(rows)); I = I[:27]+I[27::3]; sheet(d, 'game', out/f'{e}-2-phone-1.jpg', (312, 675), 8, I[:16]); sheet(d, 'game', out/f'{e}-2-phone-2.jpg', (312, 675), 8, I[16:32]); video(d, 'game', out/f'{e}-2-phone.mp4', 0, len(rows), 390)
-    d = src/'rvs'/f'{n}-pc'; rows, k = frames(d); I = [i for i in uniq(rows, 0, len(rows)) if rows[i]['stop'] <= 0 or i == 0 or rows[i-1]['key'] != rows[i]['key']]; I = I[:24]+I[24::3]
-    for v in ('front', 'side'): sheet(d, v, out/f'{e}-3-{v}.jpg', (320, 320), 8, I[:32]); video(d, v, out/f'{e}-3-{v}.mp4', 0, len(rows), 480)
-    d = src/'rvm'/f'{n}-pc'; rows, k = frames(d); sheet(d, 'crop', out/f'{e}-4-miss.jpg', (320, 320), 8, list(range(0, len(rows), 2))[:24]); video(d, 'crop', out/f'{e}-4-miss.mp4', 0, len(rows), 480)
-    d = src/'rvc'/f'{n}-pc'
-    if d.exists(): rows, k = frames(d); j = next(i for i, r in enumerate(rows) if r['id'] == 'N1'); I = list(range(j-4, min(len(rows), j+20))); sheet(d, 'crop', out/f'{e}-5-chain-game.jpg', (320, 320), 8, I); sheet(d, 'front', out/f'{e}-5-chain-front.jpg', (320, 320), 8, I); video(d, 'crop', out/f'{e}-5-chain.mp4', 0, len(rows), 480)
-print('font', font, sorted(p.name for p in out.iterdir()))
+    for key, scr, view, tag, size, cols in SETS:
+        d = src/key/f'{n}-{scr}'
+        if not (d/'rows.json').exists(): continue
+        rows, k = frames(d); e = eng[L]; I = uniq(rows, 0 if key in ('chain', 'walk') else max(0, k-3), len(rows)); j = next((i for i, r in enumerate(rows) if i > k and r['id'] == 'N1'), None) if key == 'chain' else None
+        if j: I = [i for i in I if i >= j-4]
+        if key == 'walk': I = [i for i in I if not rows[i]['id']] or I
+        I = (I[:24]+I[24::3])[:32]; per = 16 if size[0] > 400 or scr == 'sp' else 32
+        for q in range(0, len(I), per): sheet(d, view, out/f'{e}-{tag}-{q//per+1}.jpg', size, cols, I[q:q+per])
+        video(d, view, out/f'{e}-{tag}.mp4', 0, len(rows), 960 if size[0] > 400 else 390 if scr == 'sp' else 480)
+print('font', font, len(list(out.iterdir())), '個')
