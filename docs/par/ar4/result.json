@@ -172,7 +172,10 @@
   "detail": 0,
   "note": "match.py は続いた道を前提に点の数と時刻も見るため「不一致」と出る。値（正式な検査・内訳）はここで直接比べた"
  },
- "outlines": [
-  "null"
- ]
+ "outline": {
+  "nataOutline": true,
+  "outlineMeshes": [
+   "400960eea6d032a4"
+  ]
+ }
 }

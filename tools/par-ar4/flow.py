@@ -6,7 +6,7 @@ L = PRESS['late']
 JOBS = {
     'chain030': dict(press=L+[['N3', .10]]), 'chainBuffer': dict(press=L+[['N3', .27]]), 'chainNormal': dict(press=L+[['N3', .33]]), 'chainLate': dict(press=L+[['N3', .44]]), 'chainMiss': dict(press=L+[['N3', .10]], foe=9), 'chainFree': dict(press=L+[['N3', .10]], pin=False),
     'chain030fine': dict(press=L+[['N3', .10]], fine=1), 'chainLateFine': dict(press=L+[['N3', .44]], fine=1),
-    'rest': dict(press=L), 'swingFine': dict(press=L, fine=3), 'restMiss': dict(press=L, foe=9), 'move': dict(press=L, move=[0, 1]), 'moveSide': dict(press=L, move=[-1, 0]), 'moveBack': dict(press=L, move=[0, -1]), 'dodge': dict(press=L, dodge=.30), 'dodgeTail': dict(press=L, dodgeTail=.52), 'hurt': dict(press=L, hurt=.25), 'hurtTail': dict(press=L, hurtTail=.52),
+    'rest': dict(press=L), 'swingFine': dict(press=L, fine=3), 'restMiss': dict(press=L, foe=9), 'swingFineMiss': dict(press=L, foe=9, fine=3), 'move': dict(press=L, move=[0, 1]), 'moveSide': dict(press=L, move=[-1, 0]), 'moveBack': dict(press=L, move=[0, -1]), 'dodge': dict(press=L, dodge=.30), 'dodgeTail': dict(press=L, dodgeTail=.52), 'hurt': dict(press=L, hurt=.25), 'hurtTail': dict(press=L, hurtTail=.52),
     'normal': dict(press=PRESS['normal']), 'early': dict(press=PRESS['early']),
     'baseN1': dict(press=[]), 'baseN1miss': dict(press=[], foe=9), 'baseN1fine': dict(press=[], fine=2), 'baseN1move': dict(press=[], move=[0, 1]), 'baseDmove': dict(press=[['N1', .10]], move=[0, 1]), 'baseDdodge': dict(press=[['N1', .10]], dodgeD=.24)}
 O = dict(a[2:].split('=', 1) for a in sys.argv[1:] if a.startswith('--')); A = [a for a in sys.argv[1:] if not a.startswith('--')]
@@ -16,7 +16,7 @@ async def one(b, name, tab, job):
     J = JOBS[job]; blade = tab != '-'
     async with game(b, 'flow', 'pc', note=f'{name} {job} hand={O.get("hand", 0)}', extra=('tools/par-ar4/flow.js',), settle=False, scenario={'distance': J.get('foe', 1.9), 'targetX': 0, 'follow': False}) as page:
         await page.evaluate('t=>{window.__ar4Table=t}', table(tab) if blade else None)
-        await ev(page, '__ar4Live.set(window.__ar4Table,'+json.dumps({'blade': blade, 'hand': float(O.get('hand', 0))})+');0')
+        await ev(page, '__ar4Live.set(window.__ar4Table,'+json.dumps({'blade': blade, 'hand': float(O.get('hand', 0)), 'feet': O.get('feet') == '1'})+');0')
         r = await ev(page, """(()=>{ const J=%s, T=__ar4Stage, rows=[], events=[]; T.settle(60); __ar4Flow.reset(); const s0=startAttack; startAttack=(...a)=>{ const was=P.atk&&[P.atk.id,+P.atk.t.toFixed(4)], ok=s0(...a); if(ok) events.push({start:P.atk.id,from:was}); return ok; }; const d0=damageEnemy; damageEnemy=(...a)=>{ const r=d0(...a); events.push({hit:P.atk?.id,t:P.atk&&+P.atk.t.toFixed(4),dmg:a[1]}); return r; };
           const mv=J.move; T.begin(J.press,{pin:J.pin!==false,input:mv?()=>P.atk||T.left()?{x:0,z:0,mag:0}:{x:mv[0],z:mv[1],mag:1}:null}); let done=false, third=false, after=0, fineT=0, extra=0;
           for(let i=0;i<900;i++){ const a=P.atk, L=__ar4Live.state(); if(a?.id==='N3') third=true; let dt=1/60; if(J.fine===3&&a?.id==='N3') dt=1/960; if((J.fine===1&&third||J.fine===2)&&a?.id==='N1'&&fineT<.125){ dt=1/960; fineT+=dt; }

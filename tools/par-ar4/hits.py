@@ -9,7 +9,7 @@ TOUCH = {'weasel': .73, 'monkey': .95, 'bear': 1.55}  # 主人公の半径 0.5m 
 async def one(b, name, tab):
     async with game(b, 'hits', 'pc', note=name, extra=('tools/par-ar4/hits.js',), settle=False) as page:
         await page.evaluate('t=>{window.__ar4Table=t}', None if tab == '-' else table(tab)); await ev(page, '__ar4Live.set(window.__ar4Table,{blade:true});0')
-        out = {'name': name, 'rules': await ev(page, '__ar4Hits.rules()'), 'lines': await ev(page, '__ar4Hits.record()'), 'one': []}
+        out = {'name': name, 'rules': await ev(page, '__ar4Hits.rules()'), 'lines': await ev(page, '__ar4Hits.record()'), 'linesWeasel': await ev(page, "__ar4Hits.record('weasel',2.6)"), 'foeAtRecord': await ev(page, '__ar4Hits.foe()'), 'one': []}
         for kind in TOUCH:
             jobs = [(an, d, deg) for an, deg in ANG.items() for d in (.5, .8, TOUCH[kind], 1.2, 1.9, 5)]
             for i in range(0, len(jobs), 6):

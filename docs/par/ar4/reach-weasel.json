@@ -1,0 +1,250 @@
+{
+ "old": {
+  "weasel+0.0": {
+   "maxM": 1.96,
+   "frontMaxM": 0.237,
+   "closeM2": 0.413,
+   "frontM2": 1.348,
+   "backM2": 0.414,
+   "leftM2": 0.086,
+   "rightM2": 1.676
+  },
+  "monkey+0.0": {
+   "maxM": 3.004,
+   "frontMaxM": 2.837,
+   "closeM2": 0.79,
+   "frontM2": 6.753,
+   "backM2": 0.896,
+   "leftM2": 3.505,
+   "rightM2": 4.143
+  },
+  "monkey-0.6": {
+   "maxM": 2.178,
+   "frontMaxM": 0.262,
+   "closeM2": 0.515,
+   "frontM2": 1.974,
+   "backM2": 0.838,
+   "leftM2": 0.209,
+   "rightM2": 2.603
+  },
+  "monkey+0.6": {
+   "maxM": 3.004,
+   "frontMaxM": 2.837,
+   "closeM2": 0.79,
+   "frontM2": 8.537,
+   "backM2": 0.896,
+   "leftM2": 5.289,
+   "rightM2": 4.143
+  },
+  "bear+0.0": {
+   "maxM": 3.601,
+   "frontMaxM": 3.437,
+   "closeM2": 0.79,
+   "frontM2": 14.488,
+   "backM2": 3.084,
+   "leftM2": 9.758,
+   "rightM2": 7.815
+  },
+  "points": {
+   "正面0.5": 0.12,
+   "正面0.8": 0.12,
+   "正面1.2": 0.1267,
+   "正面1.9": 0.1444,
+   "正面2.3": 0.15,
+   "正面5": null,
+   "右45°1.5": 0.1333,
+   "左45°1.5": null,
+   "右90°1.3": null,
+   "左90°1.3": null,
+   "背面1.0": null,
+   "背面1.5": null
+  },
+  "crowd": 5
+ },
+ "A2": {
+  "weasel+0.0": {
+   "maxM": 2.255,
+   "frontMaxM": 1.362,
+   "closeM2": 0.0,
+   "frontM2": 1.739,
+   "backM2": 0.0,
+   "leftM2": 0.0,
+   "rightM2": 1.739
+  },
+  "monkey+0.0": {
+   "maxM": 2.653,
+   "frontMaxM": 2.637,
+   "closeM2": 0.059,
+   "frontM2": 5.609,
+   "backM2": 0.0,
+   "leftM2": 2.503,
+   "rightM2": 3.106
+  },
+  "monkey-0.6": {
+   "maxM": 2.469,
+   "frontMaxM": 2.037,
+   "closeM2": 0.046,
+   "frontM2": 2.986,
+   "backM2": 0.0,
+   "leftM2": 0.178,
+   "rightM2": 2.808
+  },
+  "monkey+0.6": {
+   "maxM": 2.653,
+   "frontMaxM": 2.637,
+   "closeM2": 0.114,
+   "frontM2": 6.147,
+   "backM2": 0.0,
+   "leftM2": 3.037,
+   "rightM2": 3.11
+  },
+  "bear+0.0": {
+   "maxM": 3.257,
+   "frontMaxM": 3.237,
+   "closeM2": 0.695,
+   "frontM2": 11.904,
+   "backM2": 0.804,
+   "leftM2": 6.272,
+   "rightM2": 6.437
+  },
+  "points": {
+   "正面0.5": 0.12,
+   "正面0.8": 0.12,
+   "正面1.2": 0.12,
+   "正面1.9": 0.1333,
+   "正面2.3": 0.1333,
+   "正面5": null,
+   "右45°1.5": 0.12,
+   "左45°1.5": 0.1667,
+   "右90°1.3": null,
+   "左90°1.3": null,
+   "背面1.0": null,
+   "背面1.5": null
+  },
+  "crowd": 5
+ },
+ "M": {
+  "weasel+0.0": {
+   "maxM": 2.325,
+   "frontMaxM": 2.312,
+   "closeM2": 0.011,
+   "frontM2": 3.142,
+   "backM2": 0.0,
+   "leftM2": 0.375,
+   "rightM2": 2.767
+  },
+  "monkey+0.0": {
+   "maxM": 2.571,
+   "frontMaxM": 2.537,
+   "closeM2": 0.228,
+   "frontM2": 8.027,
+   "backM2": 0.148,
+   "leftM2": 4.276,
+   "rightM2": 3.899
+  },
+  "monkey-0.6": {
+   "maxM": 2.567,
+   "frontMaxM": 2.537,
+   "closeM2": 0.138,
+   "frontM2": 5.199,
+   "backM2": 0.026,
+   "leftM2": 1.326,
+   "rightM2": 3.899
+  },
+  "monkey+0.6": {
+   "maxM": 2.571,
+   "frontMaxM": 2.537,
+   "closeM2": 0.228,
+   "frontM2": 8.027,
+   "backM2": 0.148,
+   "leftM2": 4.276,
+   "rightM2": 3.899
+  },
+  "bear+0.0": {
+   "maxM": 3.171,
+   "frontMaxM": 3.137,
+   "closeM2": 0.778,
+   "frontM2": 13.308,
+   "backM2": 2.571,
+   "leftM2": 8.234,
+   "rightM2": 7.644
+  },
+  "points": {
+   "正面0.5": 0.12,
+   "正面0.8": 0.12,
+   "正面1.2": 0.1267,
+   "正面1.9": 0.1444,
+   "正面2.3": 0.1444,
+   "正面5": null,
+   "右45°1.5": 0.12,
+   "左45°1.5": 0.1667,
+   "右90°1.3": null,
+   "左90°1.3": 0.2056,
+   "背面1.0": null,
+   "背面1.5": null
+  },
+  "crowd": 6
+ },
+ "V": {
+  "weasel+0.0": {
+   "maxM": 2.292,
+   "frontMaxM": 2.287,
+   "closeM2": 0.018,
+   "frontM2": 3.294,
+   "backM2": 0.0,
+   "leftM2": 0.441,
+   "rightM2": 2.853
+  },
+  "monkey+0.0": {
+   "maxM": 2.521,
+   "frontMaxM": 2.512,
+   "closeM2": 0.264,
+   "frontM2": 8.051,
+   "backM2": 0.258,
+   "leftM2": 4.291,
+   "rightM2": 4.018
+  },
+  "monkey-0.6": {
+   "maxM": 2.521,
+   "frontMaxM": 2.512,
+   "closeM2": 0.153,
+   "frontM2": 5.366,
+   "backM2": 0.101,
+   "leftM2": 1.449,
+   "rightM2": 4.018
+  },
+  "monkey+0.6": {
+   "maxM": 2.521,
+   "frontMaxM": 2.512,
+   "closeM2": 0.264,
+   "frontM2": 8.051,
+   "backM2": 0.258,
+   "leftM2": 4.291,
+   "rightM2": 4.018
+  },
+  "bear+0.0": {
+   "maxM": 3.123,
+   "frontMaxM": 3.112,
+   "closeM2": 0.788,
+   "frontM2": 13.24,
+   "backM2": 2.876,
+   "leftM2": 8.274,
+   "rightM2": 7.841
+  },
+  "points": {
+   "正面0.5": 0.12,
+   "正面0.8": 0.12,
+   "正面1.2": 0.1333,
+   "正面1.9": 0.1444,
+   "正面2.3": 0.1444,
+   "正面5": null,
+   "右45°1.5": 0.12,
+   "左45°1.5": 0.1611,
+   "右90°1.3": 0.12,
+   "左90°1.3": 0.1889,
+   "背面1.0": null,
+   "背面1.5": null
+  },
+  "crowd": 6
+ }
+}
