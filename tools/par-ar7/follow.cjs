@@ -1,0 +1,7 @@
+// AR-7A（B案）：入口ごとの設計の下ごしらえ。候補の動きから、GRID の時刻の刃の線と骨の向きを取り、別の入口（early・normal）から始まる設計の意図 JSON を作る。
+// 使い方：node tools/par-ar7/follow.cjs DATA 候補.json 意図の名前(元) 入口 出力.json 新しい名前 [--set='{…意図の上書き…}']
+const fs=require('node:fs'), {evaluator,GRID}=require('./design.cjs'), {ledger}=require('./ledger.cjs'), a=process.argv.slice(2), o=a.find(x=>x.startsWith('--set=')), [data,file,base,entry,out,name]=a.filter(x=>!x.startsWith('--')), e=ledger('follow',name), ev=evaluator(data), J=JSON.parse(fs.readFileSync(file)), m=ev.build(J.motion);
+const rows=GRID.map(t=>{ const s=ev.sample(m,t); return {t,line:s.line,bones:s.p.bones.slice(0,9).map(b=>b.q),drop:s.p.bones[0].p[1],chest:s.chest,body:s.body}; });
+const I0=JSON.parse(fs.readFileSync('docs/par/ar7/intent.json'))[base].intent, I=structuredClone(I0); for(const k of ['coil','root','tip','dir','tipR']) delete I[k];
+I.follow={rows,from:.05,full:.115,body:[.02,.1],arm:[.2,.34]}; const S=JSON.parse(o?o.slice(6):'{}'); const w={...I.weight,joint:.06,arm:.93,speed:60,az:400,tipY:9,free:16,wrist:.05,dir:400,follow:.05,match:8,acc:60000,...(S.weight||{})}; Object.assign(I,S); I.weight=w; if(S.follow) I.follow={rows,from:.05,full:.115,body:[.02,.1],arm:[.2,.34],...S.follow};
+const M=structuredClone(J.motion); M.entry=entry; const D=fs.existsSync(out)?JSON.parse(fs.readFileSync(out)):{}; D[name]={intent:I,motion:M}; fs.writeFileSync(out,JSON.stringify(D)); fs.writeFileSync(out.replace(/\.json$/,'-'+name+'.init.json'),JSON.stringify({motion:M})); console.log(name,'意図を作った',rows.length);
