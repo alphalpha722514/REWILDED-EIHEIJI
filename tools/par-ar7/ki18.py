@@ -2,6 +2,7 @@
 """AR-7：KI-18（斬撃の流線）を、Chromium の本編で「直しなし・描く数だけ・直しあり」で比べる。使い方：python3 -B tools/par-ar7/ki18.py 出力.json [画像のフォルダ]"""
 import asyncio
 from play import *
+A = [a for a in sys.argv[1:] if not a.startswith('--')]; O = dict(a[2:].split('=', 1) for a in sys.argv[1:] if a.startswith('--'))  # --modes=off,range,fix,art --screen=pc|sp --light=dawn|day|dusk|night
 WEAPONS = ['nata1', 'nata2', 'nata3', 'spear', 'bamboo', 'axeIron', 'club', 'scNata', 'scSpear', 'rwClub']
 JOBS = [('連続', {'press': [[1, .2], [2, .2]], 'frames': 110}), ('空振りの連続', {'press': [[1, .2], [2, .2]], 'frames': 110, 'miss': True}), ('強攻撃', {'press': [], 'first': 'heavy', 'frames': 100}), ('軽→強', {'press': [[1, .2, 'heavy']], 'frames': 110})]
 LOOK = ('nata3', 'spear', 'club')
@@ -22,9 +23,10 @@ PICS = [('nata1', 3, 'light', '鉈 N3'), ('nata3', 2, 'light', '業物の鉈 N2'
 
 
 async def pics(b, sets, d):
-    async with game(b, 'ki18pics', 'pc', extra=('tools/par-ar7/ki18.page.js', 'tools/par-ar7/film.js')) as page:
+    async with game(b, 'ki18pics', O.get('screen', 'pc'), extra=('tools/par-ar7/ki18.page.js', 'tools/par-ar7/film.js')) as page:
+        if O.get('light'): await ev(page, f"(()=>{{ const t=__ar7Stage.tick; __ar7Stage.tick=dt=>{{ lightMode='{O['light']}'; snapLight(); t(dt); }}; }})();0")
         for w, at, kind, name in sets:
-            for mode in ['off', 'range', 'fix']:
+            for mode in O.get('modes','off,fix,art').split(','):
                 J = {'weapon': w, 'at': at, 'after': 1, 'press': [[1, .2, 'heavy']] if kind == 'heavy' and at == 2 else [[1, .2], [2, .2]], 'first': 'heavy' if kind == 'heavy' and at == 1 else 'light', 'frames': 100}
                 s = await ev(page, f"(__ki18.set('{mode}'),__ki18Test.pic({json.dumps(J)}))")
                 if s: (Path(d)/f'{PICS.index((w, at, kind, name))}-{mode}.jpg').write_bytes(base64.b64decode(s))
@@ -35,9 +37,9 @@ async def main():
     from playwright.async_api import async_playwright
     async with async_playwright() as pw:
         b = await pw.chromium.launch(args=ARGS, chromium_sandbox=False)
-        if len(sys.argv) > 2:
-            Path(sys.argv[2]).mkdir(parents=True, exist_ok=True); await asyncio.gather(*[pics(b, PICS[i::3], sys.argv[2]) for i in range(3)]); return
+        if len(A) > 1:
+            Path(A[1]).mkdir(parents=True, exist_ok=True); await asyncio.gather(*[pics(b, PICS[i::3], A[1]) for i in range(3)]); return
         r = await asyncio.gather(*[part(b, WEAPONS[i::3], None) for i in range(3)]); await b.close()
-    Path(sys.argv[1]).write_text(json.dumps([x for y in r for x in y], ensure_ascii=False))
+    Path(A[0]).write_text(json.dumps([x for y in r for x in y], ensure_ascii=False))
 
 asyncio.run(main())

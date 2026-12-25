@@ -1,0 +1,99 @@
+{
+ "name": "AR-7 Z の高密度の検査（測る前に固定）",
+ "base": "816076143fa12c9c273b7d59d157ef36fce41cf5",
+ "limits": {
+  "farMm": 3,
+  "contactMm": 1.5,
+  "minSeconds": 0.000001,
+  "maxRounds": 14,
+  "reserve": 0.04,
+  "maxSeconds": 400,
+  "baseHz": 240,
+  "maxSplit": 4
+ },
+ "goals": {
+  "normalMm": 3,
+  "contactMm": 1.5,
+  "note": "AR-2 と同じ：正式な検査の格子（1.2cm）に触れた姿勢の前後は、触れた所から離れた部位も含めて、全部位の動きを 1.5mm 以下にする。それ以外は 3mm 以下。届かない区間は時刻を書いて未検証とする"
+ },
+ "criteria": {
+  "poseLimitM": 0.012,
+  "ikErrorM": 0.006,
+  "plantSlipM": 0.02,
+  "soleM": [
+   -0.008,
+   0.018
+  ],
+  "soleAirMaxM": 0.14,
+  "supportSideM": 0.34,
+  "gazeDeg": 60,
+  "jointDegPerSec": {
+   "armL": 760,
+   "foreL": 740,
+   "handL": 600,
+   "armR": 690,
+   "foreR": 700,
+   "handR": 600
+  },
+  "domain": "tools/par-ar1/domain.json"
+ },
+ "attack": {
+  "durationSec": 0.46,
+  "window": [
+   0.12,
+   0.22
+  ],
+  "windowTail": 0.02,
+  "chain": 0.3,
+  "mul": 1.5,
+  "lungeM": 0.6,
+  "speed": 1,
+  "visualTail": 0.72,
+  "visualTailSource": "PAR_BODY97.tail（採用済みの第一段と第二段 D の戻りの続き）",
+  "blendOut": 0.12
+ },
+ "budget": {
+  "node": 24576,
+  "chromium": 24576,
+  "reserveForIndependent": 3686,
+  "minutes": 180
+ },
+ "jobs": {
+  "Z": {
+   "cuts": [
+    0,
+    0.064,
+    0.132,
+    0.166,
+    0.194,
+    0.262,
+    0.326,
+    0.412,
+    0.72
+   ],
+   "budget": [
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000,
+    1000
+   ]
+  }
+ },
+ "sha256": {
+  "index.html": "5bccb9230d429cef15508cf656c56a706fda703ccbd0b76229e491321a95ed0d",
+  "docs/par/ar7/base.json": "50a1513b4beceaa2b255b47d7df93711ef96af6d4be3081a3829c8111bd15f9f",
+  "docs/par/ar3/entries.json": "a00b73d0c693d20abf24b3e1a50e0e0ec09e6e10592be484c9d21435a9b5885f",
+  "tools/par-ar3/motion.cjs": "2fbaad5f148b53b3b3dd2c9fac734538dbd264e50c938f3c5857f3b5219d3d43",
+  "tools/par-ar3/env.cjs": "7b08ab50593c4565857b48dc72c27bb79b44d2c974e87f54ae2117a5a8bd3ade",
+  "tools/par-ar2/dense.cjs": "823af18fbbcedc1f558c48d584824ef8d5effabc75fec7dc4522aaa114edfd45",
+  "tools/par-ar2/lib.cjs": "5aafa3905438bf054c984aa8112dbd8085b5c2d1b2ad0ffcacc645fbf665c506",
+  "tools/par-ar2/sample.js": "a92d8f3543d4f293c784aebb0646d86a7c2af92cf94f2c9fe0e2b3f25606328d",
+  "tools/par-ar1/domain.json": "0277f70c4917fd1ed190465ccd6f80b6cdb59275d4098c0c59bcb59107f3e789",
+  "tools/qa/mesh-check.js": "2ddac56b4d162c1739fb9dc0d06959ceb29ef2e0854f57c21ff6a84f53abfc84",
+  "docs/par/ar7/candidates.json": "1553e17ef341de9d3002df2cd46dceba6dedf1825da2cbdfc1300b794c213062"
+ }
+}

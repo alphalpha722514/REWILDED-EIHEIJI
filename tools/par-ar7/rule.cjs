@@ -1,0 +1,11 @@
+// AR-7：接続だけの暫定の速度基準の判定（指示書 §6）。第二段の時計で 0.29秒以前の入口、第三段の最初の 0.12秒、右上腕・右前腕・右手首だけに使う。
+// 比べる相手（対照）：同じ姿勢・入力・移動・敵・命中か空振り・命中の停止・実時間・刻みで、第三段を押さずに第二段 D を続けた記録（jobs.json の spc…）。同じコマ番号＝同じ実時間の、同じ骨の角速度と比べる
+// 上限：対照の D がその瞬間に今までの上限を超えていれば D の 1.2倍。超えていない・止まっている・攻撃が終わって比べられない時は、今までの上限（760/740/600 度/秒）
+// 使い方：node tools/par-ar7/rule.cjs 出力.json 名前=候補の記録.json,対照の記録.json …   （どちらも flow.cjs・flow.py の記録。画面の更新は --over='{"hz":240}' でそろえる）
+const fs=require('node:fs'), LIM={armL:760,foreL:740,handL:600}, JP={armL:'右上腕',foreL:'右前腕',handL:'右手首'}, W=300000, [out,...sets]=process.argv.slice(2), O=[];
+for(const a of sets){ const i=a.indexOf('='), name=a.slice(0,i), [fa,fc]=a.slice(i+1).split(',').map(f=>JSON.parse(fs.readFileSync(f))); for(const r of fa){ const s=r.job.match(/(Miss|W|R)?$/)[0], c=fc.find(x=>x.job==='spc'+s); if(!c||r.error) continue; const R=r.rows, C=c.rows, k0=R.findIndex(x=>x.id==='N3'), d0=r.log?.[0]?.N3from; if(k0<0||d0>.29+1e-6) continue;
+    for(let k=0;k<k0-1;k++) for(const b in LIM) if(Math.abs((R[k].dps?.[b]||0)-(C[k].dps?.[b]||0))>2) throw Error('対照と、押す前から違う '+r.job+' コマ'+k); // 押すまでは同じ動きのはず
+    const o={name,job:r.job,d0}; for(const b in LIM){ let q={暫定:0},old={r:0},ms=0,oms=0,acc=0,aat=null; for(let k=k0;k<R.length&&R[k].id==='N3'&&R[k].t<=.12+1e-9;k++){ const v=R[k].dps?.[b]||0, w=C[k]?.id==='N2'?C[k].dps?.[b]||0:0, L=w>LIM[b]?1.2*w:LIM[b], dt=R[k].dt; if(v/L>q.暫定) q={暫定:v/L,at:R[k].t,v,d:w,c:C[k]?.t}; if(v/LIM[b]>old.r) old={r:v/LIM[b],at:R[k].t}; if(v>L+.5) ms+=dt*1000; if(v>LIM[b]+.5) oms+=dt*1000; const p=R[k-1]; if(p&&!(R[k].stop>0)&&!(p.stop>0)&&k>k0){ const A=Math.abs(v-(p.dps?.[b]||0))/dt; if(A>acc){ acc=A; aat=R[k].t; } } }
+      o[JP[b]]={暫定:+q.暫定.toFixed(2),その時刻:q.at==null?null:+q.at.toFixed(3),候補:q.v,対照:q.d,暫定を超えるms:+ms.toFixed(0),今までの基準:+old.r.toFixed(2),今までを超えるms:+oms.toFixed(0),角加速度:Math.round(acc/1000)*1000,警告:acc>W}; }
+    o.合格=Object.values(JP).every(n=>o[n].暫定<=1.005); O.push(o); } }
+fs.writeFileSync(out,JSON.stringify(O,null,1)+'\n'); for(const o of O) console.log(o.name,o.job.padEnd(11),'D',o.d0,o.合格?'合格':'不合格',Object.values(JP).map(n=>{ const x=o[n]; return n+' '+x.暫定+(x.暫定>1.005?`(${x.候補}/D${x.対照}@${x.その時刻},${x.暫定を超えるms}ms)`:'')+'〔旧'+x.今までの基準+'〕'+(x.警告?'加速!'+x.角加速度/1000+'k':''); }).join(' ｜ ')); console.log('合格',O.filter(x=>x.合格).length+'/'+O.length);
