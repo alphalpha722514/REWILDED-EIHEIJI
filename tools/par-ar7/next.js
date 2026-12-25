@@ -17,6 +17,8 @@ window.__ar7Next=(()=>{ "use strict"; const api=window.__ar7Api, V3=THREE.Vector
   const k0=u=>1-slow(u), hero=()=>new M4().compose(new V3(P.x,groundH(P.x,P.z),P.z),new Q4().setFromAxisAngle(new V3(0,1,0),P.facing),new V3(1,1,1));
   function ease(t){ const B=pm.skin.skeleton.bones, u=t/X.T; if(u>=1){ X=null; return; } pm.g.updateMatrixWorld(true); weaponRig.updateMatrixWorld(true); const goal=feet(), H=hero(), Hi=H.clone().invert(), W=Hi.clone().multiply(weaponMesh.matrixWorld);
     if(!X.last){ const S0=X.snap; X.last={u:0,q:S0.bones.slice(0,9).map(b=>new Q4().fromArray(b.q)),p:S0.bones.slice(0,9).map(b=>new V3().fromArray(b.p)),foot:X.feet.map(f=>({x:f.toe.x,z:f.toe.z,h:f.toe.y-groundH(f.toe.x,f.toe.z),yaw:f.yaw,roll:f.roll}))}; X.far=goal.map((g,i)=>Math.hypot(X.last.foot[i].x-g.toe.x,X.last.foot[i].z-g.toe.z)); X.first=X.far[0]>=X.far[1]?0:1; }
+    // 本編の旧来の技は、骨の一部（すね・足首・手首のひねりなど）を毎コマは書かない。つなぎの形が残らないように、本編が作った形を写しておき、次のコマの本編の計算の前に戻す
+    const legs=[...pm.legs.flatMap(l=>[l,l.userData.shin,l.userData.shin.children[0]]),...B.slice(0,9)].map(o=>({o,p:o.position.clone(),q:o.quaternion.clone(),s:o.scale.clone()}));
     const L=X.last, kr=k0(u)/Math.max(1e-9,k0(L.u)); B.slice(0,9).forEach((b,i)=>{ const d=qa.copy(b.quaternion).invert().multiply(L.q[i]).normalize(); if(d.w<0) d.set(-d.x,-d.y,-d.z,-d.w); b.quaternion.multiply(qb.copy(I).slerp(d,kr)).normalize(); b.position.lerp(L.p[i],kr); L.q[i].copy(b.quaternion); L.p[i].copy(b.position); }); pm.g.updateMatrixWorld(true);
     // 足：遠い方の足から、片足ずつ踏み替える（0〜0.6、0.4〜1.0）。地面の上の位置で追いかける
     // 腰が低い間は、足を高く上げない（強攻撃の沈み込みで、足が腰の横まで折れ上がって見えた）。腰から0.5m下までを上限にし、つなぎの終わりで本編の高さへ戻す
@@ -26,9 +28,11 @@ window.__ar7Next=(()=>{ "use strict"; const api=window.__ar7Api, V3=THREE.Vector
     pm.g.updateMatrixWorld(true); const R=Hi.clone().multiply(right().matrixWorld), h=slow((u-.1)/.9), wk=k0((u-.05)/.95)/Math.max(1e-9,k0((L.u-.05)/.95)); if(!X.w){ const G=new M4().multiplyMatrices(R,X.grip); X.w={p:new V3(),q:new Q4(),s:new V3()}; G.decompose(X.w.p,X.w.q,X.w.s); X.R=R.clone(); }
     { const D=R.clone().multiply(X.R.clone().invert()), dp=new V3(), dq=new Q4(), ds=new V3(), moved=X.w.p.clone().applyMatrix4(D); D.decompose(dp,dq,ds); X.w.p.lerp(moved,1-h); X.w.q.premultiply(qa.copy(I).slerp(dq,1-h)).normalize(); X.R=R.clone(); }
     const wp=new V3(), wq=new Q4(), ws=new V3(); W.decompose(wp,wq,ws); X.w.p.lerp(wp,1-wk); X.w.q.slerp(wq,1-wk).normalize(); L.u=u;
-    const keep={p:weaponMesh.position.clone(),q:weaponMesh.quaternion.clone()}, m=weaponMesh.parent.matrixWorld.clone().invert().multiply(H).multiply(new M4().compose(X.w.p,X.w.q,ws)), s=new V3(); m.decompose(weaponMesh.position,weaponMesh.quaternion,s); weaponMesh.updateMatrixWorld(true); X.keep=keep; restore(); }
+    // 低い構えから移る時は、鉈が脚の前を横切る。通り道を、前と上へ小さくふくらませる（始めと終わりは0）
+    X.low??=Math.min(1,Math.max(0,(1.0-X.w.p.y)/.25)); const b=X.low*Math.sin(Math.PI*Math.min(1,u*1.15))**2*(u<.87?1:0), arc=new V3(0,.16*b,.2*b);
+    const keep={p:weaponMesh.position.clone(),q:weaponMesh.quaternion.clone()}, m=weaponMesh.parent.matrixWorld.clone().invert().multiply(H).multiply(new M4().compose(X.w.p.clone().add(arc),X.w.q,ws)), s=new V3(); m.decompose(weaponMesh.position,weaponMesh.quaternion,s); weaponMesh.updateMatrixWorld(true); X.keep=keep; keep.legs=legs; restore(); }
   // 本編は鉈の模型の位置を毎コマ書かない時がある。次のコマの計算の前に、混ぜる前の位置へ戻す
-  function restore(){ const w=weaponMesh, k=X.keep; const f=animatePlayerBefore; animatePlayerBefore=()=>{ w.position.copy(k.p); w.quaternion.copy(k.q); animatePlayerBefore=null; }; }
+  function restore(){ const w=weaponMesh, k=X.keep; const f=animatePlayerBefore; animatePlayerBefore=()=>{ w.position.copy(k.p); w.quaternion.copy(k.q); for(const b of k.legs){ b.o.position.copy(b.p); b.o.quaternion.copy(b.q); b.o.scale.copy(b.s); } animatePlayerBefore=null; }; }
   let animatePlayerBefore=null; { const g=animatePlayer; animatePlayer=(...x)=>{ if(animatePlayerBefore) animatePlayerBefore(); return g(...x); }; }
   return {set(m='all'){ mode=m; X=null; log=[]; },mode:()=>mode,log:()=>log,on:()=>!!X};
 })();

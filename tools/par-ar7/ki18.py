@@ -24,7 +24,7 @@ PICS = [('nata1', 3, 'light', '鉈 N3'), ('nata3', 2, 'light', '業物の鉈 N2'
 
 async def pics(b, sets, d):
     async with game(b, 'ki18pics', O.get('screen', 'pc'), extra=('tools/par-ar7/ki18.page.js', 'tools/par-ar7/film.js')) as page:
-        if O.get('light'): await ev(page, f"(()=>{{ const t=__ar7Stage.tick; __ar7Stage.tick=dt=>{{ lightMode='{O['light']}'; snapLight(); t(dt); }}; }})();0")
+        if O.get('light'): await ev(page, f"(()=>{{ const t=__ar7Stage.tick; __ar7Stage.tick=dt=>{{ lightMode='{O['light']}'; snapLight(); t(dt); }}; for(let i=0;i<40;i++) __ar7Stage.tick(); }})();0")
         for w, at, kind, name in sets:
             for mode in O.get('modes','off,fix,art').split(','):
                 J = {'weapon': w, 'at': at, 'after': 1, 'press': [[1, .2, 'heavy']] if kind == 'heavy' and at == 2 else [[1, .2], [2, .2]], 'first': 'heavy' if kind == 'heavy' and at == 1 else 'light', 'frames': 100}

@@ -27,6 +27,7 @@ async def one(b, src, screen, out):
             await page.keyboard.press('Escape'); await page.wait_for_timeout(250)
         ok(False, '一時停止の画面が'+('開かない' if on else '閉じない'))
     async def use(i): await page.evaluate("i=>{ const e=document.getElementById(i); for(let d=e.closest('details');d;d=d.parentElement.closest('details')) d.open=true; e.scrollIntoView({block:'center'}); }", i); await page.wait_for_timeout(60); await tap('#'+i)
+    async def use_near(): await pause(True); await use('ar7f_near'); await pause(False); await page.wait_for_timeout(400)
     async def fight(tag, n=8, gap=170, wait=900):
         l0 = await ev(page, '__ar7Live.log().length'); await ev(page, '__pv.ids=[];__pv.hits=[];0')
         for _ in range(n): await hit(); await page.wait_for_timeout(gap)
@@ -45,6 +46,14 @@ async def one(b, src, screen, out):
     for who in ('Y', 'old', 'Z'):  # 攻撃の途中で一時停止して替える
         for _ in range(4): await hit(); await page.wait_for_timeout(150)
         await pause(True); mid = await ev(page, 'P.atk?.id||null'); await use('ar7_n3_'+who); await pause(False); await page.wait_for_timeout(1500); ok(await ev(page, '__ar7Switch.pending()') == 0, '途中の切り替えが終わらない'); await fight('途中で切り替え→'+who+'（'+str(mid)+'）', 5)
+    # 攻撃の途中で替えて、休まずに連打する（待たされ続けないか）
+    for who, cand in (('old', False), ('Z', True)):
+        for _ in range(2): await hit(); await page.wait_for_timeout(120)
+        await pause(True); await use('ar7_n3_'+who); await pause(False); t = 0
+        while await ev(page, '__ar7Switch.pending()') and t < 40: await hit(); await page.wait_for_timeout(120); t += 1
+        R['連打しながら切り替え→'+who] = f'{t} 回押す間に終わった'; ok(t < 14, '連打すると切り替わらない'); await use_near(); r = await fight('連打の切り替えの後 '+who); ok(r['n3'] > 0 and (r['cand'] > 0) == cand, '連打の切り替えの後、選んだ第三段でない')
+    # 建物の中では敵を出し直せない（外の座標へ飛ばされない）
+    x0 = await ev(page, "(()=>{ if(typeof P3A==='undefined') return null; P3A.inside=true; const x=[P.x,P.z]; document.getElementById('ar7Foe').click(); return JSON.stringify(x); })()"); await page.wait_for_timeout(500); x1 = await ev(page, "(()=>{ const x=JSON.stringify([P.x,P.z]); P3A.inside=false; return x; })()"); ok(x0 is None or x0 == x1, f'建物の中で出し直すと、場所が動く {x0}→{x1}')
     for k in ('m1', 'w1', 'mix'): await pause(True); await use('ar7f_'+k); await pause(False); await page.wait_for_timeout(300); R['敵 '+k] = await ev(page, pos); await fight('戦い '+k, 10, 200, 400)
     for w in ('axeIron', 'spear', 'club', 'scNata', 'nata2'): await pause(True); await use('ar7w_'+w); await pause(False); await page.wait_for_timeout(400); ok(await ev(page, 'P.weapon') == w, '持ち替えられない '+w); await fight('武器 '+w, 5, 200, 600)
     if screen == 'pc': await page.keyboard.down('w'); await page.wait_for_timeout(500); await page.keyboard.up('w'); await page.keyboard.press('Space'); await page.wait_for_timeout(700)
