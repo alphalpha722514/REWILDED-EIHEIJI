@@ -2,7 +2,7 @@
 """AR-6（AR-4 の写し）：案を本編の中で再生して撮る。使い方：python3 -B tools/par-ar6/film.py 出力フォルダ 名前=表.json.gz|- … [--screens=pc,sp] [--views=crop,front,side] [--frames=70] [--from=N3|start] [--fx=1|0] [--blade=1] [--hand=.12] [--press=late|chain|…] [--miss=1] [--move=1] [--ui=1]"""
 import asyncio
 from play import *
-PRESS.update(chain=PRESS['late']+[['N3', .10]], chainNormal=PRESS['late']+[['N3', .33]])
+PRESS.update(two=[['N1', .10]], chain=PRESS['late']+[['N3', .10]], chainNormal=PRESS['late']+[['N3', .33]])
 A = [a for a in sys.argv[1:] if not a.startswith('--')]; O = dict(a[2:].split('=', 1) for a in sys.argv[1:] if a.startswith('--'))
 OPT = {'hand': {'torso': .12, 'arm': .1, 'head': .08, 'free': .12}, 'ki15': 'ar6', **json.loads(O.get('opt', '{}'))}  # 研究用の処理（live.js）の既定
 
@@ -15,6 +15,8 @@ async def one(b, name, tab, screen):
         move = "(a,r)=>(P.atk||__ar6Stage.left())?{x:0,z:0,mag:0}:{x:0,z:1,mag:1}" if O.get('move') else 'null'
         await ev(page, f"__ar6Stage.begin({json.dumps(PRESS[O.get('press', 'late')])},{{input:{move}}});0"); rows = []; on = O.get('from') == 'start'; n = 0; d = Path(A[0])/f'{name}-{screen}'; d.mkdir(parents=True, exist_ok=True)
         views = O.get('views', 'crop').split(','); fx = 'false' if O.get('fx') == '0' else 'true'
+        if O.get('gap'):  # --gap=強さ,向き(度),コマ数：第二段が終わった後に動いてから、続けて押す
+            g = O['gap'].split(','); await ev(page, f"(()=>{{ let n=0, two=false; const F=P.facing, w=F+{g[1]}*Math.PI/180, st=__ar6Stage.step; __ar6Stage.step=dt=>{{ if(P.atk?.id==='N2') two=true; if(two&&!P.atk&&n<{g[2]}){{ n++; __ar6Stage.setInput(()=>({{x:Math.sin(w),z:Math.cos(w),mag:{g[0]}}})); if(n==={g[2]}){{ __ar6Stage.setInput(()=>({{x:0,z:0,mag:0}})); tryAttack('light',null); }} }} return st(dt); }}; }})();0")
         for i in range(200):
             r = await ev(page, '__ar6Stage.step()'); on = on or r['id'] == 'N3'
             if not on: continue
