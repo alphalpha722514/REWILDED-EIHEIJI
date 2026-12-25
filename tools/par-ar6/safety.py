@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """AR-6：重大な欠陥2件（体の向きの反転・体が消える）の再発防止テスト。直す前の部品（AR-5 の途中のコミット）では不合格に、今の部品では全部合格になることを確かめる。
-使い方：python3 -B tools/par-ar6/safety.py 今の表.json.gz Xの表.json.gz 出力.json [--only=now|bugs] [--pixels=8]"""
+使い方：python3 -B tools/par-ar6/safety.py 今の表.json.gz Xの表.json.gz 出力.json [--only=now|bugs] [--broken=わざと壊す物の名前の一部] [--pixels=8]"""
 import asyncio
 from play import *
 A = [a for a in sys.argv[1:] if not a.startswith('--')]; O = dict(a[2:].split('=', 1) for a in sys.argv[1:] if a.startswith('--'))
@@ -23,7 +23,7 @@ PICK = ('向き 南 三段', '向き 東 三段', '途中で180°曲がる 第�
 PICK2 = ('第一段→走り 北', '三段→走り 南', '第二段→走って6コマ（東）→第三段', '第二段→歩いて6コマ（北）→第三段', '向き 東 三段')
 # わざと壊した部品（今の部品へ1行足す）。試験が見つけられるかを確かめる
 WRAP = "(()=>{ const f=animatePlayer; animatePlayer=(...x)=>{ f(...x); const a=P.atk; if(a&&a.id==='N3'&&a.t>.1&&a.t<.2){ %s } }; })();0"
-BROKEN = {'体が1.2mずれる': "pm.g.position.x+=1.2; pm.g.updateMatrixWorld(true);", '鉈が手から1m離れる': "weaponMesh.position.y+=1; weaponMesh.updateMatrixWorld(true);", '上体の骨の大きさ0': "pm.skin.skeleton.bones[1].scale.setScalar(0); setTimeout(()=>0);", '脚の骨の大きさ0': "pm.legs.forEach(l=>l.scale.setScalar(0));", '1コマだけ体を隠す': "if(a.t<.12) pm.g.visible=false;", '骨の数値の破損': "pm.skin.skeleton.bones[2].quaternion.x=NaN;"}
+BROKEN = {'体が1.2mずれる': "pm.g.position.x+=1.2; pm.g.updateMatrixWorld(true);", '鉈が手から1m離れる': "weaponMesh.position.y+=1; weaponMesh.updateMatrixWorld(true);", '上体の骨の大きさ0': "pm.skin.skeleton.bones[1].scale.setScalar(0); setTimeout(()=>0);", '脚の骨の大きさ0': "pm.legs.forEach(l=>l.scale.setScalar(0));", '1コマだけ体を隠す': "if(a.t<.12) pm.g.visible=false;", '体が0.6m沈む': "pm.skin.skeleton.bones[0].position.y-=.6; pm.g.updateMatrixWorld(true);", '第三段の間に足首が裏返る（足の裏が上）': "pm.legs.forEach(l=>l.userData.shin.children[0].quaternion.multiply(new THREE.Quaternion(0,0,1,0)));", '頭が後ろを向く': "pm.skin.skeleton.bones[2].quaternion.multiply(new THREE.Quaternion(0,1,0,0));", '腕が1コマだけ90°飛ぶ': "if(a.t<.12) pm.skin.skeleton.bones[3].quaternion.multiply(new THREE.Quaternion(.7071,0,0,.7071));", '骨の数値の破損': "pm.skin.skeleton.bones[2].quaternion.x=NaN;"}
 BUG = {'向きの反転（a478031 の部品）': 'a478031', '体が消える（e5e11cb の部品）': 'e5e11cb', '足首の裏返り・旧第三段への置き換わり（64c2c16 の部品）': '64c2c16:ar6'}
 
 
@@ -43,8 +43,8 @@ async def main():
     async with async_playwright() as pw:
         b = await pw.chromium.launch(args=ARGS, chromium_sandbox=False); T = []
         if only != 'bugs': T += [part(b, '今の部品', None, A[0], L[i::3]) for i in range(3)]
-        if only != 'now': T += [part(b, n, c, A[0] if c.endswith(':ar6') else A[1], [(k, J) for k, J in L if k in (PICK2 if c.endswith(':ar6') else PICK)]) for n, c in BUG.items()]
-        if only != 'now': T += [part(b, 'わざと壊す：'+n, None, A[0], [(k, J) for k, J in L if k == '向き 東 三段'], x) for n, x in list(BROKEN.items())]
+        if only != 'now' and 'broken' not in O: T += [part(b, n, c, A[0] if c.endswith(':ar6') else A[1], [(k, J) for k, J in L if k in (PICK2 if c.endswith(':ar6') else PICK)]) for n, c in BUG.items()]
+        if only != 'now': T += [part(b, 'わざと壊す：'+n, None, A[0], [(k, J) for k, J in L if k == '向き 東 三段'], x) for n, x in BROKEN.items() if O.get('broken', '') in n]
         sem = asyncio.Semaphore(3)
         async def lim(c):
             async with sem: return await c
@@ -54,6 +54,7 @@ async def main():
     for p in dict.fromkeys(x['parts'] for x in r):
         R = [x for x in r if x['parts'] == p]; ng = [x for x in R if not x['ok']]; print(f'# {p}：{len(R)}場面 不合格 {len(ng)}（コマ {sum(x["frames"] for x in R)}、描かれた画素の最小 {min(x["drawnMin"] or 0 for x in R)}/14400、体の高さの最小 {min(x["hMin"] or 0 for x in R)}px）')
         for x in ng[:8]: print('  NG', x['job'], x['ids'], x['bad'][:2], '…', len(x['bad']), '歩けた', x['moved'], '攻撃', x['canAttack'], '終わる', x['idle'])
+        if p == '今の部品': print('  測った範囲：腰の高さ', [round(min(x['st']['hy'][0] for x in R), 2), round(max(x['st']['hy'][1] for x in R), 2)], '第三段の足の裏の向きの最小（1＝真下）', round(min(x['st']['ank'] for x in R), 2), '1コマの関節の動きの最大', round(max(x['st']['jump'] for x in R)), '頭の向きの最大', round(max(x['st']['head'] for x in R)))
         bad += len(ng) if p == '今の部品' else (0 if ng else 1)
     print('合格' if not bad else f'不合格 {bad}'); sys.exit(1 if bad else 0)
 

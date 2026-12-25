@@ -25,7 +25,7 @@ async def run(b, case):
     async def attack():
         if btn: await page.touchscreen.tap(*btn)
         else: await page.mouse.click(w/2+40, h/2-60)
-    scenes = [('連打・命中', 1.6, 0, 1, [('hit', 14, 90)]), ('一定の間・命中', 1.6, 0, 1, [('hit', 12, 260)]), ('ゆっくり・命中', 1.6, 0, 1, [('hit', 9, 420)]), ('連打・空振り', 12, 0, 1, [('hit', 14, 100)]), ('攻撃の後に歩く', 1.6, 0, 1, [('hit', 4, 200), ('walk', 900), ('hit', 4, 200), ('walk', 700)]), ('攻撃の途中で回避', 1.6, 0, 1, [('hit', 4, 170), ('dodge',), ('hit', 4, 170), ('dodge',), ('hit', 3, 170)]), ('動く猿と戦う', 4, 20, 0, [('hit', 16, 180)]), ('横の猿', 1.4, -80, 1, [('hit', 10, 200)]), ('歩いてから三段・止まる', 9, 0, 1, [('go', 600, True), ('hit', 6, 130), ('wait', 700), ('go', 500, True), ('hit', 5, 260), ('wait', 700)]), ('走ってから三段・止まる', 12, 0, 1, [('go', 600, False), ('hit', 6, 130), ('wait', 700), ('go', 500, False), ('hit', 5, 260), ('wait', 700)]), ('三段の後に横走り', 1.6, 0, 1, [('hit', 5, 230), ('keys', 'd', 700), ('hit', 5, 230), ('keys', 'a', 700)]), ('三段の後に後ろ走り', 1.6, 0, 1, [('hit', 5, 230), ('keys', 's', 700), ('hit', 5, 150), ('keys', 's', 600)]), ('三段の途中でのけぞる', 1.6, 0, 1, [('hit', 3, 200), ('hurt',), ('wait', 500), ('hit', 4, 170), ('hurt',), ('wait', 600), ('hit', 3, 170)]), ('壁・柵へ走って三段', 12, 0, 1, [('go', 2600, False), ('hit', 6, 150), ('wait', 500), ('hit', 6, 260)]), ('走りながら連打', 5, 0, 1, [('runhit', 9, 170), ('wait', 600)])]
+    scenes = [('連打・命中', 1.6, 0, 1, [('hit', 14, 90)]), ('一定の間・命中', 1.6, 0, 1, [('hit', 12, 260)]), ('ゆっくり・命中', 1.6, 0, 1, [('hit', 9, 420)]), ('連打・空振り', 12, 0, 1, [('hit', 14, 100)]), ('攻撃の後に歩く', 1.6, 0, 1, [('hit', 4, 200), ('walk', 900), ('hit', 4, 200), ('walk', 700)]), ('攻撃の途中で回避', 1.6, 0, 1, [('hit', 4, 170), ('dodge',), ('hit', 4, 170), ('dodge',), ('hit', 3, 170)]), ('動く猿と戦う', 4, 20, 0, [('hit', 16, 180)]), ('横の猿', 1.4, -80, 1, [('hit', 10, 200)]), ('歩いてから三段・止まる', 9, 0, 1, [('go', 600, True), ('hit', 6, 130), ('wait', 700), ('go', 500, True), ('hit', 5, 260), ('wait', 700)]), ('走ってから三段・止まる', 12, 0, 1, [('go', 600, False), ('hit', 6, 130), ('wait', 700), ('go', 500, False), ('hit', 5, 260), ('wait', 700)]), ('三段の後に横走り', 1.6, 0, 1, [('hit', 5, 230), ('keys', 'd', 700), ('hit', 5, 230), ('keys', 'a', 700)]), ('三段の後に後ろ走り', 1.6, 0, 1, [('hit', 5, 230), ('keys', 's', 700), ('hit', 5, 150), ('keys', 's', 600)]), ('三段の途中でのけぞる', 1.6, 0, 1, [('hit', 3, 200), ('hurt',), ('wait', 500), ('hit', 4, 170), ('hurt',), ('wait', 600), ('hit', 3, 170)]), ('壁・柵へ走って三段', 12, 0, 1, [('go', 2600, False), ('hit', 6, 150), ('wait', 500), ('hit', 6, 260)]), ('走りながら連打', 5, 0, 1, [('runhit', 9, 170), ('wait', 600)]), ('第二段の後に動いて第三段', 3, 0, 1, [('hit', 2, 330), ('keys', 'w', 130), ('hit', 1, 700), ('hit', 2, 330), ('keys', 'd', 130), ('hit', 1, 700), ('hit', 2, 330), ('keys', 'w', 60), ('hit', 1, 700)])]
     for q, (name, d, deg, stun, acts) in enumerate(scenes):
         await ev(page, FOE+f'({d},{deg},{stun},{[180, 90, -90, 135, 0, -135, 45, 180][q % 8]})'); await page.wait_for_timeout(500); c0 = json.loads(await ev(page, 'JSON.stringify(__c)')); l0 = await ev(page, 'window.__ar6Live?__ar6Live.log().length:0')
         for a in acts:
@@ -60,14 +60,15 @@ async def main():
     t = now()
     async with async_playwright() as pw:
         b = await pw.chromium.launch(args=ARGS, chromium_sandbox=False); res = await asyncio.gather(*[run(b, c) for c in (sys.argv[3].split(',') if len(sys.argv) > 3 else ('pc', 'sp', 'pcn', 'pcn7', 'spn'))]); await b.close()
-    OUT.write_text(json.dumps(res, ensure_ascii=False)); bad = 0
+    bad = 0
     for r in res:
         print('\n#', HTML.name, r['screen'], '描かない' if r['blank'] else '描く', '7ms 更新' if r['slowRaf'] else 'ふつうの更新', r['frameMs'])
         for s in r['scenes']:
-            ok = s['mode'] == 'playing' and not s['fatal'] and not s['nan'] and not s['errs'] and not s['off'] and not s['nanFrames']; bad += not ok
+            s['oldN3'] = max(0, s['start'].get('N3', 0)-sum('N3from' in e for e in s['live']))  # 第三段を始めた回数のうち、新しい候補の記録が無い回数＝旧第三段に置き換わった
+            ok = not s['oldN3'] and s['mode'] == 'playing' and not s['fatal'] and not s['nan'] and not s['errs'] and not s['off'] and not s['nanFrames']; bad += not ok
             k = {}
             for e in s['live']: q = 'N3 '+e['kind'] if 'N3from' in e else '次 '+e['next'] if 'next' in e else '出口 '+e['exit'] if 'exit' in e else 'ほか'; k[q] = k.get(q, 0)+1
-            print('ok' if ok else 'NG', s['name'], f"向き{s['dir']}", '壊れたコマ', s['nanFrames'], '体の向きのずれ', s['off'], 'コマ', s['offAt'], '（攻撃を始めた直後で、まだ描く前', s['offFresh'], '回）', '始め', {a: v for a, v in s['start'].items() if v}, '命中', {a: v for a, v in s['hit'].items() if v}, '回避', s['dodge'], '第三段の内訳', k, s['errs'][:1])
-    (ROOT/'docs/par/ar6/ledger.jsonl').open('a').write(json.dumps({'tool': 'play-live', 'note': HTML.name, 'environment': 'chromium', 'start': t, 'end': now(), 'exit': bad, 'officialPoints': 0})+'\n'); print('不合格の場面', bad)
+            print('ok' if ok else 'NG', s['name'], f"向き{s['dir']}", '壊れたコマ', s['nanFrames'], '体の向きのずれ', s['off'], 'コマ', s['offAt'], '（攻撃を始めた直後で、まだ描く前', s['offFresh'], '回）', '始め', {a: v for a, v in s['start'].items() if v}, '命中', {a: v for a, v in s['hit'].items() if v}, '回避', s['dodge'], '旧第三段', s['oldN3'], '第三段の内訳', k, s['errs'][:1])
+    OUT.write_text(json.dumps(res, ensure_ascii=False)); (ROOT/'docs/par/ar6/ledger.jsonl').open('a').write(json.dumps({'tool': 'play-live', 'note': HTML.name, 'environment': 'chromium', 'start': t, 'end': now(), 'exit': bad, 'officialPoints': 0})+'\n'); print('不合格の場面', bad)
 
 asyncio.run(main())
