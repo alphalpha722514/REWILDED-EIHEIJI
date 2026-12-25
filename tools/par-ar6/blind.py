@@ -3,7 +3,7 @@
 import json, random, subprocess, sys, tempfile, shutil
 from pathlib import Path
 from PIL import Image, ImageDraw
-src, out, mapping = map(Path, sys.argv[1:4]); names = ['old', 'M', 'V', 'X']; lab = ['ア', 'イ', 'ウ', 'エ']; eng = {'ア': 'a', 'イ': 'i', 'ウ': 'u', 'エ': 'e'}
+src, out, mapping = map(Path, sys.argv[1:4]); names = ['old', 'M', 'X', 'Y']; lab = ['ア', 'イ', 'ウ', 'エ']; eng = {'ア': 'a', 'イ': 'i', 'ウ': 'u', 'エ': 'e'}
 m = json.loads(mapping.read_text()) if mapping.exists() else dict(zip(random.SystemRandom().sample(names, 4), lab)); mapping.write_text(json.dumps(m, ensure_ascii=False)); out.mkdir(parents=True, exist_ok=True)
 def clock(r): return f"第{r['id'][1]}段 {r['t']:.3f}秒" if r['id'] else (f"戻り {r['lt']:.3f}秒" if r.get('lt') else '攻撃の後')
 from PIL import ImageFont

@@ -8,9 +8,10 @@ OPT = {'hand': {'torso': .12, 'arm': .1, 'head': .08, 'free': .12}, 'ki15': 'ar6
 
 
 async def one(b, name, tab, screen):
-    async with game(b, 'film', screen, note=name+' '+json.dumps(O), extra=('tools/par-ar6/film.js',), scenario={'distance': 9 if O.get('miss') else 1.9, 'targetX': 0, 'follow': False}) as page:
+    old = name in O.get('ar5', '').split(',')
+    async with game(b, 'film', screen, live='ar5' if old else 'ar6', note=name+' '+json.dumps(O), extra=('tools/par-ar6/film.js',), scenario={'distance': 9 if O.get('miss') else 1.9, 'targetX': 0, 'follow': False}) as page:
         await page.evaluate('t=>{window.__ar6Table=t}', None if tab == '-' else table(tab))
-        await ev(page, '__ar6Live.set(window.__ar6Table,'+json.dumps(OPT if tab != '-' else {})+');0')
+        await ev(page, '__ar6Live.set(window.__ar6Table,'+json.dumps((OPT5 if old else OPT) if tab != '-' else {})+');0')
         move = "(a,r)=>(P.atk||__ar6Stage.left())?{x:0,z:0,mag:0}:{x:0,z:1,mag:1}" if O.get('move') else 'null'
         await ev(page, f"__ar6Stage.begin({json.dumps(PRESS[O.get('press', 'late')])},{{input:{move}}});0"); rows = []; on = O.get('from') == 'start'; n = 0; d = Path(A[0])/f'{name}-{screen}'; d.mkdir(parents=True, exist_ok=True)
         views = O.get('views', 'crop').split(','); fx = 'false' if O.get('fx') == '0' else 'true'

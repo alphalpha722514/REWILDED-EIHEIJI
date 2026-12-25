@@ -25,12 +25,18 @@ async def run(b, case):
     async def attack():
         if btn: await page.touchscreen.tap(*btn)
         else: await page.mouse.click(w/2+40, h/2-60)
-    scenes = [('連打・命中', 1.6, 0, 1, [('hit', 14, 90)]), ('一定の間・命中', 1.6, 0, 1, [('hit', 12, 260)]), ('ゆっくり・命中', 1.6, 0, 1, [('hit', 9, 420)]), ('連打・空振り', 12, 0, 1, [('hit', 14, 100)]), ('攻撃の後に歩く', 1.6, 0, 1, [('hit', 4, 200), ('walk', 900), ('hit', 4, 200), ('walk', 700)]), ('攻撃の途中で回避', 1.6, 0, 1, [('hit', 4, 170), ('dodge',), ('hit', 4, 170), ('dodge',), ('hit', 3, 170)]), ('動く猿と戦う', 4, 20, 0, [('hit', 16, 180)]), ('横の猿', 1.4, -80, 1, [('hit', 10, 200)]), ('歩いてから三段・止まる', 9, 0, 1, [('go', 600, True), ('hit', 6, 130), ('wait', 700), ('go', 500, True), ('hit', 5, 260), ('wait', 700)]), ('走ってから三段・止まる', 12, 0, 1, [('go', 600, False), ('hit', 6, 130), ('wait', 700), ('go', 500, False), ('hit', 5, 260), ('wait', 700)])]
+    scenes = [('連打・命中', 1.6, 0, 1, [('hit', 14, 90)]), ('一定の間・命中', 1.6, 0, 1, [('hit', 12, 260)]), ('ゆっくり・命中', 1.6, 0, 1, [('hit', 9, 420)]), ('連打・空振り', 12, 0, 1, [('hit', 14, 100)]), ('攻撃の後に歩く', 1.6, 0, 1, [('hit', 4, 200), ('walk', 900), ('hit', 4, 200), ('walk', 700)]), ('攻撃の途中で回避', 1.6, 0, 1, [('hit', 4, 170), ('dodge',), ('hit', 4, 170), ('dodge',), ('hit', 3, 170)]), ('動く猿と戦う', 4, 20, 0, [('hit', 16, 180)]), ('横の猿', 1.4, -80, 1, [('hit', 10, 200)]), ('歩いてから三段・止まる', 9, 0, 1, [('go', 600, True), ('hit', 6, 130), ('wait', 700), ('go', 500, True), ('hit', 5, 260), ('wait', 700)]), ('走ってから三段・止まる', 12, 0, 1, [('go', 600, False), ('hit', 6, 130), ('wait', 700), ('go', 500, False), ('hit', 5, 260), ('wait', 700)]), ('三段の後に横走り', 1.6, 0, 1, [('hit', 5, 230), ('keys', 'd', 700), ('hit', 5, 230), ('keys', 'a', 700)]), ('三段の後に後ろ走り', 1.6, 0, 1, [('hit', 5, 230), ('keys', 's', 700), ('hit', 5, 150), ('keys', 's', 600)]), ('三段の途中でのけぞる', 1.6, 0, 1, [('hit', 3, 200), ('hurt',), ('wait', 500), ('hit', 4, 170), ('hurt',), ('wait', 600), ('hit', 3, 170)]), ('壁・柵へ走って三段', 12, 0, 1, [('go', 2600, False), ('hit', 6, 150), ('wait', 500), ('hit', 6, 260)]), ('走りながら連打', 5, 0, 1, [('runhit', 9, 170), ('wait', 600)])]
     for q, (name, d, deg, stun, acts) in enumerate(scenes):
         await ev(page, FOE+f'({d},{deg},{stun},{[180, 90, -90, 135, 0, -135, 45, 180][q % 8]})'); await page.wait_for_timeout(500); c0 = json.loads(await ev(page, 'JSON.stringify(__c)')); l0 = await ev(page, 'window.__ar6Live?__ar6Live.log().length:0')
         for a in acts:
             if a[0] == 'hit':
                 for _ in range(a[1]): await attack(); await page.wait_for_timeout(a[2])
+            elif a[0] == 'keys': await page.keyboard.down(a[1]); await page.wait_for_timeout(a[2]); await page.keyboard.up(a[1])
+            elif a[0] == 'hurt': await ev(page, 'hurtPlayer(8,P.x+Math.sin(P.facing),P.z+Math.cos(P.facing),2.5,null);0')
+            elif a[0] == 'runhit':
+                await page.keyboard.down('w')
+                for _ in range(a[1]): await attack(); await page.wait_for_timeout(a[2])
+                await page.keyboard.up('w')
             elif a[0] == 'wait': await page.wait_for_timeout(a[1])
             elif a[0] == 'go':
                 if a[2]: await page.keyboard.down('Shift')

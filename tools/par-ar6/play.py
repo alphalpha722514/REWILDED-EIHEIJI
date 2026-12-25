@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """AR-6（AR-4 の写し）：本編を画面のない Chromium で動かし、戦闘カメラを落ち着かせてから、第三段までの連続の攻撃を再生して測る・撮る部品。本編のファイルは変えない。
 開いたページごとに、始めの時刻・終わりの時刻・正式な検査の回数を docs/par/ar6/ledger.jsonl に書く。"""
-import base64, datetime, gzip, json, sys, time
+import base64, datetime, gzip, json, subprocess, sys, time
 from contextlib import asynccontextmanager
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
@@ -15,11 +15,12 @@ BASE = json.loads(read('tools/par-n3/poses.json'))['baseline']
 COUNT = "(()=>{ if(window.__ar6Count) return 0; window.__ar6Count={official:0}; const f=window.__meshCheck; window.__meshCheck=(...a)=>{ window.__ar6Count.official++; return f(...a); }; return 0; })()"
 table = lambda p: json.loads(gzip.decompress(Path(p).read_bytes()))
 now = lambda: datetime.datetime.now(datetime.timezone.utc).isoformat().replace('+00:00', 'Z')
+OPT5 = {'hand': {'torso': .12, 'arm': .1, 'head': .08, 'free': .12}, 'blendFix': 'slerp'}  # AR-5 の既定
 PRESS = {'late': [['N1', .10], ['N2', .32]], 'normal': [['N1', .10], ['N2', .20]], 'early': [['N1', .10], ['N2', .05]]}
 
 
 @asynccontextmanager
-async def game(browser, tool, screen='pc', scenario=None, settle=True, note='', extra=()):
+async def game(browser, tool, screen='pc', scenario=None, settle=True, note='', extra=(), live='ar6'):
     entry = {'tool': tool, 'note': note, 'environment': 'chromium', 'screen': screen, 'start': now(), 'officialPoints': 0}; errors = []
     ctx = await browser.new_context(service_workers='block', **SCREENS[screen]); page = None
     try:
@@ -30,8 +31,11 @@ async def game(browser, tool, screen='pc', scenario=None, settle=True, note='', 
         await ev(page, 'window.__ar6Camera=updateCamera;0'); await ev(page, ar1.scripts()+'\n;0')
         await ev(page, '__n3Capture.start('+json.dumps({'baseline': BASE, 'scenario': scenario or {'distance': 1.9, 'targetX': 0, 'follow': False}})+',60)')
         await ev(page, read('tools/qa/mesh-check.js')+'\n;0'); await ev(page, COUNT)
-        for s in ['tools/par-n3r/motion.js', 'tools/par-n3/measure.js', 'tools/par-ar1/probe.js', 'tools/par-ar6/api.js', 'tools/par-ar6/ki15.js', 'tools/par-ar6/live.js', 'tools/par-ar6/stage.js', *extra]:
-            await ev(page, read(s)+'\n;0')
+        # live='ar5'：前の候補（X・M・V）は、AR-5 の時の部品そのまま（名前だけ __ar6 に替える）で動かす。見た目・つなぎを今の部品で変えないため
+        old = {f'tools/par-ar6/{f}.js' for f in ('api', 'live', 'stage')} if live != 'ar6' else set(); git = lambda p: subprocess.run(['git', '-C', str(ROOT), 'show', f'{live}:{p}'], capture_output=True, text=True, check=True).stdout if live != 'ar5' else read(p)  # live にコミットの番号を渡すと、その時の部品を git から取り出して使う（直す前の部品で、試験が不具合を見つけられるかの確認）
+        for s in ['tools/par-n3r/motion.js', 'tools/par-n3/measure.js', 'tools/par-ar1/probe.js', 'tools/par-ar6/api.js', 'tools/par-ar6/ki15.js', 'tools/par-ar6/ki18.js', 'tools/par-ar6/live.js', 'tools/par-ar6/stage.js', *extra]:
+            if live != 'ar6' and s.endswith(('ki15.js', 'ki18.js')): continue
+            await ev(page, (git(s.replace('par-ar6', 'par-ar5')).replace('__ar5', '__ar6') if s in old else read(s))+'\n;0')
         if settle: entry['settle'] = await ev(page, '__ar6Stage.settle()')
         page.ar5 = entry; yield page
         entry['exit'] = 0

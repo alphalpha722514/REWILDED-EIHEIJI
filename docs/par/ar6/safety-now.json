@@ -1,0 +1,1067 @@
+[
+{
+"parts": "今の部品",
+"job": "向き 北 三段",
+"bad": [],
+"frames": 224,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 121,
+"hMin": 115.2,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "向き 北東 三段",
+"bad": [],
+"frames": 224,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 124,
+"hMin": 116.8,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "向き 東 三段",
+"bad": [],
+"frames": 224,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 124,
+"hMin": 115.3,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "向き 南東 三段",
+"bad": [],
+"frames": 224,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 122,
+"hMin": 116.6,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "向き 南 三段",
+"bad": [],
+"frames": 224,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 157,
+"hMin": 115.3,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "向き 南西 三段",
+"bad": [],
+"frames": 224,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 156,
+"hMin": 116.3,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "向き 西 三段",
+"bad": [],
+"frames": 224,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 157,
+"hMin": 115.3,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "向き 北西 三段",
+"bad": [],
+"frames": 224,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 155,
+"hMin": 115.9,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "途中で45°曲がる 第二段",
+"bad": [],
+"frames": 240,
+"ids": [
+"N1",
+"N2",
+"N3",
+"N1"
+],
+"drawnMin": 133,
+"hMin": 115.3,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "途中で90°曲がる 第二段",
+"bad": [],
+"frames": 236,
+"ids": [
+"N1",
+"N2",
+"N3",
+"N1"
+],
+"drawnMin": 138,
+"hMin": 116.1,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "途中で180°曲がる 第二段",
+"bad": [],
+"frames": 232,
+"ids": [
+"N1",
+"N2",
+"N3",
+"N1"
+],
+"drawnMin": 135,
+"hMin": 97.4,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "途中で-90°曲がる 第二段",
+"bad": [],
+"frames": 240,
+"ids": [
+"N1",
+"N2",
+"N3",
+"N1"
+],
+"drawnMin": 145,
+"hMin": 106.5,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "歩き→三段→止まる ふつう",
+"bad": [],
+"frames": 256,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 118,
+"hMin": 116,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "走り→三段→止まる ふつう",
+"bad": [],
+"frames": 264,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 126,
+"hMin": 116.1,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "走り→第三段の0.02秒で回避",
+"bad": [],
+"frames": 225,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 155,
+"hMin": 56,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "走り→第三段の0.02秒でのけぞり",
+"bad": [],
+"frames": 225,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 156,
+"hMin": 122.7,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "走り→第三段の0.02秒で持ち替え",
+"bad": [],
+"frames": 254,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 156,
+"hMin": 122.7,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "走り→第三段の0.02秒で持ち替えて攻撃",
+"bad": [],
+"frames": 269,
+"ids": [
+"N1",
+"N2",
+"N3",
+"S1"
+],
+"drawnMin": 154,
+"hMin": 122.7,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "走り→第三段の0.02秒で倒れてやり直し",
+"bad": [],
+"frames": 244,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 143,
+"hMin": 122.7,
+"deadN": 20,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "歩き→三段→止まる 敵なし",
+"bad": [],
+"frames": 252,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 199,
+"hMin": 120.4,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "走り→三段→止まる 空振り",
+"bad": [],
+"frames": 252,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 110,
+"hMin": 118.1,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "向き 北 三段→第一段",
+"bad": [],
+"frames": 240,
+"ids": [
+"N1",
+"N2",
+"N3",
+"N1"
+],
+"drawnMin": 131,
+"hMin": 115.2,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "向き 北東 三段→第一段",
+"bad": [],
+"frames": 240,
+"ids": [
+"N1",
+"N2",
+"N3",
+"N1"
+],
+"drawnMin": 133,
+"hMin": 116.9,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "向き 東 三段→第一段",
+"bad": [],
+"frames": 240,
+"ids": [
+"N1",
+"N2",
+"N3",
+"N1"
+],
+"drawnMin": 132,
+"hMin": 115.1,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "向き 南東 三段→第一段",
+"bad": [],
+"frames": 240,
+"ids": [
+"N1",
+"N2",
+"N3",
+"N1"
+],
+"drawnMin": 134,
+"hMin": 116.5,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "向き 南 三段→第一段",
+"bad": [],
+"frames": 240,
+"ids": [
+"N1",
+"N2",
+"N3",
+"N1"
+],
+"drawnMin": 155,
+"hMin": 115.1,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "向き 南西 三段→第一段",
+"bad": [],
+"frames": 240,
+"ids": [
+"N1",
+"N2",
+"N3",
+"N1"
+],
+"drawnMin": 155,
+"hMin": 115.8,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "向き 西 三段→第一段",
+"bad": [],
+"frames": 240,
+"ids": [
+"N1",
+"N2",
+"N3",
+"N1"
+],
+"drawnMin": 155,
+"hMin": 115.5,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "向き 北西 三段→第一段",
+"bad": [],
+"frames": 240,
+"ids": [
+"N1",
+"N2",
+"N3",
+"N1"
+],
+"drawnMin": 157,
+"hMin": 115.3,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "途中で45°曲がる 第三段",
+"bad": [],
+"frames": 240,
+"ids": [
+"N1",
+"N2",
+"N3",
+"N1"
+],
+"drawnMin": 134,
+"hMin": 116.3,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "途中で90°曲がる 第三段",
+"bad": [],
+"frames": 236,
+"ids": [
+"N1",
+"N2",
+"N3",
+"N1"
+],
+"drawnMin": 143,
+"hMin": 122.5,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "途中で180°曲がる 第三段",
+"bad": [],
+"frames": 232,
+"ids": [
+"N1",
+"N2",
+"N3",
+"N1"
+],
+"drawnMin": 140,
+"hMin": 108.3,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "途中で-90°曲がる 第三段",
+"bad": [],
+"frames": 236,
+"ids": [
+"N1",
+"N2",
+"N3",
+"N1"
+],
+"drawnMin": 136,
+"hMin": 111,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "歩き→三段→止まる 早押し",
+"bad": [],
+"frames": 245,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 118,
+"hMin": 109.9,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "走り→三段→止まる 早押し",
+"bad": [],
+"frames": 253,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 129,
+"hMin": 114.8,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "走り→第三段の0.16秒で回避",
+"bad": [],
+"frames": 237,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 156,
+"hMin": 55.9,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "走り→第三段の0.16秒でのけぞり",
+"bad": [],
+"frames": 237,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 156,
+"hMin": 117.4,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "走り→第三段の0.16秒で持ち替え",
+"bad": [],
+"frames": 254,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 155,
+"hMin": 117.4,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "走り→第三段の0.16秒で持ち替えて攻撃",
+"bad": [],
+"frames": 269,
+"ids": [
+"N1",
+"N2",
+"N3",
+"S1"
+],
+"drawnMin": 156,
+"hMin": 117.4,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "走り→第三段の0.16秒で倒れてやり直し",
+"bad": [],
+"frames": 256,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 147,
+"hMin": 117.4,
+"deadN": 20,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "歩き→三段→止まる 空振り",
+"bad": [],
+"frames": 252,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 168,
+"hMin": 118.8,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "向き 北 走りから",
+"bad": [],
+"frames": 250,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 118,
+"hMin": 119,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "向き 北東 走りから",
+"bad": [],
+"frames": 250,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 110,
+"hMin": 119,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "向き 東 走りから",
+"bad": [],
+"frames": 250,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 112,
+"hMin": 119,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "向き 南東 走りから",
+"bad": [],
+"frames": 250,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 119,
+"hMin": 119,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "向き 南 走りから",
+"bad": [],
+"frames": 250,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 150,
+"hMin": 119,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "向き 南西 走りから",
+"bad": [],
+"frames": 250,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 150,
+"hMin": 119,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "向き 西 走りから",
+"bad": [],
+"frames": 250,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 152,
+"hMin": 119,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "向き 北西 走りから",
+"bad": [],
+"frames": 250,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 150,
+"hMin": 119,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "途中で45°曲がる 次の第一段",
+"bad": [],
+"frames": 240,
+"ids": [
+"N1",
+"N2",
+"N3",
+"N1"
+],
+"drawnMin": 132,
+"hMin": 115.2,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "途中で90°曲がる 次の第一段",
+"bad": [],
+"frames": 236,
+"ids": [
+"N1",
+"N2",
+"N3",
+"N1"
+],
+"drawnMin": 138,
+"hMin": 112.4,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "途中で180°曲がる 次の第一段",
+"bad": [],
+"frames": 236,
+"ids": [
+"N1",
+"N2",
+"N3",
+"N1"
+],
+"drawnMin": 149,
+"hMin": 107,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "途中で-90°曲がる 次の第一段",
+"bad": [],
+"frames": 236,
+"ids": [
+"N1",
+"N2",
+"N3",
+"N1"
+],
+"drawnMin": 150,
+"hMin": 109.7,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "歩き→三段→止まる 連携",
+"bad": [],
+"frames": 272,
+"ids": [
+"N1",
+"N2",
+"N3",
+"N1"
+],
+"drawnMin": 117,
+"hMin": 116.2,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "走り→三段→止まる 連携",
+"bad": [],
+"frames": 280,
+"ids": [
+"N1",
+"N2",
+"N3",
+"N1"
+],
+"drawnMin": 125,
+"hMin": 116.1,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "走り→第三段の0.32秒で回避",
+"bad": [],
+"frames": 247,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 157,
+"hMin": 56.1,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "走り→第三段の0.32秒でのけぞり",
+"bad": [],
+"frames": 247,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 155,
+"hMin": 117.4,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "走り→第三段の0.32秒で持ち替え",
+"bad": [],
+"frames": 254,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 156,
+"hMin": 117.4,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "走り→第三段の0.32秒で持ち替えて攻撃",
+"bad": [],
+"frames": 272,
+"ids": [
+"N1",
+"N2",
+"N3",
+"S1"
+],
+"drawnMin": 156,
+"hMin": 117.4,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "走り→第三段の0.32秒で倒れてやり直し",
+"bad": [],
+"frames": 266,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 143,
+"hMin": 117.4,
+"deadN": 20,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+},
+{
+"parts": "今の部品",
+"job": "走り→三段→止まる 敵なし",
+"bad": [],
+"frames": 252,
+"ids": [
+"N1",
+"N2",
+"N3"
+],
+"drawnMin": 166,
+"hMin": 123.9,
+"moved": 2.18,
+"canAttack": true,
+"idle": true,
+"ok": true
+}
+]
