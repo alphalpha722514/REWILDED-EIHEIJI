@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""AR-6：film.py の映像を、4案（旧N3・M・V・X）で横に並べた比較動画と一覧の画像にする。等速（60コマ/秒）を2回、続けて 1/4 の低速。
+"""AR-6：film.py の映像を、4つ（旧・M・X・Y）で横に並べた比較動画と一覧の画像にする。等速（60コマ/秒）を2回、続けて 1/4 の低速。
 使い方：python3 -B tools/par-ar6/compare.py 映像のフォルダ 出力フォルダ 組=視点[:幅x高さ] …   例：all=game:640x360 phone=game:300x650"""
 import glob, json, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 src, out = Path(sys.argv[1]), Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
-NAMES = [('old', '旧 第三段'), ('M', 'M（AR-4 の基準）'), ('V', 'V（AR-4 の比較案）'), ('X', 'X（AR-6 の改良候補）')]
+NAMES = [('old', '旧 第三段（今の本編）'), ('M', 'M（AR-4 の基準）'), ('X', 'X（前の候補 AR-5）'), ('Y', 'Y（新しい候補 AR-6）')]
 fonts = [f for f in glob.glob('/usr/share/fonts/**/*.[to]t[cf]', recursive=True) if any(k in f.lower() for k in ('cjk', 'ipa', 'gothic', 'jp'))]; F = ImageFont.truetype(sorted(fonts)[0], 15) if fonts else None
 def clock(r): return f"第{'一二三'[int(r['id'][1])-1]}段 {r['t']:.3f}秒" if r['id'] else (f"戻り {r['lt']:.3f}秒" if r.get('lt') else '攻撃の後')
 def load(d, view, i): # game+ は、画面全体（game）の主人公のまわりだけを切り出した拡大

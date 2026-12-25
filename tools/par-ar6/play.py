@@ -32,10 +32,11 @@ async def game(browser, tool, screen='pc', scenario=None, settle=True, note='', 
         await ev(page, '__n3Capture.start('+json.dumps({'baseline': BASE, 'scenario': scenario or {'distance': 1.9, 'targetX': 0, 'follow': False}})+',60)')
         await ev(page, read('tools/qa/mesh-check.js')+'\n;0'); await ev(page, COUNT)
         # live='ar5'：前の候補（X・M・V）は、AR-5 の時の部品そのまま（名前だけ __ar6 に替える）で動かす。見た目・つなぎを今の部品で変えないため
-        old = {f'tools/par-ar6/{f}.js' for f in ('api', 'live', 'stage')} if live != 'ar6' else set(); git = lambda p: subprocess.run(['git', '-C', str(ROOT), 'show', f'{live}:{p}'], capture_output=True, text=True, check=True).stdout if live != 'ar5' else read(p)  # live にコミットの番号を渡すと、その時の部品を git から取り出して使う（直す前の部品で、試験が不具合を見つけられるかの確認）
+        mid = live.endswith(':ar6')  # 'コミット:ar6'＝その時の par-ar6 の部品
+        old = {f'tools/par-ar6/{f}.js' for f in (('api', 'ki15', 'ki18', 'live', 'stage') if mid else ('api', 'live', 'stage'))} if live != 'ar6' else set(); git = lambda p: subprocess.run(['git', '-C', str(ROOT), 'show', f"{live.split(':')[0]}:{p}"], capture_output=True, text=True, check=True).stdout if live != 'ar5' else read(p)  # live にコミットの番号を渡すと、その時の部品を git から取り出して使う（直す前の部品で、試験が不具合を見つけられるかの確認）
         for s in ['tools/par-n3r/motion.js', 'tools/par-n3/measure.js', 'tools/par-ar1/probe.js', 'tools/par-ar6/api.js', 'tools/par-ar6/ki15.js', 'tools/par-ar6/ki18.js', 'tools/par-ar6/live.js', 'tools/par-ar6/stage.js', *extra]:
-            if live != 'ar6' and s.endswith(('ki15.js', 'ki18.js')): continue
-            await ev(page, (git(s.replace('par-ar6', 'par-ar5')).replace('__ar5', '__ar6') if s in old else read(s))+'\n;0')
+            if live != 'ar6' and not mid and s.endswith(('ki15.js', 'ki18.js')): continue
+            await ev(page, (git(s if mid else s.replace('par-ar6', 'par-ar5')).replace('__ar5', '__ar6') if s in old else read(s))+'\n;0')
         if settle: entry['settle'] = await ev(page, '__ar6Stage.settle()')
         page.ar5 = entry; yield page
         entry['exit'] = 0

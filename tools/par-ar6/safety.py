@@ -16,13 +16,22 @@ for nm, mag in (('歩き', .5), ('走り', 1)):
 for nm, a in (('回避', 'dodge'), ('のけぞり', 'hurt'), ('持ち替え', 'swap'), ('持ち替えて攻撃', 'swapAttack'), ('倒れてやり直し', 'die')):
     for t in (.02, .16, .32): JOBS[f'走り→第三段の{t}秒で{nm}'] = {'dir': -120, 'press': LATE, 'pre': [1, 30], 'act': {'at': 'N3', 't': t, 'do': a}}
 for nm, mag in (('歩き', .5), ('走り', 1)): JOBS[f'{nm}→三段→止まる 敵なし'] = {'dir': 150, 'press': LATE, 'pre': [mag, 40], 'foe': 0}; JOBS[f'{nm}→三段→止まる 空振り'] = {'dir': 150, 'press': LATE, 'pre': [mag, 40], 'foe': 7}
-BUG = {'向きの反転（a478031 の部品）': 'a478031', '体が消える（e5e11cb の部品）': 'e5e11cb'}
+for n, d in (('北', 0), ('東', 90), ('南', 180)):
+    JOBS[f'第一段→走り {n}'] = {'dir': 0, 'press': [], 'after': [1, d*3.14159265/180, 1]}; JOBS[f'三段→走り {n}'] = {'dir': 0, 'press': LATE, 'after': [1, d*3.14159265/180, 3]}
+    for nm, mag, f in (('歩いて', .45, 6), ('走って', 1, 6), ('走って', 1, 16)): JOBS[f'第二段→{nm}{f}コマ（{n}）→第三段'] = {'dir': 30, 'press': [['N1', .10]], 'gap': [mag, d*3.14159265/180, f]}
+PICK = ('向き 南 三段', '向き 東 三段', '途中で180°曲がる 第三段', '歩き→三段→止まる ふつう', '歩き→三段→止まる 早押し', '歩き→三段→止まる 空振り')
+PICK2 = ('第一段→走り 北', '三段→走り 南', '第二段→走って6コマ（東）→第三段', '第二段→歩いて6コマ（北）→第三段', '向き 東 三段')
+# わざと壊した部品（今の部品へ1行足す）。試験が見つけられるかを確かめる
+WRAP = "(()=>{ const f=animatePlayer; animatePlayer=(...x)=>{ f(...x); const a=P.atk; if(a&&a.id==='N3'&&a.t>.1&&a.t<.2){ %s } }; })();0"
+BROKEN = {'体が1.2mずれる': "pm.g.position.x+=1.2; pm.g.updateMatrixWorld(true);", '鉈が手から1m離れる': "weaponMesh.position.y+=1; weaponMesh.updateMatrixWorld(true);", '上体の骨の大きさ0': "pm.skin.skeleton.bones[1].scale.setScalar(0); setTimeout(()=>0);", '脚の骨の大きさ0': "pm.legs.forEach(l=>l.scale.setScalar(0));", '1コマだけ体を隠す': "if(a.t<.12) pm.g.visible=false;", '骨の数値の破損': "pm.skin.skeleton.bones[2].quaternion.x=NaN;"}
+BUG = {'向きの反転（a478031 の部品）': 'a478031', '体が消える（e5e11cb の部品）': 'e5e11cb', '足首の裏返り・旧第三段への置き換わり（64c2c16 の部品）': '64c2c16:ar6'}
 
 
-async def part(b, label, commit, tab, jobs):
+async def part(b, label, commit, tab, jobs, broken=None):
     out = []
     async with game(b, 'safety', 'pc', note=f'{label} {len(jobs)}場面', extra=('tools/par-ar6/safety.js',), live=commit or 'ar6') as page:
-        await page.evaluate('t=>{window.__ar6Table=t}', table(tab)); await ev(page, '__ar6Live.set(window.__ar6Table,'+json.dumps(OPT5 if commit else {'hand': OPT5['hand'], 'ki15': 'ar6'})+');0')
+        await page.evaluate('t=>{window.__ar6Table=t}', table(tab)); await ev(page, '__ar6Live.set(window.__ar6Table,'+json.dumps(OPT5 if commit and not commit.endswith(':ar6') else {'hand': OPT5['hand'], 'ki15': 'ar6'})+');0')
+        if broken: await ev(page, WRAP % broken)
         home = json.loads(await ev(page, 'JSON.stringify([P.x,P.z])'))
         for n, J in jobs: out.append({'parts': label, 'job': n, **await ev(page, f"__safe.run({json.dumps({**J, 'home': home, 'pixels': int(O.get('pixels', 8))})})")})
     return out
@@ -34,7 +43,12 @@ async def main():
     async with async_playwright() as pw:
         b = await pw.chromium.launch(args=ARGS, chromium_sandbox=False); T = []
         if only != 'bugs': T += [part(b, '今の部品', None, A[0], L[i::3]) for i in range(3)]
-        if only != 'now': T += [part(b, n, c, A[1], [(k, J) for k, J in L if k in ('向き 南 三段', '向き 東 三段', '途中で180°曲がる 第三段', '歩き→三段→止まる ふつう', '歩き→三段→止まる 早押し', '歩き→三段→止まる 空振り')]) for n, c in BUG.items()]
+        if only != 'now': T += [part(b, n, c, A[0] if c.endswith(':ar6') else A[1], [(k, J) for k, J in L if k in (PICK2 if c.endswith(':ar6') else PICK)]) for n, c in BUG.items()]
+        if only != 'now': T += [part(b, 'わざと壊す：'+n, None, A[0], [(k, J) for k, J in L if k == '向き 東 三段'], x) for n, x in list(BROKEN.items())]
+        sem = asyncio.Semaphore(3)
+        async def lim(c):
+            async with sem: return await c
+        T = [lim(c) for c in T]
         r = [x for y in await asyncio.gather(*T) for x in y]; await b.close()
     Path(A[2]).write_text(json.dumps(r, ensure_ascii=False, indent=0)); bad = 0
     for p in dict.fromkeys(x['parts'] for x in r):
