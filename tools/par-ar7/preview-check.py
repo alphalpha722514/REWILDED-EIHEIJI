@@ -41,8 +41,8 @@ async def one(b, src, screen, out):
         ok(await ev(page, '__ar7Switch.pending()') == 0, who+'：切り替えが終わらない'); await pause(True); await use('ar7Foe'); await pause(False); await page.wait_for_timeout(400); p1 = await ev(page, pos); ok(p0 == p1, f'{who}：出し直した敵が同じ場所でない {p0[:90]} → {p1[:90]}')
     # 追加の切り替えを全部入れて戦う → 途中で候補を替える → 敵を替える
     await pause(True)
-    for i in ('ar7_fx_true', 'ar7_stop_true', 'ar7_bal_B', 'ar7_ki18_art'): await use(i)
-    R['追加の切り替え'] = await page.evaluate("()=>document.getElementById('ar7Now').textContent"); await page.screenshot(path=f'{out}/{screen}-extra.jpg', type='jpeg', quality=85); await pause(False); await fight('演出・停止・集団B・帯'); R['演出の設定'] = await ev(page, 'JSON.stringify([__ar7Fx.opt(),__ki18.mode()])'); ok('"fx":true' in R['演出の設定'] and '"art"' in R['演出の設定'], '追加の切り替えが効いていない')
+    for i in ('ar7_ki15_false', 'ar7_fx_true', 'ar7_stop_true', 'ar7_bal_B', 'ar7_ki18_art'): await use(i)
+    R['追加の切り替え'] = await page.evaluate("()=>document.getElementById('ar7Now').textContent"); await page.screenshot(path=f'{out}/{screen}-extra.jpg', type='jpeg', quality=85); await pause(False); await fight('演出・停止・集団B・帯'); R['演出の設定'] = await ev(page, 'JSON.stringify([__ar7Fx.opt(),__ki18.mode(),__ki15.mode?.()])'); ok('"fx":true' in R['演出の設定'] and '"art"' in R['演出の設定'], '追加の切り替えが効いていない')
     for who in ('Y', 'old', 'Z'):  # 攻撃の途中で一時停止して替える
         for _ in range(4): await hit(); await page.wait_for_timeout(150)
         await pause(True); mid = await ev(page, 'P.atk?.id||null'); await use('ar7_n3_'+who); await pause(False); await page.wait_for_timeout(1500); ok(await ev(page, '__ar7Switch.pending()') == 0, '途中の切り替えが終わらない'); await fight('途中で切り替え→'+who+'（'+str(mid)+'）', 5)
