@@ -1,0 +1,8 @@
+// AR-7：本編の効果音の関数をそのまま呼んで、音を波形として書き出す（AC と master を、書き出し用の OfflineAudioContext に差し替える。時計は、進めたコマの実時間）。BGM・環境音は入らない。
+window.__ar7Sound=(()=>{ "use strict"; let off=null, clock=0, keep=null; const RATE=44100;
+  return {begin(sec){ keep=[AC,master]; off=new OfflineAudioContext(1,Math.ceil(sec*RATE),RATE); clock=0; AC=new Proxy(off,{get(t,k){ if(k==='currentTime') return clock; if(k==='state') return 'running'; const v=t[k]; return typeof v==='function'?v.bind(t):v; }}); master=off.createGain(); master.gain.value=.6; master.connect(off.destination); },
+    at(t){ clock=t; },
+    async end(from=0,to=1e9){ const b=await off.startRendering(), d=b.getChannelData(0); [AC,master]=keep; off=null; const a=Math.floor(Math.max(0,from)*RATE), z=Math.min(d.length,Math.ceil(to*RATE)); let pk=0, e=0, lo=0, hi=0, l=0, hot=0; const k=1-Math.exp(-2*Math.PI*250/RATE); for(let i=a;i<z;i++){ const v=d[i]; pk=Math.max(pk,Math.abs(v)); if(Math.abs(v)>=.999) hot++; e+=v*v; l+=k*(v-l); lo+=l*l; hi+=(v-l)*(v-l); }
+      const w=new DataView(new ArrayBuffer(44+d.length*2)), s=(o,x)=>[...x].forEach((c,i)=>w.setUint8(o+i,c.charCodeAt(0))); s(0,'RIFF'); w.setUint32(4,36+d.length*2,true); s(8,'WAVEfmt '); w.setUint32(16,16,true); w.setUint16(20,1,true); w.setUint16(22,1,true); w.setUint32(24,RATE,true); w.setUint32(28,RATE*2,true); w.setUint16(32,2,true); w.setUint16(34,16,true); s(36,'data'); w.setUint32(40,d.length*2,true); for(let i=0;i<d.length;i++) w.setInt16(44+i*2,Math.max(-1,Math.min(1,d[i]))*32767,true); let str=''; const u=new Uint8Array(w.buffer); for(let i=0;i<u.length;i+=8192) str+=String.fromCharCode(...u.subarray(i,i+8192));
+      return {wav:btoa(str),peak:+pk.toFixed(3),clip:hot,energy:+e.toFixed(2),low:+(lo/Math.max(1e-9,lo+hi)).toFixed(3)}; }};
+})();

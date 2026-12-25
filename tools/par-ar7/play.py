@@ -37,7 +37,7 @@ async def game(browser, tool, screen='pc', scenario=None, settle=True, note='', 
         else:
             com, gen = (None, live) if live in ('ar5', 'ar6') else (live.split(':')[0], live.split(':')[1] if ':' in live else 'ar5'); parts = ('api', 'live', 'stage') if gen == 'ar5' else parts
             def src(f): p = f'tools/par-{gen}/{f}.js'; t = read(p) if not com else subprocess.run(['git', '-C', str(ROOT), 'show', f'{com}:{p}'], capture_output=True, text=True, check=True).stdout; return t.replace(f'__{gen}', '__ar7')
-        if live == 'now': parts = ('api', 'ki15', 'ki18', *[f for f in ('ki19', 'live', 'next', 'fx') if (HERE/f'{f}.js').exists()], 'stage')
+        if live == 'now': parts = ('api', 'ki15', 'ki18', *[f for f in ('ki19', 'live', 'next', 'fx', 'switch') if (HERE/f'{f}.js').exists()], 'stage')
         for s in ['tools/par-n3r/motion.js', 'tools/par-n3/measure.js', 'tools/par-ar1/probe.js']: await ev(page, read(s)+'\n;0')
         for f in parts: await ev(page, src(f)+'\n;0')
         for s in extra: await ev(page, read(s)+'\n;0')

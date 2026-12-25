@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """AR-7：重大な欠陥2件（体の向きの反転・体が消える）の再発防止テスト。直す前の部品（AR-5 の途中のコミット）では不合格に、今の部品では全部合格になることを確かめる。
-使い方：python3 -B tools/par-ar7/safety.py 今の表.json.gz Xの表.json.gz 出力.json [--only=now|bugs] [--broken=わざと壊す物の名前の一部] [--pixels=8]"""
+使い方：python3 -B tools/par-ar7/safety.py 今の表.json.gz Yの表.json.gz 出力.json Xの表.json.gz [--only=now|bugs] [--broken=わざと壊す物の名前の一部] [--pixels=8] [--job=場面の名前の一部,…]"""
 import asyncio
 from play import *
 A = [a for a in sys.argv[1:] if not a.startswith('--')]; O = dict(a[2:].split('=', 1) for a in sys.argv[1:] if a.startswith('--'))
@@ -19,6 +19,11 @@ for nm, mag in (('歩き', .5), ('走り', 1)): JOBS[f'{nm}→三段→止まる
 for n, d in (('北', 0), ('東', 90), ('南', 180)):
     JOBS[f'第一段→走り {n}'] = {'dir': 0, 'press': [], 'after': [1, d*3.14159265/180, 1]}; JOBS[f'三段→走り {n}'] = {'dir': 0, 'press': LATE, 'after': [1, d*3.14159265/180, 3]}
     for nm, mag, f in (('歩いて', .45, 6), ('走って', 1, 6), ('走って', 1, 16)): JOBS[f'第二段→{nm}{f}コマ（{n}）→第三段'] = {'dir': 30, 'press': [['N1', .10]], 'gap': [mag, d*3.14159265/180, f]}
+for nm, a in (('強攻撃', 'heavy'), ('反撃', 'counter')):
+    for t in (.10, .30, .44): JOBS[f'第三段の{t}秒で{nm}'] = {'dir': 30, 'press': LATE, 'act': {'at': 'N3', 't': t, 'do': a}}
+for nm, to in (('Y', 'Y'), ('旧第三段', None)):
+    for t in (.02, .16, .32): JOBS[f'第三段の{t}秒で候補を{nm}へ切り替え'] = {'dir': 75, 'press': LATE, 'act': {'at': 'N3', 't': t, 'do': 'cand', 'to': to}}
+PICK3 = ('第三段の0.3秒で強攻撃', '第三段の0.3秒で反撃')
 PICK = ('向き 南 三段', '向き 東 三段', '途中で180°曲がる 第三段', '歩き→三段→止まる ふつう', '歩き→三段→止まる 早押し', '歩き→三段→止まる 空振り')
 PICK2 = ('第一段→走り 北', '三段→走り 南', '第二段→走って6コマ（東）→第三段', '第二段→歩いて6コマ（北）→第三段', '向き 東 三段')
 # わざと壊した部品（今の部品へ1行足す）。試験が見つけられるかを確かめる
@@ -30,7 +35,8 @@ BUG = {'向きの反転（a478031 の部品）': 'a478031', '体が消える（e
 async def part(b, label, commit, tab, jobs, broken=None):
     out = []
     async with game(b, 'safety', 'pc', note=f'{label} {len(jobs)}場面', extra=('tools/par-ar7/safety.js',), live=commit or 'now') as page:
-        await page.evaluate('t=>{window.__ar7Table=t}', table(tab)); await ev(page, '__ar7Live.set(window.__ar7Table,'+json.dumps(OPT5 if commit and not commit.endswith(':ar6') else {'hand': OPT5['hand'], 'ki15': 'ar6'})+');0')
+        await page.evaluate('t=>{window.__ar7Table=t}', table(tab)); await ev(page, 'window.__ar7Opt='+json.dumps(OPT5 if commit and not commit.endswith(':ar6') else {'hand': OPT5['hand'], 'ki15': 'ar6', 'next': 'off' if label.startswith('次の技のつなぎなし') else 'all'})+';__ar7Live.set(window.__ar7Table,window.__ar7Opt);0')
+        if not commit: await page.evaluate('t=>{window.__ar7Tables=t}', {'Y': table(A[1])})
         if broken: await ev(page, WRAP % broken)
         home = json.loads(await ev(page, 'JSON.stringify([P.x,P.z])'))
         for n, J in jobs: out.append({'parts': label, 'job': n, **await ev(page, f"__safe.run({json.dumps({**J, 'home': home, 'pixels': int(O.get('pixels', 8))})})")})
@@ -39,11 +45,12 @@ async def part(b, label, commit, tab, jobs, broken=None):
 
 async def main():
     from playwright.async_api import async_playwright
-    L = list(JOBS.items()); only = O.get('only')
+    L = [(k, v) for k, v in JOBS.items() if any(q in k for q in O.get('job', '').split(','))]; only = O.get('only')
     async with async_playwright() as pw:
         b = await pw.chromium.launch(args=ARGS, chromium_sandbox=False); T = []
         if only != 'bugs': T += [part(b, '今の部品', None, A[0], L[i::3]) for i in range(3)]
-        if only != 'now' and 'broken' not in O: T += [part(b, n, c, A[0] if c.endswith(':ar6') else A[1], [(k, J) for k, J in L if k in (PICK2 if c.endswith(':ar6') else PICK)]) for n, c in BUG.items()]
+        if only != 'now' and 'broken' not in O: T += [part(b, n, c, A[0] if c.endswith(':ar6') else A[3], [(k, J) for k, J in L if k in (PICK2 if c.endswith(':ar6') else PICK)]) for n, c in BUG.items()]
+        if only != 'now' and 'broken' not in O: T += [part(b, '次の技のつなぎなし（AR-6 までの状態）', None, A[0], [(k, J) for k, J in L if k in PICK3])]
         if only != 'now': T += [part(b, 'わざと壊す：'+n, None, A[0], [(k, J) for k, J in L if k == '向き 東 三段'], x) for n, x in BROKEN.items() if O.get('broken', '') in n]
         sem = asyncio.Semaphore(3)
         async def lim(c):
