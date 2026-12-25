@@ -9,7 +9,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 122,
+"drawnMin": 130,
 "hMin": 112.6,
 "moved": 2.18,
 "canAttack": true,
@@ -35,7 +35,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 123,
+"drawnMin": 131,
 "hMin": 114.3,
 "moved": 2.18,
 "canAttack": true,
@@ -61,7 +61,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 123,
+"drawnMin": 127,
 "hMin": 112.6,
 "moved": 2.18,
 "canAttack": true,
@@ -87,7 +87,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 122,
+"drawnMin": 130,
 "hMin": 114.1,
 "moved": 2.18,
 "canAttack": true,
@@ -113,7 +113,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 171,
+"drawnMin": 157,
 "hMin": 112.6,
 "moved": 2.18,
 "canAttack": true,
@@ -139,7 +139,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 169,
+"drawnMin": 152,
 "hMin": 113.8,
 "moved": 2.18,
 "canAttack": true,
@@ -165,7 +165,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 171,
+"drawnMin": 158,
 "hMin": 112.6,
 "moved": 2.18,
 "canAttack": true,
@@ -191,7 +191,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 167,
+"drawnMin": 155,
 "hMin": 113.4,
 "moved": 2.18,
 "canAttack": true,
@@ -218,7 +218,7 @@
 "N3",
 "N1"
 ],
-"drawnMin": 128,
+"drawnMin": 130,
 "hMin": 112.7,
 "moved": 2.18,
 "canAttack": true,
@@ -272,7 +272,7 @@
 "N3",
 "N1"
 ],
-"drawnMin": 135,
+"drawnMin": 130,
 "hMin": 97.4,
 "moved": 2.18,
 "canAttack": true,
@@ -299,7 +299,7 @@
 "N3",
 "N1"
 ],
-"drawnMin": 135,
+"drawnMin": 137,
 "hMin": 106.5,
 "moved": 2.18,
 "canAttack": true,
@@ -325,7 +325,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 118,
+"drawnMin": 105,
 "hMin": 113.7,
 "moved": 2.18,
 "canAttack": true,
@@ -351,7 +351,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 112,
+"drawnMin": 91,
 "hMin": 113.5,
 "moved": 2.18,
 "canAttack": true,
@@ -377,7 +377,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 77,
+"drawnMin": 129,
 "hMin": 56,
 "moved": 2.18,
 "canAttack": true,
@@ -403,7 +403,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 157,
+"drawnMin": 151,
 "hMin": 120.7,
 "moved": 2.18,
 "canAttack": true,
@@ -429,7 +429,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 154,
+"drawnMin": 150,
 "hMin": 120.7,
 "moved": 2.18,
 "canAttack": true,
@@ -482,7 +482,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 134,
+"drawnMin": 140,
 "hMin": 120.7,
 "deadN": 20,
 "moved": 2.18,
@@ -509,7 +509,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 190,
+"drawnMin": 186,
 "hMin": 117.2,
 "moved": 2.18,
 "canAttack": true,
@@ -535,7 +535,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 110,
+"drawnMin": 121,
 "hMin": 115.6,
 "moved": 2.18,
 "canAttack": true,
@@ -561,7 +561,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 122,
+"drawnMin": 130,
 "hMin": 119.1,
 "moved": 2.18,
 "canAttack": true,
@@ -585,7 +585,7 @@
 "ids": [
 "N1"
 ],
-"drawnMin": 147,
+"drawnMin": 146,
 "hMin": 110,
 "moved": 2.48,
 "canAttack": true,
@@ -611,7 +611,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 120,
+"drawnMin": 132,
 "hMin": 120.8,
 "moved": 2.18,
 "canAttack": true,
@@ -637,7 +637,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 157,
+"drawnMin": 150,
 "hMin": 112.5,
 "moved": 2.48,
 "canAttack": true,
@@ -663,7 +663,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 133,
+"drawnMin": 124,
 "hMin": 116,
 "moved": 2.18,
 "canAttack": true,
@@ -690,7 +690,7 @@
 "N3",
 "NH0"
 ],
-"drawnMin": 92,
+"drawnMin": 100,
 "hMin": 112.5,
 "next": 8,
 "moved": 2.18,
@@ -718,7 +718,7 @@
 "N3",
 "NC"
 ],
-"drawnMin": 104,
+"drawnMin": 102,
 "hMin": 112.7,
 "next": 15.5,
 "moved": 2.18,
@@ -745,7 +745,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 124,
+"drawnMin": 133,
 "hMin": 114.4,
 "asked": true,
 "moved": 2.18,
@@ -773,7 +773,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 123,
+"drawnMin": 129,
 "hMin": 112.6,
 "asked": true,
 "moved": 2.18,
@@ -802,7 +802,7 @@
 "N3",
 "N1"
 ],
-"drawnMin": 130,
+"drawnMin": 127,
 "hMin": 112.6,
 "moved": 2.18,
 "canAttack": true,
@@ -829,7 +829,7 @@
 "N3",
 "N1"
 ],
-"drawnMin": 131,
+"drawnMin": 127,
 "hMin": 114.5,
 "moved": 2.18,
 "canAttack": true,
@@ -856,7 +856,7 @@
 "N3",
 "N1"
 ],
-"drawnMin": 129,
+"drawnMin": 128,
 "hMin": 112.5,
 "moved": 2.18,
 "canAttack": true,
@@ -883,7 +883,7 @@
 "N3",
 "N1"
 ],
-"drawnMin": 134,
+"drawnMin": 129,
 "hMin": 114,
 "moved": 2.18,
 "canAttack": true,
@@ -910,7 +910,7 @@
 "N3",
 "N1"
 ],
-"drawnMin": 165,
+"drawnMin": 155,
 "hMin": 112.4,
 "moved": 2.18,
 "canAttack": true,
@@ -937,7 +937,7 @@
 "N3",
 "N1"
 ],
-"drawnMin": 166,
+"drawnMin": 157,
 "hMin": 113.2,
 "moved": 2.18,
 "canAttack": true,
@@ -964,7 +964,7 @@
 "N3",
 "N1"
 ],
-"drawnMin": 167,
+"drawnMin": 157,
 "hMin": 112.9,
 "moved": 2.18,
 "canAttack": true,
@@ -991,7 +991,7 @@
 "N3",
 "N1"
 ],
-"drawnMin": 172,
+"drawnMin": 158,
 "hMin": 112.6,
 "moved": 2.18,
 "canAttack": true,
@@ -1072,7 +1072,7 @@
 "N3",
 "N1"
 ],
-"drawnMin": 133,
+"drawnMin": 135,
 "hMin": 108.3,
 "moved": 2.18,
 "canAttack": true,
@@ -1099,7 +1099,7 @@
 "N3",
 "N1"
 ],
-"drawnMin": 124,
+"drawnMin": 123,
 "hMin": 110,
 "moved": 2.18,
 "canAttack": true,
@@ -1125,7 +1125,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 118,
+"drawnMin": 123,
 "hMin": 109.2,
 "moved": 2.18,
 "canAttack": true,
@@ -1151,7 +1151,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 110,
+"drawnMin": 91,
 "hMin": 115.3,
 "moved": 2.18,
 "canAttack": true,
@@ -1203,7 +1203,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 156,
+"drawnMin": 151,
 "hMin": 114.9,
 "moved": 2.18,
 "canAttack": true,
@@ -1229,7 +1229,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 153,
+"drawnMin": 151,
 "hMin": 114.9,
 "moved": 2.18,
 "canAttack": true,
@@ -1309,7 +1309,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 168,
+"drawnMin": 154,
 "hMin": 116.1,
 "moved": 2.18,
 "canAttack": true,
@@ -1333,7 +1333,7 @@
 "ids": [
 "N1"
 ],
-"drawnMin": 126,
+"drawnMin": 124,
 "hMin": 127.6,
 "moved": 2.48,
 "canAttack": true,
@@ -1359,7 +1359,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 121,
+"drawnMin": 129,
 "hMin": 119.7,
 "moved": 2.18,
 "canAttack": true,
@@ -1385,7 +1385,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 146,
+"drawnMin": 142,
 "hMin": 108.2,
 "moved": 2.48,
 "canAttack": true,
@@ -1411,7 +1411,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 135,
+"drawnMin": 121,
 "hMin": 124.2,
 "moved": 2.18,
 "canAttack": true,
@@ -1437,7 +1437,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 120,
+"drawnMin": 128,
 "hMin": 120.5,
 "moved": 2.18,
 "canAttack": true,
@@ -1492,9 +1492,9 @@
 "N3",
 "NC"
 ],
-"drawnMin": 97,
+"drawnMin": 100,
 "hMin": 114.3,
-"next": 27.3,
+"next": 30.4,
 "moved": 2.18,
 "canAttack": true,
 "idle": true,
@@ -1519,7 +1519,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 122,
+"drawnMin": 132,
 "hMin": 112.4,
 "asked": true,
 "moved": 2.18,
@@ -1547,7 +1547,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 122,
+"drawnMin": 133,
 "hMin": 113.7,
 "asked": true,
 "moved": 2.18,
@@ -1575,7 +1575,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 113,
+"drawnMin": 112,
 "hMin": 116.5,
 "moved": 2.18,
 "canAttack": true,
@@ -1601,7 +1601,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 106,
+"drawnMin": 101,
 "hMin": 116.5,
 "moved": 2.18,
 "canAttack": true,
@@ -1627,7 +1627,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 109,
+"drawnMin": 104,
 "hMin": 116.5,
 "moved": 2.18,
 "canAttack": true,
@@ -1653,7 +1653,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 112,
+"drawnMin": 109,
 "hMin": 116.5,
 "moved": 2.18,
 "canAttack": true,
@@ -1679,7 +1679,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 144,
+"drawnMin": 140,
 "hMin": 116.5,
 "moved": 2.18,
 "canAttack": true,
@@ -1705,7 +1705,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 144,
+"drawnMin": 140,
 "hMin": 116.5,
 "moved": 2.18,
 "canAttack": true,
@@ -1731,7 +1731,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 145,
+"drawnMin": 137,
 "hMin": 116.5,
 "moved": 2.18,
 "canAttack": true,
@@ -1757,7 +1757,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 145,
+"drawnMin": 140,
 "hMin": 116.5,
 "moved": 2.18,
 "canAttack": true,
@@ -1784,7 +1784,7 @@
 "N3",
 "N1"
 ],
-"drawnMin": 130,
+"drawnMin": 127,
 "hMin": 112.5,
 "moved": 2.18,
 "canAttack": true,
@@ -1838,7 +1838,7 @@
 "N3",
 "N1"
 ],
-"drawnMin": 157,
+"drawnMin": 149,
 "hMin": 107,
 "moved": 2.18,
 "canAttack": true,
@@ -1865,7 +1865,7 @@
 "N3",
 "N1"
 ],
-"drawnMin": 158,
+"drawnMin": 151,
 "hMin": 109.7,
 "moved": 2.18,
 "canAttack": true,
@@ -1892,7 +1892,7 @@
 "N3",
 "N1"
 ],
-"drawnMin": 117,
+"drawnMin": 102,
 "hMin": 113.9,
 "moved": 2.18,
 "canAttack": true,
@@ -1919,7 +1919,7 @@
 "N3",
 "N1"
 ],
-"drawnMin": 112,
+"drawnMin": 91,
 "hMin": 113.5,
 "moved": 2.18,
 "canAttack": true,
@@ -1945,7 +1945,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 156,
+"drawnMin": 54,
 "hMin": 56.1,
 "moved": 2.18,
 "canAttack": true,
@@ -1971,7 +1971,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 155,
+"drawnMin": 150,
 "hMin": 114.9,
 "moved": 2.18,
 "canAttack": true,
@@ -1997,7 +1997,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 154,
+"drawnMin": 150,
 "hMin": 114.9,
 "moved": 2.18,
 "canAttack": true,
@@ -2024,7 +2024,7 @@
 "N3",
 "S1"
 ],
-"drawnMin": 149,
+"drawnMin": 147,
 "hMin": 114.9,
 "moved": 2.18,
 "canAttack": true,
@@ -2050,7 +2050,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 142,
+"drawnMin": 143,
 "hMin": 114.9,
 "deadN": 20,
 "moved": 2.18,
@@ -2077,7 +2077,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 166,
+"drawnMin": 171,
 "hMin": 121.2,
 "moved": 2.18,
 "canAttack": true,
@@ -2129,7 +2129,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 120,
+"drawnMin": 130,
 "hMin": 119.3,
 "moved": 2.18,
 "canAttack": true,
@@ -2155,7 +2155,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 117,
+"drawnMin": 131,
 "hMin": 119.3,
 "moved": 2.18,
 "canAttack": true,
@@ -2179,7 +2179,7 @@
 "ids": [
 "N1"
 ],
-"drawnMin": 184,
+"drawnMin": 179,
 "hMin": 113.2,
 "moved": 2.48,
 "canAttack": true,
@@ -2205,7 +2205,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 132,
+"drawnMin": 125,
 "hMin": 123.6,
 "moved": 2.18,
 "canAttack": true,
@@ -2232,9 +2232,9 @@
 "N3",
 "NH0"
 ],
-"drawnMin": 95,
+"drawnMin": 98,
 "hMin": 112.5,
-"next": 9,
+"next": 8.9,
 "moved": 2.18,
 "canAttack": true,
 "idle": true,
@@ -2260,9 +2260,9 @@
 "N3",
 "NC"
 ],
-"drawnMin": 102,
+"drawnMin": 99,
 "hMin": 112.9,
-"next": 26.9,
+"next": 29.9,
 "moved": 2.18,
 "canAttack": true,
 "idle": true,
@@ -2287,7 +2287,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 121,
+"drawnMin": 130,
 "hMin": 113.7,
 "asked": true,
 "moved": 2.18,
@@ -2315,7 +2315,7 @@
 "N2",
 "N3"
 ],
-"drawnMin": 123,
+"drawnMin": 129,
 "hMin": 112.6,
 "asked": true,
 "moved": 2.18,

@@ -1,0 +1,35 @@
+[qa] 2026-12-25T14:23:59Z 開始 commit=94bcbe7 tests=p3f-body-mechanics p3f-nata-control p3f-nata-pose classic-body combat-aim chapter2-save death-penalty p3f-combat-feedback chapter2-defense p3e3-shop-preview-build p3f-preview p3e3-ui-animation p3e3-ui-integrated par-pose p3f-defense p3f-balance
+[qa] 2026-12-25T14:23:59Z START p3f-body-mechanics
+[qa] 2026-12-25T14:24:02Z END p3f-body-mechanics 合格 exit=0 3s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-25T14:24:02Z START p3f-nata-control
+[qa] 2026-12-25T14:24:04Z END p3f-nata-control 合格 exit=0 2s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-25T14:24:05Z START p3f-nata-pose
+[qa] 2026-12-25T14:24:06Z END p3f-nata-pose 合格 exit=0 1s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-25T14:24:06Z START classic-body
+[qa] 2026-12-25T14:24:06Z END classic-body 合格 exit=0 0s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-25T14:24:06Z START combat-aim
+[qa] 2026-12-25T14:24:06Z END combat-aim 合格 exit=0 0s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-25T14:24:06Z START chapter2-save
+[qa] 2026-12-25T14:24:07Z END chapter2-save 合格 exit=0 1s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-25T14:24:07Z START death-penalty
+[qa] 2026-12-25T14:24:07Z END death-penalty 合格 exit=0 0s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-25T14:24:07Z START p3f-combat-feedback
+[qa] 2026-12-25T14:24:07Z END p3f-combat-feedback 合格 exit=0 0s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-25T14:24:07Z START chapter2-defense
+[qa] 2026-12-25T14:24:07Z END chapter2-defense 合格 exit=0 0s ok=0 fail=0 pass_lines=3
+[qa] 2026-12-25T14:24:07Z START p3e3-shop-preview-build
+[qa] 2026-12-25T14:24:11Z END p3e3-shop-preview-build 合格 exit=0 4s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-25T14:24:11Z START p3f-preview
+[qa] 2026-12-25T14:24:18Z END p3f-preview 合格 exit=0 7s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-25T14:24:18Z START p3e3-ui-animation
+[qa] 2026-12-25T14:24:51Z END p3e3-ui-animation 合格 exit=0 33s ok=0 fail=0 pass_lines=4
+[qa] 2026-12-25T14:24:51Z START p3e3-ui-integrated
+[qa] 2026-12-25T14:26:04Z END p3e3-ui-integrated 合格 exit=0 73s ok=0 fail=0 pass_lines=3
+[qa] 2026-12-25T14:26:04Z START par-pose
+[qa] 2026-12-25T14:26:07Z END par-pose 合格 exit=0 3s ok=0 fail=0 pass_lines=10
+[qa] 2026-12-25T14:26:07Z START p3f-defense
+[qa] 2026-12-25T14:27:28Z END p3f-defense 合格 exit=0 81s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-25T14:27:28Z START p3f-balance
+[qa] 2026-12-25T14:42:26Z END p3f-balance 合格 exit=0 898s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-25T14:42:26Z 終了
+ALLDONE

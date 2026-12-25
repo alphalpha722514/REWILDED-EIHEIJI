@@ -1,0 +1,19 @@
+Traceback (most recent call last):
+  File "/tmp/claude-0/-home-user-REWILDED-EIHEIJI/041abb0b-7fb9-58ae-9552-11f8f770463e/scratchpad/reg-on/tests/par-n2-browser.py", line 587, in <module>
+    asyncio.run(main())
+    ~~~~~~~~~~~^^^^^^^^
+  File "/usr/local/lib/python3.13/asyncio/runners.py", line 196, in run
+    return runner.run(main)
+           ~~~~~~~~~~^^^^^^
+  File "/usr/local/lib/python3.13/asyncio/runners.py", line 119, in run
+    return self._loop.run_until_complete(task)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/usr/local/lib/python3.13/asyncio/base_events.py", line 726, in run_until_complete
+    return future.result()
+           ~~~~~~~~~~~~~^^
+  File "/tmp/claude-0/-home-user-REWILDED-EIHEIJI/041abb0b-7fb9-58ae-9552-11f8f770463e/scratchpad/reg-on/tests/par-n2-browser.py", line 373, in main
+    check(f['v'] == 0 and f['link'] == 'A' and f['snd'] == 0, f'本編の既定は今の2段目のまま（研究の案は採用していない）{f}')
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-0/-home-user-REWILDED-EIHEIJI/041abb0b-7fb9-58ae-9552-11f8f770463e/scratchpad/reg-on/tests/par-n2-browser.py", line 29, in check
+    raise AssertionError(msg)
+AssertionError: 本編の既定は今の2段目のまま（研究の案は採用していない）{'v': 12, 'link': 'B', 'fx': 4, 'snd': 2, 'keys': 0}

@@ -1,0 +1,10 @@
+[qa] 2026-12-25T14:54:12Z 開始 commit=94bcbe7 tests=p3f-combat-ui-browser p3f-preview-browser p3f-defense-browser wardrobe-browser
+[qa] 2026-12-25T14:54:12Z START p3f-combat-ui-browser
+[qa] 2026-12-25T14:59:52Z END p3f-combat-ui-browser 合格 exit=0 340s ok=67 fail=0 pass_lines=1
+[qa] 2026-12-25T14:59:52Z START p3f-preview-browser
+[qa] 2026-12-25T15:15:31Z END p3f-preview-browser 合格 exit=0 939s ok=0 fail=0 pass_lines=2
+[qa] 2026-12-25T15:15:31Z START p3f-defense-browser
+[qa] 2026-12-25T15:22:20Z END p3f-defense-browser 合格 exit=0 409s ok=0 fail=0 pass_lines=2
+[qa] 2026-12-25T15:22:20Z START wardrobe-browser
+[qa] 2026-12-25T15:22:44Z END wardrobe-browser 合格 exit=0 24s ok=6 fail=0 pass_lines=1
+[qa] 2026-12-25T15:22:44Z 終了

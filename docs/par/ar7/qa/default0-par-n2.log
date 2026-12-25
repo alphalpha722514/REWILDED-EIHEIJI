@@ -1,0 +1,4 @@
+[qa] 2026-12-25T15:22:51Z 開始 commit=94bcbe7 tests=par-n2-browser
+[qa] 2026-12-25T15:22:51Z START par-n2-browser
+[qa] 2026-12-25T15:26:22Z END par-n2-browser 合格 exit=0 211s ok=1149 fail=0 pass_lines=1
+[qa] 2026-12-25T15:26:22Z 終了

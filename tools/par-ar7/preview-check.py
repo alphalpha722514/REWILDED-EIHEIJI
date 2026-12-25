@@ -24,8 +24,11 @@ async def one(b, src, screen, out):
     async def pause(on):
         for _ in range(4):
             if (not await page.evaluate("()=>document.getElementById('pause').hidden")) == on: return
-            await page.keyboard.press('Escape'); await page.wait_for_timeout(250)
-        ok(False, '一時停止の画面が'+('開かない' if on else '閉じない'))
+            await page.keyboard.press('Escape')
+            for _ in range(60):  # 機械が混んでいる時は、画面の更新が遅れる。変わるまで待ってから、次のキーを押す
+                await page.wait_for_timeout(100)
+                if (not await page.evaluate("()=>document.getElementById('pause').hidden")) == on: return
+        raise RuntimeError('一時停止の画面が'+('開かない' if on else '閉じない')+' '+await ev(page, "JSON.stringify({mode:S.mode,hp:P.hp,dead:P.dead,foes:enemies.filter(e=>!e.removed&&e.mode==='duel').length,shown:[...document.querySelectorAll('.ov')].filter(o=>!o.hidden).map(o=>o.id)})"))
     async def use(i): await page.evaluate("i=>{ const e=document.getElementById(i); for(let d=e.closest('details');d;d=d.parentElement.closest('details')) d.open=true; e.scrollIntoView({block:'center'}); }", i); await page.wait_for_timeout(60); await tap('#'+i)
     async def use_near(): await pause(True); await use('ar7f_near'); await pause(False); await page.wait_for_timeout(400)
     async def fight(tag, n=8, gap=170, wait=900):
@@ -55,6 +58,10 @@ async def one(b, src, screen, out):
     # 建物の中では敵を出し直せない（外の座標へ飛ばされない）
     x0 = await ev(page, "(()=>{ if(typeof P3A==='undefined') return null; P3A.inside=true; const x=[P.x,P.z]; document.getElementById('ar7Foe').click(); return JSON.stringify(x); })()"); await page.wait_for_timeout(500); x1 = await ev(page, "(()=>{ const x=JSON.stringify([P.x,P.z]); P3A.inside=false; return x; })()"); ok(x0 is None or x0 == x1, f'建物の中で出し直すと、場所が動く {x0}→{x1}')
     for k in ('m1', 'w1', 'mix'): await pause(True); await use('ar7f_'+k); await pause(False); await page.wait_for_timeout(300); R['敵 '+k] = await ev(page, pos); await fight('戦い '+k, 10, 200, 400)
+    # 倒れた後に、画面のボタンでやり直して、切り替えと攻撃を続けられるか（戦いの途中で倒れていれば、そのまま使う）
+    if not await ev(page, 'P.dead'): await ev(page, "(()=>{ P.hp=0; playerDie('試験'); })();0")
+    await page.wait_for_function("window.__ev(\"S.mode==='dead'\")"); await page.wait_for_timeout(600); R['倒れた画面'] = await page.evaluate("()=>[...document.querySelectorAll('#dead button')].filter(b=>b.getBoundingClientRect().width>20).map(b=>b.textContent.trim())"); await tap('#dead button'); await page.wait_for_function("window.__ev(\"S.mode==='playing'&&!P.dead\")"); await page.wait_for_timeout(800)
+    await pause(True); await use('ar7_n3_Y'); await use('ar7f_near'); await pause(False); await page.wait_for_timeout(500); r = await fight('倒れてやり直した後 Y'); ok(r['cand'] > 0 and r['hits'] > 0, 'やり直した後に、選んだ第三段が出ない'); await pause(True); await use('ar7_n3_Z'); await pause(False)
     for w in ('axeIron', 'spear', 'club', 'scNata', 'nata2'): await pause(True); await use('ar7w_'+w); await pause(False); await page.wait_for_timeout(400); ok(await ev(page, 'P.weapon') == w, '持ち替えられない '+w); await fight('武器 '+w, 5, 200, 600)
     if screen == 'pc': await page.keyboard.down('w'); await page.wait_for_timeout(500); await page.keyboard.up('w'); await page.keyboard.press('Space'); await page.wait_for_timeout(700)
     await pause(True); await use('ar7Reset'); await pause(False); await page.wait_for_timeout(300); await ev(page, "typeof saveGame==='function'&&saveGame();0")
