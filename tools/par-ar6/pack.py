@@ -14,7 +14,7 @@ for i in range(9):
     z(f'c/Y.{i}.json.gz', {k: b.get(k) for k in ('runId', 'name', 'spec', 'environment', 'nataOutline', 'fixed', 'summary', 'from', 'to')} | {'rows': rows, 'spans': b['spans']})
 # 2. 場面ごとの記録
 SETS = {'entry': {'c1': '早い・通常（早い入口は、直す前の動き E5）', 'c2': '通常の空振り・0.27秒・遅い', 'c3': '遅い空振り・戻りの途中・走り込み', 'd1': '早い入口の2案（E5・E6）。採用は E6'}, 'dense-entry': {'ad0': '遅い空振り 0〜0.12秒', 'ad2': '早い・通常・走り込み 0〜0.12秒', 'ad3': '第三段→第一段 0〜0.084秒', 'ad5': '早い：切り替わる直前から0.015秒', 'ad6': '通常：同じく0.012秒', 'ad7': '遅い空振り・走り込み：同じく0.01秒', 'ad8': '第三段→第一段 0.054〜0.12秒'},
-        'chain': {'ch1': '第三段→第一段（Y、480Hz）と、第一段だけ', 'ch3': '今の本編（旧）の第三段→第一段と、第一段だけ', 'ch2': '相手との距離を変えた第一段だけ', 'ch4': '構えから始めた第一段だけ・旧の連携', 'ch5': '今の本編で、構えの揺れの時点・歩き・走りの後の第一段だけ'}, 'after-review': {'v1': '0.300・0.317・0.333秒の入口（直した後）', 'v2': '第二段の後に動いてから押した11通り（直した後）'}, 'exit': {'d2': '移動・回避・のけぞり'}, 'wall': {'d3': '壁・向き替え・走り込みの早押し', 'd4': '今の本編の壁'},
+        'chain': {'ch1': '第三段→第一段（Y、480Hz）と、第一段だけ', 'ch3': '今の本編（旧）の第三段→第一段と、第一段だけ', 'ch2': '相手との距離を変えた第一段だけ', 'ch4': '構えから始めた第一段だけ・旧の連携', 'ch5': '今の本編で、構えの揺れの時点・歩き・走りの後の第一段だけ'}, 'after-review': {'v1': '0.300・0.317・0.333秒の入口（直した後）', 'v2': '第二段の後に動いてから押した11通り（直した後）', 'fz1': '遅い空振り 0〜0.12秒の細かい刻み（最後の部品）', 'fz2': '第三段→第一段（最後の部品、240Hz）', 'lh1': '左腕と頭の比べ（今の本編、Node）', 'lh2': '同（Y、Chromium）', 'lh3': '同（今の本編、Chromium）'}, 'exit': {'d2': '移動・回避・のけぞり'}, 'wall': {'d3': '壁・向き替え・走り込みの早押し', 'd4': '今の本編の壁'},
         'ki15': {'ki-off': '修正なし', 'ki-ar5': 'AR-5 の直し', 'kc7': 'AR-6 の直し', 'kx-off': '修正なし（止まる・回避・のけぞり）', 'kx-ar6': 'AR-6 の直し（同じ場面）', 'kic-off': 'Chromium・修正なし', 'kic-ar6': 'Chromium・AR-6 の直し'}, 'hz': {f'hz{i}': n for i, n in enumerate(['20Hz', '30Hz', '60Hz', '120Hz', '144Hz', '240Hz', '可変'], 1)}}
 KEEP = ('nan', 'off', 'key', 'id', 't', 'phase', 'lt', 'stop', 'p', 'max', 'step', 'sole', 'dps', 'joint', 'dodge', 'stag', 'mm', 'goal', 'ik', 'slip')
 SMALL = {'hz': ('key', 'p', 'step', 'nan', 'off'), 'ki15': ('id', 'step', 'sole', 'nan', 'ik', 'slip', 'dodge', 'stag'), 'dense-entry': ('id', 't', 'max', 'mm', 'goal')}
@@ -34,7 +34,7 @@ for a, b in (('blend.json', 'ki15-attack-same.json'), ('blade.json', 'bladecheck
     if (S/a).exists(): (D/b).write_text(json.dumps(rd(S/a), ensure_ascii=False)+'\n')
 for a, b in (('kitable.txt', 'ki15-table.txt'), ('k18.txt', 'ki18-table.txt')):
     if (S/a).exists(): (D/b).write_text((S/a).read_text())
-t = {p.stem[6:]: [l for l in p.read_text().split('\n') if l.startswith('|C|')] for p in S.glob('tower-*.txt')}; (D/'tower.json').write_text(json.dumps(t, ensure_ascii=False, indent=1)+'\n')
+# 防衛戦（tower.json）は手で書いた（種ごとの行をそのまま写す）
 if (S/'k18-final.json').exists(): z('ki18.json.gz', [{k: v for k, v in x.items() if k != 'slf'} for x in rd(S/'k18-final.json')])
 L = {p.stem[5:]: rd(p) for p in sorted(S.glob('live-*.json'))}
 if L: z('live.json.gz', L)

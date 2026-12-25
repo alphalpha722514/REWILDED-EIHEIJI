@@ -1,0 +1,14 @@
+[qa] 2026-12-25T04:19:07Z 開始 commit=c65c562 tests=par-speed-browser par-default-browser par-final-browser par-n2-browser par-n2-play-browser
+[qa] 2026-12-25T04:19:07Z START par-speed-browser
+[qa] 2026-12-25T04:19:38Z END par-speed-browser 合格 exit=0 31s ok=54 fail=0 pass_lines=1
+[qa] 2026-12-25T04:19:38Z START par-default-browser
+[qa] 2026-12-25T04:23:50Z END par-default-browser 合格 exit=0 252s ok=27 fail=0 pass_lines=1
+[qa] 2026-12-25T04:23:50Z START par-final-browser
+[qa] 2026-12-25T04:27:07Z END par-final-browser 合格 exit=0 197s ok=33 fail=0 pass_lines=1
+[qa] 2026-12-25T04:27:07Z START par-n2-browser
+[qa] 2026-12-25T04:27:23Z END par-n2-browser 失敗 exit=1 16s ok=0 fail=0 pass_lines=0
+Traceback (most recent call last):
+AssertionError: 本編の既定は今の2段目のまま（研究の案は採用していない）{'v': 12, 'link': 'B', 'fx': 4, 'snd': 2, 'keys': 0}
+[qa] 2026-12-25T04:27:23Z START par-n2-play-browser
+[qa] 2026-12-25T04:45:43Z END par-n2-play-browser 合格 exit=0 1100s ok=1133 fail=0 pass_lines=1
+[qa] 2026-12-25T04:45:43Z 終了

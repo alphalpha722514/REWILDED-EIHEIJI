@@ -1,0 +1,6 @@
+[qa] 2026-12-25T05:01:39Z 開始 commit=c65c562 tests=par-n2-browser
+[qa] 2026-12-25T05:01:39Z START par-n2-browser
+[qa] 2026-12-25T05:05:05Z END par-n2-browser 失敗 exit=1 206s ok=1006 fail=0 pass_lines=0
+Traceback (most recent call last):
+AssertionError: v11↔v13 {'dts': [0.05], 'press': 0.1, 'far': False, 'turn': False} 命中・印・音・戦闘と演出の乱数呼び出しが同じ
+[qa] 2026-12-25T05:05:05Z 終了

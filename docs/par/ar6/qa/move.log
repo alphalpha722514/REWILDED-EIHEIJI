@@ -1,0 +1,3 @@
+p3f-nata-control --move
+move on exit 0
+move off exit 0
