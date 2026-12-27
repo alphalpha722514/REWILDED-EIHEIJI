@@ -24,7 +24,7 @@ async def main():
                 u = K.User(b, ctx, html, url, v+c); u.p = p = await ctx.new_page(); p.set_default_timeout(150000); await p.goto(url, timeout=150000); await p.evaluate(CLOCK); await u.title(); await u.begin(case='duel1')
                 d = out/f'{v}-{c}'; d.mkdir(parents=True, exist_ok=True)
                 async def shot(k, i): await p.evaluate('()=>{ __clk.step(1); }'); await p.screenshot(path=str(d/f'{k}-{i:03}.jpg'), type='jpeg', quality=88)
-                await p.mouse.move(W*.6, H*.4); await p.mouse.wheel(0, 120); await p.wait_for_timeout(600); await u.press('ar7_n3_'+WHO[c])
+                p.set_default_timeout(300000); await p.mouse.move(W*.6, H*.4); await p.mouse.wheel(0, 120); await p.wait_for_timeout(600); await u.press('ar7_n3_'+WHO[c])
                 if c == 'Z':  # 歩き（Shift＋W）→ 走り（W）
                     await p.evaluate('()=>__clk.start()'); await p.wait_for_timeout(200)
                     for i in range(NM):
