@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""AR-7-F：比較研究版を、利用者と同じ操作（マウス・ホイール・キー・タッチ・画面のボタン）だけで動かし、**本当に描かれた姿**を、測定済みの基準（refs.json）と照らして判定する。候補の処理が呼ばれた回数では合格にしない。
+使い方：python3 -B tools/par-ar7f/check.py 調べる.html 出力.json [--only=場面,…] [--shots=フォルダ] [--n=3]
+　場面 resume_ar7 は、修正前の公開版（previews/par-n3-ar7）で最初の鉈に替えて保存した物を、調べる版で「つづきから」始める。
+判定：描いた瞬間の 体の右手・左手・鉈の先 の位置（主人公から見た）を、同じ攻撃の時計の基準と比べる。第三段＝旧・Y・Z、第一段＝採用版 F2／最初期、第二段＝D／最初期、歩き・走り＝改良版 PA-R／最初期。一番近い基準が期待どおりで、ずれが小さい事。帯＝第一段・第二段は専用の帯（SLF）、第三段は SLASH が描かれている事。
+中の値は読むだけ（probe.js）。設定・武器・姿勢を、試験の側から変えない。"""
+import asyncio, json, os, re, sys, time
+from pathlib import Path
+HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]; sys.path.insert(0, str(ROOT/'tools/par101')); from gamepage import ARGS, ev, router
+A = [a for a in sys.argv[1:] if not a.startswith('--')]; O = dict(a[2:].split('=', 1) for a in sys.argv[1:] if a.startswith('--'))
+REF = json.loads((ROOT/'docs/par/ar7f/refs.json').read_text()); PROBE = (HERE/'probe.js').read_text(encoding='utf-8')
+PC = dict(viewport={'width': 640, 'height': 400}, device_scale_factor=.4); SP = dict(viewport={'width': 390, 'height': 844}, device_scale_factor=.4, is_mobile=True, has_touch=True)
+PUB, NEW = 'http://game.local/previews/par-n3-ar7/index.html', 'http://game.local/previews/par-n3-ar7f/index.html'
+dist = lambda a, b: sum((x-y)**2 for x, y in zip(a, b))**.5; PART = ('tip', 'rh', 'lh')
+
+
+def curve(rows, t):  # 基準の時計 t の姿（前後のコマの間）
+    for a, b in zip(rows, rows[1:]):
+        if a['t'] <= t <= b['t'] and b['t'] > a['t']:
+            if dist(a['tip'], b['tip']) > .5: return 'fast'  # 1/60秒で刃先が 50cm を超えて動く所は、前後のコマを直線でつなぐと誤差が大きい。判定に使わない（第一段の 0.15〜0.18秒は 2.2m 動く）
+            u = (t-a['t'])/(b['t']-a['t']); return {k: [x+(y-x)*u for x, y in zip(a[k], b[k])] for k in PART}
+    return None  # 基準の外の時刻は比べない
+
+
+CLASS = {'N1': {'採用版F2': ('old',), '最初期': ('nata1',)}, 'N2': {'D': ('old',), '最初期': ('nata1',)}, 'N3': {'旧': ('old',), 'Y': ('Y',), 'Z': ('Z',)}}; WIN = {'N1': (.09, .30), 'N2': (.06, .32), 'N3': (.14, .34)}
+def attack(rows):  # 1回の攻撃の、描かれた全コマ → 一番近い基準
+    i = rows[0]['id']; lo, hi = WIN[i]; use = [r for r in rows if lo <= r['t'] <= hi and r['tip'] and not r['busy']]
+    if not use: return None
+    err, seen = {}, 0
+    for c, src in CLASS[i].items():
+        best = 9
+        for s in src:
+            for p in ('n1', 'n2', 'late', 'normal', 'early'):
+                ref = REF['attack'][s][p][i]
+                if not ref: continue
+                Q = [curve(ref, r['t']) for r in use]; d = [sum(dist(r[k], q[k]) for k in PART)/3 for r, q in zip(use, Q) if q and q != 'fast']
+                if d and None not in Q: best = min(best, sum(d)/len(d)); seen = max(seen, len(d))  # 基準の中に全部のコマの時刻がある時だけ
+        err[c] = round(best*100, 1)
+    if not seen: return None
+    o = sorted(err, key=err.get); band = 'slf' if i != 'N3' else 'sla'; on = [x['t'] for x in REF['attack'][CLASS[i][o[0]][0]]['n1' if i == 'N1' else 'n2' if i == 'N2' else 'late'][i] if x[band] > 0]; hits = [r for r in rows if r['t'] is not None and on and on[0]+.017 <= r['t'] <= (min(on[-1]-.017, .22) if o[0] in ('Y', 'Z') else on[-1]-.017)]  # 帯が出るはずの時刻のコマ。候補の第三段の帯は、設計で 0.235秒から 0.05秒かけて消える（live.js）ので、それより前だけ
+    return {'技': i, '描かれた動き': o[0], 'ずれcm': err, 'コマ': seen, '帯': all(r[band] > 0 for r in hits) if hits else None, '帯の無い時刻': [r['t'] for r in hits if not r[band] > 0], '見えている': all(r['v'] for r in rows), '武器': rows[0]['w'], '高さm': round(max(r['tip'][1] for r in use), 2)}
+
+
+def move(rows):  # 歩き・走り → 改良版か最初期か（鉈の先と右手の平均の位置）
+    L = [r for r in rows if not r['id'] and not r['ph'] and not r['busy'] and r['tip'] and r['sp'] > .5]
+    if len(L) < 4: return None
+    m = lambda R, k: [sum(x[k][q] for x in R)/len(R) for q in range(3)]; kind = 'run' if sorted(r['sp'] for r in L)[len(L)//2] > 3 else 'walk'
+    err = {c: round(min(sum(dist(m(L, k), m(REF['move'][s][q], k)) for k in PART)/3 for q in (('run',) if kind == 'run' else ('walk', 'cwalk')))*100, 1) for c, s in (('改良版PA-R', 'old'), ('最初期', 'nata1'))}
+    return {'動き': '走り' if kind == 'run' else '歩き', '描かれた動き': min(err, key=err.get), 'ずれcm': err, 'コマ': len(L), '速さ': round(sorted(r['sp'] for r in L)[len(L)//2], 2), '武器': L[-1]['w']}
+
+
+LIM = {'採用版F2': 12, 'D': 12, 'Y': 8, 'Z': 8, '旧': 50}  # 基準とのずれの上限（cm）。旧の第三段は、本編の旧来の作りが1コマの長さに左右される（遅い画面で最大40cmほど）ので広い。どれも、次に近い基準の 0.55倍以下も求める
+
+
+class User:
+    def __init__(s, b, ctx, html, url, name, touch=False): s.b, s.ctx, s.html, s.url, s.name, s.touch, s.log, s.ng, s.errs, s.mark = b, ctx, html, url, name, touch, [], [], [], 0
+    async def open(s, html=None, url=None):
+        s.html, s.url = html or s.html, url or s.url; s.p = await s.ctx.new_page(); p = s.p; p.set_default_timeout(150000); p.on('pageerror', lambda e: s.errs.append(str(e)[:200])); await p.goto(s.url); await s.title()
+    async def title(s): await s.p.wait_for_function("window.__ev&&window.__ev(\"S.mode==='title'&&$('fatal').hidden\")"); await s.p.wait_for_function("document.getElementById('ar7Panel')"); await s.p.wait_for_timeout(500)
+    async def reload(s): await s.p.reload(); await s.title()
+    async def click(s, sel):
+        await s.p.evaluate("q=>{ const e=document.querySelector(q); for(let d=e.closest('details');d;d=d.parentElement.closest('details')) d.open=true; e.scrollIntoView({block:'center'}); }", sel); await s.p.wait_for_timeout(80); await (s.p.tap(sel) if s.touch else s.p.click(sel))
+    async def begin(s, btn='#btnNew', case=None):
+        if case: await s.p.evaluate("c=>{ const q=document.getElementById('shopCheckCase'); q.value=c; q.dispatchEvent(new Event('change',{bubbles:true})); }", case)
+        await s.click(btn)
+        for i in range(120):
+            m = await ev(s.p, 'S.mode')
+            if m == 'dialog': await s.p.keyboard.press('e')
+            if m in ('playing', 'dead') and i > 4: break
+            await s.p.wait_for_timeout(200)
+        await ev(s.p, PROBE+'\n;0'); await s.p.wait_for_timeout(700); s.mark = 0
+    async def shut(s, on):
+        for _ in range(3):
+            if (not await s.p.evaluate("()=>document.getElementById('pause').hidden")) == on: return
+            if s.touch and on: await s.p.evaluate("()=>{ const e=[...document.querySelectorAll('button,div')].find(x=>x.textContent.trim()==='止める'&&x.getBoundingClientRect().width>10); e&&e.click(); }")
+            if not (s.touch and on) or (await s.p.evaluate("()=>document.getElementById('pause').hidden")) == on: await s.p.keyboard.press('Escape')
+            for _ in range(40):
+                await s.p.wait_for_timeout(100)
+                if (not await s.p.evaluate("()=>document.getElementById('pause').hidden")) == on: return
+        raise RuntimeError('一時停止が'+('開かない' if on else '閉じない'))
+    async def press(s, *ids):
+        await s.shut(True)
+        for i in ids: await s.click('#'+i); await s.p.wait_for_timeout(150)
+        await s.shut(False); await s.p.wait_for_timeout(900)
+    async def rows(s): R = json.loads(await ev(s.p, f'JSON.stringify(__draw.rows({s.mark}))')); s.mark += len(R); return R
+    async def walk(s, ms=1500, slow=False):
+        await s.rows()
+        if s.touch:  # 画面の左下をなぞる（本物のタッチ）
+            c = await s.ctx.new_cdp_session(s.p) if hasattr(s.ctx, 'new_cdp_session') else None; w, h = SP['viewport'].values(); x, y = w*.25, h*.62
+            await s.p.evaluate("([x,y,r])=>{ const cv=document.elementFromPoint(x,y), f=(t,X,Y)=>{ const o=new Touch({identifier:7,target:cv,clientX:X,clientY:Y}); cv.dispatchEvent(new TouchEvent(t,{bubbles:true,cancelable:true,touches:t==='touchend'?[]:[o],targetTouches:t==='touchend'?[]:[o],changedTouches:[o]})); cv.dispatchEvent(new PointerEvent({touchstart:'pointerdown',touchmove:'pointermove',touchend:'pointerup'}[t],{bubbles:true,cancelable:true,pointerId:7,pointerType:'touch',isPrimary:true,clientX:X,clientY:Y,buttons:1})); }; window.__t=f; f('touchstart',x,y); f('touchmove',x,y-r); }", [x, y, 22 if slow else 60]); await s.p.wait_for_timeout(ms); await s.p.evaluate("([x,y])=>window.__t('touchend',x,y)", [x, y-40])
+        else:
+            if slow: await s.p.keyboard.down('Shift')
+            await s.p.keyboard.down('w'); await s.p.wait_for_timeout(ms); await s.p.keyboard.up('w')
+            if slow: await s.p.keyboard.up('Shift')
+        await s.p.wait_for_timeout(300); return move(await s.rows())
+    async def hit(s, n=12, gap=130):
+        await s.rows(); b = await s.p.evaluate("()=>{ const e=[...document.querySelectorAll('button,div')].find(x=>x.textContent.trim()==='攻撃'&&x.getBoundingClientRect().width>20); if(!e) return null; const r=e.getBoundingClientRect(); return [r.left+r.width/2,r.top+r.height/2]; }") if s.touch else None
+        for _ in range(n): await (s.p.touchscreen.tap(*b) if b else s.p.mouse.click(380, 165)); await s.p.wait_for_timeout(gap)
+        await s.p.wait_for_timeout(1300); R = await s.rows(); G = {}
+        for r in R:
+            if r['id'] in WIN and not (r['mode'] != 'playing'): G.setdefault(r['n'], []).append(r)
+        return [x for x in (attack(g) for g in G.values()) if x]
+    async def texts(s): return await s.p.evaluate("()=>({hud:document.getElementById('ar7Hud')&&!document.getElementById('ar7Hud').hidden?document.getElementById('ar7HudT').textContent:null,stat:document.getElementById('ar7Stat')?.textContent||document.getElementById('ar7Now')?.textContent,want:[...document.querySelectorAll('#ar7Main button')].filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.id.slice(7))})")
+    # 1つの候補について、歩き・走り・三連撃を描かせて判定する
+    async def judge(s, want, where, moves=True):
+        e = {'旧': '旧', 'Y': 'Y', 'Z': 'Z'}[want]; bad = []; M = []
+        if moves: M = [m for m in [await s.walk(2600, True), await s.walk(1500)] if m]
+        await s.press('ar7f_near'); H = []
+        for k in range(6):  # 連打と、間をあけた押し方を交互に（第二段は、連打だとすぐ第三段へ移って描かれるコマが少ない）
+            H += await (s.hit(8, 300) if k % 2 else s.hit())
+            if sum(h['技'] == 'N3' for h in H) >= 2 and {'N1', 'N2', 'N3'} <= {h['技'] for h in H if h['帯'] is not None}: break
+        if moves and not M: bad.append('歩き・走りを描いたコマが足りない')
+        for m in M:
+            if min(m['ずれcm'].values()) > .6*max(m['ずれcm'].values()): bad.append(f"{m['動き']}：改良版か最初期か、はっきりしない {m['ずれcm']}")
+            if m['描かれた動き'] != '改良版PA-R': bad.append(f"{m['動き']}が最初期の動き（武器 {m['武器']}）")
+        for i, good in (('N1', '採用版F2'), ('N2', 'D'), ('N3', e)):
+            L = [h for h in H if h['技'] == i]
+            if not L: bad.append(i+' が描かれていない'); continue
+            for h in L:
+                x = sorted(h['ずれcm'].values())
+                if h['描かれた動き'] != good: bad.append(f"{i} が「{h['描かれた動き']}」で描かれた（期待 {good}、武器 {h['武器']}、ずれ {h['ずれcm']}）")
+                elif h['武器'] != 'nata2': bad.append(f"{i}：武器が {h['武器']}")
+                elif x[0] > LIM[good] or x[0] > .55*x[1]: bad.append(f"{i}：基準「{good}」から {x[0]}cm 離れている（次に近い物 {x[1]}cm）")
+                if not h['見えている']: bad.append(i+'：体か鉈が消えたコマ')
+            if any(h['帯'] is False for h in L): bad.append(f"{i}：帯が出るはずのコマに、斬撃の帯が描かれていない {[h['帯の無い時刻'] for h in L if h['帯'] is False]}")
+            if not any(h['帯'] for h in L): bad.append(i+'：斬撃の帯を確かめられるコマが無い')
+        t = await s.texts(); s.log.append({'所': where, '候補': want, '歩き・走り': M, '攻撃': H, '画面': t, '不合格': sorted(set(bad))}); s.ng += [where+'・'+want+'：'+x for x in sorted(set(bad))]
+        if O.get('shots'): Path(O['shots']).mkdir(parents=True, exist_ok=True); await s.p.screenshot(path=f"{O['shots']}/{s.name}-{len(s.log)}.jpg", type='jpeg', quality=75)
+    async def three(s, where, order=('旧', 'Y', 'Z')):
+        for i, w in enumerate(order): await s.press('ar7_n3_'+{'旧': 'old', 'Y': 'Y', 'Z': 'Z'}[w]); await s.judge(w, where, moves=i == len(order)-1)
+
+
+async def fresh(u): await u.open(); await u.begin(case='duel1'); await u.judge('Z', '始めた直後'); await u.three('一時停止から選ぶ')
+async def wheel(u):  # 遊んでいる時のホイール・数字キー・R・持ち物
+    await u.open(); await u.begin(case='duel1'); await u.p.mouse.move(330, 200); await u.p.mouse.wheel(0, 120); await u.p.wait_for_timeout(500); await u.judge('Z', 'ホイール1目盛りの後'); await u.p.keyboard.press('1'); await u.p.wait_for_timeout(400); await u.three('数字キー1の後', ('旧', 'Y')); await u.p.keyboard.press('r'); await u.p.wait_for_timeout(400); await u.judge('Y', 'R キーの後', False)
+async def other(u):  # 別の武器にしてから比べる
+    await u.open(); await u.begin(case='duel1'); await u.press('ar7w_axeIron'); u.log.append({'所': '斧に替えた', '画面': await u.texts()}); await u.press('ar7w_spear'); await u.three('別の武器に替えた後', ('Y', 'Z'))
+async def reload(u): await u.open(); await u.begin(case='duel1'); await u.press('ar7_n3_Y'); await u.p.mouse.wheel(0, 120); await u.p.wait_for_timeout(300); await u.shut(True); await u.click('#btnSave') if await u.p.evaluate("()=>!!document.getElementById('btnSave')") else None; await u.p.wait_for_timeout(400); await u.reload(); await u.begin('#btnContinue'); await u.judge('Z', '読み込み直して、つづきから'); await u.three('つづきから、選ぶ', ('旧',))
+async def resume(u):  # 修正前の公開版で、最初の鉈にして保存 → 調べる版で「つづきから」
+    pub = (ROOT/'previews/par-n3-ar7/index.html').read_text(encoding='utf-8'); mine = u.html; await u.open(pub, PUB); await u.begin(case='duel1'); await u.p.mouse.move(330, 200); await u.p.mouse.wheel(0, 120); await u.p.wait_for_timeout(500); await ev(u.p, 'saveGame();0'); a = await u.p.evaluate("()=>localStorage['eiheiji_parN3ar7_save']"); assert json.loads(a)['weapon'] == 'nata1'; await u.p.close() if hasattr(u.p, 'close') else None
+    await u.open(mine, u.home); await u.begin('#btnContinue'); await u.judge('Z', '前の版の保存（最初の鉈）から再開'); await u.three('再開の後、選ぶ', ('Y',))
+    if u.home != PUB: b = await u.p.evaluate("()=>localStorage['eiheiji_parN3ar7_save']"); u.log.append({'所': '前の版の保存', '元のまま': a == b}); u.ng += [] if a == b else ['前の版の保存が変わった']
+async def dead(u): await u.open(); await u.begin(case='retry'); await u.p.wait_for_timeout(600); u.log.append({'所': '倒れた画面', 'mode': await ev(u.p, 'S.mode')}); await u.click('#btnRetry'); await u.p.wait_for_function("window.__ev(\"S.mode==='playing'&&!P.dead\")"); await u.p.wait_for_timeout(1500); await u.judge('Z', '倒れて、拠点で立て直した後', False); await u.three('立て直した後、選ぶ', ('旧',))
+async def phone(u): await u.open(); await u.begin(case='duel1'); await u.judge('Z', 'スマホ縦・始めた直後'); await u.three('スマホ縦・選ぶ', ('旧', 'Y'))
+async def phoneswap(u):  # スマホの「持替」を押した後
+    await u.open(); await u.begin(case='duel1'); await u.p.evaluate("()=>{ const e=document.getElementById('tbSwap'), r=e.getBoundingClientRect(); window.__sw=[r.left+r.width/2,r.top+r.height/2]; }"); await u.p.touchscreen.tap(*await u.p.evaluate('()=>window.__sw')); await u.p.wait_for_timeout(500); await u.judge('Z', 'スマホの「持替」の後'); await u.three('「持替」の後、選ぶ', ('旧',))
+async def unlock(u):  # 武器の固定を外して、最初の鉈へ替えた時：黙って旧い動きで検収させず、理由を出すか。その場のボタンで戻れるか
+    await u.open(); await u.begin(case='duel1'); await u.press('ar7Lock'); await u.p.mouse.move(330, 200); await u.p.mouse.wheel(0, 120); await u.p.wait_for_timeout(900); t = await u.texts(); await u.shut(True); await u.p.wait_for_timeout(500); t2 = await u.texts(); u.log.append({'所': '固定を外してホイール', '武器': await ev(u.p, 'P.weapon'), '遊ぶ画面': t, '一時停止': t2})
+    if await ev(u.p, 'P.weapon') != 'nata1': u.ng.append('固定を外しても持ち替えられない')
+    if '比較できません' not in (t['hud'] or '') or '鉈' not in (t['hud'] or ''): u.ng.append(f"遊ぶ画面に、比べられない理由が出ない：{t['hud']}")
+    if '比較できません' not in t2['stat'] or t2['want']: u.ng.append(f"一時停止で、候補が動いているように見える：{t2['want']} {t2['stat'][:60]}")
+    if O.get('shots'): await u.p.screenshot(path=f"{O['shots']}/unlock-bad-pause.jpg", type='jpeg', quality=80)
+    await u.shut(False); await u.p.wait_for_timeout(500)
+    if O.get('shots'): await u.p.screenshot(path=f"{O['shots']}/unlock-bad.jpg", type='jpeg', quality=80)
+    await u.p.click('#ar7HudB'); await u.p.wait_for_timeout(700); await u.judge('Z', '「比較の条件に戻す」を押した後')
+CASES = {'unlock': (unlock, PC), 'fresh': (fresh, PC), 'wheel': (wheel, PC), 'other': (other, PC), 'reload': (reload, PC), 'resume_ar7': (resume, PC), 'dead': (dead, PC), 'phone': (phone, SP), 'phone_swap': (phoneswap, SP)}
+
+
+async def main():
+    from playwright.async_api import async_playwright
+    html = Path(A[0]).read_text(encoding='utf-8'); home = NEW if 'eiheiji_parN3ar7f_' in html else PUB; names = O.get('only', ','.join(CASES)).split(','); sem = asyncio.Semaphore(int(O.get('n', 3)))
+    async with async_playwright() as pw:
+        b = await pw.chromium.launch(args=ARGS, chromium_sandbox=False)
+        async def one(k):
+            async with sem:
+                f, scr = CASES[k]; t = time.time(); ctx = await b.new_context(service_workers='block', **scr); u = User(b, ctx, html, home, k, scr is SP); u.home = home; rt = router(ROOT, patch=lambda _: u.html); await ctx.route('**/*', rt)
+                try: await f(u)
+                except Exception as e: u.ng.append('試験が止まった：'+repr(e)[:300])
+                if u.errs: u.ng.append('例外：'+u.errs[0])
+                print(f"{'合格  ' if not u.ng else '不合格'} {k}（{time.time()-t:.0f}秒、攻撃 {sum(len(x.get('攻撃', [])) for x in u.log)}回を判定）", flush=True); [print('     ', x[:230], flush=True) for x in u.ng[:7]]; await ctx.close(); return {'場面': k, '不合格': u.ng, '例外': u.errs, '記録': u.log}
+        r = await asyncio.gather(*[one(k) for k in names]); await b.close()
+    Path(A[1]).write_text(json.dumps({'html': A[0], '結果': r}, ensure_ascii=False, indent=1)); H = [h for x in r for l in x['記録'] for h in l.get('攻撃', [])]; ng = sum(bool(x['不合格']) for x in r); print(f'場面 {len(r)-ng}/{len(r)} 合格、描かれた攻撃 {len(H)}回'); sys.exit(1 if ng else 0)
+
+asyncio.run(main())
