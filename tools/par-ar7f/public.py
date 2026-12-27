@@ -19,8 +19,8 @@ async def notice(p):  # raw.githack.com は、初めて開くブラウザーに�
 
 
 async def plain(b):
-    ctx = await b.new_context(service_workers='block', viewport={'width': 960, 'height': 540}, device_scale_factor=1); p = await ctx.new_page(); p.set_default_timeout(180000); errs, bad, hosts = [], [], {}
-    p.on('pageerror', lambda e: errs.append(str(e)[:200])); p.on('response', lambda r: (hosts.__setitem__(r.url.split('/')[2], hosts.get(r.url.split('/')[2], 0)+1) if r.url.startswith('http') else None, (bad.append([r.status, r.url[:140]]) if r.status >= 400 else None))); await p.goto(URL, timeout=180000); R0 = await notice(p)
+    ctx = await b.new_context(service_workers='block', viewport={'width': 960, 'height': 540}, device_scale_factor=.5); p = await ctx.new_page(); p.set_default_timeout(180000); errs = []
+    p.on('pageerror', lambda e: errs.append(str(e)[:200])); await p.goto(URL, timeout=180000); R0 = await notice(p)
     await p.wait_for_function("()=>document.getElementById('ar7Panel')&&!document.getElementById('title').hidden&&document.getElementById('fatal').hidden"); await p.wait_for_timeout(1500); R = {'確認の画面（Open the page）を押した': R0, '題名': await p.evaluate('()=>document.title'), '場所': await p.evaluate('()=>location.href')}; await p.screenshot(path=str(OUT/'plain-title.jpg'), type='jpeg', quality=80)
     T = "()=>({hud:document.getElementById('ar7Hud')?.hidden===false?document.getElementById('ar7HudT').textContent:null,stat:document.getElementById('ar7Stat')?.textContent||document.getElementById('ar7Now')?.textContent})"
     await p.click('#btnNew'); await p.wait_for_function("()=>document.getElementById('title').hidden&&!document.getElementById('hud').hidden"); await p.wait_for_timeout(4000); R['始めた直後'] = await p.evaluate(T)
@@ -33,13 +33,13 @@ async def plain(b):
                 if (await p.evaluate("()=>!document.getElementById('pause').hidden")) == on: return
     for k in ('old', 'Y', 'Z'):
         await pause(True); await p.click('#ar7_n3_'+k); await p.wait_for_timeout(150); await p.click('#ar7f_near'); await pause(False); await p.wait_for_timeout(1200)
-        for i in range(16):
+        for i in range(60):
             await p.mouse.click(560, 230); await p.wait_for_timeout(90)
             t = await p.evaluate(T)
             if '三段目' in (t['hud'] or ''): break
-        await p.wait_for_timeout(1200); R['選ぶ '+k] = await p.evaluate(T); await p.screenshot(path=str(OUT/f'plain-{k}.jpg'), type='jpeg', quality=80)
+        await p.wait_for_timeout(1200); R['選ぶ '+k] = {**await p.evaluate(T), 'クリック': i+1}; await p.screenshot(path=str(OUT/f'plain-{k}.jpg'), type='jpeg', quality=80)
     await p.mouse.move(500, 250); await p.mouse.wheel(0, 120); await p.wait_for_timeout(700); await p.keyboard.press('1'); await p.wait_for_timeout(700); R['ホイールと数字キー1の後'] = await p.evaluate(T); await p.screenshot(path=str(OUT/'plain-wheel.jpg'), type='jpeg', quality=80)
-    R['止まった'] = not await p.evaluate("()=>document.getElementById('fatal').hidden"); R['例外'] = errs; R['読めない物'] = bad[:8]; R['読み込んだ所'] = hosts; await ctx.close(); return R
+    R['止まった'] = not await p.evaluate("()=>document.getElementById('fatal').hidden"); R['例外'] = errs; R['読み込んだ所'] = await p.evaluate("()=>{ const o={}; for(const e of performance.getEntriesByType('resource')){ const h=new URL(e.name).host; o[h]=o[h]||{'読んだ数':0,'404など':[]}; o[h]['読んだ数']++; if(e.responseStatus>=400) o[h]['404など'].push(e.name.split('/').pop()); } return o; }"); await ctx.close(); return R
 
 
 class Pub(K.User):

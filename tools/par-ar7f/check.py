@@ -99,14 +99,14 @@ class User:
         for i in ids: await s.click('#'+i); await s.p.wait_for_timeout(150)
         await s.shut(False); await s.p.wait_for_timeout(900)
     async def rows(s): R = json.loads(await ev(s.p, f'JSON.stringify(__draw.rows({s.mark}))')); s.mark += len(R); return R
-    async def walk(s, ms=1500, slow=False):
+    async def walk(s, ms=1500, slow=False, back=False):
         await s.rows()
         if s.touch:  # 画面の左下をなぞる（本物のタッチ）
             c = await s.ctx.new_cdp_session(s.p) if hasattr(s.ctx, 'new_cdp_session') else None; w, h = SP['viewport'].values(); x, y = w*.25, h*.62
-            await s.p.evaluate("([x,y,r])=>{ const cv=document.elementFromPoint(x,y), f=(t,X,Y)=>{ const o=new Touch({identifier:7,target:cv,clientX:X,clientY:Y}); cv.dispatchEvent(new TouchEvent(t,{bubbles:true,cancelable:true,touches:t==='touchend'?[]:[o],targetTouches:t==='touchend'?[]:[o],changedTouches:[o]})); cv.dispatchEvent(new PointerEvent({touchstart:'pointerdown',touchmove:'pointermove',touchend:'pointerup'}[t],{bubbles:true,cancelable:true,pointerId:7,pointerType:'touch',isPrimary:true,clientX:X,clientY:Y,buttons:1})); }; window.__t=f; f('touchstart',x,y); f('touchmove',x,y-r); }", [x, y, 22 if slow else 60]); await s.p.wait_for_timeout(ms); await s.p.evaluate("([x,y])=>window.__t('touchend',x,y)", [x, y-40])
+            await s.p.evaluate("([x,y,r])=>{ const cv=document.elementFromPoint(x,y), f=(t,X,Y)=>{ const o=new Touch({identifier:7,target:cv,clientX:X,clientY:Y}); cv.dispatchEvent(new TouchEvent(t,{bubbles:true,cancelable:true,touches:t==='touchend'?[]:[o],targetTouches:t==='touchend'?[]:[o],changedTouches:[o]})); cv.dispatchEvent(new PointerEvent({touchstart:'pointerdown',touchmove:'pointermove',touchend:'pointerup'}[t],{bubbles:true,cancelable:true,pointerId:7,pointerType:'touch',isPrimary:true,clientX:X,clientY:Y,buttons:1})); }; window.__t=f; f('touchstart',x,y); f('touchmove',x,y-r); }", [x, y, (22 if slow else 60)*(-1 if back else 1)]); await s.p.wait_for_timeout(ms); await s.p.evaluate("([x,y])=>window.__t('touchend',x,y)", [x, y-40])
         else:
             if slow: await s.p.keyboard.down('Shift')
-            await s.p.keyboard.down('w'); await s.p.wait_for_timeout(ms); await s.p.keyboard.up('w')
+            await s.p.keyboard.down('s' if back else 'w'); await s.p.wait_for_timeout(ms); await s.p.keyboard.up('s' if back else 'w')
             if slow: await s.p.keyboard.up('Shift')
         await s.p.wait_for_timeout(300); return move(await s.rows())
     async def hit(s, n=12, gap=130):
@@ -123,8 +123,9 @@ class User:
         if moves: M = [m for m in [await s.walk(2600, True), await s.walk(1500)] if m]
         await s.press('ar7f_near'); H = []
         for k in range(10):  # 判定できるコマがそろうまで（多くて10回）。連打と、間をあけた押し方を交互に（第二段は、連打だとすぐ第三段へ移って描かれるコマが少ない）
-            H += await (s.hit(8, 300) if k % 2 else s.hit())
-            if sum(h['技'] == 'N3' for h in H) >= 3 and all(sum(h['技'] == i and h['帯'] is not None and h['混ざり終わった後のずれcm'] is not None for h in H) >= 2 and max([h['帯の画素'] or 0 for h in H if h['技'] == i] or [0]) >= PX for i in WIN): break
+            h = await (s.hit(8, 300) if k % 2 else s.hit()); n1 = [x for x in h if x['技'] == 'N1']; stuck = bool(n1) and 2*sum(x['刃の返り（KI-23）のコマ'] > 0 for x in n1) >= len(n1); H += [{**x, '体が進めない所': stuck} for x in h]
+            if stuck: await s.walk(1100, back=True); await s.press('ar7f_near'); continue  # 壁ぎわなどで体が前へ進めず、KI-23 が続く時は、利用者がするように離れて続ける。その間の攻撃も、動きの種類・武器・1回ごとの上限は見る（中央の値だけ除く）
+            if sum(h['技'] == 'N3' for h in H) >= 3 and all(sum(h['技'] == i and not h['体が進めない所'] and h['帯'] is not None and h['混ざり終わった後のずれcm'] is not None for h in H) >= 2 and max([h['帯の画素'] or 0 for h in H if h['技'] == i] or [0]) >= PX for i in WIN): break
         if moves and not M: bad.append('歩き・走りを描いたコマが足りない')
         for m in M:
             if min(m['ずれcm'].values()) > .6*max(m['ずれcm'].values()): bad.append(f"{m['動き']}：改良版か最初期か、はっきりしない {m['ずれcm']}")
@@ -139,7 +140,7 @@ class User:
                 elif x[0] > .6*x[1]: bad.append(f"{i}：どの動きか、はっきりしない {h['ずれcm']}")
                 elif d is not None and d > LIM[good]: bad.append(f"{i}：混ざり終わった後も、基準「{good}」から {d}cm 離れている")
                 if not h['見えている']: bad.append(i+'：体か鉈が消えたコマ')
-            D = sorted(h['混ざり終わった後のずれcm'] for h in L if h['描かれた動き'] == good and h['混ざり終わった後のずれcm'] is not None)
+            D = sorted(h['混ざり終わった後のずれcm'] for h in L if h['描かれた動き'] == good and h['混ざり終わった後のずれcm'] is not None and not h['体が進めない所'])
             if D and good in MID and D[(len(D)-1)//2] > MID[good]: bad.append(f'{i}：基準「{good}」とのずれの中央の値が {D[(len(D)-1)//2]}cm（上限 {MID[good]}）')
             if any(h['帯'] is False for h in L): bad.append(f"{i}：帯が出るはずのコマに、斬撃の帯が正しく描かれていない {[h['帯の問題'] for h in L if h['帯'] is False]}")
             if not any(h['帯'] for h in L): bad.append(i+'：斬撃の帯を確かめられるコマが無い')
