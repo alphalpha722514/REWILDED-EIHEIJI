@@ -45,7 +45,7 @@ def attack(rows, chained=True):  # 1回の攻撃の、描かれた全コマ → 
     for c, src in CLASS[i].items():
         best = 9
         for s in src:
-            for p in ('n1', 'n2', 'late', 'normal', 'early'):
+            for p in ('n1', 'n2', 'late', 'normal', 'early', 'f1', 'f2'):
                 ref = REF['attack'][s][p][i]
                 if not ref: continue
                 Q = [curve(ref, r['t']) for r in use]; d = [gap(r, q) for r, q in zip(use, Q) if q and q != 'fast']
