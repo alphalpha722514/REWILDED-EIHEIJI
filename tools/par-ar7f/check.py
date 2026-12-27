@@ -26,6 +26,8 @@ def flip(r):  # KI-23（採用済みの第一段に前からある不具合。in
 
 
 def curve(rows, t):  # 基準の時計 t の姿（前後のコマの間）
+    for a in rows:
+        if abs(a['t']-t) < .0015: return a  # 同じ時刻のコマがある時は、そのまま比べる（60コマ/秒の時計では、ほとんどがこれ。第三段の振り抜きのように速い所も判定できる）
     for a, b in zip(rows, rows[1:]):
         if a['t'] <= t <= b['t'] and b['t'] > a['t']:
             if dist(a['tip'], b['tip']) > .25: return 'fast'  # 1/60秒で刃先が 25cm を超えて動く所は、前後のコマを直線でつなぐと誤差が大きい。判定に使わない（第一段の 0.15〜0.18秒は 2.2m 動く）
@@ -156,7 +158,15 @@ class User:
             if not any(h['帯'] for h in L): bad.append(i+'：斬撃の帯を確かめられるコマが無い')
             elif max([h['帯の画素'] or 0 for h in L]) < PX: bad.append(f"{i}：帯が、画面の絵に見えていない（一番多い時で {max([h['帯の画素'] or 0 for h in L])}画素）")
             if not any(h['混ざり終わった後のずれcm'] is not None for h in L): bad.append(i+'：混ざり終わった後のコマが無い')
-        t = await s.texts(); s.log.append({'所': where, '候補': want, '歩き・走り': M, '攻撃': H, '画面': t, '不合格': sorted(set(bad))}); s.ng += [where+'・'+want+'：'+x for x in sorted(set(bad))]
+        if not any(h['技'] == 'N1' and not h['体が進めない所'] for h in H): bad.append('第一段：体が進む所での攻撃が1回も無い（刃の返り KI-23 が毎回続く）')
+        t = await s.texts()
+        if t['hud'] is not None or 'ar7Hud' in s.html or s.url.find('par-n3-ar7f') >= 0:  # 画面の表示も、描かれた物と同じか（表示が無かった前の公開版では見ない）
+            name = {'旧': '旧第三段', 'Y': 'Y（前回の候補）', 'Z': 'Z（今回の候補）'}[want]
+            if not (t['hud'] or '').startswith('比較中：'+name): bad.append(f"遊ぶ画面の表示が「比較中：{name}」でない：{t['hud']}")
+            if f'実際に動いているのは {name}' not in (t['stat'] or '') or '※' in (t['stat'] or ''): bad.append(f"パネルの表示が {name} でない：{(t['stat'] or '')[:60]}")
+            if f"三段目 {want}" not in (t['stat'] or ''): bad.append(f"「直前に出た動き」の三段目が {want} でない：{(t['stat'] or '')[-40:]}")
+            if t['want'] and t['want'] != [{'旧': 'old'}.get(want, want)]: bad.append(f"押されて見えるボタンが違う：{t['want']}")
+        s.log.append({'所': where, '候補': want, '歩き・走り': M, '攻撃': H, '画面': t, '不合格': sorted(set(bad))}); s.ng += [where+'・'+want+'：'+x for x in sorted(set(bad))]
         if O.get('shots'): Path(O['shots']).mkdir(parents=True, exist_ok=True); await s.p.screenshot(path=f"{O['shots']}/{s.name}-{len(s.log)}.jpg", type='jpeg', quality=75)
     async def three(s, where, order=('旧', 'Y', 'Z')):
         for i, w in enumerate(order): await s.press('ar7_n3_'+{'旧': 'old', 'Y': 'Y', 'Z': 'Z'}[w]); await s.judge(w, where, moves=i == len(order)-1)

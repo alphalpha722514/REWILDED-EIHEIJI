@@ -16,6 +16,7 @@ K = {
  'sla-partial': [("ki18:C.ki18,ki15:C.ki15?'ar6':'off'", "ki18:'off',ribbonFix:false,ki15:C.ki15?'ar6':'off'")],  # 第三段の帯の描く数の直しが切れている
  'n1-old': [late("PAR.n1=false; setInterval(()=>{ PAR.n1=false; },15);")],  # 第一段だけ旧い動き
  'trial-on': [('if(P.weapon===NEED) ATK_PROTO.on=false;', '')],  # 旧第三段に、比較試作（2026-12-03）の体の動きが混ざる（前の AR-7 の試遊版と同じ状態）
+ 'label-lie': [("applied={...C}; last=", "applied={...C,n3:'Z'}; last=")],  # 描かれる物は選んだとおりで、表示だけがいつも Z
  'run-old': [late("setInterval(()=>{ PAR_RUNCFG.on=false; },15);")],  # 走りだけ旧い動き
 }
 for k, L in K.items(): (out/f'{k}.html').write_text(sub(s, *L), encoding='utf-8')
