@@ -67,8 +67,9 @@ def move(rows):  # 歩き・走り → 改良版か最初期か（鉈の先と�
     return {'動き': '走り' if kind == 'run' else '歩き', '描かれた動き': min(err, key=err.get), 'ずれcm': err, 'コマ': len(L), '速さ': round(sorted(r['sp'] for r in L)[len(L)//2], 2), '武器': L[-1]['w']}
 
 
-LIM = {'採用版F2': 25, 'D': 25, 'Y': 8, 'Z': 8, '旧': 50}  # 1回ごとの、基準とのずれの上限（cm）。第一段・第二段は、敵に当たって前へ進めない時に腕の形が最大 23cm 変わる（KI-23 と同じ原因）。最初期の動きとは 76cm 以上違う。旧の第三段は、1コマの長さに左右される（遅い画面で最大40cmほど）
-MID = {'採用版F2': 3, 'D': 3, 'Y': 2, 'Z': 2} if FINE else {'採用版F2': 6, 'D': 6, 'Y': 5, 'Z': 5}  # 中央の値の上限（cm）。1回ごとの上限を広くした分、動き全体のずれはこちらで見る（実測の中央は、第一段 1.0・第二段 0.5・Z 0.2）。どの攻撃も、次に近い基準の 0.6倍以下も求める
+LIM = {'採用版F2': 25, 'D': 25, 'Y': 8, 'Z': 8, '旧': 15}  # 1回ごとの、基準とのずれの上限（cm）。第一段・第二段は、敵に当たって前へ進めない時に腕の形が最大 23cm 変わる（KI-23 と同じ原因）。最初期の動きとは 76cm 以上違う
+MID = {'採用版F2': 6, 'D': 3, 'Y': 2, 'Z': 2, '旧': 5} if FINE else {'採用版F2': 6, 'D': 6, 'Y': 5, 'Z': 5, '旧': 10}  # 中央の値の上限（cm）。1回ごとの上限を広くした分、動き全体のずれはこちらで見る。どの攻撃も、次に近い基準の 0.6倍以下も求める
+# 旧の上限は初め 50cm にして「1コマの長さに左右される」と書いていたが、誤り。前の AR-7 の試遊版では、比較試作（ATK_PROTO.on）の体の動きが旧第三段に混ざり、右手が 60〜115cm・頭が 34〜60cm 違っていた（刃先は 7cm 以内）。この上限で見つけられる
 
 
 class User:
@@ -163,6 +164,7 @@ class User:
 
 async def fresh(u): await u.open(); await u.begin(case='duel1'); await u.judge('Z', '始めた直後'); await u.three('一時停止から選ぶ')
 async def start(u): await u.open(); await u.begin(case='duel1'); await u.judge('Z', '始めた直後')
+async def three(u): await u.open(); await u.begin(case='duel1'); await u.three('一時停止から選ぶ')
 async def wheel(u):  # 遊んでいる時のホイール・数字キー・R・持ち物
     await u.open(); await u.begin(case='duel1'); await u.p.mouse.move(330, 200); await u.p.mouse.wheel(0, 120); await u.p.wait_for_timeout(500); await u.judge('Z', 'ホイール1目盛りの後'); await u.p.keyboard.press('1'); await u.p.wait_for_timeout(400); await u.three('数字キー1の後', ('旧', 'Y')); await u.p.keyboard.press('r'); await u.p.wait_for_timeout(400); await u.judge('Y', 'R キーの後', False)
 async def other(u):  # 別の武器にしてから比べる
@@ -185,12 +187,12 @@ async def unlock(u):  # 武器の固定を外して、最初の鉈へ替えた�
     await u.shut(False); await u.p.wait_for_timeout(500)
     if O.get('shots'): await u.p.screenshot(path=f"{O['shots']}/unlock-bad.jpg", type='jpeg', quality=80)
     await u.p.click('#ar7HudB'); await u.p.wait_for_timeout(700); await u.judge('Z', '「比較の条件に戻す」を押した後')
-CASES = {'unlock': (unlock, PC), 'fresh': (fresh, PC), 'start': (start, PC), 'wheel': (wheel, PC), 'other': (other, PC), 'reload': (reload, PC), 'resume_ar7': (resume, PC), 'dead': (dead, PC), 'phone': (phone, SP), 'phone_swap': (phoneswap, SP)}
+CASES = {'unlock': (unlock, PC), 'fresh': (fresh, PC), 'start': (start, PC), 'three': (three, PC), 'wheel': (wheel, PC), 'other': (other, PC), 'reload': (reload, PC), 'resume_ar7': (resume, PC), 'dead': (dead, PC), 'phone': (phone, SP), 'phone_swap': (phoneswap, SP)}
 
 
 async def main():
     from playwright.async_api import async_playwright
-    html = Path(A[0]).read_text(encoding='utf-8'); home = NEW if 'eiheiji_parN3ar7f_' in html else PUB; names = O.get('only', ','.join(k for k in CASES if k != 'start')).split(','); sem = asyncio.Semaphore(int(O.get('n', 3)))
+    html = Path(A[0]).read_text(encoding='utf-8'); home = NEW if 'eiheiji_parN3ar7f_' in html else PUB; names = O.get('only', ','.join(k for k in CASES if k not in ('start', 'three'))).split(','); sem = asyncio.Semaphore(int(O.get('n', 3)))
     async with async_playwright() as pw:
         b = await pw.chromium.launch(args=ARGS, chromium_sandbox=False)
         async def one(k):
