@@ -77,7 +77,7 @@ MID = {'採用版F2': 6, 'D': 3, 'Y': 2, 'Z': 2, '旧': 5} if FINE else {'採用
 class User:
     def __init__(s, b, ctx, html, url, name, touch=False): s.b, s.ctx, s.html, s.url, s.name, s.touch, s.log, s.ng, s.errs, s.mark = b, ctx, html, url, name, touch, [], [], [], 0
     async def open(s, html=None, url=None):
-        s.html, s.url = html or s.html, url or s.url; s.p = await s.ctx.new_page(); p = s.p; p.set_default_timeout(150000); p.on('pageerror', lambda e: s.errs.append(str(e)[:200])); await p.goto(s.url); await s.title()
+        s.html, s.url = html or s.html, url or s.url; s.p = await s.ctx.new_page(); p = s.p; p.set_default_timeout(150000); p.on('pageerror', lambda e: s.errs.append(str(e)[:200])); await p.goto(s.url, timeout=150000); await s.title()
     async def title(s): await s.p.wait_for_function("window.__ev&&window.__ev(\"S.mode==='title'&&$('fatal').hidden\")"); await s.p.wait_for_function("document.getElementById('ar7Panel')"); await s.p.wait_for_timeout(500); await s.p.evaluate(CLOCK) if FINE else None
     async def wait(s, ms):  # ゲームの時計で待つ
         if not FINE: return await s.p.wait_for_timeout(ms)

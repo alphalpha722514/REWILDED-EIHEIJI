@@ -21,7 +21,7 @@ async def main():
         async def one(v, c):
             async with sem:
                 html = (ROOT/f'previews/{SRC[v]}/index.html').read_text(encoding='utf-8'); url = f'http://game.local/previews/{SRC[v]}/index.html'; ctx = await b.new_context(service_workers='block', viewport={'width': W, 'height': H}, device_scale_factor=1); await ctx.route('**/*', router(ROOT, patch=lambda _: html))
-                u = K.User(b, ctx, html, url, v+c); u.p = p = await ctx.new_page(); p.set_default_timeout(150000); await p.goto(url); await p.evaluate(CLOCK); await u.title(); await u.begin(case='duel1')
+                u = K.User(b, ctx, html, url, v+c); u.p = p = await ctx.new_page(); p.set_default_timeout(150000); await p.goto(url, timeout=150000); await p.evaluate(CLOCK); await u.title(); await u.begin(case='duel1')
                 d = out/f'{v}-{c}'; d.mkdir(parents=True, exist_ok=True)
                 async def shot(k, i): await p.evaluate('()=>{ __clk.step(1); }'); await p.screenshot(path=str(d/f'{k}-{i:03}.jpg'), type='jpeg', quality=88)
                 await p.mouse.move(W*.6, H*.4); await p.mouse.wheel(0, 120); await p.wait_for_timeout(600); await u.press('ar7_n3_'+WHO[c])
