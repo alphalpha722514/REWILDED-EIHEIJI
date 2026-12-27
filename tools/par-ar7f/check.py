@@ -75,7 +75,7 @@ MID = {'採用版F2': 6, 'D': 3, 'Y': 2, 'Z': 2, '旧': 5} if FINE else {'採用
 
 
 class User:
-    def __init__(s, b, ctx, html, url, name, touch=False): s.b, s.ctx, s.html, s.url, s.name, s.touch, s.log, s.ng, s.errs, s.mark = b, ctx, html, url, name, touch, [], [], [], 0
+    def __init__(s, b, ctx, html, url, name, touch=False): s.b, s.ctx, s.html, s.url, s.name, s.touch, s.log, s.ng, s.errs, s.mark, s.px = b, ctx, html, url, name, touch, [], [], [], 0, {}
     async def open(s, html=None, url=None):
         s.html, s.url = html or s.html, url or s.url; s.p = await s.ctx.new_page(); p = s.p; p.set_default_timeout(150000); p.on('pageerror', lambda e: s.errs.append(str(e)[:200])); await p.goto(s.url, timeout=150000); await s.title()
     async def title(s): await s.p.wait_for_function("window.__ev&&window.__ev(\"S.mode==='title'&&$('fatal').hidden\")"); await s.p.wait_for_function("document.getElementById('ar7Panel')"); await s.p.wait_for_timeout(500); await s.p.evaluate(CLOCK) if FINE else None
@@ -123,9 +123,10 @@ class User:
         await s.wait(300); return move(await s.rows())
     async def hit(s, n=12, gap=130):
         await s.rows(); b = await s.p.evaluate("()=>{ const e=[...document.querySelectorAll('button,div')].find(x=>x.textContent.trim()==='攻撃'&&x.getBoundingClientRect().width>20); if(!e) return null; const r=e.getBoundingClientRect(); return [r.left+r.width/2,r.top+r.height/2]; }") if s.touch else None
-        for _ in range(n): await (s.p.touchscreen.tap(*b) if b else s.p.mouse.click(380, 165)); await s.wait(gap)
+        for k in range(n): await (s.p.touchscreen.tap(*b) if b else s.p.mouse.click(380, 165)); await s.wait(gap[k % len(gap)] if isinstance(gap, tuple) else gap)
         await s.wait(1100); R = await s.rows(); G = {}
         for r in R:
+            if r['id'] in WIN and r['px'] is not None: s.px[r['id']] = max(s.px.get(r['id'], 0), r['px'])  # 帯の画素は、種類の判定に使えない（途中で切れた）攻撃の分も数える
             if r['id'] in WIN and not (r['mode'] != 'playing'): G.setdefault(r['n'], []).append(r)
         L = list(G.values()); return [x for x in (attack(g, k > 0 and g[0]['time']-L[k-1][-1]['time'] < .6) for k, g in enumerate(L)) if x]
     async def texts(s): return await s.p.evaluate("()=>({hud:document.getElementById('ar7Hud')&&!document.getElementById('ar7Hud').hidden?document.getElementById('ar7HudT').textContent:null,stat:document.getElementById('ar7Stat')?.textContent||document.getElementById('ar7Now')?.textContent,want:[...document.querySelectorAll('#ar7Main button')].filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.id.slice(7))})")
@@ -133,11 +134,11 @@ class User:
     async def judge(s, want, where, moves=True):
         e = {'旧': '旧', 'Y': 'Y', 'Z': 'Z'}[want]; bad = []; M = []
         if moves: M = [m for m in [await s.walk(1300, True), await s.walk(900)] if m]
-        await s.press('ar7f_near'); await ev(s.p, '__draw.again();0'); H = []
+        await s.press('ar7f_near'); await ev(s.p, '__draw.again();0'); s.px = {}; H = []
         for k in range(6):  # 判定できるコマがそろうまで（多くて6回）。間をあけた押し方と、連打を交互に（連打だと、第一段・第二段は帯が出る前に次へ移る）
-            h = await (s.hit() if k % 2 else s.hit(9, 300)); n1 = [x for x in h if x['技'] == 'N1']; stuck = bool(n1) and 2*sum(x['刃の返り（KI-23）のコマ'] > 0 for x in n1) >= len(n1); H += [{**x, '体が進めない所': stuck} for x in h]
+            h = await (s.hit() if k % 2 else s.hit(9, (300, 350, 420))); n1 = [x for x in h if x['技'] == 'N1']; stuck = bool(n1) and 2*sum(x['刃の返り（KI-23）のコマ'] > 0 for x in n1) >= len(n1); H += [{**x, '体が進めない所': stuck} for x in h]
             if stuck: await s.walk(700, back=True); await s.press('ar7f_near'); continue  # 壁ぎわなどで体が前へ進めず、KI-23 が続く時は、利用者がするように離れて続ける。その間の攻撃も、動きの種類・武器・1回ごとの上限は見る（中央の値だけ除く）
-            if sum(h['技'] == 'N3' for h in H) >= 3 and all(sum(h['技'] == i and not h['体が進めない所'] and h['帯'] is not None and h['混ざり終わった後のずれcm'] is not None for h in H) >= 2 and max([h['帯の画素'] or 0 for h in H if h['技'] == i] or [0]) >= PX for i in WIN): break
+            if sum(h['技'] == 'N3' for h in H) >= 3 and all(sum(h['技'] == i and not h['体が進めない所'] and h['帯'] is not None and h['混ざり終わった後のずれcm'] is not None for h in H) >= 2 and s.px.get(i, 0) >= PX for i in WIN): break
         if moves and not M: bad.append('歩き・走りを描いたコマが足りない')
         for m in M:
             if min(m['ずれcm'].values()) > .6*max(m['ずれcm'].values()): bad.append(f"{m['動き']}：改良版か最初期か、はっきりしない {m['ずれcm']}")
@@ -156,7 +157,7 @@ class User:
             if D and good in MID and D[(len(D)-1)//2] > MID[good]: bad.append(f'{i}：基準「{good}」とのずれの中央の値が {D[(len(D)-1)//2]}cm（上限 {MID[good]}）')
             if any(h['帯'] is False for h in L): bad.append(f"{i}：帯が出るはずのコマに、斬撃の帯が正しく描かれていない {[h['帯の問題'] for h in L if h['帯'] is False]}")
             if not any(h['帯'] for h in L): bad.append(i+'：斬撃の帯を確かめられるコマが無い')
-            elif max([h['帯の画素'] or 0 for h in L]) < PX: bad.append(f"{i}：帯が、画面の絵に見えていない（一番多い時で {max([h['帯の画素'] or 0 for h in L])}画素）")
+            elif s.px.get(i, 0) < PX: bad.append(f"{i}：帯が、画面の絵に見えていない（一番多い時で {s.px.get(i, 0)}画素）")
             if not any(h['混ざり終わった後のずれcm'] is not None for h in L): bad.append(i+'：混ざり終わった後のコマが無い')
         if not any(h['技'] == 'N1' and not h['体が進めない所'] for h in H): bad.append('第一段：体が進む所での攻撃が1回も無い（刃の返り KI-23 が毎回続く）')
         t = await s.texts()
@@ -166,7 +167,7 @@ class User:
             if f'実際に動いているのは {name}' not in (t['stat'] or '') or '※' in (t['stat'] or ''): bad.append(f"パネルの表示が {name} でない：{(t['stat'] or '')[:60]}")
             if f"三段目 {want}" not in (t['stat'] or ''): bad.append(f"「直前に出た動き」の三段目が {want} でない：{(t['stat'] or '')[-40:]}")
             if t['want'] and t['want'] != [{'旧': 'old'}.get(want, want)]: bad.append(f"押されて見えるボタンが違う：{t['want']}")
-        s.log.append({'所': where, '候補': want, '歩き・走り': M, '攻撃': H, '画面': t, '不合格': sorted(set(bad))}); s.ng += [where+'・'+want+'：'+x for x in sorted(set(bad))]
+        s.log.append({'所': where, '候補': want, '歩き・走り': M, '攻撃': H, '帯の画素の最大': s.px, '画面': t, '不合格': sorted(set(bad))}); s.ng += [where+'・'+want+'：'+x for x in sorted(set(bad))]
         if O.get('shots'): Path(O['shots']).mkdir(parents=True, exist_ok=True); await s.p.screenshot(path=f"{O['shots']}/{s.name}-{len(s.log)}.jpg", type='jpeg', quality=75)
     async def three(s, where, order=('旧', 'Y', 'Z')):
         for i, w in enumerate(order): await s.press('ar7_n3_'+{'旧': 'old', 'Y': 'Y', 'Z': 'Z'}[w]); await s.judge(w, where, moves=i == len(order)-1)

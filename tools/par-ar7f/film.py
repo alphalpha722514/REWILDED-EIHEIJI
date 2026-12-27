@@ -45,7 +45,7 @@ async def main():
 def join():
     from PIL import Image, ImageDraw, ImageFont
     d, out, kind = Path(A[1]), A[2], A[3]; F = lambda s: ImageFont.truetype('/usr/share/fonts/opentype/ipafont-gothic/ipagp.ttf', s); big, small = F(20), F(15); t = Path(tempfile.mkdtemp()); n = 0
-    L = [[f'{v}-{c}' for c in WHO] for v in SRC] if kind == 'attack' else [['修正前-Z', '修正後-Z']]; N = NA if kind == 'attack' else NM; cw, ch = (426, 320) if kind == 'attack' else (640, 480); crop = (.29, .17, .71, .69) if kind == 'attack' else (.26, .12, .74, .72)
+    L = [[f'{v}-{c}' for c in WHO] for v in SRC] if kind == 'attack' else [['修正前-Z', '修正後-Z']]; N = NA if kind == 'attack' else NM; cw, ch = (426, 320) if kind == 'attack' else (640, 480); crop = (.28, .32, .72, .87) if kind == 'attack' else (.26, .25, .74, .85)
     note = {'修正前': '修正前（AR-7）：ホイール1目盛りで最初の鉈に替わった後', '修正後': '修正後（AR-7-F）：同じ操作'}
     for i in range(N):
         S = Image.new('RGB', (cw*len(L[0]), (ch+54)*len(L)), (18, 18, 20))
