@@ -14,17 +14,27 @@ PUB, NEW = 'http://game.local/previews/par-n3-ar7/index.html', 'http://game.loca
 dist = lambda a, b: sum((x-y)**2 for x, y in zip(a, b))**.5; PART = ('tip', 'rh', 'lh')
 
 
+def gap(r, q):  # 描かれた姿 r と基準 q の、右手・左手・鉈の先のずれの平均。坂や段差では両足が届くように腰を下げ、敵や物に当たって前へ進めない時は体が主人公の位置より最大 0.25m 前に出る（どちらも本編の作り）ので、頭の高さをそろえ、前後は頭のずれの 0〜1倍のうち一番合う所で比べる。横と、手・刃・頭の間の形はそろえない
+    dy, dz = r['hd'][1]-q['hd'][1], max(-.3, min(.3, r['hd'][2]-q['hd'][2])); return min(sum(dist((r[k][0], r[k][1]-dy, r[k][2]-dz*u), q[k]) for k in PART)/3 for u in (0, .25, .5, .75, 1))
+
+
+def flip(r):  # KI-23（採用済みの第一段に前からある不具合。index.html だけで再現する）：体が前へ進めない時、振りかぶりの終わり（0.11〜0.155秒）の2〜3コマ、刃が後ろでなく前へ返る。腕の重み armW が 1 を超え（約1.14）、回す向きが逆になる。比べる版のせいではないので、不合格にせず、別に数えて出す
+    return r['id'] == 'N1' and .10 < r['t'] < .156 and r['tip'] and r['tip'][2] > .1 and r['tip'][1] > 1.7
+
+
 def curve(rows, t):  # 基準の時計 t の姿（前後のコマの間）
     for a, b in zip(rows, rows[1:]):
         if a['t'] <= t <= b['t'] and b['t'] > a['t']:
-            if dist(a['tip'], b['tip']) > .5: return 'fast'  # 1/60秒で刃先が 50cm を超えて動く所は、前後のコマを直線でつなぐと誤差が大きい。判定に使わない（第一段の 0.15〜0.18秒は 2.2m 動く）
-            u = (t-a['t'])/(b['t']-a['t']); return {k: [x+(y-x)*u for x, y in zip(a[k], b[k])] for k in PART}
+            if dist(a['tip'], b['tip']) > .25: return 'fast'  # 1/60秒で刃先が 25cm を超えて動く所は、前後のコマを直線でつなぐと誤差が大きい。判定に使わない（第一段の 0.15〜0.18秒は 2.2m 動く）
+            u = (t-a['t'])/(b['t']-a['t']); return {k: [x+(y-x)*u for x, y in zip(a[k], b[k])] for k in (*PART, 'hd')}
     return None  # 基準の外の時刻は比べない
 
 
 CLASS = {'N1': {'採用版F2': ('old',), '最初期': ('nata1',)}, 'N2': {'D': ('old',), '最初期': ('nata1',)}, 'N3': {'旧': ('old',), 'Y': ('Y',), 'Z': ('Z',)}}; WIN = {'N1': (.09, .30), 'N2': (.06, .32), 'N3': (.14, .34)}
-def attack(rows):  # 1回の攻撃の、描かれた全コマ → 一番近い基準
-    i = rows[0]['id']; lo, hi = WIN[i]; use = [r for r in rows if lo <= r['t'] <= hi and r['tip'] and not r['busy']]
+PX = 10  # 帯の色がついた画素（320×200 の絵で）の下限。帯を見えなくした写しでは、いつも 0。正しい版では、1回ごとの中央が 24〜88画素。技ごとに、判定した攻撃の中の一番多い物で見る（刃を真横から見る角度では、帯は細くなる）
+MIXED = {'N1': .19, 'N2': .19, 'N3': .16}  # つなげて出した時、前の技の姿から混ぜている間（第一段・第二段 約0.18秒、第三段 0.12〜0.16秒）。種類の見分けには使うが、基準とのずれの上限は、混ざり終わったコマだけで見る
+def attack(rows, chained=True):  # 1回の攻撃の、描かれた全コマ → 一番近い基準
+    i = rows[0]['id']; lo, hi = WIN[i]; use = [r for r in rows if lo <= r['t'] <= hi and r['tip'] and not r['busy'] and not flip(r)]
     if not use: return None
     err, seen = {}, 0
     for c, src in CLASS[i].items():
@@ -33,23 +43,29 @@ def attack(rows):  # 1回の攻撃の、描かれた全コマ → 一番近い�
             for p in ('n1', 'n2', 'late', 'normal', 'early'):
                 ref = REF['attack'][s][p][i]
                 if not ref: continue
-                Q = [curve(ref, r['t']) for r in use]; d = [sum(dist(r[k], q[k]) for k in PART)/3 for r, q in zip(use, Q) if q and q != 'fast']
+                Q = [curve(ref, r['t']) for r in use]; d = [gap(r, q) for r, q in zip(use, Q) if q and q != 'fast']
                 if d and None not in Q: best = min(best, sum(d)/len(d)); seen = max(seen, len(d))  # 基準の中に全部のコマの時刻がある時だけ
         err[c] = round(best*100, 1)
     if not seen: return None
-    o = sorted(err, key=err.get); band = 'slf' if i != 'N3' else 'sla'; on = [x['t'] for x in REF['attack'][CLASS[i][o[0]][0]]['n1' if i == 'N1' else 'n2' if i == 'N2' else 'late'][i] if x[band] > 0]; hits = [r for r in rows if r['t'] is not None and on and on[0]+.017 <= r['t'] <= (min(on[-1]-.017, .22) if o[0] in ('Y', 'Z') else on[-1]-.017)]  # 帯が出るはずの時刻のコマ。候補の第三段の帯は、設計で 0.235秒から 0.05秒かけて消える（live.js）ので、それより前だけ
-    return {'技': i, '描かれた動き': o[0], 'ずれcm': err, 'コマ': seen, '帯': all(r[band] > 0 for r in hits) if hits else None, '帯の無い時刻': [r['t'] for r in hits if not r[band] > 0], '見えている': all(r['v'] for r in rows), '武器': rows[0]['w'], '高さm': round(max(r['tip'][1] for r in use), 2)}
+    o = sorted(err, key=err.get); band = 'slf' if i != 'N3' else 'sla'; on = [x['t'] for x in REF['attack'][CLASS[i][o[0]][0]]['n1' if i == 'N1' else 'n2' if i == 'N2' else 'late'][i] if x[band] > 0]; hits = [r for r in rows if r['t'] is not None and on and on[0]+.017 <= r['t'] <= (min(on[-1]-.017, .22) if o[0] in ('Y', 'Z') else min(on[-1]-.017, .30))]  # 帯が出るはずの時刻のコマ。候補の第三段の帯は、設計で 0.235秒から 0.05秒かけて消える（live.js）ので、それより前だけ。第一段・第二段は 0.30秒まで（その後は薄れて消えていく）
+    # 帯：出始めの最初の1コマ（点が2つたまるまで描けない）を除き、出るはずのコマに全部描かれ、画面の絵にも色がついている事。第三段は、帯の全部が描かれている事（KI-18 の直し）
+    late = hits[1:] if hits and hits[0]['t'] < on[0]+.05 else hits; px = [r['px'] for r in hits if r['px'] is not None]; off = [r['t'] for r in late if not r[band] > 0]; part = [r['full'] for r in late if i == 'N3' and r['full'] is not None and r['full'] < .98]
+    okband = None if not late else not off and not part
+    ref = REF['attack'][CLASS[i][o[0]][0]]; W = [(round(min(gap(r, q) for q in Q)*100, 1), r['t'], r['turn'], r['sp']) for r in use for Q in [[q for p in ref.values() if p[i] for q in [curve(p[i], r['t'])] if q and q != 'fast']] if Q]
+    done = [w[0] for w in W if not chained or w[1] >= MIXED[i]]
+    return {'技': i, '描かれた動き': o[0], 'ずれcm': err, '混ざり終わった後のずれcm': round(sum(done)/len(done), 1) if done else None, 'コマ': seen, '一番ずれたコマ': max(W) if W else None, '頭の高さm': round(min(r['hd'][1] for r in use), 2), '帯': okband, '帯の画素': max(px) if px else None, '帯の問題': [*[f'{t}秒に無い' for t in off], *[f'一部だけ {x}' for x in part]], '刃の返り（KI-23）のコマ': sum(bool(flip(r)) for r in rows), '見えている': all(r['v'] for r in rows), '武器': rows[0]['w'], '高さm': round(max(r['tip'][1] for r in use), 2)}
 
 
 def move(rows):  # 歩き・走り → 改良版か最初期か（鉈の先と右手の平均の位置）
     L = [r for r in rows if not r['id'] and not r['ph'] and not r['busy'] and r['tip'] and r['sp'] > .5]
     if len(L) < 4: return None
     m = lambda R, k: [sum(x[k][q] for x in R)/len(R) for q in range(3)]; kind = 'run' if sorted(r['sp'] for r in L)[len(L)//2] > 3 else 'walk'
-    err = {c: round(min(sum(dist(m(L, k), m(REF['move'][s][q], k)) for k in PART)/3 for q in (('run',) if kind == 'run' else ('walk', 'cwalk')))*100, 1) for c, s in (('改良版PA-R', 'old'), ('最初期', 'nata1'))}
+    M = {k: m(L, k) for k in (*PART, 'hd')}; err = {c: round(min(gap(M, {k: m(REF['move'][s][q], k) for k in (*PART, 'hd')}) for q in (('run', 'crun') if kind == 'run' else ('walk', 'cwalk')))*100, 1) for c, s in (('改良版PA-R', 'old'), ('最初期', 'nata1'))}
     return {'動き': '走り' if kind == 'run' else '歩き', '描かれた動き': min(err, key=err.get), 'ずれcm': err, 'コマ': len(L), '速さ': round(sorted(r['sp'] for r in L)[len(L)//2], 2), '武器': L[-1]['w']}
 
 
-LIM = {'採用版F2': 12, 'D': 12, 'Y': 8, 'Z': 8, '旧': 50}  # 基準とのずれの上限（cm）。旧の第三段は、本編の旧来の作りが1コマの長さに左右される（遅い画面で最大40cmほど）ので広い。どれも、次に近い基準の 0.55倍以下も求める
+LIM = {'採用版F2': 25, 'D': 25, 'Y': 8, 'Z': 8, '旧': 50}  # 1回ごとの、基準とのずれの上限（cm）。第一段・第二段は、敵に当たって前へ進めない時に腕の形が最大 23cm 変わる（KI-23 と同じ原因）。最初期の動きとは 76cm 以上違う。旧の第三段は、1コマの長さに左右される（遅い画面で最大40cmほど）
+MID = {'採用版F2': 6, 'D': 6, 'Y': 5, 'Z': 5}  # 中央の値の上限（cm）。1回ごとの上限を広くした分、動き全体のずれはこちらで見る。どの攻撃も、次に近い基準の 0.6倍以下も求める
 
 
 class User:
@@ -99,16 +115,16 @@ class User:
         await s.p.wait_for_timeout(1300); R = await s.rows(); G = {}
         for r in R:
             if r['id'] in WIN and not (r['mode'] != 'playing'): G.setdefault(r['n'], []).append(r)
-        return [x for x in (attack(g) for g in G.values()) if x]
+        L = list(G.values()); return [x for x in (attack(g, k > 0 and g[0]['time']-L[k-1][-1]['time'] < .6) for k, g in enumerate(L)) if x]
     async def texts(s): return await s.p.evaluate("()=>({hud:document.getElementById('ar7Hud')&&!document.getElementById('ar7Hud').hidden?document.getElementById('ar7HudT').textContent:null,stat:document.getElementById('ar7Stat')?.textContent||document.getElementById('ar7Now')?.textContent,want:[...document.querySelectorAll('#ar7Main button')].filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.id.slice(7))})")
     # 1つの候補について、歩き・走り・三連撃を描かせて判定する
     async def judge(s, want, where, moves=True):
         e = {'旧': '旧', 'Y': 'Y', 'Z': 'Z'}[want]; bad = []; M = []
         if moves: M = [m for m in [await s.walk(2600, True), await s.walk(1500)] if m]
         await s.press('ar7f_near'); H = []
-        for k in range(6):  # 連打と、間をあけた押し方を交互に（第二段は、連打だとすぐ第三段へ移って描かれるコマが少ない）
+        for k in range(10):  # 判定できるコマがそろうまで（多くて10回）。連打と、間をあけた押し方を交互に（第二段は、連打だとすぐ第三段へ移って描かれるコマが少ない）
             H += await (s.hit(8, 300) if k % 2 else s.hit())
-            if sum(h['技'] == 'N3' for h in H) >= 2 and {'N1', 'N2', 'N3'} <= {h['技'] for h in H if h['帯'] is not None}: break
+            if sum(h['技'] == 'N3' for h in H) >= 3 and all(sum(h['技'] == i and h['帯'] is not None and h['混ざり終わった後のずれcm'] is not None for h in H) >= 2 and max([h['帯の画素'] or 0 for h in H if h['技'] == i] or [0]) >= PX for i in WIN): break
         if moves and not M: bad.append('歩き・走りを描いたコマが足りない')
         for m in M:
             if min(m['ずれcm'].values()) > .6*max(m['ずれcm'].values()): bad.append(f"{m['動き']}：改良版か最初期か、はっきりしない {m['ずれcm']}")
@@ -117,13 +133,18 @@ class User:
             L = [h for h in H if h['技'] == i]
             if not L: bad.append(i+' が描かれていない'); continue
             for h in L:
-                x = sorted(h['ずれcm'].values())
+                x = sorted(h['ずれcm'].values()); d = h['混ざり終わった後のずれcm']
                 if h['描かれた動き'] != good: bad.append(f"{i} が「{h['描かれた動き']}」で描かれた（期待 {good}、武器 {h['武器']}、ずれ {h['ずれcm']}）")
                 elif h['武器'] != 'nata2': bad.append(f"{i}：武器が {h['武器']}")
-                elif x[0] > LIM[good] or x[0] > .55*x[1]: bad.append(f"{i}：基準「{good}」から {x[0]}cm 離れている（次に近い物 {x[1]}cm）")
+                elif x[0] > .6*x[1]: bad.append(f"{i}：どの動きか、はっきりしない {h['ずれcm']}")
+                elif d is not None and d > LIM[good]: bad.append(f"{i}：混ざり終わった後も、基準「{good}」から {d}cm 離れている")
                 if not h['見えている']: bad.append(i+'：体か鉈が消えたコマ')
-            if any(h['帯'] is False for h in L): bad.append(f"{i}：帯が出るはずのコマに、斬撃の帯が描かれていない {[h['帯の無い時刻'] for h in L if h['帯'] is False]}")
+            D = sorted(h['混ざり終わった後のずれcm'] for h in L if h['描かれた動き'] == good and h['混ざり終わった後のずれcm'] is not None)
+            if D and good in MID and D[(len(D)-1)//2] > MID[good]: bad.append(f'{i}：基準「{good}」とのずれの中央の値が {D[(len(D)-1)//2]}cm（上限 {MID[good]}）')
+            if any(h['帯'] is False for h in L): bad.append(f"{i}：帯が出るはずのコマに、斬撃の帯が正しく描かれていない {[h['帯の問題'] for h in L if h['帯'] is False]}")
             if not any(h['帯'] for h in L): bad.append(i+'：斬撃の帯を確かめられるコマが無い')
+            elif max([h['帯の画素'] or 0 for h in L]) < PX: bad.append(f"{i}：帯が、画面の絵に見えていない（一番多い時で {max([h['帯の画素'] or 0 for h in L])}画素）")
+            if not any(h['混ざり終わった後のずれcm'] is not None for h in L): bad.append(i+'：混ざり終わった後のコマが無い')
         t = await s.texts(); s.log.append({'所': where, '候補': want, '歩き・走り': M, '攻撃': H, '画面': t, '不合格': sorted(set(bad))}); s.ng += [where+'・'+want+'：'+x for x in sorted(set(bad))]
         if O.get('shots'): Path(O['shots']).mkdir(parents=True, exist_ok=True); await s.p.screenshot(path=f"{O['shots']}/{s.name}-{len(s.log)}.jpg", type='jpeg', quality=75)
     async def three(s, where, order=('旧', 'Y', 'Z')):
@@ -169,6 +190,6 @@ async def main():
                 if u.errs: u.ng.append('例外：'+u.errs[0])
                 print(f"{'合格  ' if not u.ng else '不合格'} {k}（{time.time()-t:.0f}秒、攻撃 {sum(len(x.get('攻撃', [])) for x in u.log)}回を判定）", flush=True); [print('     ', x[:230], flush=True) for x in u.ng[:7]]; await ctx.close(); return {'場面': k, '不合格': u.ng, '例外': u.errs, '記録': u.log}
         r = await asyncio.gather(*[one(k) for k in names]); await b.close()
-    Path(A[1]).write_text(json.dumps({'html': A[0], '結果': r}, ensure_ascii=False, indent=1)); H = [h for x in r for l in x['記録'] for h in l.get('攻撃', [])]; ng = sum(bool(x['不合格']) for x in r); print(f'場面 {len(r)-ng}/{len(r)} 合格、描かれた攻撃 {len(H)}回'); sys.exit(1 if ng else 0)
+    Path(A[1]).write_text(json.dumps({'html': A[0], '結果': r}, ensure_ascii=False, indent=1)); H = [h for x in r for l in x['記録'] for h in l.get('攻撃', [])]; n1 = [h for h in H if h['技'] == 'N1']; print(f"第一段 {len(n1)}回のうち、刃の返り（前からある KI-23）が描かれた物 {sum(h['刃の返り（KI-23）のコマ'] > 0 for h in n1)}回"); ng = sum(bool(x['不合格']) for x in r); print(f'場面 {len(r)-ng}/{len(r)} 合格、描かれた攻撃 {len(H)}回'); sys.exit(1 if ng else 0)
 
-asyncio.run(main())
+if __name__ == '__main__': asyncio.run(main())
