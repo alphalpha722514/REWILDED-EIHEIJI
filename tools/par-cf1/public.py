@@ -3,9 +3,9 @@
 1 plain：届いた HTML に手を加えずに開き（初めての確認の画面は「Open the page」を押す）、画面のボタン・左クリック・ホイール・再読み込みだけで動かす。画面の表示・例外・読めない物・写真を残す。
 2 judge：届いた HTML の途中に読み取り用の1行（window.__ev）だけを足し、check.py と同じ判定で、描かれた物を調べる。
 使い方：python3 -B tools/par-cf1/public.py URL 出力フォルダ [plain,judge]"""
-import asyncio, hashlib, json, os, sys
+import asyncio, hashlib, importlib.util, json, os, sys
 from pathlib import Path
-ARGV = sys.argv; HERE = Path(__file__).resolve().parent; sys.path.insert(0, str(HERE)); sys.argv = [ARGV[0], 'x', 'x']; import check as Q; K = Q.K
+ARGV = sys.argv; HERE = Path(__file__).resolve().parent; sys.argv = [ARGV[0], 'x', 'x']; _s = importlib.util.spec_from_file_location('cf1check', HERE/'check.py'); Q = importlib.util.module_from_spec(_s); _s.loader.exec_module(Q); K = Q.K  # 同じ名前の tools/par-ar7f/check.py と取り違えないように
 URL, OUT = ARGV[1], Path(ARGV[2]); MODES = (ARGV[3] if len(ARGV) > 3 else 'plain,judge').split(','); OUT.mkdir(parents=True, exist_ok=True); ANCHOR = 'function updateNPCs(dt){'
 
 
