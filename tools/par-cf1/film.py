@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""CF-1：比較研究版の HTML そのものを、利用者と同じ操作（候補を選ぶ → 敵を選ぶ → 左クリックの三連撃）で動かし、画面を 1/60 秒ずつ進めて撮る。音は、本編の効果音の関数を同じ時計で波形にする（tools/par-ar7/sound.js）。
+"""CF-1：比較研究版の HTML そのものを、画面のボタンで候補を選んだ後、始まりの場所・向き・敵・狙い・押す時刻（ゲームの時計）を同じにして三連撃を出し、画面を 1/60 秒ずつ進めて撮る。音は、本編の効果音の関数を同じ時計で波形にする（tools/par-ar7/sound.js）。
 使い方：film.py 出力フォルダ [--only=A-s5-pc,…] [--n=2] ＝ 撮る ｜ film.py join 出力フォルダ 出力.mp4 s5 pc [--sound=C] ＝ A・B・C を横に並べる ｜ film.py sheet 出力フォルダ 出力.jpg s5 pc コマ,…"""
 import asyncio, base64, json, subprocess, sys, tempfile, shutil
 from pathlib import Path
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]
 A = [a for a in sys.argv[1:] if not a.startswith('--')]; O = dict(a[2:].split('=', 1) for a in sys.argv[1:] if a.startswith('--')); N = int(O.get('frames', 112)); NF = lambda s: 420 if s[0] == 'v' else N; SETS = ('s1', 's3', 's5', 'v5'); SCREEN = {'pc': ((1000, 600), False), 'phone': ((390, 844), True)}
-CLOCK = """(()=>{ const raf=window.requestAnimationFrame.bind(window), now=performance.now.bind(performance); let on=false, t=0, q=[], id=1; window.requestAnimationFrame=f=>{ if(!on) return raf(f); q.push(f); return id++; }; performance.now=()=>on?t:now(); window.__clk={start(){ t=now(); on=true; },step(n=1){ for(let i=0;i<n;i++){ t+=1000/60; const L=q; q=[]; for(const f of L) f(t); } return q.length; }}; })();"""
+CLOCK = """(()=>{ const raf=window.requestAnimationFrame.bind(window), now=performance.now.bind(performance); let on=false, t=0, q=[], id=1; window.requestAnimationFrame=f=>{ if(!on) return raf(f); q.push(f); return id++; }; performance.now=()=>on?t:now(); window.__clk={start(){ t=1048576; /* A・B・C で同じ時刻から数える。0.05秒の停止が3コマか4コマかは、時計の端数で決まる（前からある作り） */ on=true; },step(n=1){ for(let i=0;i<n;i++){ t+=1000/60; const L=q; q=[]; for(const f of L) f(t); } return q.length; }}; })();"""
 
 
 async def main():
@@ -13,7 +13,9 @@ async def main():
     from playwright.async_api import async_playwright
     html = (ROOT/'previews/par-cf1/index.html').read_text(encoding='utf-8'); url = 'http://game.local/previews/par-cf1/index.html'; out = Path(A[0]); sem = asyncio.Semaphore(int(O.get('n', 2))); SND = (ROOT/'tools/par-ar7/sound.js').read_text(encoding='utf-8')
     LIVE = """(()=>{ for(const e of enemies.slice()) if(e.mode==='duel'&&!e.removed) removeEnemy(e); let g=20261; const r=()=>{ g=(Math.imul(g,1664525)+1013904223)>>>0; return g/4294967296; }; weather.state='clear'; weather.left=1e6; beastVoice51=()=>{}; P.maxHp=P.hp=300; const f=P.facing; window.__foes=[-70,-35,0,35,70].map((d,i)=>{ const w=f+d*Math.PI/180, e=spawnEnemy('monkey',P.x+Math.sin(w)*4.4,P.z+Math.cos(w)*4.4,'duel',{aggro:true}); e.hp=e.maxHp=150; e.rot=w+Math.PI; e.atkT=1+.2*i; e.side=i%2?1:-1; return e; }); Math.random=r; S.time=1000; window.__n=0; window.__next=0; var __go=null; window.__bot=()=>{ if(S.hitstop>0) return; const E=__foes.filter(e=>!e.removed&&e.state!=='dead'); if(!E.length) return; const q=E.reduce((a,b)=>dist(P.x,P.z,a.x,a.z)<dist(P.x,P.z,b.x,b.z)?a:b), w=Math.atan2(q.x-P.x,q.z-P.z), d=dist(P.x,P.z,q.x,q.z); keys.delete('w'); if(S.time>=__next){ __next=S.time+.13; if(d<3) tryAttack('light',w); } __go=d>=2.4&&!P.atk?w:null; }; inputWorld=()=>__go==null?{x:0,z:0,mag:0}:{x:Math.sin(__go),z:Math.cos(__go),mag:1}; })();0"""  # 動く猿5体との同じ戦い：乱数・始まり・入力（ゲームの時計で決める）を固定。中身は A・B・C で同じになり、違うのは停止だけ
-    JOBS = [f'{m}-{s}-{v}' for v in SCREEN for s in SETS for m in 'ABC']; JOBS = [j for j in JOBS if 'only' not in O or j in O['only'].split(',')]
+    SAME = """(()=>{ [P.x,P.z,P.facing]=[6380.32,770.54,-1.9079]; P.lvx48=P.lvz48=0; P.atk=null; P.buffer=P.lastMv=null; const L=%s; for(const e of enemies.slice()) if(e.mode==='duel'&&!e.removed) removeEnemy(e); window.__foes=L.map(([d,r])=>{ const w=P.facing+d*Math.PI/180, e=spawnEnemy('monkey',P.x+Math.sin(w)*r,P.z+Math.cos(w)*r,'duel',{aggro:true}); e.hp=e.maxHp=9999; e.rot=w+Math.PI; setState(e,'stun'); e.stunT=1e6; return e; }); if(typeof setCam==='function') setCam(P.facing); window.__hit=()=>tryAttack('light',-1.9079); })();0"""  # 始まりの場所・向き・敵・狙いを、A・B・C で完全に同じにする
+    FANS = {'s1': [[0, 1.6]], 's3': [[-55+55*i, 1.6] for i in range(3)], 's5': [[-72+36*i, 1.5] for i in range(5)]}
+    JOBS = [f'{m}-{s}-{v}' for v in SCREEN for s in (SETS if v == 'pc' else ('s5',)) for m in 'ABC']; JOBS = [j for j in JOBS if 'only' not in O or j in O['only'].split(',')]
     async with async_playwright() as pw:
         b = await pw.chromium.launch(args=K.ARGS, chromium_sandbox=False)
         async def one(j):
@@ -23,14 +25,14 @@ async def main():
                 if not touch: await p.mouse.move(w*.5, h*.36)  # 正面をねらう（A・B・C で同じ向き）
                 await K.ev(p, 'for(const e of enemies.slice()) if(e.mode==="duel"&&!e.removed) removeEnemy(e); [P.x,P.z,P.facing]=[6380.32,770.54,-1.9079];0')  # 始めの猿に押されて向きが変わる前の、始めの場所と向きに置く（A・B・C の背景をそろえる）
                 await u.press('ar7_cf_'+m, 'ar7f_'+(s if s[0] != 'v' else 's1')); await p.evaluate("()=>{ const c=document.createElement('style'); c.textContent='#banner,#toast,#notice{display:none!important}'; document.head.appendChild(c); }"); await p.wait_for_timeout(800); d = out/j; d.mkdir(parents=True, exist_ok=True)
-                await K.ev(p, SND+"\n;(()=>{ window.__h=[]; const D=damageEnemy; damageEnemy=(...a)=>{ window.__h.push(P.atk?.id); return D(...a); }; audioInit(); })();0"); await p.evaluate('()=>__clk.start()'); await p.wait_for_timeout(250); await p.evaluate('()=>__clk.step(50)'); await K.ev(p, LIVE) if s[0] == 'v' else None; await K.ev(p, f'__ar7Sound.begin({NF(s)/60+.6});0'); rows = []; box = None
+                await K.ev(p, SND+"\n;(()=>{ window.__h=[]; const D=damageEnemy; damageEnemy=(...a)=>{ window.__h.push(P.atk?.id); return D(...a); }; audioInit(); })();0"); await p.evaluate('()=>__clk.start()'); await p.wait_for_timeout(250); await K.ev(p, SAME % json.dumps(FANS[s])) if s in FANS else None; await p.evaluate('()=>__clk.step(50)'); await K.ev(p, LIVE) if s[0] == 'v' else None; await K.ev(p, f'__ar7Sound.begin({NF(s)/60+.6});0'); rows = []; box = None
                 if touch: box = await p.evaluate("()=>{ const e=[...document.querySelectorAll('button,div')].find(x=>x.textContent.trim()==='攻撃'&&x.getBoundingClientRect().width>20), r=e.getBoundingClientRect(); return [r.left+r.width/2,r.top+r.height/2]; }")
                 last = None
                 for i in range(NF(s)):
                     a = rows[-1] if rows else None  # 第一段・第二段の途中で次を押す（A・B・C で、技の時計の同じ時刻に押す）
                     if s[0] == 'v': await K.ev(p, '__bot();0')
                     elif i == 6 or a and ((a['id'] == 'N1' and a['at'] >= .10 and last == 'N1') or (a['id'] == 'N2' and a['at'] >= .30 and last == 'N2')):
-                        last = {None: 'N1', 'N1': 'N2', 'N2': 'N3'}[last]; await (p.touchscreen.tap(*box) if touch else p.mouse.click(w*.5, h*.36))
+                        last = {None: 'N1', 'N1': 'N2', 'N2': 'N3'}[last]; await K.ev(p, '__hit();0')
                     await K.ev(p, f'__ar7Sound.at({i/60});0'); await p.evaluate('()=>__clk.step(1)'); rows.append(json.loads(await K.ev(p, 'JSON.stringify({id:P.atk?.id||null,at:P.atk?+(P.atk.t*(P.atk.sp||1)).toFixed(4):0,gt:S.time,h:window.__h.length})'))); await p.screenshot(path=str(d/f'{i:03}.jpg'), type='jpeg', quality=88)
                 snd = await p.evaluate("()=>window.__ev('__ar7Sound.end()')"); (d/'sound.wav').write_bytes(base64.b64decode(snd.pop('wav'))); (d/'rows.json').write_text(json.dumps(rows)); fz = [i for i in range(1, NF(s)) if rows[i]['gt'] == rows[i-1]['gt']]; print(j, '候補', await K.ev(p, '__cf1.mode()'), '技', [k for i, k in enumerate(r['id'] for r in rows) if k and (i == 0 or rows[i-1]['id'] != k)], '命中', rows[-1]['h'], '止まったコマ', len(fz), '音', snd, flush=True); await ctx.close()
         await asyncio.gather(*[one(j) for j in JOBS]); await b.close()

@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""CF-1：**実際の公開 URL** を、本物の通信で開いて確かめる（raw.githack.com。画面のない Chromium）。
+1 plain：届いた HTML に手を加えずに開き（初めての確認の画面は「Open the page」を押す）、画面のボタン・左クリック・ホイール・再読み込みだけで動かす。画面の表示・例外・読めない物・写真を残す。
+2 judge：届いた HTML の途中に読み取り用の1行（window.__ev）だけを足し、check.py と同じ判定で、描かれた物を調べる。
+使い方：python3 -B tools/par-cf1/public.py URL 出力フォルダ [plain,judge]"""
+import asyncio, hashlib, json, os, sys
+from pathlib import Path
+ARGV = sys.argv; HERE = Path(__file__).resolve().parent; sys.path.insert(0, str(HERE)); sys.argv = [ARGV[0], 'x', 'x']; import check as Q; K = Q.K
+URL, OUT = ARGV[1], Path(ARGV[2]); MODES = (ARGV[3] if len(ARGV) > 3 else 'plain,judge').split(','); OUT.mkdir(parents=True, exist_ok=True); ANCHOR = 'function updateNPCs(dt){'
+
+
+async def notice(p):  # raw.githack.com の確認の画面（One more step）
+    for _ in range(120):
+        if await p.evaluate("()=>!!document.getElementById('title')"): return False
+        if await p.evaluate("()=>!!document.querySelector('.phishing button[type=submit]')"): await p.click('.phishing button[type=submit]'); await p.wait_for_function("()=>!!document.getElementById('title')"); return True
+        await p.wait_for_timeout(500)
+    raise RuntimeError('ゲームの画面にならない')
+
+
+async def plain(b):
+    R = {}
+    for name, view, touch in (('pc', (960, 540), False), ('phone', (390, 844), True)):
+        ctx = await b.new_context(service_workers='block', viewport={'width': view[0], 'height': view[1]}, device_scale_factor=.6, **({'is_mobile': True, 'has_touch': True} if touch else {})); p = await ctx.new_page(); p.set_default_timeout(240000); errs = []; p.on('pageerror', lambda e: errs.append(str(e)[:200])); await p.goto(URL, timeout=240000); r = R[name] = {'確認の画面を押した': await notice(p)}; ready = "()=>document.getElementById('ar7Panel')&&!document.getElementById('title').hidden&&document.getElementById('fatal').hidden"; await p.wait_for_function(ready); await p.wait_for_timeout(1500); r['題名'] = await p.evaluate('()=>document.title')
+        T = "()=>({hud:document.getElementById('ar7Hud')?.hidden===false?document.getElementById('ar7HudT').textContent:null,stat:document.getElementById('ar7Stat')?.textContent})"; playing = "()=>document.getElementById('title').hidden&&!document.getElementById('hud').hidden"
+        async def pause(on):
+            for _ in range(5):
+                if (await p.evaluate("()=>!document.getElementById('pause').hidden")) == on: return
+                await p.keyboard.press('Escape')
+                for _ in range(40):
+                    await p.wait_for_timeout(100)
+                    if (await p.evaluate("()=>!document.getElementById('pause').hidden")) == on: return
+        async def tap(s): await (p.tap(s) if touch else p.click(s))
+        await tap('#btnNew'); await p.wait_for_function(playing); await p.wait_for_timeout(3000); r['始めた直後'] = await p.evaluate(T)
+        for m in 'ABC':
+            await pause(True); await tap('#ar7_cf_'+m); await p.wait_for_timeout(200); await tap('#ar7f_s5'); await pause(False); await p.wait_for_timeout(1000); best = None
+            for i in range(26):
+                if touch: x = await p.evaluate("()=>{ const e=[...document.querySelectorAll('button,div')].find(x=>x.textContent.trim()==='攻撃'&&x.getBoundingClientRect().width>20), r=e.getBoundingClientRect(); return [r.left+r.width/2,r.top+r.height/2]; }"); await p.touchscreen.tap(*x)
+                else: await p.mouse.click(520, 215)
+                await p.wait_for_timeout(130); t = await p.evaluate(T); h = t['hud'] or ''; k = h.split('停止')[-1].split('回')[0] if '停止' in h else '0'; best = max(best or (0, ''), (int(k) if k.isdigit() else 0, h))
+            r['選ぶ '+m] = {**await p.evaluate(T), '一振りの停止の最大': best}; await p.screenshot(path=str(OUT/f'{name}-{m}.jpg'), type='jpeg', quality=82)
+        if not touch: await p.mouse.move(500, 250); await p.mouse.wheel(0, 120); await p.wait_for_timeout(700); await p.keyboard.press('1'); await p.wait_for_timeout(700); r['ホイールと数字キー1の後'] = await p.evaluate(T)
+        await pause(True); await tap('#btnSave'); await p.wait_for_timeout(500); await p.reload(); await notice(p); await p.wait_for_function(ready); await p.wait_for_timeout(1000); await tap('#btnContinue'); await p.wait_for_function(playing); await p.wait_for_timeout(3000); r['読み込み直して、つづきから'] = await p.evaluate(T)
+        r['止まった'] = not await p.evaluate("()=>document.getElementById('fatal').hidden"); r['例外'] = errs; r['読めない物'] = await p.evaluate("()=>{ const L=performance.getEntriesByType('resource'), bad=L.filter(e=>e.responseStatus>=400).map(e=>e.name.split('/').pop()); return bad.filter(n=>!L.some(e=>e.name.endsWith('/'+n)&&e.responseStatus>0&&e.responseStatus<400)); }"); await ctx.close()
+    return R
+
+
+class Pub(Q.User):
+    async def open(s, html=None, url=None): s.p = await s.ctx.new_page(); s.p.set_default_timeout(200000); s.p.on('pageerror', lambda e: s.errs.append(str(e)[:200])); await s.p.goto(URL, timeout=200000); await notice(s.p); await s.title()
+
+
+async def judge(b):
+    c = await asyncio.create_subprocess_exec('curl', '-sS', '--fail', URL, stdout=asyncio.subprocess.PIPE); o, _ = await c.communicate(); t = o.decode('utf-8'); assert t.count(ANCHOR) == 1; seen = {'sha256': hashlib.sha256(o).hexdigest()}; body = t.replace(ANCHOR, 'window.__ev=s=>eval(s);\n'+ANCHOR, 1); R = {'届いた HTML': seen}; Q.HTML[0] = t; Q.HOME = URL
+    for name, f, scr in (('quick', Q.quick, K.PC), ('wheel', Q.wheel, K.PC), ('phone', Q.phone, K.SP)):
+        ctx = await b.new_context(service_workers='block', **scr)
+        async def route(r): await (r.fulfill(status=200, body=body, content_type='text/html; charset=utf-8') if r.request.url.split('?')[0] == URL else r.continue_())
+        await ctx.route(URL+'*', route); u = Pub(b, ctx, t, URL, name, scr is K.SP); u.home = URL
+        try: await f(u)
+        except Exception as e: u.ng.append('試験が止まった：'+repr(e)[:300])
+        R[name] = {'不合格': u.ng, '例外': u.errs, '記録': u.log}; print(name, '合格' if not u.ng else '不合格', u.ng[:3], '振り', sum(len(l['振り']) for l in u.log), flush=True); await ctx.close()
+    return R
+
+
+async def main():
+    from playwright.async_api import async_playwright
+    async with async_playwright() as pw:
+        b = await pw.chromium.launch(args=[*K.ARGS, *([f"--proxy-server={os.environ['HTTPS_PROXY']}"] if os.environ.get('HTTPS_PROXY') else [])], chromium_sandbox=False)
+        for m in MODES:
+            r = await {'plain': plain, 'judge': judge}[m](b); (OUT/f'{m}.json').write_text(json.dumps(r, ensure_ascii=False, indent=1))
+            if m == 'plain': [print(k, a, json.dumps(v, ensure_ascii=False)[:300], flush=True) for k, q in r.items() for a, v in q.items()]
+            else: print(r['届いた HTML'])
+        await b.close()
+
+asyncio.run(main())
