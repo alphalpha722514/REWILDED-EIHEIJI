@@ -11,11 +11,11 @@ WHO = {'A': 'A（今のまま）', 'B': 'B（停止は一振り1回）', 'C': 'C
 # 描くたびの記録：試験の時計・ゲームの時計・技・刃先・命中の数・敵の見た目と本当の位置の差と傾き
 REC = """window.__rec=(()=>{ const R=[], O=renderer.render, v=new THREE.Vector3(), U=new THREE.Vector3(), UP=new THREE.Vector3(0,1,0); let hits=0, sw=0, pa=null, dmg=[], hs=0, lean={}, snd=[], near=[]; const D=damageEnemy;
   // 命中：渡された威力が、武器と技の決まった値か・減った体力が、決まった倍率（隙 1.2・気絶 1.25・体勢崩れ 1.3）のどれかか・押し出した距離
-  damageEnemy=(e,d,k,a,i)=>{ const hp=e.hp, x=e.x, z=e.z, A=P.atk; const r=D(e,d,k,a,i); if(A&&!i?.sz&&i?.mv===A.mv){ hits++; hs=sw+(A!==pa?1:0); const raw=weaponDmg(A.kind)*A.mul, got=hp-e.hp; dmg.push([hs,e.id,+got.toFixed(2),A.id,Math.abs(d-raw)<1e-6&&[1,1.2,1.25,1.3,1.6].some(m=>Math.abs(got-Math.round(d*m))<.01),0]); near.push([dmg.at(-1),e,x,z]); } return r; };
+  damageEnemy=(e,d,k,a,i)=>{ const hp=e.hp, x=e.x, z=e.z, A=P.atk; const r=D(e,d,k,a,i); if(A&&!i?.sz&&i?.mv===A.mv){ hits++; hs=sw+(A!==pa?1:0); const raw=weaponDmg(A.kind)*A.mul, got=hp-e.hp; dmg.push([hs,e.id,+got.toFixed(2),A.id,Math.abs(d-raw)<1e-6&&[1,1.2,1.25,1.3,1.6].some(m=>Math.abs(got-Math.round(d*m))<.01),0]); near.push([dmg.at(-1),e,x,z,hp,got]); } return r; };
   // 音：打撃音の関数に渡された大きさ。火花・破片：命中の処理の中で出した数
   for(const n of ['C','C2s','C2h','C3']){ const S0=NATA_SND[n]; if(!S0) continue; const h=S0.hit; S0.hit=function(w=1,m=false){ snd.push([hs,+w.toFixed(3),!!m]); return h.call(this,w,m); }; }
   let n=0; const parts0=()=>parts.reduce((s,p)=>s+(p.m.visible?1:0),0); let vis0=0;
-  renderer.render=(s,c)=>{ const o=O(s,c); if(s===scene&&c===camera&&S.mode==='playing'){ n++; for(const q of near.splice(0)) q[0][5]=+Math.hypot(q[1].x-q[2],q[1].z-q[3]).toFixed(3); /* 命中したコマを描いた時に、敵の本当の位置が何 m 動いたか */ const a=P.atk; if(a!==pa){ if(a) sw++; pa=a; } let off=0, top=0; for(const e of enemies) if(!e.removed&&e.m?.g&&dist(e.x,e.z,P.x,P.z)<7){ off=Math.max(off,Math.hypot(e.m.g.position.x-e.x,e.m.g.position.z-e.z)); if(e.state!=='dead'&&e.state!=='broken'&&!(e.poise!=null&&e.poise<e.poiseMax*.3)){ U.set(0,1,0).applyQuaternion(e.m.g.quaternion); const L=U.angleTo(UP); top=Math.max(top,L); if(L>.03){ const w=Math.hypot(e.x-P.x,e.z-P.z)||1, k=(U.x*(e.x-P.x)+U.z*(e.z-P.z))/w/Math.hypot(U.x,U.z); const q=lean[hs+':'+e.id]; if(!q||L>q[0]) lean[hs+':'+e.id]=[+L.toFixed(3),+k.toFixed(2)]; } } }
+  renderer.render=(s,c)=>{ const o=O(s,c); if(s===scene&&c===camera&&S.mode==='playing'){ n++; for(const q of near.splice(0)){ if(Math.abs((q[4]-q[1].hp)-q[5])>.01) q[0][4]=false; /* 描いた時の体力でも、減った分が合うか（後から書き戻されていないか） */ q[0][5]=+Math.hypot(q[1].x-q[2],q[1].z-q[3]).toFixed(3); } /* 命中したコマを描いた時に、敵の本当の位置が何 m 動いたか */ const a=P.atk; if(a!==pa){ if(a) sw++; pa=a; } let off=0, top=0; for(const e of enemies) if(!e.removed&&e.m?.g&&dist(e.x,e.z,P.x,P.z)<7){ off=Math.max(off,Math.hypot(e.m.g.position.x-e.x,e.m.g.position.z-e.z)); if(e.state!=='dead'&&e.state!=='broken'&&!(e.poise!=null&&e.poise<e.poiseMax*.3)){ U.set(0,1,0).applyQuaternion(e.m.g.quaternion); const L=U.angleTo(UP); top=Math.max(top,L); if(L>.03){ const w=Math.hypot(e.x-P.x,e.z-P.z)||1, k=(U.x*(e.x-P.x)+U.z*(e.z-P.z))/w/Math.hypot(U.x,U.z); const q=lean[hs+':'+e.id]; if(!q||L>q[0]) lean[hs+':'+e.id]=[+L.toFixed(3),+k.toFixed(2)]; } } }
       if(weaponMesh) weaponMesh.getWorldPosition(v); const r=[+performance.now().toFixed(3),+S.time.toFixed(6),a?.id||null,sw,hits,+v.x.toFixed(4),+v.y.toFixed(4),+v.z.toFixed(4),+off.toFixed(3),+top.toFixed(3),P.weapon,+(P.stagger||0).toFixed(3),__cf1.mode(),hs,parts0()]; if(R.length<30000) R.push(r); } return o; };
   return {take:()=>{ const q={R:R.splice(0),dmg:dmg.splice(0),lean,snd:snd.splice(0),ac:!!AC&&!S.muted}; lean={}; return q; }}; })();0"""
 
@@ -44,6 +44,9 @@ def swings(q):  # 描いたコマ → 一振りごとの、止まった時間・
 
 class User(K.User):
     async def begin(s, *a, **k): await super().begin(*a, **k); await ev(s.p, REC); await ev(s.p, '__rec.take();0')
+    async def once(s):  # 攻撃を1回だけ押す
+        if s.touch: x = await s.p.evaluate("()=>{ const e=[...document.querySelectorAll('button,div')].find(x=>x.textContent.trim()==='攻撃'&&x.getBoundingClientRect().width>20), r=e.getBoundingClientRect(); return [r.left+r.width/2,r.top+r.height/2]; }"); await s.p.touchscreen.tap(*x)
+        else: await s.p.mouse.click(380, 165)
     async def whiff(s, mode, where):  # 空振り：敵のいない方へ離れて振る。止まらない事・連続攻撃が続く事
         await s.press('ar7_cf_'+mode, 'ar7f_s1'); await s.walk(1000, back=True); bad = []
         for _ in range(4):
@@ -67,7 +70,11 @@ class User(K.User):
         for r in range(rounds):
             H += await s.hit(9, (300, 350, 420)) if r % 2 == 0 else await s.hit(12, 130); q = json.loads(await ev(s.p, 'JSON.stringify(__rec.take())')); w = swings(q); W += w; Q += q['R']
             if r % 2 == 0: T = [x[2] for x in q['R'] if x[2]]; seq = [x for i, x in enumerate(T) if not i or T[i-1] != x]; N3.append(seq.count('N3')); snd = q['ac']
-        n = {'s1': 1, 's3': 3, 's5': 5, 's6': 6}.get(foe, 0); live = foe[0] == 'm'
+        say = json.loads(await ev(s.p, 'JSON.stringify(__cf1.last())')); n = {'s1': 1, 's3': 3, 's5': 5, 's6': 6}.get(foe, 0); live = foe[0] == 'm'
+        if not live and part is None:  # 早押し：当たる前（始まりから約0.1秒）に1回だけ押した分が、残って次の技になるか
+            for _ in range(3):
+                await ev(s.p, '__rec.take();0'); await s.p.evaluate("()=>{}"); await s.once(); await s.wait(85); await s.once(); await s.wait(1100); q = json.loads(await ev(s.p, 'JSON.stringify(__rec.take())')); T = [x[2] for x in q['R'] if x[2]]; seq = [x for i, x in enumerate(T) if not i or T[i-1] != x]
+                if len(seq) < 2 or not q['dmg']: bad.append(f'早押しの入力が消えた：出た技 {seq}（命中 {len(q["dmg"])}）'); break
         if not W: bad.append('命中した振りが無い')
         if not live and min(N3) < 3: bad.append(f'9回押して、第三段が {min(N3)}回しか出ない（3回のはず。受付が消えた）')
         for m in M:
@@ -97,7 +104,7 @@ class User(K.User):
             if not react and not live and w['傾き']: bad.append(f"{w['技']}：{mode} なのに、C の敵の傾きが描かれている")
             tune = mode == 'C' and part != 'sound'
             if snd and w['音'] and not live:
-                if tune and w['命中'] >= 2 and any(v > .5 for v in w['音'][1:]): bad.append(f"{w['技']}：C なのに、2体目からの音が小さくなっていない {w['音']}")
+                if tune and w['命中'] >= 2 and any(v > .5 for v in w['音'][1:]) or tune and w['命中'] >= 3 and len(w['音']) >= 3 and min(w['音']) > .37: bad.append(f"{w['技']}：C なのに、2体目からの音が小さくなっていない {w['音']}")
                 if not tune and any(v not in (1, .5) for v in w['音']): bad.append(f"{w['技']}：{mode} なのに、音の大きさが変わっている {w['音']}")
             if snd and not w['音']: bad.append(f"{w['技']}：当てたのに音が無い")
             if not strong and w['技'] == 'N3' and w['命中'] >= 4 and not live:  # 火花・破片（同時に見えた数）
@@ -109,7 +116,7 @@ class User(K.User):
         if not live and max(off or [0]) > (1. if mode == 'C' else .7): bad.append(f'敵の見た目が、本当の位置から {max(off)}m 離れた')
         if off and off[-1] > .02: bad.append(f'敵の見た目が、本当の位置へ戻っていない（{off[-1]}m）')
         if any(r[12] != mode for r in Q): bad.append('部品の状態が、選んだ候補と違う')
-        x = await s.texts(); say = json.loads(await ev(s.p, 'JSON.stringify(__cf1.last())'))
+        x = await s.texts()
         if not (x['hud'] or '').startswith('比較中：'+WHO[mode]): bad.append(f"遊ぶ画面の表示が違う：{x['hud']}")
         if f'実際に働いているのは {WHO[mode]}' not in (x['stat'] or '') or '※' in (x['stat'] or ''): bad.append(f"パネルの表示が違う：{(x['stat'] or '')[:70]}")
         if W and say and not live and abs(say['ms']/1000-W[-1]['停止秒']) > .02: bad.append(f"画面の停止の秒数（{say['ms']/1000:.3f}）が、描かれた停止（{W[-1]['停止秒']}）と合わない")
