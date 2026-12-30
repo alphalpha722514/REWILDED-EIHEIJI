@@ -86,6 +86,20 @@ class User(C1.User):
         await ev(s.p, '__pose.live();0'); s.log.append({'所': where, '強攻撃': want, '敵': foe, '描かれた強攻撃': L, '振り': [], '攻撃': [], '画面': t, '不合格': sorted(set(bad))}); s.ng += [f'{where}・{NAME[want]}・{foe}：{b}' for b in sorted(set(bad))]
 
 
+    async def dash(s, run, where):  # W で走りながら、左クリック → 右クリック。続けて出る踏み込み斬りの、つなぎの後の上半身・腰・鉈を見る。腰の高さは数字だけ残す（KI-20）
+        bad = []; L = []; await s.press('ar7_hv_fix', f'ar7_run_{str(run).lower()}', 'ar7f_s1'); await ev(s.p, "for(const e of enemies.slice()) if(!e.removed) removeEnemy(e); window.__h=[P.x,P.z,P.facing];0")
+        for i in range(5):
+            await ev(s.p, '[P.x,P.z,P.facing]=__h; setCam(P.facing); __pose.take();0'); await s.wait(500); await s.p.keyboard.down('w'); await s.wait(520+i*61); await s.light(); await s.wait(110); await s.strong(); await s.wait(60); await s.p.keyboard.up('w'); await s.wait(1100)
+            R = json.loads(await ev(s.p, 'JSON.stringify(__pose.take())'))['R']; h = heavies(R); hip = lambda k: min(((r['B']['hipL'][1]+r['B']['hipR'][1])/2 for r in R if (r['id'] or '')[:2] == k), default=None)
+            if len(h) != 1 or h[0]['技'] != 'NH1': bad.append(f'{i+1}回目：踏み込み斬りが出ない（{[x["技"] for x in h]}）'); continue
+            h[0]['股関節の高さの最低'] = [round(x, 2) for x in (hip('N1'), hip('NH')) if x is not None]; L.append(h[0])
+            if h[0]['fix'][0] > 4 or h[0]['fix'][1] > 12 or h[0]['fix'][0] > .15*h[0]['cf1'][0]: bad.append(f"{i+1}回目：つなぎの後が改良版と {h[0]['fix']}cm 違う（旧い動きとは {h[0]['cf1']}）")
+        t = await s.raw(); w = 'AR-7' if run else 'CF-1'
+        if f'走りの足：{w}' not in (t['hud'] or '') or f'走りながらの足は {w}' not in (t['stat'] or ''): bad.append(f'走りの足の表示が違う：{t["hud"]}')
+        await ev(s.p, '__pose.live();0'); s.log.append({'所': where, '走りの足': w, '描かれた強攻撃': L, '振り': [], '攻撃': [], '画面': t, '不合格': bad}); s.ng += [f'{where}・走りの足 {w}：{b}' for b in bad]
+
+
+async def run(u): await u.open(C1.HTML[0], HOME); await u.begin(case='duel1'); await u.dash(False, '走りから'); await u.dash(True, '走りから')
 async def fresh(u): await u.open(C1.HTML[0], HOME); await u.begin(case='duel1'); await u.heavy('fix', '始めてすぐ')
 async def both(u): await u.open(C1.HTML[0], HOME); await u.begin(case='duel1'); await u.heavy('cf1', '選ぶ'); await u.heavy('fix', '選ぶ')
 async def group(u): await u.open(C1.HTML[0], HOME); await u.begin(case='duel1'); await u.heavy('fix', '集団', 's5'); await u.heavy('fix', '集団', 's6')
@@ -98,7 +112,7 @@ async def again(u):  # CF-1 の版で遊んだ保存 → この版で「つづ�
     await u.open(C1.HTML[0], HOME); await u.begin('#btnContinue'); await u.heavy('fix', 'CF-1 の保存から'); await u.shut(True); await u.click('#btnSave'); await u.p.wait_for_timeout(300); await u.reload(); await u.begin('#btnContinue'); await u.heavy('fix', '読み込み直して、つづきから', 's5')
     if a != await u.p.evaluate("()=>localStorage['eiheiji_parCF1_save']"): u.ng.append('CF-1 の版の保存が変わった')
 async def quick(u): await u.open(C1.HTML[0], HOME); await u.begin(case='duel1'); await u.heavy('fix', '短い', 's5'); await u.fight('C', 's5', '短い', rounds=1)
-CASES = {'fresh': (fresh, K.PC), 'both': (both, K.PC), 'group': (group, K.PC), 'whiff': (whiff, K.PC), 'wheel': (wheel, K.PC), 'phone': (phone, K.SP), 'dead': (dead, K.PC), 'again': (again, K.PC), 'quick': (quick, K.PC), **{'c_'+k: v for k, v in C1.CASES.items() if k not in ('quick', 'again')}}
+CASES = {'run': (run, K.PC), 'fresh': (fresh, K.PC), 'both': (both, K.PC), 'group': (group, K.PC), 'whiff': (whiff, K.PC), 'wheel': (wheel, K.PC), 'phone': (phone, K.SP), 'dead': (dead, K.PC), 'again': (again, K.PC), 'quick': (quick, K.PC), **{'c_'+k: v for k, v in C1.CASES.items() if k not in ('quick', 'again')}}
 
 
 async def main():
