@@ -34,6 +34,11 @@ K = {
  'z-lost': [("__ar7Live.set(window.__ar7Z,{...window.__ar7Opt,ki18:'fix',ki15:'ar6',fx:{fx:C.fx", "__ar7Live.set(null,{...window.__ar7Opt,ki18:'fix',ki15:'ar6',fx:{fx:C.fx")],  # 第三段が旧い動き
  'n1-old': [("if(P.weapon!==weapon){ was=null; return f(); }", "if(P.weapon!==weapon){ was=null; return f(); } PAR.n1=false;")],  # 第一段が旧い動き
 }
+# 独立審査が作り、前の検査が見逃した壊し方（3つ同時の e123 と、1つずつに分けた物）
+LEAK = (ON, "if(HV(a)) window.__hvT=S.time; const hv=mode==='fix'&&HV(a), on=hv||mode==='fix'&&window.__hvT!=null&&S.time-window.__hvT>=0&&S.time-window.__hvT<1.2, W=pm.motion47;"); BR = '{NH0:.245,NH1:.152,NH2:.17}[a.id]'
+LEG = f"if(mode==='fix'&&HV(a)&&a.t*(a.sp||1)<{BR}-.001) pm.legs[0].rotateX(-.25);"; RIB = "if(mode==='fix'&&HV(a)) SLASH.mesh.visible=false;"
+K.update({'leak-after': [LEAK], 'leg-shift': [wrap('const r=f(); '+LEG+' return r;')], 'no-ribbon': [wrap('const r=f(); '+RIB+' return r;')], 'e123': [LEAK, wrap('const r=f(); '+LEG+RIB+' return r;')],
+ 'old-button': [(ON, ON.replace("mode==='fix'&&HV(a)", 'HV(a)'))]})  # 「前の版」を選んでも、改良版が出る
 K = {k: [(a, b) for a, b in v] for k, v in K.items()}; only = sys.argv[3].split(',') if len(sys.argv) > 3 else K
 for k in only: (out/f'{k}.html').write_text(sub(s, *K[k]), encoding='utf-8')
 print(len(list(only)), ' '.join(only))

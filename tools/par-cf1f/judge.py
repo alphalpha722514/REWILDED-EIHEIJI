@@ -10,7 +10,7 @@ HERE = Path(__file__).resolve().parent; ROOT = HERE.parents[1]; A = [a for a in 
 sys.argv = ['x', 'x', 'x']; sp = importlib.util.spec_from_file_location('lab', ROOT/'tools/par-cf1/lab.py'); lab = importlib.util.module_from_spec(sp); sp.loader.exec_module(lab); POSE = (HERE/'pose.js').read_text(encoding='utf-8')
 REF = {'AR-7': ('previews/par-n3-ar7/index.html', None), 'CF-1': ('previews/par-cf1/index.html', '98de6c5b7415f7dcd1bd')}
 SEQ = {'単発': [[0, 'H']], '一段→強': [[0, 'L'], [.12, 'H']], '二段→強': [[0, 'L'], [.12, 'L'], [.32, 'H']], '三段→強': [[0, 'L'], [.12, 'L'], [.32, 'L'], [.62, 'H']]}
-MORE = {'強→強': [[0, 'H'], [.7, 'H']], '強→構え→強': [[0, 'H'], [1.3, 'H']], '一段→強→一段': [[0, 'L'], [.12, 'H'], [.5, 'L']], '一段→強→強': [[0, 'L'], [.12, 'H'], [.55, 'H']], '強→三連撃': [[0, 'H'], [.7, 'L'], [.85, 'L'], [1.05, 'L']], '強→回避': [[0, 'H'], [.55, 'D']], '回避→強': [[0, 'D'], [.45, 'H']], '一段→回避': [[0, 'L'], [.2, 'D']], '早押し': [[0, 'L'], [.03, 'H']], '連打': [[.09*i, 'H' if i % 3 == 2 else 'L'] for i in range(12)], '三連撃': [[0, 'L'], [.12, 'L'], [.32, 'L']], '一段': [[0, 'L']], '反撃': [[0, 'C']], '一段→反撃': [[0, 'L'], [.2, 'C']]}
+MORE = {'強→強': [[0, 'H'], [.7, 'H']], '強→構え→強': [[0, 'H'], [1.3, 'H']], '一段→強→一段': [[0, 'L'], [.12, 'H'], [.5, 'L']], '一段→強→強': [[0, 'L'], [.12, 'H'], [.55, 'H']], '強→三連撃': [[0, 'H'], [.7, 'L'], [.85, 'L'], [1.05, 'L']], '強→回避': [[0, 'H'], [.55, 'D']], '回避→強': [[0, 'D'], [.45, 'H']], '一段→回避': [[0, 'L'], [.2, 'D']], '早押し': [[0, 'L'], [.03, 'H']], '連打': [[.09*i, 'H' if i % 3 == 2 else 'L'] for i in range(12)], '三連撃': [[0, 'L'], [.12, 'L'], [.32, 'L']], '一段': [[0, 'L']], '反撃': [[0, 'C']], '一段→反撃': [[0, 'L'], [.2, 'C']], '強→反撃': [[0, 'H'], [.7, 'C']], '一段→強→反撃': [[0, 'L'], [.12, 'H'], [.55, 'C']], '強→被弾': [[0, 'H'], [.4, 'X']], '強→被弾→強': [[0, 'H'], [.4, 'X'], [1.1, 'H']]}
 fan = lambda n, d=1.7: [['monkey', 0 if n == 1 else -60+120*i/(n-1), d] for i in range(n)]
 G = {}
 for h in (20, 30, 60, 120, 144, 'var'): G[f'hz{h}'] = {f'{h}Hz・{k}': {'press': v, 'foes': fan(1), 'hz': h, 'secs': 1.7} for k, v in SEQ.items()}
@@ -20,12 +20,17 @@ G['place'] = {f'{w}・{k}': {'press': v, 'at': w, 'secs': 1.7} for w in ('壁1',
 G['move'] = {f'{n}・{k}': {'press': [[a+.1, b] for a, b in v], 'secs': 1.9, 'move': 'w', 'lead': 60, **e} for n, e in (('走り', {}), ('歩き', {'walk': True}), ('止まる', {'stopAt': .1})) for k, v in SEQ.items()}
 G['types'] = {f'{t}・{k}': {'press': v, 'foes': [[t, 0, 1.9]], 'secs': 1.7} for t in ('weasel', 'boar', 'bear') for k, v in SEQ.items()}
 G['c'] = {f'C・敵{n}・{k}': {'press': v, 'foes': fan(n), 'secs': 1.9, 'cf': 'C'} for n in (1, 3, 5, 6) for k, v in SEQ.items()}  # 命中の感じ C のまま：停止・音・火花・敵の反応が CF-1 と同じか
-G['quick'] = {**{f'60Hz・{k}': G['hz60'][f'60Hz・{k}'] for k in SEQ}, **{k: G['more'][k] for k in ('強→三連撃', '三連撃', '反撃', '強→回避')}, **{f'C・敵5・{k}': G['c'][f'C・敵5・{k}'] for k in ('単発', '一段→強', '二段→強')}, '走り・単発': G['move']['走り・単発']}
+G['old'] = {f'前の版・{k}': {'press': v, 'foes': fan(1), 'secs': 1.7, 'hv': 'cf1'} for k, v in SEQ.items()}  # 「前の版」を選んだ時は、CF-1 と全部同じか
+G['quick'] = {**{f'前の版・{k}': G['old'][f'前の版・{k}'] for k in ('単発', '一段→強')}, **{k: G['more'][k] for k in ('強→反撃', '強→被弾')}, '走り・一段→強': G['move']['走り・一段→強'], **{f'60Hz・{k}': G['hz60'][f'60Hz・{k}'] for k in SEQ}, **{k: G['more'][k] for k in ('強→三連撃', '三連撃', '反撃', '強→回避')}, **{f'C・敵5・{k}': G['c'][f'C・敵5・{k}'] for k in ('単発', '一段→強', '二段→強')}, '走り・単発': G['move']['走り・単発']}
 GROUPS = [g for g in G if g != 'quick']
 SETUP = "(()=>{ if(window.__ar7Live&&window.__ar7Z) __ar7Live.set(window.__ar7Z,{...window.__ar7Opt,ki18:'fix',ki15:'ar6',fx:{fx:false,stop:false,bal:'A'}}); if(P.weapon!=='nata2'){ if(prog.arms.nata2==null) prog.arms.nata2=WEAPONS.nata2.maxDur; equipArm('nata2'); } return 0; })()"
 BRIDGE = {'NH0': .245, 'NH1': .152, 'NH2': .17}  # 右手で持つ技からのつなぎが終わる時刻（next.js）
-LIM = {'骨': 1.0, '向き': 2.0, 'ほか': .3, '脚': 30, '元の脚': .06}  # 強攻撃：全部の骨・握り・刃先が 1cm・2° 以内。つなぎの間の脚だけは、つなぎを重ねる前の脚の計算（元の脚）が一致する事を厳しく見て、重ねた後は 30cm まで認める（ほぼ伸びた脚で、小さな計算の誤差がひざの向きを変える。AR-7 の版どうしを続けて測っても、ひざが 21〜23cm 違う）。ほかの動き：0.3cm・2° 以内
+LIM = {'骨': 1.0, '向き': 2.0, 'ほか': .3, '元の脚': .02}  # 強攻撃：全部の骨・握り・刃先が 1cm・2° 以内、つなぎを重ねる前の脚の計算（元の脚）も 0.02 以内。ほかの動き：0.3cm・2° 以内
 LEG = ('knL', 'knR', 'ftL', 'ftR', 'hipL', 'hipR')
+AFTER = .075  # 強攻撃の後、本編が書き直さない骨（空いた手など）に強攻撃の形が残る時間（秒）。実測は、回避で2コマ・のけぞりで4コマ（60Hz）。この間だけ「AR-7 の版と同じ」でもよい
+# つなぎ（AR-7 の next.js）は、両足の動く距離を比べて先に踏み替える足を決める。立ち姿では2つがほぼ同じで、0.01mm の計算の誤差で足の順番が入れ替わり、ひざが 21〜24cm 違って見える（AR-7 の版どうしでも起きる）。
+# 照らす時だけ、3つの HTML すべてで比べ方を 5mm ずらし、同じ足から始まるようにする（動きは変えない。配る HTML そのままの動きは check.py と、公開 URL の検査で見る）
+TIE = ('X.first=X.far[0]>=X.far[1]?0:1', 'X.first=X.far[0]>=X.far[1]-.005?0:1')
 
 
 def ang(p, q): return math.degrees(2*math.acos(min(1, abs(sum(x*y for x, y in zip(p[3:], q[3:]))))))
@@ -39,33 +44,44 @@ def far(a, b):  # 2つの姿の、一番ずれた骨（cm）と、一番回っ�
     return m, r
 
 
+hips = lambda r: (r['B']['hipL'][1]+r['B']['hipR'][1])/2
+
+
 def judge(name, sc, T, H, C):
-    bad = []; after = False; s = {'強攻撃のコマ': 0, '強攻撃 cm': 0, '強攻撃 度': 0, 'つなぎの間の脚 cm': 0, 'ほか cm': 0, '前の版との差 cm': 0}; heavy = [r for r in T['R'] if (r['id'] or '')[:2] == 'NH']
+    bad = []; last = None; s = {'強攻撃のコマ': 0, '強攻撃 cm': 0, '強攻撃 度': 0, 'ほか cm': 0, '前の版との差 cm': 0, '持ち越し': None}; heavy = [r for r in T['R'] if (r['id'] or '')[:2] == 'NH']; old = sc.get('hv') == 'cf1'
     if len(T['R']) != len(C['R']): return [f'コマの数が違う {len(T["R"])}/{len(C["R"])}'], s
     if any(b == 'H' for _, b in sc['press']) and not heavy: bad.append('強攻撃が出ていない')
+    carry = sc.get('move') and sc['press'][0][1] == 'L' and not RUN and not old  # 走り・歩きから出した第一段は、AR-7 と CF-1 で元の姿が違う（KI-20）。続く強攻撃も、足の置き場所を引き継ぐ → 下で「持ち越し」として数字を出す
+    # 向き fa の幅 0.04（2.3°）：カーソルの狙いは、画面の揺れ（乱数）で動くカメラの位置で決まる。CF-1 の版どうしを3回測っても、敵3体の条件で 0.025 違った
     for i, (t, h, c) in enumerate(zip(T['R'], H['R'], C['R'])):
-        k = [x for x, u in (('gt', .002), ('x', .01), ('z', .01), ('fa', .02), ('hp', .002), ('st', .002), ('hs', .002)) if abs(t[x]-c[x]) > u]+[x for x in ('id', 'n', 'vis', 'dg', 'sg', 'w') if t[x] != c[x]]+(['技の時刻'] if t['t'] is not None and c['t'] is not None and abs(t['t']-c['t']) > .002 else [])
+        k = [x for x, u in (('gt', .002), ('x', .01), ('z', .01), ('fa', .04), ('hp', .002), ('st', .002), ('hs', .002)) if abs(t[x]-c[x]) > u]+[x for x in ('id', 'n', 'vis', 'dg', 'sg', 'w') if t[x] != c[x]]+(['技の時刻'] if t['t'] is not None and c['t'] is not None and abs(t['t']-c['t']) > .002 else [])
         if k: bad.append(f'{i}コマ目 {t["id"]} t={t["t"]}：戦いの中身が CF-1 と違う {k}'); break
+        if (t['slf'], t['sla']) != (c['slf'], c['sla']): bad.append(f'{i}コマ目 {t["id"]} t={t["t"]}：斬撃の帯が CF-1 と違う {t["slf"], t["sla"]}/{c["slf"], c["sla"]}'); break
         e = max((abs(x-y) for p, q in zip(t['E'], c['E']) if p and q for x, y in zip(p, q)), default=0)
         if e > .02: bad.append(f'{i}コマ目 {t["id"]}：敵の位置・傾き・体力が CF-1 と違う {e:.3f}'); break
-        hv = (t['id'] or '')[:2] == 'NH'; after = after or hv; m, r = far(t['B'], (h if hv or RUN and sc.get('move') else c)['B'])  # --run：走りから出す第一段も AR-7 と同じにする切り替えを入れた時
-        if not hv and after and m[0] > LIM['ほか']: m, r = far(t['B'], h['B'])  # 強攻撃の直後は、本編が書き直さない骨（空いた手など）に強攻撃の形が1〜2コマ残る。AR-7 の版と同じなら正しい
+        hv = (t['id'] or '')[:2] == 'NH'; last = t['gt'] if hv else last; back = last is not None and not hv and not old and (t['gt']-last < AFTER or t['id'] == 'NC' and t['t'] < .1)  # 強攻撃の直後の数コマと、強攻撃からつながる反撃の「つなぎ」の間（始まりの姿が違うので、CF-1 とは合わない）
+        if hv: s['強攻撃のコマ'] += 1; s['前の版との差 cm'] = max(s['前の版との差 cm'], round(far(t['B'], c['B'])[0][0], 1))
+        if hv and carry: continue
+        m, r = far(t['B'], (h if hv and not old or RUN and sc.get('move') else c)['B'])  # --run：走りながらの足を AR-7 と同じにした時
         if hv:
-            s['強攻撃のコマ'] += 1; s['前の版との差 cm'] = max(s['前の版との差 cm'], round(far(t['B'], c['B'])[0][0], 1))
-            if sc.get('move') and sc['press'][0][1] == 'L' and not RUN and t['t'] < BRIDGE[t['id']]: continue  # 走り・歩きから出した第一段は、AR-7 と CF-1 で元の姿が違う（KI-20）。つなぎの間は比べられない
-            if t['t'] < BRIDGE[t['id']]:
-                B = lambda b, leg: {j: v for j, v in b.items() if (j in LEG) == leg}; (l, a) = far(B(t['B'], True), B(h['B'], True)); m, r = far(B(t['B'], False), B(h['B'], False))
-                s['つなぎの間の脚 cm'] = max(s['つなぎの間の脚 cm'], round(l[0], 1)); z = max((abs(x-y) for x, y in zip(t['core'], h['core'])), default=9) if t['core'] and h['core'] else 9
-                if l[0] > LIM['脚'] or z > LIM['元の脚']: bad.append(f'{t["id"]} t={t["t"]}：脚が改良版と違う（つなぎの後 {l[0]:.1f}cm・{l[1]}、つなぎの前の計算の差 {z:.3f}）'); break
+            z = 0 if old else max((abs(x-y) for x, y in zip(t['core'], h['core'])), default=9) if t['core'] and h['core'] else 9
             s['強攻撃 cm'] = max(s['強攻撃 cm'], round(m[0], 2)); s['強攻撃 度'] = max(s['強攻撃 度'], round(r[0], 2))
-            if m[0] > LIM['骨'] or r[0] > LIM['向き']: bad.append(f'{t["id"]} t={t["t"]}：改良版と {m[0]:.1f}cm（{m[1]}）・{r[0]:.0f}°（{r[1]}）違う'); break
+            if m[0] > LIM['骨'] or r[0] > LIM['向き'] or z > LIM['元の脚']: bad.append(f'{t["id"]} t={t["t"]}：{"CF-1" if old else "改良版"}と {m[0]:.1f}cm（{m[1]}）・{r[0]:.0f}°（{r[1]}）・元の脚 {z:.3f} 違う'); break
         else:
-            s['ほか cm'] = max(s['ほか cm'], round(m[0], 2))
-            if m[0] > LIM['ほか'] or r[0] > LIM['向き']: bad.append(f'{t["id"] or "構え・移動"} t={t["t"]}：CF-1 と {m[0]:.1f}cm（{m[1]}）・{r[0]:.0f}° 違う'); break
+            u = 6 if back and t['id'] == 'NC' else LIM['ほか']
+            if m[0] > LIM['ほか'] and back: m, r = far(t['B'], h['B']); r = (0, '') if t['id'] == 'NC' else r
+            if not (back and t['id'] == 'NC'): s['ほか cm'] = max(s['ほか cm'], round(m[0], 2))
+            if m[0] > u or r[0] > LIM['向き']: bad.append(f'{t["id"] or "構え・移動"} t={t["t"]}：{"AR-7" if back else "CF-1"} と {m[0]:.1f}cm（{m[1]}）・{r[0]:.0f}° 違う'); break
+    if carry and heavy:  # 持ち越し：合否には「CF-1 より悪くない」だけを使い、数字は必ず出す
+        q = lambda X: round(min(hips(r) for r in X['R'] if (r['id'] or '')[:2] == 'NH'), 2); w = lambda X: round(max(far({j: r['B'][j] for j in ('haL', 'haR', 'head', 'chest', 'tip')}, h['B'])[0][0] for r, h in zip(X['R'], H['R']) if (r['id'] or '')[:2] == 'NH' and r['t'] > BRIDGE[r['id']]+.02), 1); f = lambda X: round(max(far({j: r['B'][j] for j in LEG}, h['B'])[0][0] for r, h in zip(X['R'], H['R']) if (r['id'] or '')[:2] == 'NH' and r['t'] > BRIDGE[r['id']]), 1)
+        s['持ち越し'] = {'股関節の高さの最低 m': {'AR-7': q(H), 'CF-1': q(C), '今回': q(T)}, 'つなぎの後の AR-7 との差 cm': {'上半身と鉈': w(T), '脚': f(T)}}; s['強攻撃 cm'] = max(s['強攻撃 cm'], 0)
+        if q(T) < q(C)-.03: bad.append(f'走りからの強攻撃が、CF-1 より沈む {s["持ち越し"]}')
+        if w(T) > 1: bad.append(f'走りからの強攻撃の上半身・鉈が、つなぎの後も改良版と {w(T)}cm 違う')
     if T['H'] != C['H'] and any(abs(a-b) > .002 if isinstance(a, float) else a != b for p, q in zip(T['H'], C['H']) for a, b in zip(p, q)) or len(T['H']) != len(C['H']): bad.append('命中の時刻・相手・ダメージが CF-1 と違う')
     f = lambda N: [[x if not isinstance(x, float) else round(x, 2) for x in n] for n in N if n[0] != '打撃音の大きさ']  # C の2体目からの音の大きさは、本物の音の時計で決まるので、ここでは比べない（tools/par-cf1/check.py で見る）
     if f(T['N']) != f(C['N']): bad.append(f'鳴らした音・出した粒が CF-1 と違う（{len(T["N"])}/{len(C["N"])}）')
-    if heavy and s['前の版との差 cm'] < 25: bad.append(f'前の版（旧い強攻撃）と {s["前の版との差 cm"]}cm しか違わない')
+    if heavy and not old and s['前の版との差 cm'] < 25: bad.append(f'前の版（旧い強攻撃）と {s["前の版との差 cm"]}cm しか違わない')
+    if old and s['前の版との差 cm'] > 1: bad.append(f'「前の版」を選んだのに、CF-1 と {s["前の版との差 cm"]}cm 違う')
     return bad, s
 
 
@@ -73,12 +89,12 @@ RUN = 'run' in O
 
 
 async def run(b, f, C):
-    p0 = ROOT/f if not str(f).startswith('/') else Path(f); html = p0.read_text(encoding='utf-8'); ctx, p = await lab.page(b, html, 'par-cf1', clean=False); await ev(p, POSE+'\n;0'); await ev(p, '__pose.start();0'); await p.wait_for_timeout(300); await ev(p, SETUP); await ev(p, "window.__cf1f?.set('fix',{run:%s});0" % str(RUN).lower())
+    p0 = ROOT/f if not str(f).startswith('/') else Path(f); html = p0.read_text(encoding='utf-8'); assert html.count(TIE[0]) == 1; html = html.replace(*TIE); ctx, p = await lab.page(b, html, 'par-cf1', clean=False); await ev(p, POSE+'\n;0'); await ev(p, '__pose.start();0'); await p.wait_for_timeout(300); await ev(p, SETUP); await ev(p, "window.__cf1f?.set('fix',{run:%s});0" % str(RUN).lower())
     if not await ev(p, '!!window.__cf1'): await ev(p, (ROOT/'tools/par-cf1/cf1.js').read_text(encoding='utf-8')+'\n;0')  # AR-7 の版には命中の感じの部品が無い。止まる時間をそろえるため、同じ部品（CF-1 の版に入っている物）を載せる
     for _ in range(2): await ev(p, '__pose.go({press:[[0,"H"]],secs:1});0')  # 起動直後の1回目は、ひざの形が前の姿の履歴で変わる（AR-7 の版でも同じ）。そろえてから測る
     at = json.loads(await ev(p, 'JSON.stringify(__pose.spots())')); r = {}
     for k, sc in C.items():
-        await ev(p, f"window.__cf1?.set('{sc.get('cf', 'A')}');0"); r[k] = json.loads(await ev(p, f"JSON.stringify(__pose.go({json.dumps({**sc, **({'at': at[sc['at']]} if 'at' in sc else {})})}))"))
+        await ev(p, f"window.__cf1?.set('{sc.get('cf', 'A')}');window.__cf1f?.set('{sc.get('hv', 'fix')}',{{run:{str(RUN).lower()}}});0"); r[k] = json.loads(await ev(p, f"JSON.stringify(__pose.go({json.dumps({**sc, **({'at': at[sc['at']]} if 'at' in sc else {})})}))"))
     e = p.errs; await ctx.close(); return r, e, at, hashlib.sha256(p0.read_bytes()).hexdigest()
 
 
@@ -98,6 +114,7 @@ async def main():
         bad, s = judge(k, sc, T[k], H[k], K[k]); ng += bool(bad); out[k] = {'不合格': bad, **s}
     if e: ng += 1
     Path(A[1]).write_text(json.dumps({'調べた物': sha, '組': O['group'], '例外': e, '結果': out}, ensure_ascii=False, indent=1))
-    w = lambda q: max((v[q] for v in out.values()), default=0); print('合格' if not ng else '不合格', O['group'], f'{len(out)-ng}/{len(out)}条件', '強攻撃', sum(v['強攻撃のコマ'] for v in out.values()), 'コマ 最大', w('強攻撃 cm'), 'cm', w('強攻撃 度'), '度（つなぎの間の脚', w('つなぎの間の脚 cm'), 'cm）／ほか最大', w('ほか cm'), 'cm／前の版との差', w('前の版との差 cm'), 'cm 例外', len(e), next((f'{k}：{v["不合格"][0]}' for k, v in out.items() if v['不合格']), ''))
+    w = lambda q: max((v[q] for v in out.values()), default=0); L = [v['持ち越し'] for v in out.values() if v['持ち越し']]
+    print('合格' if not ng else '不合格', O['group'], f'{len(out)-ng}/{len(out)}条件', '強攻撃', sum(v['強攻撃のコマ'] for v in out.values()), 'コマ 最大', w('強攻撃 cm'), 'cm', w('強攻撃 度'), '度／ほか最大', w('ほか cm'), 'cm／前の版との差', w('前の版との差 cm'), 'cm 例外', len(e), (f"／★持ち越し（KI-20）{len(L)}条件：股関節の最低 今回 {min(x['股関節の高さの最低 m']['今回'] for x in L)}m・AR-7 {min(x['股関節の高さの最低 m']['AR-7'] for x in L)}m、脚の差 最大 {max(x['つなぎの後の AR-7 との差 cm']['脚'] for x in L)}cm" if L else ''), next((f'{k}：{v["不合格"][0]}' for k, v in out.items() if v['不合格']), ''))
 
 if __name__ == '__main__': asyncio.run(main())
