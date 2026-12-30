@@ -14,7 +14,7 @@ SIDE = "{ const R0=renderer.render.bind(renderer); renderer.render=(s,c)=>{ if(c
 async def main():
     from playwright.async_api import async_playwright
     html = Path(A[0]).read_text(encoding='utf-8'); ar7 = (ROOT/J.REF['AR-7'][0]).read_text(encoding='utf-8'); C = {k: {'press': v, 'foes': J.fan(int(O.get('foes', 1))), 'secs': 1.9 if k == '三段→強' else 1.6, 'cf': 'C'} for k, v in J.SEQ.items()}
-    if 'run' in O: C = {k: {**J.G['move'][k], 'secs': 1.2, 'stopAt': .6, 'cf': 'C'} for k in ('走り寄る・一段→強', '自由に走る52・一段→強', '門柱に当たる・一段→強')}; NAME.update({'走り寄る・一段→強': '離れた猿へ走り寄って、通常1回 → 強攻撃', '自由に走る52・一段→強': '開けた所を走りながら、通常1回 → 強攻撃（走りの足の位置によって沈む時の例。どの版でも起きる）', '門柱に当たる・一段→強': '門柱に当たって進めない時に、通常1回 → 強攻撃'})
+    if 'run' in O: C = {k: {**J.G['move'][k], 'secs': 1.2, 'stopAt': .6, 'cf': 'C'} for k in ('走り寄る・一段→強', '自由に走る52・一段→強', '門柱に当たる・一段→強')}; NAME.update({'走り寄る・一段→強': '離れた猿へ走り寄って、通常1回 → 強攻撃（沈まない時の例）', '自由に走る52・一段→強': '走りながら、通常1回 → 強攻撃（沈む時の例。どの版でも3回に1回ほど起きる）', '門柱に当たる・一段→強': '門柱に当たって進めない時に、通常1回 → 強攻撃'})
     async with async_playwright() as pw:
         b = await pw.chromium.launch(args=J.ARGS, chromium_sandbox=False)
         async def one(h, m):

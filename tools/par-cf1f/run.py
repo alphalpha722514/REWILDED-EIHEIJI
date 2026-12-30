@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """CF-1-F：走りながら「通常1回 → 強攻撃」を出した時の、腰の沈み（KI-20）を、状況を分けて数える。4つの版を同じ入力で動かし、描かれた股関節の高さの最低と、押す直前の1コマの移動量（本当に走っているか）を出す。
-free＝自由に走る（開けた所・8方向・走る長さ6通り）、post＝門柱や柵に当たって進めない、press＝動かない猿に体を当てながら走る（猿は押されて動く）、close＝離れた猿へ走り寄って切る
+free＝自由に走る（開けた所・4方向・走る長さ12通り）、post＝門柱や柵に当たって進めない、press＝動かない猿に体を当てながら走る（猿は押されて動く）、close＝離れた猿へ走り寄って切る（押す時に猿まで約2.4m。3方向・走る長さ12通り）
+走る長さは 16〜60コマを4コマおき。沈むかどうかは走りの足の位置（位相）で決まり、一部の長さだけを測ると偏る（初めは走り寄る時を 24〜36コマだけで測り、「沈まない」と誤った。独立審査4回目）
 使い方：python3 -B tools/par-cf1f/run.py 調べる.html 出力.json"""
 import asyncio, importlib.util, json, math, sys
 from pathlib import Path
@@ -9,12 +10,13 @@ SEQ = [[.1, 'L'], [.22, 'H']]; LOW = .35
 
 def conds(o):
     C = {}
-    for d in range(8):
-        for n in (20, 28, 36, 44, 52, 60): C[f'free・{d*45}°・{n}'] = {'press': SEQ, 'secs': 1.3, 'move': 'w', 'lead': n, 'at': [*o, d*math.pi/4]}
+    for d in range(0, 8, 2):
+        for n in range(16, 61, 4): C[f'free・{d*45}°・{n}'] = {'press': SEQ, 'secs': 1.3, 'move': 'w', 'lead': n, 'at': [*o, d*math.pi/4]}
+    for d in (0, 3, 6):
+        for n in range(16, 61, 4): C[f'close・{d*45}°・{n}'] = {'press': SEQ, 'secs': 1.3, 'move': 'w', 'lead': n, 'hold': True, 'foes': [['monkey', 0, round(2.4+.103*(n+6), 2)]], 'at': [*o, d*math.pi/4]}
     for n in (44, 48, 52, 56, 60, 68, 76, 84): C[f'post・{n}'] = {'press': SEQ, 'secs': 1.3, 'move': 'w', 'lead': n}
     for d in (0, 2, 4, 6):
         for n in (40, 52, 64): C[f'press・{d*45}°・{n}'] = {'press': SEQ, 'secs': 1.3, 'move': 'w', 'lead': n, 'hold': True, 'foes': [['monkey', 0, 2.2]], 'at': [*o, d*math.pi/4]}
-        for n in (24, 28, 32, 36): C[f'close・{d*45}°・{n}'] = {'press': SEQ, 'secs': 1.3, 'move': 'w', 'lead': n, 'hold': True, 'foes': [['monkey', 0, 6]], 'at': [*o, d*math.pi/4]}
     return C
 
 

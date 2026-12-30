@@ -17,7 +17,7 @@ for h in (20, 30, 60, 120, 144, 'var'): G[f'hz{h}'] = {f'{h}Hz・{k}': {'press':
 G['foes'] = {f'敵{n}・{k}': {'press': v, 'foes': fan(n), 'secs': 1.9} for n in (0, 1, 3, 5, 6) for k, v in SEQ.items()}
 G['more'] = {k: {'press': v, 'foes': fan(1), 'secs': 2.3} for k, v in MORE.items()}
 G['place'] = {f'{w}・{k}': {'press': v, 'at': w, 'secs': 1.7} for w in ('壁1', '壁2', '壁3', '坂', '段差') for k, v in SEQ.items()}
-RUNS = {'自由に走る28': {'lead': 28, 'at': '開けた所'}, '自由に走る52': {'lead': 52, 'at': '開けた所', 'dir': 90}, '自由に走る36': {'lead': 36, 'at': '開けた所', 'dir': 225}, '走り寄る': {'lead': 30, 'at': '開けた所', 'foes': [['monkey', 0, 6]], 'hold': True}, '門柱に当たる': {'lead': 60}, '歩き': {'lead': 60, 'walk': True}, '止まり際': {'lead': 36, 'at': '開けた所', 'stopAt': .1}}  # 初めは始めの場所から走る条件だけで、全部が門柱に当たって進めない状態だった（独立審査3回目の指摘）。押す直前の1コマの移動量も出す
+RUNS = {'自由に走る28': {'lead': 28, 'at': '開けた所'}, '自由に走る52': {'lead': 52, 'at': '開けた所', 'dir': 90}, '自由に走る36': {'lead': 36, 'at': '開けた所', 'dir': 225}, '走り寄る': {'lead': 30, 'at': '開けた所', 'foes': [['monkey', 0, 6]], 'hold': True}, '走り寄る52': {'lead': 52, 'at': '開けた所', 'foes': [['monkey', 0, 8.4]], 'hold': True}, '門柱に当たる': {'lead': 60}, '歩き': {'lead': 60, 'walk': True}, '止まり際': {'lead': 36, 'at': '開けた所', 'stopAt': .1}}  # 初めは始めの場所から走る条件だけで、全部が門柱に当たって進めない状態だった（独立審査3回目の指摘）。押す直前の1コマの移動量も出す
 G['move'] = {f'{n}・{k}': {'press': [[a+.1, b] for a, b in v], 'secs': 1.9, 'move': 'w', **e} for n, e in RUNS.items() for k, v in SEQ.items()}
 G['types'] = {f'{t}・{k}': {'press': v, 'foes': [[t, 0, 1.9]], 'secs': 1.7} for t in ('weasel', 'boar', 'bear') for k, v in SEQ.items()}
 G['c'] = {f'C・敵{n}・{k}': {'press': v, 'foes': fan(n), 'secs': 1.9, 'cf': 'C'} for n in (1, 3, 5, 6) for k, v in SEQ.items()}  # 命中の感じ C のまま：停止・音・火花・敵の反応が CF-1 と同じか
@@ -66,7 +66,7 @@ def judge(name, sc, T, H, C):
         if hv: s['強攻撃のコマ'] += 1; s['前の版との差 cm'] = max(s['前の版との差 cm'], round(far(t['B'], c['B'])[0][0], 1))
         if hv and carry:
             part = lambda leg: far({k: v for k, v in t['B'].items() if (k in LEG) == leg}, h['B']); (ml, rl), (mu, ru) = part(True), part(False); mb, rb = far({k: t['B'][k] for k in ('pelvis', 'chest', 'head')}, h['B']); ma = far({k: t['B'][k] for k in ('haL', 'haR', 'elL', 'elR')}, h['B'])[0]; D0 = D0 or (ml[0], mb[0], rb[0]); e = t['t']-BRIDGE[t['id']]; full = e > .17
-            if e <= .02 and (mb[0] > D0[1]*1.05+1 or rb[0] > D0[2]+3 or ma[0] > 95 or mu[0] > 190): bad.append(f'{t["id"]} t={t["t"]}：走りからのつなぎの間の崩れが、始まりの差より大きい。胴 {mb[0]:.0f}cm・{rb[0]:.0f}°（始まりは {D0[1]:.0f}cm・{D0[2]:.0f}°）、腕 {ma[0]:.0f}cm、鉈 {mu[0]:.0f}cm'); break  # 胴（腰・胸・頭）は、始まりの差から減るだけ（実測18条件）。腕と鉈は、腕の回り方が違うので振りの途中で広がる（実測の最大：腕 82cm・鉈 186cm）
+            if e <= .02 and (mb[0] > min(D0[1]*1.05+1, 90) or rb[0] > min(D0[2]+3, 12) or ma[0] > 95 or mu[0] > 190): bad.append(f'{t["id"]} t={t["t"]}：走りからのつなぎの間の崩れが、始まりの差より大きい。胴 {mb[0]:.0f}cm・{rb[0]:.0f}°（始まりは {D0[1]:.0f}cm・{D0[2]:.0f}°）、腕 {ma[0]:.0f}cm、鉈 {mu[0]:.0f}cm'); break  # 胴（腰・胸・頭）は、始まりの差から減るだけ（実測18条件。始まりの差の最大は 80cm・7° なので、90cm・12° も超えない）。腕と鉈は、腕の回り方が違うので振りの途中で広がる（実測の最大：腕 82cm・鉈 186cm）
             if e > .02 and (mu[0] > LIM['骨'] or ru[0] > LIM['向き']): bad.append(f'{t["id"]} t={t["t"]}：走りからのつなぎの後なのに、上半身・腰・鉈が改良版と {mu[0]:.1f}cm（{mu[1]}）・{ru[0]:.0f}° 違う'); break
             if not full and ml[0] > max(D0[0], 75)*1.15: bad.append(f'{t["id"]} t={t["t"]}：走りからの強攻撃の脚が {ml[0]:.0f}cm（{ml[1]}）違う'); break
             if full and (ml[0] > LIM['骨'] or rl[0] > LIM['向き']): bad.append(f'{t["id"]} t={t["t"]}：走りからの強攻撃の脚が、いつまでも改良版と {ml[0]:.1f}cm（{ml[1]}）違う'); break

@@ -101,6 +101,7 @@ class User(C1.User):
             h[0].update({'股関節の高さの最低（第一段・強攻撃）': [hip('N1'), hip('NH')], '押す直前の1コマの移動 m': round(math.hypot(R[n-1]['x']-R[n-2]['x'], R[n-1]['z']-R[n-2]['z']), 3)}); L.append(h[0]); v = h[0]['押す直前の1コマの移動 m']
             if far_from(h[0]['fix'], h[0]['cf1']): bad.append(f"{i+1}回目：つなぎの後が改良版と {h[0]['fix']}cm 違う（旧い動きとは {h[0]['cf1']}）")
             if (v > .03) == (place == '門柱に当たる'): bad.append(f'{i+1}回目：試験の条件が違う（{place}なのに、1コマの移動が {v}m）')
+            # 走り寄る 560ミリ秒は、沈まない足の位置になる長さ（沈むかどうかは走りの長さで決まる。run.py）。ここが沈んだら、何かが変わっている
             if hip('NH') < .35 and (place == '走り寄る' or place == '門柱に当たる' and run): bad.append(f"{i+1}回目：{place}・強攻撃の腰が {hip('NH')}m まで沈んだ")
         t = await s.raw(); w = 'AR-7' if run else 'CF-1'
         if f'走りの足：{w}' not in (t['hud'] or '') or f'走りながらの足は {w}' not in (t['stat'] or ''): bad.append(f'走りの足の表示が違う：{t["hud"]}')
