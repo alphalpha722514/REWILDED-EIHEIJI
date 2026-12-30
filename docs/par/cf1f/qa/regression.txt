@@ -1,0 +1,140 @@
+== on node
+[qa] 2026-12-30T17:16:49Z 開始 commit=049c6b2 tests=p3f-body-mechanics p3f-nata-control p3f-nata-pose classic-body combat-aim chapter2-save death-penalty p3f-combat-feedback chapter2-defense p3e3-shop-preview-build p3f-preview p3e3-ui-animation p3e3-ui-integrated par-pose p3f-defense p3f-balance
+[qa] 2026-12-30T17:16:49Z START p3f-body-mechanics
+[qa] 2026-12-30T17:16:51Z END p3f-body-mechanics 合格 exit=0 2s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-30T17:16:51Z START p3f-nata-control
+[qa] 2026-12-30T17:16:54Z END p3f-nata-control 合格 exit=0 3s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-30T17:16:54Z START p3f-nata-pose
+[qa] 2026-12-30T17:16:55Z END p3f-nata-pose 合格 exit=0 1s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-30T17:16:55Z START classic-body
+[qa] 2026-12-30T17:16:56Z END classic-body 合格 exit=0 1s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-30T17:16:56Z START combat-aim
+[qa] 2026-12-30T17:16:56Z END combat-aim 合格 exit=0 0s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-30T17:16:56Z START chapter2-save
+[qa] 2026-12-30T17:16:56Z END chapter2-save 合格 exit=0 0s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-30T17:16:56Z START death-penalty
+[qa] 2026-12-30T17:16:56Z END death-penalty 合格 exit=0 0s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-30T17:16:57Z START p3f-combat-feedback
+[qa] 2026-12-30T17:16:57Z END p3f-combat-feedback 合格 exit=0 1s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-30T17:16:57Z START chapter2-defense
+[qa] 2026-12-30T17:16:57Z END chapter2-defense 合格 exit=0 0s ok=0 fail=0 pass_lines=3
+[qa] 2026-12-30T17:16:57Z START p3e3-shop-preview-build
+[qa] 2026-12-30T17:17:01Z END p3e3-shop-preview-build 合格 exit=0 4s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-30T17:17:01Z START p3f-preview
+[qa] 2026-12-30T17:17:07Z END p3f-preview 合格 exit=0 6s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-30T17:17:07Z START p3e3-ui-animation
+[qa] 2026-12-30T17:17:58Z END p3e3-ui-animation 合格 exit=0 51s ok=0 fail=0 pass_lines=4
+[qa] 2026-12-30T17:17:58Z START p3e3-ui-integrated
+[qa] 2026-12-30T17:19:45Z END p3e3-ui-integrated 合格 exit=0 107s ok=0 fail=0 pass_lines=3
+[qa] 2026-12-30T17:19:45Z START par-pose
+[qa] 2026-12-30T17:19:50Z END par-pose 合格 exit=0 5s ok=0 fail=0 pass_lines=10
+[qa] 2026-12-30T17:19:50Z START p3f-defense
+[qa] 2026-12-30T17:21:53Z END p3f-defense 合格 exit=0 123s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-30T17:21:53Z START p3f-balance
+[qa] 2026-12-30T17:35:24Z END p3f-balance 合格 exit=0 811s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-30T17:35:24Z 終了
+== on browser
+[qa] 2026-12-30T19:30:48Z 開始 commit=049c6b2 tests=p3f-combat-ui-browser p3f-preview-browser p3f-defense-browser wardrobe-browser
+[qa] 2026-12-30T19:30:48Z START p3f-combat-ui-browser
+[qa] 2026-12-30T19:37:43Z END p3f-combat-ui-browser 合格 exit=0 415s ok=67 fail=0 pass_lines=1
+[qa] 2026-12-30T19:37:43Z START p3f-preview-browser
+[qa] 2026-12-30T19:53:51Z END p3f-preview-browser 合格 exit=0 968s ok=0 fail=0 pass_lines=2
+[qa] 2026-12-30T19:53:51Z START p3f-defense-browser
+[qa] 2026-12-30T20:00:59Z END p3f-defense-browser 合格 exit=0 428s ok=0 fail=0 pass_lines=2
+[qa] 2026-12-30T20:00:59Z START wardrobe-browser
+[qa] 2026-12-30T20:01:21Z END wardrobe-browser 合格 exit=0 22s ok=6 fail=0 pass_lines=1
+[qa] 2026-12-30T20:01:21Z 終了
+== on browser2
+[qa] 2026-12-30T20:40:38Z 開始 commit=049c6b2 tests=par-speed-browser par-default-browser par-final-browser par-n2-browser par-n2-play-browser
+[qa] 2026-12-30T20:40:38Z START par-speed-browser
+[qa] 2026-12-30T20:41:12Z END par-speed-browser 合格 exit=0 34s ok=54 fail=0 pass_lines=1
+[qa] 2026-12-30T20:41:12Z START par-default-browser
+[qa] 2026-12-30T20:44:30Z END par-default-browser 合格 exit=0 198s ok=27 fail=0 pass_lines=1
+[qa] 2026-12-30T20:44:30Z START par-final-browser
+[qa] 2026-12-30T20:47:03Z END par-final-browser 合格 exit=0 153s ok=33 fail=0 pass_lines=1
+[qa] 2026-12-30T20:47:03Z START par-n2-browser
+[qa] 2026-12-30T20:47:17Z END par-n2-browser 失敗 exit=1 14s ok=0 fail=0 pass_lines=0
+Traceback (most recent call last):
+AssertionError: 本編の既定は今の2段目のまま（研究の案は採用していない）{'v': 12, 'link': 'B', 'fx': 4, 'snd': 2, 'keys': 0}
+[qa] 2026-12-30T20:47:17Z START par-n2-play-browser
+[qa] 2026-12-30T21:05:09Z END par-n2-play-browser 合格 exit=0 1072s ok=1133 fail=0 pass_lines=1
+[qa] 2026-12-30T21:05:10Z 終了
+== off node
+[qa] 2026-12-30T17:35:27Z 開始 commit=049c6b2 tests=p3f-body-mechanics p3f-nata-control p3f-nata-pose classic-body combat-aim chapter2-save death-penalty p3f-combat-feedback chapter2-defense p3e3-shop-preview-build p3f-preview p3e3-ui-animation p3e3-ui-integrated par-pose p3f-defense p3f-balance
+[qa] 2026-12-30T17:35:27Z START p3f-body-mechanics
+[qa] 2026-12-30T17:35:29Z END p3f-body-mechanics 合格 exit=0 2s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-30T17:35:29Z START p3f-nata-control
+[qa] 2026-12-30T17:35:31Z END p3f-nata-control 合格 exit=0 2s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-30T17:35:31Z START p3f-nata-pose
+[qa] 2026-12-30T17:35:33Z END p3f-nata-pose 合格 exit=0 2s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-30T17:35:33Z START classic-body
+[qa] 2026-12-30T17:35:33Z END classic-body 合格 exit=0 0s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-30T17:35:33Z START combat-aim
+[qa] 2026-12-30T17:35:33Z END combat-aim 合格 exit=0 0s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-30T17:35:33Z START chapter2-save
+[qa] 2026-12-30T17:35:33Z END chapter2-save 合格 exit=0 0s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-30T17:35:33Z START death-penalty
+[qa] 2026-12-30T17:35:33Z END death-penalty 合格 exit=0 0s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-30T17:35:33Z START p3f-combat-feedback
+[qa] 2026-12-30T17:35:34Z END p3f-combat-feedback 合格 exit=0 1s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-30T17:35:34Z START chapter2-defense
+[qa] 2026-12-30T17:35:34Z END chapter2-defense 合格 exit=0 0s ok=0 fail=0 pass_lines=3
+[qa] 2026-12-30T17:35:34Z START p3e3-shop-preview-build
+[qa] 2026-12-30T17:35:37Z END p3e3-shop-preview-build 合格 exit=0 3s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-30T17:35:37Z START p3f-preview
+[qa] 2026-12-30T17:35:43Z END p3f-preview 合格 exit=0 6s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-30T17:35:43Z START p3e3-ui-animation
+[qa] 2026-12-30T17:36:25Z END p3e3-ui-animation 合格 exit=0 42s ok=0 fail=0 pass_lines=4
+[qa] 2026-12-30T17:36:25Z START p3e3-ui-integrated
+[qa] 2026-12-30T17:38:13Z END p3e3-ui-integrated 合格 exit=0 108s ok=0 fail=0 pass_lines=3
+[qa] 2026-12-30T17:38:14Z START par-pose
+[qa] 2026-12-30T17:38:20Z END par-pose 合格 exit=0 6s ok=0 fail=0 pass_lines=10
+[qa] 2026-12-30T17:38:20Z START p3f-defense
+[qa] 2026-12-30T17:39:55Z END p3f-defense 合格 exit=0 95s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-30T17:39:55Z START p3f-balance
+[qa] 2026-12-30T17:55:41Z END p3f-balance 合格 exit=0 946s ok=0 fail=0 pass_lines=1
+[qa] 2026-12-30T17:55:41Z 終了
+== off browser
+[qa] 2026-12-30T20:01:21Z 開始 commit=049c6b2 tests=p3f-combat-ui-browser p3f-preview-browser p3f-defense-browser wardrobe-browser
+[qa] 2026-12-30T20:01:21Z START p3f-combat-ui-browser
+[qa] 2026-12-30T20:08:33Z END p3f-combat-ui-browser 合格 exit=0 432s ok=67 fail=0 pass_lines=1
+[qa] 2026-12-30T20:08:33Z START p3f-preview-browser
+[qa] 2026-12-30T20:31:53Z END p3f-preview-browser 合格 exit=0 1400s ok=0 fail=0 pass_lines=2
+[qa] 2026-12-30T20:31:53Z START p3f-defense-browser
+[qa] 2026-12-30T20:40:13Z END p3f-defense-browser 合格 exit=0 500s ok=0 fail=0 pass_lines=2
+[qa] 2026-12-30T20:40:13Z START wardrobe-browser
+[qa] 2026-12-30T20:40:38Z END wardrobe-browser 合格 exit=0 25s ok=6 fail=0 pass_lines=1
+[qa] 2026-12-30T20:40:38Z 終了
+== --move
+move on exit 0
+move off exit 0
+== 第二段の既定を本編のままにした木（部品入り） browser
+[qa] 2026-12-30T21:11:04Z END par-n2-browser 失敗 exit=1 354s ok=1042 fail=0 pass_lines=0
+AssertionError: v11↔v13 {'dts': [0.006944444444444444], 'press': 0.1, 'far': False, 'turn': False} 命中・印・音・戦闘と演出の乱数呼び出しが同じ
+== 第二段の既定を本編のままにした木（部品入り） again1
+[qa] 2026-12-30T21:44:00Z END par-n2-browser 失敗 exit=1 209s ok=1033 fail=0 pass_lines=0
+AssertionError: v11↔v13 {'dts': [0.008333333333333333], 'press': 0.1, 'far': False, 'turn': False} 命中・印・音・戦闘と演出の乱数呼び出しが同じ
+== 第二段の既定を本編のままにした木（部品入り） again2
+[qa] 2026-12-30T21:47:52Z END par-n2-browser 失敗 exit=1 232s ok=1006 fail=0 pass_lines=0
+AssertionError: v11↔v13 {'dts': [0.05], 'press': 0.1, 'far': False, 'turn': False} 命中・印・音・戦闘と演出の乱数呼び出しが同じ
+== 第二段の既定を本編のままにした木（部品入り） again3
+[qa] 2026-12-30T21:51:35Z END par-n2-browser 失敗 exit=1 223s ok=1042 fail=0 pass_lines=0
+AssertionError: v11↔v13 {'dts': [0.006944444444444444], 'press': 0.1, 'far': False, 'turn': False} 命中・印・音・戦闘と演出の乱数呼び出しが同じ
+== 第二段の既定を本編のままにした木（部品入り） again4
+[qa] 2026-12-30T21:57:21Z END par-n2-browser 合格 exit=0 180s ok=1149 fail=0 pass_lines=1
+== 第二段の既定を本編のままにした木（部品入り） again5
+[qa] 2026-12-30T22:00:34Z END par-n2-browser 合格 exit=0 193s ok=1149 fail=0 pass_lines=1
+== 改造なしの木 again1
+[qa] 2026-12-30T21:44:00Z END par-n2-browser 失敗 exit=1 209s ok=1042 fail=0 pass_lines=0
+AssertionError: v11↔v13 {'dts': [0.006944444444444444], 'press': 0.1, 'far': False, 'turn': False} 命中・印・音・戦闘と演出の乱数呼び出しが同じ
+== 改造なしの木 again2
+[qa] 2026-12-30T21:47:52Z END par-n2-browser 失敗 exit=1 232s ok=1051 fail=0 pass_lines=0
+AssertionError: v11↔v13 {'dts': [0.004166666666666667], 'press': 0.1, 'far': False, 'turn': False} 命中・印・音・戦闘と演出の乱数呼び出しが同じ
+== 改造なしの木 again3
+[qa] 2026-12-30T21:51:32Z END par-n2-browser 合格 exit=0 220s ok=1149 fail=0 pass_lines=1
+取り出した項目 d0 1：同じ 15・ちがう 1
+取り出した項目 d0 2：同じ 16・ちがう 0
+取り出した項目 d0 3：同じ 16・ちがう 0
+取り出した項目 base 1：同じ 16・ちがう 0
+取り出した項目 base 2：同じ 16・ちがう 0
+取り出した項目 base 3：同じ 15・ちがう 1
