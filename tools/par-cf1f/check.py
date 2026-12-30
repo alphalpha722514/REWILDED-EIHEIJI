@@ -23,6 +23,11 @@ async def refs(b):  # 改良版（AR-7）と旧い強攻撃（CF-1）の姿を�
     if f: f.write_text(json.dumps(REFS))
 
 
+# どちらの強攻撃が描かれたか：選んだ動きとのずれが、もう一方とのずれの 35% 以内（中央の値・最大とも）で、中央の値が 20cm 以内。
+# 同じ改良版でも、立つ場所で刃の通り道が変わる（AR-7 の版だけで測って、刃先が 囲まれた時 5〜8cm・壁ぎわ 11〜21cm・坂や段差 43〜75cm。place.py）。同じ場所・同じ条件での厳しい一致は judge.py が見る
+far_from = lambda g, o: g[0] > 20 or g[0] > .35*o[0] or g[1] > .35*o[1]
+
+
 def heavies(R):  # 描かれたコマ → 強攻撃ごとに、改良版・旧い動きとのずれ（つなぎの後のコマ。中央と最大、cm）
     G = []; last = None
     for x in R:
@@ -76,7 +81,7 @@ class User(C1.User):
             await s.wait(300)
         for h in L:
             g, o = h[want], h['cf1' if want == 'fix' else 'fix']
-            if g[0] > 4 or g[1] > 12 or g[0] > .15*o[0]: bad.append(f"{h['技']}：{NAME[want]}の姿から {g[0]}cm（最大 {g[1]}cm）離れている（もう一方からは {o[0]}cm）")
+            if far_from(g, o): bad.append(f"{h['技']}：{NAME[want]}の姿から {g[0]}cm（最大 {g[1]}cm）離れている（もう一方からは {o[0]}cm）")
             if o[0] < 20: bad.append(f"{h['技']}：もう一方の姿と {o[0]}cm しか違わない")
             if h['武器'] != 'nata2' or not h['見えている']: bad.append(f"{h['技']}：武器 {h['武器']}・見えている {h['見えている']}")
         t = await s.raw(); hud, st = t['hud'] or '', t['stat'] or ''
@@ -86,20 +91,27 @@ class User(C1.User):
         await ev(s.p, '__pose.live();0'); s.log.append({'所': where, '強攻撃': want, '敵': foe, '描かれた強攻撃': L, '振り': [], '攻撃': [], '画面': t, '不合格': sorted(set(bad))}); s.ng += [f'{where}・{NAME[want]}・{foe}：{b}' for b in sorted(set(bad))]
 
 
-    async def dash(s, run, where):  # W で走りながら、左クリック → 右クリック。続けて出る踏み込み斬りの、つなぎの後の上半身・腰・鉈を見る。腰の高さは数字だけ残す（KI-20）
-        bad = []; L = []; await s.press('ar7_hv_fix', f'ar7_run_{str(run).lower()}', 'ar7f_s1'); await ev(s.p, "for(const e of enemies.slice()) if(!e.removed) removeEnemy(e); window.__h=[P.x,P.z,P.facing];0")
+    async def dash(s, run, place):  # W で走りながら、左クリック → 右クリック。続けて出る踏み込み斬りの、つなぎの後の上半身・腰・鉈を見る。腰の高さと、押す直前の1コマの移動量は数字で残す（KI-20）。敵と始めの場所だけ、試験が用意する
+        bad = []; L = []; await s.press('ar7_hv_fix', f'ar7_run_{str(run).lower()}', 'ar7f_s1'); await ev(s.p, "window.__h||=[P.x,P.z,P.facing]; window.__o||=__pose.spots().開けた所; 0")
         for i in range(5):
-            await ev(s.p, '[P.x,P.z,P.facing]=__h; setCam(P.facing); __pose.take();0'); await s.wait(500); await s.p.keyboard.down('w'); await s.wait(520+i*61); await s.light(); await s.wait(110); await s.strong(); await s.wait(60); await s.p.keyboard.up('w'); await s.wait(1100)
-            R = json.loads(await ev(s.p, 'JSON.stringify(__pose.take())'))['R']; h = heavies(R); hip = lambda k: min(((r['B']['hipL'][1]+r['B']['hipR'][1])/2 for r in R if (r['id'] or '')[:2] == k), default=None)
+            at = '__h' if place == '門柱に当たる' else f'[__o[0],__o[1],{i*1.257:.3f}]'; foe = "{ const e=spawnEnemy('monkey',P.x+Math.sin(P.facing)*6,P.z+Math.cos(P.facing)*6,'duel',{aggro:true}); e.hp=e.maxHp=9999; setState(e,'stun'); e.stunT=1e6; }" if place == '走り寄る' else ''
+            await ev(s.p, f'for(const e of enemies.slice()) if(!e.removed) removeEnemy(e); [P.x,P.z,P.facing]={at}; setCam(P.facing); __pose.take();0'); await s.wait(500); await ev(s.p, f'{foe};0'); await s.p.keyboard.down('w'); await s.wait({'門柱に当たる': 900, '自由に走る': 400+i*83, '走り寄る': 560}[place]); await s.light(); await s.wait(110); await s.strong(); await s.wait(60); await s.p.keyboard.up('w'); await s.wait(1100)
+            R = json.loads(await ev(s.p, 'JSON.stringify(__pose.take())'))['R']; h = heavies(R); hip = lambda k: round(min((J.hips(r) for r in R if (r['id'] or '')[:2] == k), default=9), 2); n = next((q for q, r in enumerate(R) if r['id']), 2)
             if len(h) != 1 or h[0]['技'] != 'NH1': bad.append(f'{i+1}回目：踏み込み斬りが出ない（{[x["技"] for x in h]}）'); continue
-            h[0]['股関節の高さの最低'] = [round(x, 2) for x in (hip('N1'), hip('NH')) if x is not None]; L.append(h[0])
-            if h[0]['fix'][0] > 4 or h[0]['fix'][1] > 12 or h[0]['fix'][0] > .15*h[0]['cf1'][0]: bad.append(f"{i+1}回目：つなぎの後が改良版と {h[0]['fix']}cm 違う（旧い動きとは {h[0]['cf1']}）")
+            h[0].update({'股関節の高さの最低（第一段・強攻撃）': [hip('N1'), hip('NH')], '押す直前の1コマの移動 m': round(math.hypot(R[n-1]['x']-R[n-2]['x'], R[n-1]['z']-R[n-2]['z']), 3)}); L.append(h[0]); v = h[0]['押す直前の1コマの移動 m']
+            if far_from(h[0]['fix'], h[0]['cf1']): bad.append(f"{i+1}回目：つなぎの後が改良版と {h[0]['fix']}cm 違う（旧い動きとは {h[0]['cf1']}）")
+            if (v > .03) == (place == '門柱に当たる'): bad.append(f'{i+1}回目：試験の条件が違う（{place}なのに、1コマの移動が {v}m）')
+            if hip('NH') < .35 and (place == '走り寄る' or place == '門柱に当たる' and run): bad.append(f"{i+1}回目：{place}・強攻撃の腰が {hip('NH')}m まで沈んだ")
         t = await s.raw(); w = 'AR-7' if run else 'CF-1'
         if f'走りの足：{w}' not in (t['hud'] or '') or f'走りながらの足は {w}' not in (t['stat'] or ''): bad.append(f'走りの足の表示が違う：{t["hud"]}')
-        await ev(s.p, '__pose.live();0'); s.log.append({'所': where, '走りの足': w, '描かれた強攻撃': L, '振り': [], '攻撃': [], '画面': t, '不合格': bad}); s.ng += [f'{where}・走りの足 {w}：{b}' for b in bad]
+        await ev(s.p, '__pose.live();0'); s.log.append({'所': place, '走りの足': w, '描かれた強攻撃': L, '振り': [], '攻撃': [], '画面': t, '不合格': bad}); s.ng += [f'{place}・走りの足 {w}：{b}' for b in bad]
+        print(f"      {place}・走りの足 {w}：股関節の高さの最低 [第一段, 強攻撃] {[x['股関節の高さの最低（第一段・強攻撃）'] for x in L]} 1コマの移動 {[x['押す直前の1コマの移動 m'] for x in L]}", flush=True)
 
 
-async def run(u): await u.open(C1.HTML[0], HOME); await u.begin(case='duel1'); await u.dash(False, '走りから'); await u.dash(True, '走りから')
+async def run(u):
+    await u.open(C1.HTML[0], HOME); await u.begin(case='duel1')
+    for on in (False, True):
+        for w in ('走り寄る', '自由に走る', '門柱に当たる'): await u.dash(on, w)
 async def fresh(u): await u.open(C1.HTML[0], HOME); await u.begin(case='duel1'); await u.heavy('fix', '始めてすぐ')
 async def both(u): await u.open(C1.HTML[0], HOME); await u.begin(case='duel1'); await u.heavy('cf1', '選ぶ'); await u.heavy('fix', '選ぶ')
 async def group(u): await u.open(C1.HTML[0], HOME); await u.begin(case='duel1'); await u.heavy('fix', '集団', 's5'); await u.heavy('fix', '集団', 's6')

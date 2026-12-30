@@ -17,15 +17,16 @@ for h in (20, 30, 60, 120, 144, 'var'): G[f'hz{h}'] = {f'{h}Hz・{k}': {'press':
 G['foes'] = {f'敵{n}・{k}': {'press': v, 'foes': fan(n), 'secs': 1.9} for n in (0, 1, 3, 5, 6) for k, v in SEQ.items()}
 G['more'] = {k: {'press': v, 'foes': fan(1), 'secs': 2.3} for k, v in MORE.items()}
 G['place'] = {f'{w}・{k}': {'press': v, 'at': w, 'secs': 1.7} for w in ('壁1', '壁2', '壁3', '坂', '段差') for k, v in SEQ.items()}
-G['move'] = {f'{n}・{k}': {'press': [[a+.1, b] for a, b in v], 'secs': 1.9, 'move': 'w', 'lead': 60, **e} for n, e in (('走り', {}), ('歩き', {'walk': True}), ('止まる', {'stopAt': .1})) for k, v in SEQ.items()}
+RUNS = {'自由に走る28': {'lead': 28, 'at': '開けた所'}, '自由に走る52': {'lead': 52, 'at': '開けた所', 'dir': 90}, '自由に走る36': {'lead': 36, 'at': '開けた所', 'dir': 225}, '走り寄る': {'lead': 30, 'at': '開けた所', 'foes': [['monkey', 0, 6]], 'hold': True}, '門柱に当たる': {'lead': 60}, '歩き': {'lead': 60, 'walk': True}, '止まり際': {'lead': 36, 'at': '開けた所', 'stopAt': .1}}  # 初めは始めの場所から走る条件だけで、全部が門柱に当たって進めない状態だった（独立審査3回目の指摘）。押す直前の1コマの移動量も出す
+G['move'] = {f'{n}・{k}': {'press': [[a+.1, b] for a, b in v], 'secs': 1.9, 'move': 'w', **e} for n, e in RUNS.items() for k, v in SEQ.items()}
 G['types'] = {f'{t}・{k}': {'press': v, 'foes': [[t, 0, 1.9]], 'secs': 1.7} for t in ('weasel', 'boar', 'bear') for k, v in SEQ.items()}
 G['c'] = {f'C・敵{n}・{k}': {'press': v, 'foes': fan(n), 'secs': 1.9, 'cf': 'C'} for n in (1, 3, 5, 6) for k, v in SEQ.items()}  # 命中の感じ C のまま：停止・音・火花・敵の反応が CF-1 と同じか
 G['old'] = {f'前の版・{k}': {'press': v, 'foes': fan(1), 'secs': 1.7, 'hv': 'cf1'} for k, v in SEQ.items()}  # 「前の版」を選んだ時は、CF-1 と全部同じか
-G['quick'] = {**{f'前の版・{k}': G['old'][f'前の版・{k}'] for k in ('単発', '一段→強')}, **{k: G['more'][k] for k in ('強→反撃', '強→被弾')}, '走り・一段→強': G['move']['走り・一段→強'], **{f'60Hz・{k}': G['hz60'][f'60Hz・{k}'] for k in SEQ}, **{k: G['more'][k] for k in ('強→三連撃', '三連撃', '反撃', '強→回避')}, **{f'C・敵5・{k}': G['c'][f'C・敵5・{k}'] for k in ('単発', '一段→強', '二段→強')}, '走り・単発': G['move']['走り・単発']}
+G['quick'] = {**{f'前の版・{k}': G['old'][f'前の版・{k}'] for k in ('単発', '一段→強')}, **{k: G['more'][k] for k in ('強→反撃', '強→被弾')}, **{k: G['move'][k] for k in ('自由に走る28・一段→強', '走り寄る・二段→強', '門柱に当たる・一段→強')}, **{f'60Hz・{k}': G['hz60'][f'60Hz・{k}'] for k in SEQ}, **{k: G['more'][k] for k in ('強→三連撃', '三連撃', '反撃', '強→回避')}, **{f'C・敵5・{k}': G['c'][f'C・敵5・{k}'] for k in ('単発', '一段→強', '二段→強')}, '自由に走る36・単発': G['move']['自由に走る36・単発']}
 GROUPS = [g for g in G if g != 'quick']
 SETUP = "(()=>{ if(window.__ar7Live&&window.__ar7Z) __ar7Live.set(window.__ar7Z,{...window.__ar7Opt,ki18:'fix',ki15:'ar6',fx:{fx:false,stop:false,bal:'A'}}); if(P.weapon!=='nata2'){ if(prog.arms.nata2==null) prog.arms.nata2=WEAPONS.nata2.maxDur; equipArm('nata2'); } return 0; })()"
 BRIDGE = {'NH0': .245, 'NH1': .152, 'NH2': .17}  # 右手で持つ技からのつなぎが終わる時刻（next.js）
-LIM = {'骨': 1.0, '向き': 2.0, 'ほか': .3, '元の脚': .02}  # 強攻撃：全部の骨・握り・刃先が 1cm・2° 以内、つなぎを重ねる前の脚の計算（元の脚）も 0.02 以内。ほかの動き：0.3cm・2° 以内
+LIM = {'骨': .2, '向き': .5, 'ほか': .1, '元の脚': .005}  # 強攻撃：全部の骨・握り・刃先が 0.2cm・0.5° 以内、つなぎを重ねる前の脚の計算（元の脚）も 0.005 以内。ほかの動き：0.1cm・0.5° 以内。CF-1 の版どうしの比較（noise.py）では、差は 0
 LEG = ('knL', 'knR', 'ftL', 'ftR', 'hipL', 'hipR')
 AFTER = .075  # 強攻撃の後、本編が書き直さない骨（空いた手など）に強攻撃の形が残る時間（秒）。実測は、回避で2コマ・のけぞりで4コマ（60Hz）。この間だけ「AR-7 の版と同じ」でもよい
 # つなぎ（AR-7 の next.js）は、両足の動く距離を比べて先に踏み替える足を決める。立ち姿などでは2つの差が 0.0001mm 未満で、計算の誤差で足の順番が入れ替わり、ひざが 21〜24cm 違って見える（AR-7 の版どうしでも起きる）。
@@ -52,21 +53,22 @@ def judge(name, sc, T, H, C):
     if len(T['R']) != len(C['R']): return [f'コマの数が違う {len(T["R"])}/{len(C["R"])}'], s
     if any(b == 'H' for _, b in sc['press']) and not heavy: bad.append('強攻撃が出ていない')
     carry = sc.get('move') and not sc.get('walk') and sc['press'][0][1] == 'L' and not RUN and not old  # 走りから出した第一段は、AR-7 と CF-1 で元の姿が違う（KI-20。歩きからは同じ）。続く強攻撃も、その姿と足の置き場所から始まる → 「持ち越し」：つなぎの間は「始まりの差より広がらない」、つなぎの後は脚のほかは厳しく、脚は 0.17秒（実測で最大10コマ）を過ぎたら厳しく比べる。数字は必ず出す
-    D0 = None
-    # 向き fa の幅 0.04（2.3°）：カーソルの狙いは、画面の揺れ（乱数）で動くカメラの位置で決まる。CF-1 の版どうしを3回測っても、敵3体の条件で 0.025 違った
+    D0 = None; now = None; seen_h = before = False  # before＝この強攻撃の前に、もう1回強攻撃を出している
     for i, (t, h, c) in enumerate(zip(T['R'], H['R'], C['R'])):
-        k = [x for x, u in (('gt', .002), ('x', .01), ('z', .01), ('fa', .04), ('hp', .002), ('st', .002), ('hs', .002)) if abs(t[x]-c[x]) > u]+[x for x in ('id', 'n', 'vis', 'dg', 'sg', 'w') if t[x] != c[x]]+(['技の時刻'] if t['t'] is not None and c['t'] is not None and abs(t['t']-c['t']) > .002 else [])
+        k = [x for x, u in (('gt', .002), ('x', .002), ('z', .002), ('fa', .002), ('hp', .002), ('st', .002), ('hs', .002)) if abs(t[x]-c[x]) > u]+[x for x in ('id', 'n', 'vis', 'dg', 'sg', 'w') if t[x] != c[x]]+(['技の時刻'] if t['t'] is not None and c['t'] is not None and abs(t['t']-c['t']) > .002 else [])
         if k: bad.append(f'{i}コマ目 {t["id"]} t={t["t"]}：戦いの中身が CF-1 と違う {k}'); break
         if (t['slf'], t['sla']) != (c['slf'], c['sla']): bad.append(f'{i}コマ目 {t["id"]} t={t["t"]}：斬撃の帯が CF-1 と違う {t["slf"], t["sla"]}/{c["slf"], c["sla"]}'); break
         e = max((abs(x-y) for p, q in zip(t['E'], c['E']) if p and q for x, y in zip(p, q)), default=0)
-        if e > .02: bad.append(f'{i}コマ目 {t["id"]}：敵の位置・傾き・体力が CF-1 と違う {e:.3f}'); break
+        if e > .004: bad.append(f'{i}コマ目 {t["id"]}：敵の位置・傾き・体力が CF-1 と違う {e:.3f}'); break
         hv = (t['id'] or '')[:2] == 'NH'; last = t['gt'] if hv else last; back = last is not None and not hv and not old and (t['gt']-last < AFTER or t['id'] == 'NC' and t['t'] < .1)  # 強攻撃の直後の数コマと、強攻撃からつながる反撃の「つなぎ」の間（始まりの姿が違うので、CF-1 とは合わない）
+        if hv and t['id'] != now: before, seen_h = seen_h, True
+        now = t['id']
         if hv: s['強攻撃のコマ'] += 1; s['前の版との差 cm'] = max(s['前の版との差 cm'], round(far(t['B'], c['B'])[0][0], 1))
         if hv and carry:
-            part = lambda leg: far({k: v for k, v in t['B'].items() if (k in LEG) == leg}, h['B']); (ml, rl), (mu, ru) = part(True), part(False); mb = far({k: v for k, v in t['B'].items() if k not in LEG and k not in ('tip', 'grip')}, h['B'])[0]; D0 = D0 or (ml[0], mb[0]); e = t['t']-BRIDGE[t['id']]; full = e > .17
-            if e <= .02 and (mb[0] > D0[1]*1.1+3 or mu[0] > 155): bad.append(f'{t["id"]} t={t["t"]}：走りからのつなぎの間に、上半身・腰が始まりの差（{D0[1]:.0f}cm）より広がった {mb[0]:.0f}cm（{mb[1]}）、鉈は {mu[0]:.0f}cm（実測の最大は 140cm）'); break
+            part = lambda leg: far({k: v for k, v in t['B'].items() if (k in LEG) == leg}, h['B']); (ml, rl), (mu, ru) = part(True), part(False); mb, rb = far({k: t['B'][k] for k in ('pelvis', 'chest', 'head')}, h['B']); ma = far({k: t['B'][k] for k in ('haL', 'haR', 'elL', 'elR')}, h['B'])[0]; D0 = D0 or (ml[0], mb[0], rb[0]); e = t['t']-BRIDGE[t['id']]; full = e > .17
+            if e <= .02 and (mb[0] > D0[1]*1.05+1 or rb[0] > D0[2]+3 or ma[0] > 95 or mu[0] > 190): bad.append(f'{t["id"]} t={t["t"]}：走りからのつなぎの間の崩れが、始まりの差より大きい。胴 {mb[0]:.0f}cm・{rb[0]:.0f}°（始まりは {D0[1]:.0f}cm・{D0[2]:.0f}°）、腕 {ma[0]:.0f}cm、鉈 {mu[0]:.0f}cm'); break  # 胴（腰・胸・頭）は、始まりの差から減るだけ（実測18条件）。腕と鉈は、腕の回り方が違うので振りの途中で広がる（実測の最大：腕 82cm・鉈 186cm）
             if e > .02 and (mu[0] > LIM['骨'] or ru[0] > LIM['向き']): bad.append(f'{t["id"]} t={t["t"]}：走りからのつなぎの後なのに、上半身・腰・鉈が改良版と {mu[0]:.1f}cm（{mu[1]}）・{ru[0]:.0f}° 違う'); break
-            if not full and ml[0] > max(D0[0], 70)*1.1: bad.append(f'{t["id"]} t={t["t"]}：走りからの強攻撃の脚が {ml[0]:.0f}cm（{ml[1]}）違う'); break
+            if not full and ml[0] > max(D0[0], 75)*1.15: bad.append(f'{t["id"]} t={t["t"]}：走りからの強攻撃の脚が {ml[0]:.0f}cm（{ml[1]}）違う'); break
             if full and (ml[0] > LIM['骨'] or rl[0] > LIM['向き']): bad.append(f'{t["id"]} t={t["t"]}：走りからの強攻撃の脚が、いつまでも改良版と {ml[0]:.1f}cm（{ml[1]}）違う'); break
             s['厳しく比べたコマ'] += full; continue
         m, r = far(t['B'], (h if hv and not old or RUN and sc.get('move') else c)['B'])  # --run：走りながらの足を AR-7 と同じにした時
@@ -75,13 +77,14 @@ def judge(name, sc, T, H, C):
             s['強攻撃 cm'] = max(s['強攻撃 cm'], round(m[0], 2)); s['強攻撃 度'] = max(s['強攻撃 度'], round(r[0], 2))
             s['厳しく比べたコマ'] += 1
             # 分かっている差：強攻撃 → 第一段 → 第二段 → 強攻撃と切れ目なく続けた時、改良版は前の強攻撃のかかとの傾き（約7°）を次の始まりへ引き継ぐ。今回の部品では引き継がない（足の記録が第一段で消える）。始めの2コマだけで、描かれる姿は 0.1cm・0.5° 以内
-            if z > LIM['元の脚'] and t['t'] < .03 and m[0] <= .1 and r[0] <= .5: s['分かっている差'] = max(s['分かっている差'], round(z, 3)); z = 0
+            if LIM['元の脚'] < z <= .06 and t['t'] < .03 and m[0] <= .1 and r[0] <= .5 and before: s['分かっている差'] = max(s['分かっている差'], round(z, 3)); z = 0
             if m[0] > LIM['骨'] or r[0] > LIM['向き'] or z > LIM['元の脚']: bad.append(f'{t["id"]} t={t["t"]}：{"CF-1" if old else "改良版"}と {m[0]:.1f}cm（{m[1]}）・{r[0]:.0f}°（{r[1]}）・元の脚 {z:.3f} 違う'); break
         else:
             u = 6 if back and t['id'] == 'NC' else LIM['ほか']
-            if m[0] > LIM['ほか'] and back: m, r = far(t['B'], h['B']); r = (0, '') if t['id'] == 'NC' else r
+            if (m[0] > LIM['ほか'] or r[0] > LIM['向き']) and back: m, r = far(t['B'], h['B']); r = (0, '') if t['id'] == 'NC' else r
             if not (back and t['id'] == 'NC'): s['ほか cm'] = max(s['ほか cm'], round(m[0], 2))
             if m[0] > u or r[0] > LIM['向き']: bad.append(f'{t["id"] or "構え・移動"} t={t["t"]}：{"AR-7" if back else "CF-1"} と {m[0]:.1f}cm（{m[1]}）・{r[0]:.0f}° 違う'); break
+    if sc.get('move'): i = next((n for n, x in enumerate(T['R']) if x['id']), 2); s['押す直前の1コマの移動 m'] = round(math.hypot(T['R'][i-1]['x']-T['R'][i-2]['x'], T['R'][i-1]['z']-T['R'][i-2]['z']), 3) if i > 1 else None
     if carry and heavy:  # 持ち越し：合否には「CF-1 より悪くない」だけを使い、数字は必ず出す
         q = lambda X: round(min(hips(r) for r in X['R'] if (r['id'] or '')[:2] == 'NH'), 2); w = lambda X, a, b: round(max((far({j: v for j, v in r['B'].items() if j not in LEG}, h['B'])[0][0] for r, h in zip(X['R'], H['R']) if (r['id'] or '')[:2] == 'NH' and a <= r['t']-BRIDGE[r['id']] < b), default=0), 1); f = lambda X: round(max(far({j: r['B'][j] for j in LEG}, h['B'])[0][0] for r, h in zip(X['R'], H['R']) if (r['id'] or '')[:2] == 'NH' and r['t'] > BRIDGE[r['id']]), 1)
         s['持ち越し'] = {'股関節の高さの最低 m': {'AR-7': q(H), 'CF-1': q(C), '今回': q(T)}, 'つなぎの間の AR-7 との差 cm（上半身・腰・鉈）': w(T, -9, .02), 'つなぎの後の AR-7 との差 cm': {'上半身・腰・鉈': w(T, .02, 9), '脚': f(T)}}
@@ -103,7 +106,7 @@ async def run(b, f, C):
     for _ in range(2): await ev(p, '__pose.go({press:[[0,"H"]],secs:1});0')  # 起動直後の1回目は、ひざの形が前の姿の履歴で変わる（AR-7 の版でも同じ）。そろえてから測る
     at = json.loads(await ev(p, 'JSON.stringify(__pose.spots())')); r = {}
     for k, sc in C.items():
-        await ev(p, f"window.__cf1?.set('{sc.get('cf', 'A')}');window.__cf1f?.set('{sc.get('hv', 'fix')}',{{run:{str(RUN).lower()}}});0"); r[k] = json.loads(await ev(p, f"JSON.stringify(__pose.go({json.dumps({**sc, **({'at': at[sc['at']]} if 'at' in sc else {})})}))"))
+        await ev(p, f"window.__cf1?.set('{sc.get('cf', 'A')}');window.__cf1f?.set('{sc.get('hv', 'fix')}',{{run:{str(RUN).lower()}}});0"); r[k] = json.loads(await ev(p, f"JSON.stringify(__pose.go({json.dumps({**sc, **({'at': [*at[sc['at']][:2], math.radians(sc['dir']) if 'dir' in sc else at[sc['at']][2]]} if 'at' in sc else {})})}))"))
     e = p.errs; await ctx.close(); return r, e, at, hashlib.sha256(p0.read_bytes()).hexdigest()
 
 

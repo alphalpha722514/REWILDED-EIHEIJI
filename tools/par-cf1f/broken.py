@@ -39,8 +39,8 @@ LEAK = (ON, "if(HV(a)) window.__hvT=S.time; const hv=mode==='fix'&&HV(a), on=hv|
 LEG = f"if(mode==='fix'&&HV(a)&&a.t*(a.sp||1)<{BR}-.001) pm.legs[0].rotateX(-.25);"; RIB = "if(mode==='fix'&&HV(a)) SLASH.mesh.visible=false;"
 K.update({'leak-after': [LEAK], 'leg-shift': [wrap('const r=f(); '+LEG+' return r;')], 'no-ribbon': [wrap('const r=f(); '+RIB+' return r;')], 'e123': [LEAK, wrap('const r=f(); '+LEG+RIB+' return r;')],
  'old-button': [(ON, ON.replace("mode==='fix'&&HV(a)", 'HV(a)'))]})  # 「前の版」を選んでも、改良版が出る
-# 走りからの強攻撃だけが壊れた物（前の「持ち越し」の扱いでは見逃した。独立審査2回目）
-RUNS = "const r=f(); if(P.atk&&P.atk.id==='N1'&&was!==P.atk) window.__fast=Math.hypot(P.x-(window.__lx??P.x),P.z-(window.__lz??P.z))>.02; window.__lx=P.x; window.__lz=P.z; if(on&&window.__fast){ %s } return r;"
+# W を押しながら出した第一段に続く強攻撃だけが壊れた物（前の「持ち越し」の扱いでは見逃した。独立審査2回目。初めの写しは「1コマに 2cm より動いた時」だけ働く作りで、門柱に当たっている検査では働かなかった。独立審査3回目）
+RUNS = "const r=f(); if(P.atk&&P.atk!==window.__pa&&(P.atk.id==='N1'||P.atk.id==='NH0'&&!window.__pa)) window.__fast=P.atk.id==='N1'&&keys.has('w'); window.__pa=P.atk; if(on&&window.__fast){ %s } return r;"
 K.update({'run-flip': [wrap(RUNS % f"if(a.t*(a.sp||1)<{BR}){{ pm.body.position.y+=1; pm.body.rotation.y+=Math.PI; }}")], 'run-legs': [wrap(RUNS % 'pm.legs[0].rotateX(-.9);')], 'run-elbow': [wrap(RUNS % 'pm.armR.userData.fore.rotateX(-1.2);')]})
 K = {k: [(a, b) for a, b in v] for k, v in K.items()}; only = sys.argv[3].split(',') if len(sys.argv) > 3 else K
 for k in only: (out/f'{k}.html').write_text(sub(s, *K[k]), encoding='utf-8')
