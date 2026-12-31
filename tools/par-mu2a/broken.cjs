@@ -35,12 +35,12 @@ const B=[ // [名前, 検査の組, 不合格になるはずの項目, [[元, �
  ['戦いの曲が2秒遅れる','story',/1秒以内に/,[['const a=acquire(); const off=startPos','const a=acquire(); a.at+=id===\'E\'?2:0; const off=startPos']]],
  ['くり返しで音が抜ける','seamC',/無音の穴|決めた位置/,[["startDeck(other,d.id,0,at); other.st='wait';","startDeck(other,d.id,0,at+1.5); other.st='wait';"],['fade(d,level(d,t),0,from,cut,\'linear\')','fade(d,level(d,t),0,from-0.5,0.1,\'linear\')']]],
  // 2回目：独立審査の担当が作った壊し方と、審査で見つかった不具合を戻した版
- ['左右の広がりが消える','identity',/左右とも、元の曲と同じ音/,[["bus.gain.value=0; bus.connect(out);","bus.gain.value=0; bus.channelCount=1; bus.channelCountMode='explicit'; bus.connect(out);"]]],
- ['左右が逆になる','identity',/左右とも、元の曲と同じ音/,[["E=mu2Engine({ctx,out,","const sp=ctx.createChannelSplitter(2),mg=ctx.createChannelMerger(2); sp.connect(mg,0,1); sp.connect(mg,1,0); mg.connect(out); E=mu2Engine({ctx,out:sp,"]]],
- ['4kHz より上がこもる','identity',/左右とも、元の曲と同じ音/,[["bus.gain.value=0; bus.connect(out);","bus.gain.value=0; const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=4000; bus.connect(lp); lp.connect(out);"]]],
- ['9kHz の高い音が鳴り続ける','race',/左右とも、元の曲と同じ音/,[["ana.connect(ctx.destination);","ana.connect(ctx.destination); { const o=ctx.createOscillator(),g=ctx.createGain(); o.frequency.value=9000; g.gain.value=0.01; o.connect(g); g.connect(out); o.start(); }"]]],
- ['くり返すたびに2dB小さくなる','seamA',/いつも決めた値/,[["v=gainOf(d.id);\n","v=gainOf(d.id)*Math.pow(0.8,E.loops+1);\n"]]],
- ['消えかけの曲へ戻ると、小さいまま','race',/いつも決めた値/,[["fade(back,v,gainOf(id),t,o.inn??0.6,E.curve);","fade(back,v,v,t,o.inn??0.6,E.curve);"]]],
+ ['左右の広がりが消える','identity',/録音の全部が/,[["bus.gain.value=0; bus.connect(out);","bus.gain.value=0; bus.channelCount=1; bus.channelCountMode='explicit'; bus.connect(out);"]]],
+ ['左右が逆になる','identity',/録音の全部が/,[["E=mu2Engine({ctx,out,","const sp=ctx.createChannelSplitter(2),mg=ctx.createChannelMerger(2); sp.connect(mg,0,1); sp.connect(mg,1,0); mg.connect(out); E=mu2Engine({ctx,out:sp,"]]],
+ ['4kHz より上がこもる','identity',/録音の全部が/,[["bus.gain.value=0; bus.connect(out);","bus.gain.value=0; const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=4000; bus.connect(lp); lp.connect(out);"]]],
+ ['9kHz の高い音が鳴り続ける','race',/録音の全部が/,[["ana.connect(ctx.destination);","ana.connect(ctx.destination); { const o=ctx.createOscillator(),g=ctx.createGain(); o.frequency.value=9000; g.gain.value=0.01; o.connect(g); g.connect(out); o.start(); }"]]],
+ ['くり返すたびに2dB小さくなる','seamA',/録音の全部が/,[["v=gainOf(d.id);\n","v=gainOf(d.id)*Math.pow(0.8,E.loops+1);\n"]]],
+ ['消えかけの曲へ戻ると、小さいまま','race',/録音の全部が/,[["fade(back,v,gainOf(id),t,o.inn??0.6,E.curve);","fade(back,v,v,t,o.inn??0.6,E.curve);"]]],
  ['無音でも知らせない','words',/本当に無音なら/,[["return real()-quietAt>2.5?{t:'音が出ていません。「つなぎ方","return false?{t:'音が出ていません。「つなぎ方"]]],
  ['「順に入れ替える」が二度と鳴らない','modes',/順に入れ替える＋/,[["at=Math.max(at,now()+Math.min(outD,0.6)+0.03);","at=now()+9999;"]]],
  ['「ひと呼吸」の後が鳴らない','modes',/ひと呼吸：替えた曲/,[["gap=breath?2.5:0","gap=breath?9999:0"]]],
@@ -49,6 +49,14 @@ const B=[ // [名前, 検査の組, 不合格になるはずの項目, [[元, �
  ['「通しで聴く」が止めている間も進む','words',/進まない/,[["if(held||ctx.state!=='running'){ tour.seen=t; return; }",""]]],
  ['続けて押すと、断られたと言う','words',/断られたと言わない/,[["if(d.id!==id||e.name==='AbortError') return;","if(d.id!==id) return;"],["p.then(()=>{ E.blocked=null; }).catch(e=>{ if(d.id","p.catch(e=>{ if(d.id"]]],
  ['小さい音量で、出ていないと言う','words',/聞く音量5でも/,[["r=rms()-20*Math.log10(Math.max(1e-4,vol))","r=rms()"]]],
+ // 3回目：独立審査2回目の壊し方と、見つかった不具合を戻した版
+ ['曲の途中で0.3秒だけ音が抜ける','back',/録音の全部が/,[["E.volume(LV.new,0);","E.volume(LV.new,0); { const g=E.bus.gain; let on=true; setInterval(()=>{ const l=E.lead(); if(!l||l.st!=='on') return; const p=E.pos(l)%10; const t=ctx.currentTime; if(p>3&&p<3.15&&on){ on=false; g.cancelScheduledValues(t); g.setValueAtTime(1,t); g.linearRampToValueAtTime(0,t+0.01); g.setValueAtTime(0,t+0.3); g.linearRampToValueAtTime(1,t+0.31); } else if(p>4) on=true; },30); }"]]],
+ ['くり返しの頭だけ5dB大きい','seamB',/録音の全部が/,[["log('くり返しの予約',","{ const p=other.g.gain; p.linearRampToValueAtTime(v*1.8,at+0.3); p.setValueAtTime(v*1.8,at+1.5); p.linearRampToValueAtTime(v,at+1.9); } log('くり返しの予約',"]]],
+ ['倒れている間、6kHz の音が残る','story',/録音の全部が/,[["ana.connect(ctx.destination);","ana.connect(ctx.destination); { const o=ctx.createOscillator(),g=ctx.createGain(); o.frequency.value=6000; g.gain.value=0; o.connect(g); g.connect(out); o.start(); setInterval(()=>{ g.gain.setTargetAtTime(E&&E.want===null&&!(OLD&&OLD.on)?0.05:0,ctx.currentTime,0.1); },50); }"]]],
+ ['入れ替えで、前の曲が0.06秒で消える','identity',/録音の全部が/,[["d.st='out'; fade(d,v,0,t,dur,c||E.curve);","d.st='out'; fade(d,v,0,t,Math.min(dur,0.06),c||E.curve);"]]],
+ ['曲の始まりが、頼んだ時刻より遅れる','story',/録音の全部が/,[["s.start(at,off); d.src=s;","s.start(at+0.03,off); d.src=s;"]]],
+ ['方式を替えると、二重に鳴る','kind',/二重に鳴らない/,[["const go=()=>{ if(d.kind!=='media') return;","const go=()=>{"],["if(d.el&&!d.el.paused) d.el.pause(); d.st='free';","if(d.el&&d.kind==='media'){ d.el.pause(); } d.st='free';"]]],
+ ['「音楽なし」で、6kHz の音が残る','oldnew',/全部の高さ/,[["ana.connect(ctx.destination);","ana.connect(ctx.destination); { const o=ctx.createOscillator(),g=ctx.createGain(); o.frequency.value=6000; g.gain.value=0; o.connect(g); g.connect(out); o.start(); setInterval(()=>{ g.gain.setTargetAtTime(set.mode==='off'?0.05:0,ctx.currentTime,0.1); },50); }"]]],
 ];
 (async()=>{ const a=+(process.argv[2]||1), z=+(process.argv[3]||B.length), jobs=+(process.env.JOBS||3); let hit=0,tot=0; const root=fs.mkdtempSync(path.join(os.tmpdir(),'mu2a-broken-')); const q=B.map((b,i)=>[i+1,b]).filter(([i])=>i>=a&&i<=z);
  const one=async([i,[name,g,want,ch]])=>{ tot++; let h=HTML; for(const [x,y] of ch){ const n=h.split(x).length-1; if(n!==1){ console.log(`FAIL ${i} ${name}：壊す所が ${n} か所：${x.slice(0,50)}`); return; } h=h.replace(x,()=>y); } const d=path.join(root,String(i)); fs.mkdirSync(d); fs.writeFileSync(path.join(d,'index.html'),h); fs.symlinkSync(path.join(L.ROOT,'previews/par-mu2a/audio'),path.join(d,'audio')); const out=await new Promise(k=>{ let t=''; const c=spawn('node',[path.join(__dirname,'check.cjs'),g],{env:{...process.env,MU2A_DIR:d}}); c.stdout.on('data',x=>t+=x); c.stderr.on('data',x=>t+=x); c.on('close',()=>k(t)); }); const f=out.split('\n').filter(l=>l.startsWith('FAIL')); const m=f.filter(l=>want.test(l)); if(m.length) hit++; console.log(`${m.length?'見つけた':'見逃した'} ${i} ${name}（${g}：不合格 ${f.length}）  ${(m[0]||f[0]||'').slice(5,170)}`); };

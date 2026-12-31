@@ -70,7 +70,7 @@ class Who:
     def run(self, x, hop=HOP, win=WIN):
         dd = np.abs(np.diff(x, axis=0)).max(1); y = down(x.mean(1)); L = int(win * R); H = int(hop * R); out = []; self.last = []
         for a in range(0, len(y) - L, H):
-            w = y[a:a + L].copy(); db = 10 * np.log10((w ** 2).mean() + 1e-12); found = []
+            fdb = round(float(10 * np.log10((x[a * 8:(a + L) * 8] ** 2).mean(0).max() + 1e-12)), 1); w = y[a:a + L].copy(); db = 10 * np.log10((w ** 2).mean() + 1e-12); found = []
             if db > -75:
                 e0 = (w ** 2).sum(); res = w; cand = [(i, k + H) for i, k in self.last]
                 for _ in range(3):
@@ -87,7 +87,7 @@ class Who:
                 self.last = [(f[1], f[2]) for f in found]; rest = float((res ** 2).sum() / e0)
             else: rest = 0; self.last = [(i, k + H) for i, k in self.last]
             st = float(dd[a * 8:(a + L) * 8].max())
-            out.append(dict(t=round(a / R, 3), over=st, db=round(float(db), 1), rest=round(rest, 3), who=[dict(id=f[1], pos=round(f[2] / R, 3), gain=round(f[3], 3), fit=round(f[0], 3)) for f in found]))
+            out.append(dict(t=round(a / R, 3), over=st, full=fdb, db=round(float(db), 1), rest=round(rest, 3), who=[dict(id=f[1], pos=round(f[2] / R, 3), gain=round(f[3], 3), fit=round(f[0], 3)) for f in found]))
         # 実際の段差から、鳴っている曲が元々持つ段差を引く。曲が入り始める窓ではまだ言い当てられないので、前後1秒の窓で分かった曲（続けて2回以上、同じ位置の流れ）も数える
         for n, r in enumerate(out):
             z = {}
@@ -103,7 +103,7 @@ class Who:
             r['over'] = round(r['over'] - ex * 1.15, 4)
             if 0 < n < len(out) - 1 and len(r['who']) == 1 and r['who'][0]['id'] in self.raw and r['who'][0]['fit'] > 0.95 and r['db'] > -50:
                 w = r['who'][0]; nb = [o['who'][0] for o in (out[n - 1], out[n + 1]) if len(o['who']) == 1 and o['who'][0]['id'] == w['id']]
-                if len(nb) == 2 and all(abs(o['gain'] / w['gain'] - 1) < 0.012 for o in nb): r['same'] = self._same(x, r['t'], w)
+                if len(nb) == 2 and all(abs(o['gain'] / w['gain'] - 1) < 0.012 for o in nb) and all(abs((o['who'][0]['pos'] - o['t']) - (w['pos'] - r['t'])) < 0.0006 for o in (out[n - 1], out[n + 1])): r['same'] = self._same(x, r['t'], w)
         return out
 
 def load(p):

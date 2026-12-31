@@ -6,6 +6,8 @@ function mu2Engine({ctx,out,tracks,base,fetchImpl,onLog}){
   const bus=ctx.createGain(); bus.gain.value=0; bus.connect(out); E.bus=bus;
   const EDGE=0.04;                              // 3本目が要る時に、いちばん古い音を消し切る長さ
   const now=()=>ctx.currentTime;
+  // 端末は少し先の音まで作り終えているので、それより先の時刻に予約する（遅れると、始まりとくり返しの拍がずれる）
+  const ahead=()=>Math.min(0.12,Math.max(0.02,(ctx.baseLatency||0.02)*2+0.01));
   const log=(ev,o)=>{ const e={t:+now().toFixed(3),ev,...o}; E.events.push(e); if(E.events.length>600) E.events.splice(0,200); if(onLog) onLog(e); };
   E.log=log;
   const mkDeck=k=>{ const g=ctx.createGain(); g.gain.value=0; g.connect(bus); return {k,g,id:null,st:'free',f:{t:0,d:0,a:0,b:0,c:'linear'}}; };
@@ -27,7 +29,7 @@ function mu2Engine({ctx,out,tracks,base,fetchImpl,onLog}){
     try{ const r=await (fetchImpl||fetch)(base+t.file,{signal:ac.signal}); if(!r.ok) throw new Error('読み込めません（HTTP '+r.status+'）'); let b; if(r.body&&r.body.getReader){ const q=[], rd=r.body.getReader(); let n=0; for(;;){ const {done,value}=await rd.read(); if(done) break; alive(); q.push(value); n+=value.length; } const u=new Uint8Array(n); n=0; for(const v of q){ u.set(v,n); n+=v.length; } b=u.buffer; } else b=await r.arrayBuffer();
       const h=await sha(b); if(h&&h!==t.sha) throw new Error('届いた曲の中身が違います'); if(!h&&b.byteLength!==t.bytes) throw new Error('届いた曲の大きさが違います');
       bytes[id]=b; log('届いた',{id,sha:h?h.slice(0,12):'照合できない環境',n:b.byteLength}); return b;
-    }catch(e){ throw e.name==='AbortError'?new Error('20秒待っても続きが届きません'):e; } finally{ clearTimeout(to); } }
+    }catch(e){ throw e.name==='AbortError'?new Error('20秒待っても続きが届きません'):e instanceof TypeError?new Error('通信できません'):e; } finally{ clearTimeout(to); } }
   const decode=b=>new Promise((ok,ng)=>{ const c=b.slice(0); const p=ctx.decodeAudioData(c,ok,e=>ng(e||new Error('decode'))); if(p&&p.catch) p.catch(ng); });
   function load(id){ if(E.loads[id]) return E.loads[id]; const kind=E.kind;
     const p=(async()=>{ const b=await getBytes(id); if(kind==='buffer'){ if(!bufs[id]){ const t0=performance.now(); let a; try{ a=await decode(b); }catch(e){ delete bytes[id]; throw new Error('曲を開けません（壊れている可能性）'); } bufs[id]=a; log('開いた',{id,ms:Math.round(performance.now()-t0),s:+a.duration.toFixed(3)}); } }
@@ -43,22 +45,22 @@ function mu2Engine({ctx,out,tracks,base,fetchImpl,onLog}){
   // ---- デッキの開始・停止 ----
   const pos=(d,t=now())=>d.st==='free'?0:d.el&&d.kind==='media'?d.el.currentTime:d.off+Math.max(0,t-d.t0);
   E.pos=pos;
-  function stopDeck(d){ if(d.src&&d.kind==='buffer'){ try{ d.src.onended=null; d.src.stop(); }catch(e){} d.src.disconnect(); d.src=null; } if(d.el&&d.kind==='media'){ d.el.pause(); } d.st='free'; d.id=null; d.tail=false; d.freeAt=0; if(d.timer){ clearTimeout(d.timer); d.timer=0; } d.f={t:0,d:0,a:0,b:0,c:'linear'}; d.g.gain.cancelScheduledValues(0); d.g.gain.setValueAtTime(0,now()); }
+  function stopDeck(d){ if(d.src&&d.kind==='buffer'){ try{ d.src.onended=null; d.src.stop(); }catch(e){} d.src.disconnect(); d.src=null; } if(d.el&&!d.el.paused) d.el.pause(); d.st='free'; d.id=null; d.tail=false; d.freeAt=0; if(d.timer){ clearTimeout(d.timer); d.timer=0; } d.f={t:0,d:0,a:0,b:0,c:'linear'}; d.g.gain.cancelScheduledValues(0); d.g.gain.setValueAtTime(0,now()); }
   function element(d){ if(!d.el){ d.el=new Audio(); d.el.preload='auto'; d.node=ctx.createMediaElementSource(d.el); d.node.connect(d.g); d.el.addEventListener('error',()=>{ if(d.kind==='media'&&d.st!=='free') log('要素の失敗',{id:d.id}); }); } return d.el; }
   // 押した時に2つの <audio> を許可しておく（iPhone は、押した時に始めた要素だけが鳴らせる）
   E.unlock=()=>{ if(E.kind!=='media') return; for(const d of D){ const el=element(d); if(d.st==='free'){ el.muted=true; const p=el.play(); if(p) p.then(()=>{ if(d.st==='free') el.pause(); }).catch(()=>{}).finally(()=>{ el.muted=false; }); else el.muted=false; } } };
-  function startDeck(d,id,off,at){ d.kind=E.kind; d.id=id; d.st='on'; d.tail=false; d.freeAt=0; d.off=off; d.t0=at;
-    if(d.kind==='buffer'){ const s=ctx.createBufferSource(); s.buffer=bufs[id]; s.connect(d.g); s.start(at,off); d.src=s; }
-    else { const el=element(d); if(d.src!==urls[id]){ el.src=urls[id]; d.src=urls[id]; } if(Math.abs(el.currentTime-off)>0.01) el.currentTime=off; el.muted=false; const gen=E.gen;
-      const go=()=>{ const p=el.play(); if(p) p.then(()=>{ E.blocked=null; }).catch(e=>{ if(d.id!==id||e.name==='AbortError') return; log('再生を断られた',{id,msg:e.name}); E.blocked=e.name; }); }; const w=(at-now())*1000; if(w>8) setTimeout(()=>{ if(d.id===id&&(d.st==='on'||d.st==='wait')&&!E.paused) go(); },w); else go(); }
-    E.maxLive=Math.max(E.maxLive,D.filter(x=>x.st!=='free').length); }
+  function startDeck(d,id,off,at){ d.kind=E.kind; d.id=id; d.st='on'; d.tail=false; d.freeAt=0; d.off=off;
+    if(d.kind==='buffer'){ const s=ctx.createBufferSource(); s.buffer=bufs[id]; s.connect(d.g); at=Math.max(at,now()+ahead()); /* 重い準備の後で、時刻を読み直す */ s.start(at,off); d.src=s; }
+    else { const el=element(d); if(d.src!==urls[id]){ el.src=urls[id]; d.src=urls[id]; } if(Math.abs(el.currentTime-off)>0.01) el.currentTime=off; el.muted=false; 
+      const go=()=>{ if(d.kind!=='media') return; const p=el.play(); if(p) p.then(()=>{ E.blocked=null; }).catch(e=>{ if(d.id!==id||e.name==='AbortError') return; log('再生を断られた',{id,msg:e.name}); E.blocked=e.name; }); }; const w=(at-now())*1000; if(w>8) setTimeout(()=>{ if(d.id===id&&(d.st==='on'||d.st==='wait')&&!E.paused) go(); },w); else go(); }
+    d.t0=at; E.maxLive=Math.max(E.maxLive,D.filter(x=>x.st!=='free').length); return at; }
   // 空きのデッキ。無ければ、消えかけの古い方を EDGE で消してから使う（同時に鳴るのは最大2本）
-  function acquire(){ let d=D.find(x=>x.st==='free'); if(d) return {d,at:Math.max(now()+0.005,d.busy||0)}; const t=now(); d=D.filter(x=>x.st==='out').sort((a,b)=>(b.tail?1:0)-(a.tail?1:0)||level(a,t)-level(b,t))[0]||D.find(x=>x!==lead()); cutSoft(d); return {d,at:t+EDGE}; }
+  function acquire(){ let d=D.find(x=>x.st==='free'); if(d) return {d,at:Math.max(now()+ahead(),d.busy||0)}; const t=now(); d=D.filter(x=>x.st==='out').sort((a,b)=>(b.tail?1:0)-(a.tail?1:0)||level(a,t)-level(b,t))[0]||D.find(x=>x!==lead()); cutSoft(d); return {d,at:d.busy}; }
   // 急に切ると音が割れるので、EDGE の間に下げてから止める
-  function cutSoft(d){ const t=now(), v=level(d,t); if(d.kind==='buffer'&&d.src){ const g=ctx.createGain(), s=d.src; s.disconnect(); s.connect(g); g.connect(bus); g.gain.setValueAtTime(v,t); g.gain.linearRampToValueAtTime(0,t+EDGE-0.01); s.stop(t+EDGE-0.005); s.onended=()=>{ s.disconnect(); g.disconnect(); }; d.src=null; } stopDeck(d); d.busy=t+EDGE; }
-  function settle(){ const x=D.find(d=>d.st==='wait'); if(!x||x.t0>now()) return; x.st='on'; const o=D.find(d=>d!==x); if(o.st==='on') o.st='out'; E.loops++; log('くり返し',{id:x.id,n:E.loops+1,at:+x.t0.toFixed(3),gap:x.gap,late:x.late}); }
+  function cutSoft(d){ const n0=now(), t=n0+ahead(), v=level(d,n0); if(d.kind==='buffer'&&d.src){ const g=ctx.createGain(), s=d.src; s.disconnect(); s.connect(g); g.connect(bus); g.gain.setValueAtTime(v,n0); g.gain.setValueAtTime(v,t); g.gain.linearRampToValueAtTime(0,t+EDGE-0.01); log('短く消す',{id:d.id,deck:d.k,at:+t.toFixed(6),v:+v.toFixed(5),d:EDGE-0.01}); s.stop(t+EDGE-0.005); s.onended=()=>{ s.disconnect(); g.disconnect(); }; d.src=null; } stopDeck(d); d.busy=t+EDGE; }
+  function settle(){ const x=D.find(d=>d.st==='wait'); if(!x||x.t0>now()) return; x.st='on'; const o=D.find(d=>d!==x); if(o.st==='on') o.st='out'; E.loops++; log('くり返し',{id:x.id,n:E.loops+1,at:+x.t0.toFixed(6),gap:x.gap,late:x.late}); }
   const lead=()=>{ settle(); return D.find(d=>d.st==='on')||D.find(d=>d.st==='wait')||null; }; E.lead=lead;
-  function release(d,dur,c){ if(d.st==='free') return; const t=now(), v=level(d,t); d.st='out'; fade(d,v,0,t,dur,c||E.curve); d.freeAt=t+dur+0.02; }
+  function release(d,dur,c){ if(d.st==='free') return; const t=now(), v=level(d,t); d.st='out'; fade(d,v,0,t,dur,c||E.curve); log('消す',{id:d.id,deck:d.k,at:+t.toFixed(6),v:+v.toFixed(5),d:dur,c:c||E.curve}); d.freeAt=t+dur+0.02; }
   // くり返しの予約を取り消し、鳴っている回をそのまま続ける（場面が変わった時）
   function unschedule(){ settle(); const x=D.find(d=>d.st==='wait'); if(!x) return; stopDeck(x); const o=D.find(d=>d!==x); if(o.st==='on'&&o.tail){ const t=now(); o.tail=false; o.freeAt=0; if(o.f.b===0) fade(o,level(o,t),gainOf(o.id),t,0.05,'linear'); } }
   function remember(d){ if(d&&d.id) E.mem[d.id]={pos:pos(d),at:now()}; }
@@ -72,7 +74,7 @@ function mu2Engine({ctx,out,tracks,base,fetchImpl,onLog}){
     attempt(id,gen); return true; };
   function attempt(id,gen){ const o=E.opt; const back=D.find(d=>d.id===id&&d.st==='out'&&!d.tail);
     if(back&&!o.force){ // まだ消え切っていない同じ曲へ戻る：鳴っている続きのまま、大きさだけ戻す
-      unschedule(); const cur=lead(); if(cur&&cur!==back){ remember(cur); release(cur,o.out??1); } const t=now(), v=level(back,t); back.st='on'; back.freeAt=0; fade(back,v,gainOf(id),t,o.inn??0.6,E.curve); log('戻る',{id,pos:+pos(back).toFixed(2)}); return; }
+      unschedule(); const cur=lead(); if(cur&&cur!==back){ remember(cur); release(cur,o.out??1); } const t=now(), v=level(back,t); back.st='on'; back.freeAt=0; fade(back,v,gainOf(id),t,o.inn??0.6,E.curve); log('戻る',{id,deck:back.k,pos:+pos(back).toFixed(2),at:+t.toFixed(6),v:+v.toFixed(5),d:o.inn??0.6,c:E.curve}); return; }
     const l0=lead(); if(l0&&l0.id===id&&l0.st==='on'&&!o.force){ log('そのまま',{id}); return; } // 次の曲を待つ間に、鳴っている曲へ戻った
     if(ready(id)) return begin(id,gen);
     E.hint=[]; trim(); log('読み込み',{id}); load(id).then(()=>{ if(gen!==E.gen){ log('遅れて届いた曲は使わない',{id}); return; } if(!E.paused) begin(id,gen); }).catch(e=>{ if(gen!==E.gen) return; fail(id,e,gen); }); }
@@ -81,8 +83,8 @@ function mu2Engine({ctx,out,tracks,base,fetchImpl,onLog}){
   function begin(id,gen){ if(gen!==E.gen) return; const o=E.opt; if(!ready(id)){ log('準備が消えていた',{id}); if(id===E.want||id===E.sub) attempt(id,gen); return; } unschedule(); const cur=lead(); const seq=E.curve==='seq'; const c=E.curve==='seq'?'linear':E.curve;
     const outD=o.out??1, inD=cur?(o.inn??1):(o.inn0??0.05); if(cur){ remember(cur); release(cur,seq?Math.min(outD,0.6):outD,c); }
     const a=acquire(); const off=startPos(id,o.from||E.back); let at=a.at; if(seq&&cur) at=Math.max(at,now()+Math.min(outD,0.6)+0.03);
-    startDeck(a.d,id,off,at); fade(a.d,0,gainOf(id),at,inD,c); if(id===E.want){ E.sub=null; delete E.err[id]; } E.blocked=null; E.loops=0; E.quietSince=0;
-    log('始める',{id,off:+off.toFixed(3),at:+at.toFixed(3),out:cur?cur.id:null,mode:seq?'順に':'重ねる',deck:a.d.k}); }
+    at=startDeck(a.d,id,off,at); fade(a.d,0,gainOf(id),at,inD,c); if(id===E.want){ E.sub=null; delete E.err[id]; } E.blocked=null; E.loops=0; E.quietSince=0;
+    log('始める',{id,off:+off.toFixed(6),at:+at.toFixed(6),d:inD,c,out:cur?cur.id:null,mode:seq?'順に':'重ねる',deck:a.d.k}); }
 
   // ---- くり返し：同じ曲の頭を、もう一方のデッキで鳴らし始める ----
   function loopNext(d){ if(d.tail) return; const T=tracks[d.id]; const t=now(); const left=T.le-pos(d,t); const buf=d.kind==='buffer'; const other=D.find(x=>x!==d);
@@ -91,11 +93,11 @@ function mu2Engine({ctx,out,tracks,base,fetchImpl,onLog}){
     if(left>(buf?8:0.03)) return; // 画面が数秒止まっても途切れないよう、8秒前に予約する
     if(!ready(d.id)||(buf&&left>0.5&&d.f.t+d.f.d>t)) return; // 入りの途中では予約しない（途中の大きさのまま固まるため）
     if(other.st!=='free'){ if(other.st!=='out') return; if(other.freeAt>t&&buf&&left>0.1) return; cutSoft(other); }
-    const breath=E.loop==='breath', gap=breath?2.5:0, le=Math.max(t+0.003,other.busy||0,buf?d.t0+(T.le-d.off):t+Math.max(0,left)), at=le+gap, v=gainOf(d.id);
+    const breath=E.loop==='breath', gap=breath?2.5:0; const le=Math.max(t+ahead(),other.busy||0,buf?d.t0+(T.le-d.off):t+Math.max(0,left)), v=gainOf(d.id); let at=le+gap;
     const room=Math.max(0.05,T.end-T.le-0.01), cut=breath?Math.min(2.2,room):Math.min(T.out,room), from=Math.max(t,le-(breath?0:(T.pre||0)));
     d.tail=true; fade(d,level(d,t),0,from,cut,'linear'); d.freeAt=from+cut+0.05;
-    startDeck(other,d.id,0,at); other.st='wait'; other.gap=gap; other.late=+Math.max(0,buf?t-(d.t0+T.le-d.off):-left).toFixed(3); fade(other,breath?0:v*T.from,v,at,breath?1.2:T.inn,'linear');
-    log('くり返しの予約',{id:d.id,at:+at.toFixed(3)}); }
+    at=startDeck(other,d.id,0,at); other.st='wait'; other.gap=gap; other.late=+Math.max(0,buf?t-(d.t0+T.le-d.off):-left).toFixed(3); fade(other,breath?0:v*T.from,v,at,breath?1.2:T.inn,'linear');
+    log('くり返しの予約',{id:d.id,deck:other.k,at:+at.toFixed(6),from:+from.toFixed(6),cut,v0:v,f0:breath?0:T.from,fi:breath?1.2:T.inn}); }
 
   // ---- 見回り（100ミリ秒ごと） ----
   E.tick=()=>{ const t=now(); if(E.paused) return; settle(); for(const d of D){ if((d.st==='out'||d.tail)&&d.freeAt&&t>=d.freeAt){ log('止めた',{id:d.id,deck:d.k}); stopDeck(d); trim(); } }
@@ -105,12 +107,12 @@ function mu2Engine({ctx,out,tracks,base,fetchImpl,onLog}){
     if(E.want&&E.err[E.want]&&t>=E.err[E.want].retry&&!E.loads[E.want]&&!(l&&l.id===E.want)){ delete E.err[E.want]; log('もう一度読む',{id:E.want}); attempt(E.want,E.gen); } };
 
   // ---- 止める・戻す（共有の AudioContext は止めない） ----
-  E.pause=()=>{ if(E.paused) return; const l=lead(); E.hold=l?{id:l.id,pos:l.st==='wait'||pos(l)>=tracks[l.id].le-0.05?0:pos(l)}:null; unschedule(); E.paused=true; for(const d of D){ if(d.st==='free') continue; if(d.kind==='buffer'&&d.src){ const t=now(); const v=level(d,t); fade(d,v,0,t,0.06,'linear'); const s=d.src; d.src=null; try{ s.stop(t+0.07); }catch(e){} s.onended=()=>s.disconnect(); d.st='free'; d.id=null; d.tail=false; } else stopDeck(d); } log('止める（一時）',{id:E.hold&&E.hold.id,pos:E.hold&&+E.hold.pos.toFixed(2)}); };
+  E.pause=()=>{ if(E.paused) return; const l=lead(); E.hold=l?{id:l.id,pos:l.st==='wait'||pos(l)>=tracks[l.id].le-0.05?0:pos(l)}:null; unschedule(); E.paused=true; for(const d of D){ if(d.st==='free') continue; if(d.kind==='buffer'&&d.src){ const n0=now(), t=n0+ahead(), v=level(d,n0); fade(d,v,0,t,0.06,'linear'); const s=d.src; d.src=null; try{ s.stop(t+0.07); }catch(e){} s.onended=()=>s.disconnect(); d.st='free'; d.id=null; d.tail=false; d.busy=t+0.075; } else stopDeck(d); } log('止める（一時）',{id:E.hold&&E.hold.id,pos:E.hold&&+E.hold.pos.toFixed(2)}); };
   E.resume=()=>{ if(!E.paused) return; E.paused=false; const h=E.hold; E.hold=null; log('戻す',{id:E.want}); if(!E.want) return; E.opt={...E.opt,from:h&&h.id===E.want?h.pos:(E.opt&&E.opt.from),inn0:0.3}; attempt(E.want,E.gen); };
   E.jump=s=>{ const l=lead(); if(!l||E.paused) return; const id=l.id; E.opt={...E.opt,from:s,inn:0.08,out:0.08}; begin(id,E.gen); };
   E.setLoop=v=>{ if(v===E.loop) return; E.loop=v; if(!E.paused){ unschedule(); revive(); } };
   // 鳴っているはずの曲が無い時（静けさの最中に予約を取り消した時など）は、鳴らし直す
-  function revive(){ if(E.want&&!E.paused&&!lead()&&!E.err[E.want]&&!E.loads[E.want]&&!(E.sub&&E.loads[E.sub])){ log('鳴らし直す',{id:E.want}); attempt(E.want,E.gen); } }
+  function revive(){ if(E.want&&!E.paused&&!lead()&&!E.err[E.want]&&!E.loads[E.want]&&!(E.sub&&E.loads[E.sub])){ log('鳴らし直す',{id:E.want}); E.opt={...E.opt,from:'head'}; attempt(E.want,E.gen); } }
   E.setKind=k=>{ if(k===E.kind) return; const w=E.want, l=lead(), p=l?pos(l):0, id=l&&l.id; for(const d of D) stopDeck(d); E.kind=k; for(const x in bufs) if(k!=='buffer') delete bufs[x]; log('方式',{kind:k}); E.gen++; if(w&&!E.paused){ E.opt={...E.opt,from:id===w?p:undefined,inn0:0.2}; attempt(w,E.gen); } };
   E.volume=(v,dur=0.15)=>{ const p=bus.gain,t=now(); const c=p.value; p.cancelScheduledValues(t); p.setValueAtTime(c,t); p.linearRampToValueAtTime(v,t+dur); E.vol=v; };
   E.live=()=>D.filter(d=>d.st!=='free').map(d=>({deck:d.k,id:d.id,st:d.st,tail:!!d.tail,wait:d.st==='wait',pos:+pos(d).toFixed(2),gain:+level(d,now()).toFixed(3)}));
