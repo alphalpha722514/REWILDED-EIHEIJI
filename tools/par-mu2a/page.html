@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>REWILDED EIHEIJI 音楽の研究ページ（MU-2A）</title>
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<header>
+  <h1>音楽の研究ページ</h1>
+  <p>REWILDED EIHEIJI ／ MU-2A。場面に合わせて曲が変わる様子を、耳で確かめるためのページです。ゲームではありません。</p>
+</header>
+<main>
+<section id="now" aria-live="off">
+  <button id="start" class="go">音を鳴らす</button>
+  <p class="note" id="silent">iPhone で音が出ない時は、本体の消音モードが入っていないかも確かめてください。</p>
+  <div id="card" hidden>
+    <div class="row"><div><div id="song"></div><div id="why"></div></div><div class="btns"><button id="pause">一時停止</button><button id="mute" aria-pressed="false">音を消す</button></div></div>
+    <div id="bar"><i id="barIn"></i></div>
+    <div class="row small"><span id="time"></span><span id="loopN"></span></div>
+    <div id="meter"><i id="meterIn"></i></div>
+    <p id="state" role="status"></p>
+    <button id="wake" class="go" hidden>音を戻す</button>
+    <label class="vol">聞く音量 <input id="vol" type="range" min="0" max="100" step="1"></label>
+  </div>
+</section>
+<section id="ctl" inert>
+  <h2>聞きくらべ</h2>
+  <div class="seg" id="mode" role="group" aria-label="聞きくらべ"></div>
+  <p id="modeNote" class="note"></p>
+
+  <div id="autoBox">
+    <h2>場面</h2>
+    <div id="tourBox"><button id="tour">通しで聴く（約2分40秒）</button><p id="tourNote" class="note"></p></div>
+    <div class="grid" id="place" role="group" aria-label="場所"></div>
+    <div class="grid" id="act" role="group" aria-label="できごと"></div>
+    <p class="note" id="nextNote"></p>
+    <div class="line" id="exploreRow"><span>ふつうの探索の曲</span><div class="seg" id="explore" role="group" aria-label="ふつうの探索の曲"></div></div>
+  </div>
+
+  <div id="handBox">
+    <h2>曲を選ぶ</h2>
+    <div id="songs"></div>
+  </div>
+
+  <details id="fine"><summary>つなぎ方を変えて比べる</summary>
+    <div class="line"><span>くり返し</span><div class="seg" id="loop"></div></div>
+    <div class="line"><span>戦いの後、探索の曲は</span><div class="seg" id="back"></div></div>
+    <div class="line"><span>曲の入れ替え</span><div class="seg" id="curve"></div></div>
+    <div class="line"><span>鳴らし方</span><div class="seg" id="kind"></div></div>
+    <p class="note">「鳴らし方」は、標準で音が出ない・途切れる時に、予備を試すためのものです。予備は、くり返しの頭が最大0.2秒ほどずれます。</p>
+  </details>
+  <details id="tech"><summary>技術的な状態と記録</summary><pre id="dump"></pre><button id="copy">記録をコピー</button></details>
+</section>
+</main>
+<script>
+/*JS*/
+</script>
+</body>
+</html>

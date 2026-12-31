@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>REWILDED EIHEIJI 音楽の研究ページ（MU-2A）</title>
+<style>
+:root{--bg:#12170f;--panel:#1b2217;--line:#35402d;--ink:#eee9da;--dim:#aab09b;--on:#d9b45b;--onInk:#1c1608;--red:#d0694a}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Hiragino Sans","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+header,main{max-width:760px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
+main{padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+h1{font-size:22px;margin:0 0 4px;font-weight:700}
+h2{font-size:15px;margin:24px 0 8px;font-weight:700}
+header p,.note{color:var(--dim);font-size:14px;margin:6px 0}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:8px 12px;cursor:pointer;touch-action:manipulation}
+button:hover{border-color:var(--dim)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--on);outline-offset:2px}
+button[aria-pressed=true]{background:var(--on);border-color:var(--on);color:var(--onInk);font-weight:700}
+button.go{display:block;width:100%;background:var(--on);color:var(--onInk);border-color:var(--on);font-weight:700;font-size:18px;min-height:56px}
+[hidden]{display:none!important}
+#now{position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
+#ctl[inert]{opacity:.45}
+.row{display:flex;gap:12px;justify-content:space-between;align-items:center}
+.row>div:first-child{min-width:0}
+.small{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+.btns{display:flex;gap:8px;flex:none}
+.btns button{padding:8px 10px;font-size:14px}
+#song{font-size:19px;font-weight:700;line-height:1.3}
+#why{font-size:14px;color:var(--dim);line-height:1.4}
+#bar,#meter{height:6px;background:var(--panel);border-radius:3px;overflow:hidden;margin:8px 0 4px}
+#meter{height:4px;margin:4px 0}
+#bar i,#meter i{display:block;height:100%;width:0;background:var(--on)}
+#meter i{background:var(--dim)}
+#state{margin:4px 0;font-size:14px;min-height:1.65em}
+#state.bad{color:#f0a088}
+.vol{display:flex;gap:12px;align-items:center;font-size:14px}
+.vol input{flex:1;accent-color:var(--on);height:32px;min-width:0}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:8px}
+.line{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:12px 0}
+.line>span{flex:1 1 150px;font-size:14px}
+.line .seg{flex:2 1 260px}
+.track{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:8px}
+.track button:first-child{text-align:left;line-height:1.35}
+.track small{display:block;font-weight:400;font-size:13px;opacity:.8}
+.track button:last-child{font-size:14px}
+#tour{width:100%}
+details{margin-top:20px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;min-height:32px}
+pre{white-space:pre-wrap;word-break:break-all;font-size:12px;line-height:1.5;background:var(--panel);padding:10px;border-radius:8px;max-height:320px;overflow:auto}
+@media (max-width:420px){.track{grid-template-columns:1fr auto}.btns{flex-direction:column}.btns button{min-height:44px}}
+@media (max-height:480px){#now{position:static}}
+
+</style>
+</head>
+<body>
+<header>
+  <h1>音楽の研究ページ</h1>
+  <p>REWILDED EIHEIJI ／ MU-2A。場面に合わせて曲が変わる様子を、耳で確かめるためのページです。ゲームではありません。</p>
+</header>
+<main>
+<section id="now" aria-live="off">
+  <button id="start" class="go">音を鳴らす</button>
+  <p class="note" id="silent">iPhone で音が出ない時は、本体の消音モードが入っていないかも確かめてください。</p>
+  <div id="card" hidden>
+    <div class="row"><div><div id="song"></div><div id="why"></div></div><div class="btns"><button id="pause">一時停止</button><button id="mute" aria-pressed="false">音を消す</button></div></div>
+    <div id="bar"><i id="barIn"></i></div>
+    <div class="row small"><span id="time"></span><span id="loopN"></span></div>
+    <div id="meter"><i id="meterIn"></i></div>
+    <p id="state" role="status"></p>
+    <button id="wake" class="go" hidden>音を戻す</button>
+    <label class="vol">聞く音量 <input id="vol" type="range" min="0" max="100" step="1"></label>
+  </div>
+</section>
+<section id="ctl" inert>
+  <h2>聞きくらべ</h2>
+  <div class="seg" id="mode" role="group" aria-label="聞きくらべ"></div>
+  <p id="modeNote" class="note"></p>
+
+  <div id="autoBox">
+    <h2>場面</h2>
+    <div id="tourBox"><button id="tour">通しで聴く（約2分40秒）</button><p id="tourNote" class="note"></p></div>
+    <div class="grid" id="place" role="group" aria-label="場所"></div>
+    <div class="grid" id="act" role="group" aria-label="できごと"></div>
+    <p class="note" id="nextNote"></p>
+    <div class="line" id="exploreRow"><span>ふつうの探索の曲</span><div class="seg" id="explore" role="group" aria-label="ふつうの探索の曲"></div></div>
+  </div>
+
+  <div id="handBox">
+    <h2>曲を選ぶ</h2>
+    <div id="songs"></div>
+  </div>
+
+  <details id="fine"><summary>つなぎ方を変えて比べる</summary>
+    <div class="line"><span>くり返し</span><div class="seg" id="loop"></div></div>
+    <div class="line"><span>戦いの後、探索の曲は</span><div class="seg" id="back"></div></div>
+    <div class="line"><span>曲の入れ替え</span><div class="seg" id="curve"></div></div>
+    <div class="line"><span>鳴らし方</span><div class="seg" id="kind"></div></div>
+    <p class="note">「鳴らし方」は、標準で音が出ない・途切れる時に、予備を試すためのものです。予備は、くり返しの頭が最大0.2秒ほどずれます。</p>
+  </details>
+  <details id="tech"><summary>技術的な状態と記録</summary><pre id="dump"></pre><button id="copy">記録をコピー</button></details>
+</section>
+</main>
+<script>
+const MU2_DATA={"tracks":{"A4":{"id":"A4","title":"山の記憶","role":"タイトル・主題／通常探索比較","file":"REWILDED_EIHEIJI_MU1E_A4_Yama_no_Kioku.mp3","sha":"d7a76a8479754af757d4df10fa243fbbaae6daddd18cdf4e93fd3ea5f73b0f23","bytes":1648460,"db":0,"lufs":-24.6,"tp":-6.2,"dur":84.024,"end":84.0,"le":83.0,"out":1.0,"inn":1.2,"from":0.35,"bar":0,"cues":[0,30.4,51.8,65.0],"basis":"拍の並びは一定でない。終わりは -43dB まで静まる。頭との差が約23dBあるので、入りだけ緩める","quiet":[[30.0,30.4],[50.4,51.8],[64.0,65.0]]},"C2c":{"id":"C2c","title":"里山の灯り","role":"通常探索","file":"REWILDED_EIHEIJI_MU1D_C2c_Satoyama_no_Akari_Continuity.mp3","sha":"f147ce9b83420fba78858c83c9766f451869982f91916c19e50b0ec0982f1588","bytes":764540,"db":-2.9,"lufs":-21.7,"tp":-1.6,"dur":37.128,"end":37.085,"le":36.3,"out":0.7,"inn":0.02,"from":1,"bar":0,"cues":[0,19.6,26.9],"basis":"拍の並びは一定でない。終わりは 36.3秒で -42dB まで静まる","quiet":[[19.2,19.6],[26.5,26.9],[36.6,37.0]]},"B2c":{"id":"B2c","title":"九頭竜の鼓動","role":"田園・水辺","file":"REWILDED_EIHEIJI_MU1D_B2c_Kuzuryu_no_Kodo_Continuity.mp3","sha":"354109c9b1cf9586f42c726e3a41884bfc5a0253da4a95a56aa04be67c389808","bytes":626300,"db":-2.9,"lufs":-21.7,"tp":-5.6,"dur":28.176,"end":28.135,"le":27.551,"out":0.55,"inn":0.02,"from":1,"bar":2.449,"cues":[0,10.2,20.0],"basis":"98BPM の45拍目。終わりの音が -25dB から下がり始める所","quiet":[[9.7,10.2],[19.5,20.0]]},"C3":{"id":"C3","title":"里山の心","role":"山林・歴史のある穏やかな場所","file":"REWILDED_EIHEIJI_MU1E_C3_Satoyama_no_Kokoro.mp3","sha":"ee56241c8011fb6adf16a7c7f8693abf8b8960919eb38aeda9dfbb30ce4a5937","bytes":1648028,"db":0,"lufs":-24.6,"tp":-1.5,"dur":84.024,"end":84.0,"le":83.077,"out":0.9,"inn":0.01,"from":1,"bar":3.077,"cues":[0.0,18.462,30.769,49.231,61.538],"basis":"78BPM の27小節。ファイルは28小節目の途中で切れている","quiet":[]},"D2":{"id":"D2","title":"森の境界","role":"危険・未奪還地域","file":"REWILDED_EIHEIJI_MU1D_D2_Mori_no_Kyoukai.mp3","sha":"717ac906f93cfb79ee625da591d435f8f8e90923237642a7d54f95bf7ffaeb18","bytes":1575596,"db":-2.9,"lufs":-21.7,"tp":-2.3,"dur":72.024,"end":72.0,"le":69.474,"pre":0.07,"out":0.08,"inn":0.01,"from":1,"bar":3.158,"cues":[0.0,9.474,18.947,37.895,56.842],"basis":"76BPM の22小節。23小節目の頭の打音が二重にならないよう、小節線で短く入れ替える","quiet":[]},"E":{"id":"E","title":"守るべきもの","role":"実際の交戦","file":"REWILDED_EIHEIJI_MU1C_E_Mamorubeki_Mono.mp3","sha":"245f973704fc67e1963ac2387eb2436a00536d3b918fa94e6ff42d4aa8753215","bytes":1323116,"db":-3.0,"lufs":-21.6,"tp":-5.6,"dur":54.024,"end":54.0,"le":51.429,"out":2.0,"inn":0.01,"from":1,"bar":2.143,"cues":[0.0,17.143,34.286],"basis":"112BPM の24小節。その後ろの約2秒は、ほぼ無音","quiet":[[51.9,54.0]]},"F2":{"id":"F2","title":"帰る場所","role":"復興した町","file":"REWILDED_EIHEIJI_MU1D_F2_Kaeru_Basho.mp3","sha":"2293ee1aeaf3938f2be765ea8624e700ea0233c01008334d8d2a27ad542d7c02","bytes":1447628,"db":-2.9,"lufs":-21.7,"tp":-6.6,"dur":72.024,"end":72.0,"le":69.767,"out":2.2,"inn":0.01,"from":1,"bar":2.791,"cues":[0.0,11.163,27.907,41.86,55.814],"basis":"86BPM の25小節。終わりは -37dB まで静まる","quiet":[]},"A3":{"id":"A3","title":"山河を継ぐ者","role":"重要な節目・比較候補","file":"REWILDED_EIHEIJI_MU1D_A3_Sanga_wo_Tsugu_Mono.mp3","sha":"4ecb43ba01c082020e04753d1aa8f883528437821e96682dfe585e62e063f134","bytes":1494068,"db":-2.9,"lufs":-21.7,"tp":-9.6,"dur":72.024,"end":72.0,"le":71.55,"out":0.45,"inn":0.02,"from":1,"bar":0,"cues":[0],"basis":"拍の並びは一定でない。終わりは 71.5秒で -38dB まで静まる","quiet":[[71.7,72.0]]},"G":{"id":"G","title":"ふるさとを継ぐ","role":"物語・希望・比較候補","file":"REWILDED_EIHEIJI_MU1E_G_Furusato_wo_Tsugu.mp3","sha":"ace97f42bcadc9a26526ef72d897a03cf24e1031791b537dea30e07a4a10c80b","bytes":1759532,"db":0,"lufs":-24.6,"tp":-11.3,"dur":83.496,"end":83.45,"le":81.081,"out":1.2,"inn":0.01,"from":1,"bar":3.243,"cues":[0.0,25.946,51.892],"basis":"74BPM の25小節。音がほぼ同じ大きさで続く","quiet":[]}},"level":{"old":13.5,"new":1,"kind":"buffer","note":"旧BGM は -45.5〜-50.1 LUFS、新BGM は -24.6 LUFS（どちらも実際の出力の録音で測定）。聞きくらべのため、旧BGM だけを 22.6dB 上げる。ゲームの中の音量を決めるものではない"}};
+// MU-2A の再生の本体。2つのデッキで、曲を重ねて入れ替える。ゲームの状態には触れない。
+// 方式は2つ：'buffer'（読み終えた曲をメモリーに広げて鳴らす。つなぎ目が正確）／'media'（<audio> で流しながら鳴らす。メモリーが軽い）
+// 時計は AudioContext の時計（ctx.currentTime）だけを使う。ゲームの dt には従わない。
+function mu2Engine({ctx,out,tracks,base,fetchImpl,onLog}){
+  const E={ctx,tracks,kind:'buffer',curve:'equal',loop:'overlap',back:'cue',want:null,gen:0,paused:false,err:{},mem:{},loads:{},events:[],loops:0,sub:null,maxLive:0};
+  const bus=ctx.createGain(); bus.gain.value=0; bus.connect(out); E.bus=bus;
+  const EDGE=0.04;                              // 3本目が要る時に、いちばん古い音を消し切る長さ
+  const now=()=>ctx.currentTime;
+  const log=(ev,o)=>{ const e={t:+now().toFixed(3),ev,...o}; E.events.push(e); if(E.events.length>600) E.events.splice(0,200); if(onLog) onLog(e); };
+  E.log=log;
+  const mkDeck=k=>{ const g=ctx.createGain(); g.gain.value=0; g.connect(bus); return {k,g,id:null,st:'free',f:{t:0,d:0,a:0,b:0,c:'linear'}}; };
+  const D=[mkDeck(0),mkDeck(1)]; E.decks=D;
+
+  // ---- 音の大きさの移り変わり（途中からやり直しても、いまの大きさから続く） ----
+  const shape=(c,x)=>c==='equal'?Math.sin(x*Math.PI/2):x;
+  function level(d,t){ const f=d.f; if(t<=f.t) return f.a; if(f.d<=0||t>=f.t+f.d) return f.b; const x=(t-f.t)/f.d;
+    return f.b>=f.a?f.a+(f.b-f.a)*shape(f.c,x):f.b+(f.a-f.b)*shape(f.c,1-x); }
+  function fade(d,a,b,at,dur,c){ const p=d.g.gain; const t=Math.max(at,now()); d.f={t,d:dur,a,b,c}; p.cancelScheduledValues(0); p.setValueAtTime(a,now()); p.setValueAtTime(a,t);
+    if(dur<=0){ p.setValueAtTime(b,t); return; } const N=c==='equal'?16:1; for(let i=1;i<=N;i++) p.linearRampToValueAtTime(level(d,t+dur*i/N),t+dur*i/N); }
+  const gainOf=id=>Math.pow(10,tracks[id].db/20);
+
+  // ---- 読み込み（必要な1曲と、次の候補だけ）。届いた中身のハッシュを照合する ----
+  const bytes={}, urls={}, bufs={};
+  E.cache=()=>({bytes:Object.keys(bytes),decoded:Object.keys(bufs),decodedMiB:+(Object.values(bufs).reduce((s,b)=>s+b.length*b.numberOfChannels*4,0)/1048576).toFixed(1)});
+  async function sha(buf){ if(!(globalThis.crypto&&crypto.subtle)) return null; const h=await crypto.subtle.digest('SHA-256',buf); return [...new Uint8Array(h)].map(v=>v.toString(16).padStart(2,'0')).join(''); }
+  async function getBytes(id){ if(bytes[id]) return bytes[id]; const t=tracks[id]; const ac=new AbortController(); const to=setTimeout(()=>ac.abort(),30000);
+    try{ const r=await (fetchImpl||fetch)(base+t.file,{signal:ac.signal}); if(!r.ok) throw new Error('読み込めません（HTTP '+r.status+'）'); const b=await r.arrayBuffer();
+      const h=await sha(b); if(h&&h!==t.sha) throw new Error('届いた曲の中身が違います'); if(!h&&b.byteLength!==t.bytes) throw new Error('届いた曲の大きさが違います');
+      bytes[id]=b; log('届いた',{id,sha:h?h.slice(0,12):'照合できない環境',n:b.byteLength}); return b;
+    }catch(e){ throw e.name==='AbortError'?new Error('30秒待っても届きません'):e; } finally{ clearTimeout(to); } }
+  const decode=b=>new Promise((ok,ng)=>{ const c=b.slice(0); const p=ctx.decodeAudioData(c,ok,e=>ng(e||new Error('decode'))); if(p&&p.catch) p.catch(ng); });
+  function load(id){ if(E.loads[id]) return E.loads[id]; const kind=E.kind;
+    const p=(async()=>{ const b=await getBytes(id); if(kind==='buffer'){ if(!bufs[id]){ const t0=performance.now(); let a; try{ a=await decode(b); }catch(e){ delete bytes[id]; throw new Error('曲を開けません（壊れている可能性）'); } bufs[id]=a; log('開いた',{id,ms:Math.round(performance.now()-t0),s:+a.duration.toFixed(3)}); } }
+      else if(!urls[id]) urls[id]=URL.createObjectURL(new Blob([b],{type:'audio/mpeg'})); })().finally(()=>{ delete E.loads[id]; trim(); });
+    E.loads[id]=p; return p; }
+  const ready=id=>E.kind==='buffer'?!!bufs[id]:!!urls[id];
+  E.ready=ready;
+  E.preload=id=>{ const h=id?[id]:[]; if(E.paused||(E.want&&!ready(E.want))||D.some(d=>d.st==='out'&&!d.tail&&d.id!==id)) return; if(E.hint&&E.hint[0]===h[0]&&(!id||ready(id)||E.loads[id])) return; E.hint=h; trim(); if(id&&!ready(id)&&!E.loads[id]&&!(E.err[id]&&now()<E.err[id].retry)) load(id).catch(e=>{ E.err[id]={msg:e.message,retry:now()+20}; log('先読み失敗',{id,msg:e.message}); }); };
+  function trim(){ const keep=new Set([E.want,E.sub,...(E.hint||[]),...D.filter(d=>d.st!=='free').map(d=>d.id)]);
+    for(const id in bufs) if(!keep.has(id)){ delete bufs[id]; log('メモリーから外す',{id}); }
+    for(const id in urls) if(E.kind!=='media'||!keep.has(id)&&!D.some(d=>d.src===urls[id])){ URL.revokeObjectURL(urls[id]); delete urls[id]; } }
+
+  // ---- デッキの開始・停止 ----
+  const pos=(d,t=now())=>d.st==='free'?0:d.el&&d.kind==='media'?d.el.currentTime:d.off+Math.max(0,t-d.t0);
+  E.pos=pos;
+  function stopDeck(d){ if(d.src&&d.kind==='buffer'){ try{ d.src.onended=null; d.src.stop(); }catch(e){} d.src.disconnect(); d.src=null; } if(d.el&&d.kind==='media'){ d.el.pause(); } d.st='free'; d.id=null; d.tail=false; d.freeAt=0; if(d.timer){ clearTimeout(d.timer); d.timer=0; } d.f={t:0,d:0,a:0,b:0,c:'linear'}; d.g.gain.cancelScheduledValues(0); d.g.gain.setValueAtTime(0,now()); }
+  function element(d){ if(!d.el){ d.el=new Audio(); d.el.preload='auto'; d.node=ctx.createMediaElementSource(d.el); d.node.connect(d.g); d.el.addEventListener('error',()=>{ if(d.kind==='media'&&d.st!=='free') log('要素の失敗',{id:d.id}); }); } return d.el; }
+  // 押した時に2つの <audio> を許可しておく（iPhone は、押した時に始めた要素だけが鳴らせる）
+  E.unlock=()=>{ if(E.kind!=='media') return; for(const d of D){ const el=element(d); if(d.st==='free'){ el.muted=true; const p=el.play(); if(p) p.then(()=>{ if(d.st==='free') el.pause(); }).catch(()=>{}).finally(()=>{ el.muted=false; }); else el.muted=false; } } };
+  function startDeck(d,id,off,at){ d.kind=E.kind; d.id=id; d.st='on'; d.tail=false; d.freeAt=0; d.off=off; d.t0=at;
+    if(d.kind==='buffer'){ const s=ctx.createBufferSource(); s.buffer=bufs[id]; s.connect(d.g); s.start(at,off); d.src=s; }
+    else { const el=element(d); if(d.src!==urls[id]){ el.src=urls[id]; d.src=urls[id]; } if(Math.abs(el.currentTime-off)>0.01) el.currentTime=off; el.muted=false; const gen=E.gen;
+      const go=()=>{ const p=el.play(); if(p) p.catch(e=>{ if(d.id!==id) return; log('再生を断られた',{id,msg:e.name}); E.blocked=e.name; }); }; const w=(at-now())*1000; if(w>8) setTimeout(()=>{ if(d.id===id&&(d.st==='on'||d.st==='wait')&&!E.paused) go(); },w); else go(); }
+    E.maxLive=Math.max(E.maxLive,D.filter(x=>x.st!=='free').length); }
+  // 空きのデッキ。無ければ、消えかけの古い方を EDGE で消してから使う（同時に鳴るのは最大2本）
+  function acquire(){ let d=D.find(x=>x.st==='free'); if(d) return {d,at:now()+0.005}; const t=now(); d=D.filter(x=>x.st==='out').sort((a,b)=>(b.tail?1:0)-(a.tail?1:0)||level(a,t)-level(b,t))[0]||D.find(x=>x!==lead()); const v=level(d,t);
+    if(d.kind==='buffer'&&d.src){ const g=ctx.createGain(); /* 急に切ると音が割れるので、短く下げてから止める */ d.src.disconnect(); d.src.connect(g); g.connect(bus); g.gain.setValueAtTime(v,t); g.gain.linearRampToValueAtTime(0,t+EDGE-0.01); const s=d.src; s.stop(t+EDGE-0.005); s.onended=()=>{ s.disconnect(); g.disconnect(); }; d.src=null; d.kind='buffer'; stopDeck(d); return {d,at:t+EDGE}; }
+    stopDeck(d); return {d,at:t+EDGE}; }
+  function settle(){ const x=D.find(d=>d.st==='wait'); if(!x||x.t0>now()) return; x.st='on'; const o=D.find(d=>d!==x); if(o.st==='on') o.st='out'; E.loops++; log('くり返し',{id:x.id,n:E.loops+1,at:+x.t0.toFixed(3),gap:x.gap,late:x.late}); }
+  const lead=()=>{ settle(); return D.find(d=>d.st==='on')||D.find(d=>d.st==='wait')||null; }; E.lead=lead;
+  function release(d,dur,c){ if(d.st==='free') return; const t=now(), v=level(d,t); d.st='out'; fade(d,v,0,t,dur,c||E.curve); d.freeAt=t+dur+0.02; }
+  // くり返しの予約を取り消し、鳴っている回をそのまま続ける（場面が変わった時）
+  function unschedule(){ settle(); const x=D.find(d=>d.st==='wait'); if(!x) return; stopDeck(x); const o=D.find(d=>d!==x); if(o.st==='on'&&o.tail){ const t=now(); o.tail=false; o.freeAt=0; if(o.f.b===0) fade(o,level(o,t),gainOf(o.id),t,0.05,'linear'); } }
+  function remember(d){ if(d&&d.id) E.mem[d.id]={pos:pos(d),at:now()}; }
+  function startPos(id,from){ if(typeof from==='number') return from; const m=E.mem[id], T=tracks[id]; if(!m||from==='head') return 0; if(now()-m.at>120) return 0; if(m.pos>T.le-3) return 0;
+    if(from==='pos') return m.pos; let c=0; for(const q of T.cues) if(q<=m.pos+0.05) c=q; return c; }
+
+  // ---- 曲の要求。同じ曲なら何もしない（読み直さない・頭へ戻さない） ----
+  E.request=(id,o={})=>{ if(id===E.want&&!o.force) return false; const prev=E.want; E.want=id; E.opt=o; const gen=++E.gen; E.sub=null; E.tries=0; log('要求',{id,from:prev,why:o.why||''}); trim();
+    if(id===null){ unschedule(); const l=lead(); remember(l); for(const d of D) if(d.st==='on') release(d,o.out??1.5); return true; }
+    if(E.paused){ return true; }
+    attempt(id,gen); return true; };
+  function attempt(id,gen){ const o=E.opt; const back=D.find(d=>d.id===id&&d.st==='out'&&!d.tail);
+    if(back&&!o.force){ // まだ消え切っていない同じ曲へ戻る：鳴っている続きのまま、大きさだけ戻す
+      unschedule(); const cur=lead(); if(cur&&cur!==back){ remember(cur); release(cur,o.out??1); } const t=now(), v=level(back,t); back.st='on'; back.freeAt=0; fade(back,v,gainOf(id),t,o.inn??0.6,E.curve); log('戻る',{id,pos:+pos(back).toFixed(2)}); return; }
+    const l0=lead(); if(l0&&l0.id===id&&l0.st==='on'&&!o.force){ log('そのまま',{id}); return; } // 次の曲を待つ間に、鳴っている曲へ戻った
+    if(ready(id)) return begin(id,gen);
+    E.hint=[]; trim(); log('読み込み',{id}); load(id).then(()=>{ if(gen!==E.gen){ log('遅れて届いた曲は使わない',{id}); return; } if(!E.paused) begin(id,gen); }).catch(e=>{ if(gen!==E.gen) return; fail(id,e,gen); }); }
+  function fail(id,e,gen){ E.tries++; const wait=8*Math.pow(2,Math.min(3,E.tries-1)); E.err[id]={msg:e.message,retry:now()+wait}; log('失敗',{id,msg:e.message,retry:wait});
+    if(!lead()){ const f=(E.opt.fallback||[]).find(x=>x!==id&&!E.err[x]); if(f){ E.sub=f; log('代わりの曲',{id:f,for:id}); load(f).then(()=>{ if(gen===E.gen&&!lead()&&!E.paused) begin(f,gen); }).catch(x=>{ E.err[f]={msg:x.message,retry:now()+wait}; log('代わりも失敗',{id:f,msg:x.message}); }); } } }
+  function begin(id,gen){ if(gen!==E.gen) return; const o=E.opt; if(!ready(id)){ log('準備が消えていた',{id}); if(id===E.want||id===E.sub) attempt(id,gen); return; } unschedule(); const cur=lead(); const seq=E.curve==='seq'; const c=E.curve==='seq'?'linear':E.curve;
+    const outD=o.out??1, inD=cur?(o.inn??1):(o.inn0??0.05); if(cur){ remember(cur); release(cur,seq?Math.min(outD,0.8):outD,c); }
+    const a=acquire(); const off=startPos(id,o.from||E.back); let at=a.at; if(seq&&cur) at=Math.max(at,now()+Math.min(outD,0.8)*0.85);
+    startDeck(a.d,id,off,at); fade(a.d,0,gainOf(id),at,inD,c); if(id===E.want){ E.sub=null; delete E.err[id]; } E.blocked=null; E.loops=0; E.quietSince=0;
+    log('始める',{id,off:+off.toFixed(3),at:+at.toFixed(3),out:cur?cur.id:null,mode:seq?'順に':'重ねる',deck:a.d.k}); }
+
+  // ---- くり返し：同じ曲の頭を、もう一方のデッキで鳴らし始める ----
+  function loopNext(d){ if(d.tail) return; const T=tracks[d.id]; const t=now(); const left=T.le-pos(d,t); const buf=d.kind==='buffer'; const other=D.find(x=>x!==d);
+    if(!buf&&left<6&&other.st==='free'&&other.src!==urls[d.id]&&ready(d.id)){ const el=element(other); other.kind='media'; el.src=urls[d.id]; other.src=urls[d.id]; } // もう一方に同じ曲を用意しておく
+    if(!buf&&left>0.03&&left<0.4){ if(!d.timer) d.timer=setTimeout(()=>{ d.timer=0; if(d.st==='on'&&!E.paused&&d.kind==='media') loopNext(d); },Math.max(0,(left-0.025)*1000)); return; }
+    if(left>(buf?8:0.03)) return; // 画面が数秒止まっても途切れないよう、8秒前に予約する
+    if(!ready(d.id)||(buf&&left>0.5&&d.f.t+d.f.d>t)) return; // 入りの途中では予約しない（途中の大きさのまま固まるため）
+    if(other.st!=='free'){ if(other.st!=='out') return; if(other.freeAt>t&&buf&&left>0.1) return; stopDeck(other); }
+    const breath=E.loop==='breath', gap=breath?2.5:0, le=Math.max(t+0.003,buf?d.t0+(T.le-d.off):t+Math.max(0,left)), at=le+gap, v=gainOf(d.id);
+    const room=Math.max(0.05,T.end-T.le-0.01), cut=breath?Math.min(2.2,room):Math.min(T.out,room), from=Math.max(t,le-(breath?0:(T.pre||0)));
+    d.tail=true; fade(d,level(d,t),0,from,cut,'linear'); d.freeAt=from+cut+0.05;
+    startDeck(other,d.id,0,at); other.st='wait'; other.gap=gap; other.late=+Math.max(0,buf?t-(d.t0+T.le-d.off):-left).toFixed(3); fade(other,breath?0:v*T.from,v,at,breath?1.2:T.inn,'linear');
+    log('くり返しの予約',{id:d.id,at:+at.toFixed(3)}); }
+
+  // ---- 見回り（100ミリ秒ごと） ----
+  E.tick=()=>{ const t=now(); if(E.paused) return; settle(); for(const d of D){ if((d.st==='out'||d.tail)&&d.freeAt&&t>=d.freeAt){ log('止めた',{id:d.id,deck:d.k}); stopDeck(d); trim(); } }
+    const l=lead(); if(l&&l.st==='on') loopNext(l);
+    for(const d of D) if(d.kind==='media'&&d.st==='on'&&d.el&&d.el.paused&&t>d.t0+0.3&&t-(d.retry||0)>1){ d.retry=t; const p=d.el.play(); if(p) p.then(()=>{ E.blocked=null; }).catch(e=>{ E.blocked=e.name; }); }
+    if(E.want&&E.err[E.want]&&t>=E.err[E.want].retry&&!E.loads[E.want]&&!(l&&l.id===E.want)){ delete E.err[E.want]; log('もう一度読む',{id:E.want}); attempt(E.want,E.gen); } };
+
+  // ---- 止める・戻す（共有の AudioContext は止めない） ----
+  E.pause=()=>{ if(E.paused) return; unschedule(); const l=lead(); E.hold=l?{id:l.id,pos:pos(l)}:null; E.paused=true; for(const d of D){ if(d.st==='free') continue; if(d.kind==='buffer'&&d.src){ const t=now(); const v=level(d,t); fade(d,v,0,t,0.06,'linear'); const s=d.src; d.src=null; try{ s.stop(t+0.07); }catch(e){} s.onended=()=>s.disconnect(); d.st='free'; d.id=null; d.tail=false; } else stopDeck(d); } log('止める（一時）',{id:E.hold&&E.hold.id,pos:E.hold&&+E.hold.pos.toFixed(2)}); };
+  E.resume=()=>{ if(!E.paused) return; E.paused=false; const h=E.hold; E.hold=null; log('戻す',{id:E.want}); if(!E.want) return; E.opt={...E.opt,from:h&&h.id===E.want?h.pos:(E.opt&&E.opt.from),inn0:0.3}; attempt(E.want,E.gen); };
+  E.jump=s=>{ const l=lead(); if(!l||E.paused) return; const id=l.id; E.opt={...E.opt,from:s,inn:0.08,out:0.08}; begin(id,E.gen); };
+  E.setLoop=v=>{ if(v===E.loop) return; E.loop=v; if(!E.paused) unschedule(); };
+  E.setKind=k=>{ if(k===E.kind) return; const w=E.want, l=lead(), p=l?pos(l):0, id=l&&l.id; for(const d of D) stopDeck(d); E.kind=k; for(const x in bufs) if(k!=='buffer') delete bufs[x]; log('方式',{kind:k}); E.gen++; if(w&&!E.paused){ E.opt={...E.opt,from:id===w?p:undefined,inn0:0.2}; attempt(w,E.gen); } };
+  E.volume=(v,dur=0.15)=>{ const p=bus.gain,t=now(); const c=p.value; p.cancelScheduledValues(t); p.setValueAtTime(c,t); p.linearRampToValueAtTime(v,t+dur); E.vol=v; };
+  E.live=()=>D.filter(d=>d.st!=='free').map(d=>({deck:d.k,id:d.id,st:d.st,tail:!!d.tail,wait:d.st==='wait',pos:+pos(d).toFixed(2),gain:+level(d,now()).toFixed(3)}));
+  E.dispose=()=>{ for(const d of D){ stopDeck(d); d.g.disconnect(); } bus.disconnect(); for(const id in urls) URL.revokeObjectURL(urls[id]); };
+  return E;
+}
+
+// MU-2A の選曲の決まり。場面の事実（読み取り専用）と実時間（秒）を受け取り、鳴らす曲・理由・切り替え方を返す。
+// 乱数は使わない。敵の数・命中・ヒットストップは受け取らない（曲の切り替えに関係させないため）。
+const MU2_RULE={fightHold:4,areaHold:2.5,
+  sw:{fight:{out:0.6,inn:0.35},calm:{out:1.4,inn:1.5},area:{out:2.0,inn:2.0},danger:{out:1.5,inn:1.2},title:{out:1.4,inn:1.2},dead:{out:2.0,inn:1.5},manual:{out:1.0,inn:0.8}}};
+function mu2Director(rule=MU2_RULE,songs={}){
+  const S={title:'A4',normal:'C2c',field:'B2c',mountain:'C3',danger:'D2',fight:'E',defense:'E',town:'F2',story:null,...songs};
+  const d={songs:S,cat:null,area:null,cand:null,candAt:0,fightEnd:null,wasFight:false,wasDead:false,last:null};
+  const NAME={title:'タイトル',story:'物語の場面',fight:'戦いの最中',defense:'防衛戦・強敵',danger:'危険な地域',town:'復興した町',field:'田園・川沿い',mountain:'山・歴史のある場所',normal:'ふつうの探索',dead:'倒れた'};
+  d.name=NAME;
+  const areaOf=s=>s.danger?'danger':s.town?'town':s.region==='field'?'field':s.region==='mountain'?'mountain':'normal';
+  d.update=(s,t)=>{ let cat,why='',wait=null;
+    const a=areaOf(s); if(a!==d.cand){ d.cand=a; d.candAt=t; } const stable=t-d.candAt>=rule.areaHold;
+    const fresh=d.last===null||d.last==='title'||d.last==='dead'; // 題名・やり直しの後は、待たずに場所の曲へ
+    const fight=!!(s.fight||s.defense); if(fight){ d.fightEnd=null; d.wasFight=true; d.lastFight=s.defense?'defense':'fight'; } else if(d.wasFight&&d.fightEnd===null) d.fightEnd=t;
+    if(s.title){ cat='title'; d.wasFight=false; d.fightEnd=null; d.area=null; }
+    else if(s.dead){ cat='dead'; d.wasFight=false; d.fightEnd=null; d.area=null; }
+    else if(fight){ cat=d.lastFight; }
+    else if(s.story&&S.story){ cat='story'; d.wasFight=false; d.fightEnd=null; }                    // 物語の曲は、戦いが無い時だけ
+    else { if(d.wasFight){ if(t-d.fightEnd<rule.fightHold){ cat=d.lastFight; wait='戦いが終わったか確かめています（あと'+Math.max(0,rule.fightHold-(t-d.fightEnd)).toFixed(1)+'秒）'; } else { d.wasFight=false; d.fightEnd=null; } }
+      if(!cat){ if(d.area===null||fresh) d.area=a; else if(a!==d.area){ if(stable||d.last==='fight'||d.last==='defense') d.area=a; else wait='「'+NAME[a]+'」に落ち着くのを待っています（あと'+Math.max(0,rule.areaHold-(t-d.candAt)).toFixed(1)+'秒）'; } cat=d.area; } }
+    const song=cat==='dead'?null:S[cat]; const from=d.last; let sw;
+    if(cat==='fight'||cat==='defense') sw=rule.sw.fight; else if(cat==='dead') sw=rule.sw.dead; else if(cat==='title'||from==='title'||from==='dead'||from===null) sw=rule.sw.title; else if(from==='fight'||from==='defense') sw=rule.sw.calm; else if(cat==='danger') sw=rule.sw.danger; else sw=rule.sw.area;
+    why=NAME[cat]; const changed=cat!==d.last; if(changed) d.last=cat;
+    // 次に鳴りそうな1曲（先に読んでおく）：平穏・危険の間は戦いの曲、戦いの間は戻る先の曲、題名の間は探索の曲
+    const next=cat==='title'||cat==='dead'?S[a]:(cat==='fight'||cat==='defense')?S[a]:S.fight;
+    return {cat,song,why,wait,sw,changed,next:next===song?null:next,from:cat==='title'||from==='title'||from==='dead'?'head':undefined}; };
+  d.reset=()=>{ d.cat=d.area=d.cand=null; d.fightEnd=null; d.wasFight=false; d.last=null; };
+  return d; }
+
+// 旧BGM：本編 index.html から抜き出した行（build.py が作る。手で書き換えない）
+function mu2Old({ctx,out}){ const AC=ctx, clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), SND={bgm:true,bgmVol:0.4}; let AU={ok:false,bgm:null,scenes:{},cur:null,timer:null};
+const PENTA=[0,2,4,7,9];
+const SONGS={
+  title:{bpm:66,root:50,len:32,wave:'triangle',bass:true,seed:3,vol:0.5,dens:0.55},
+  day:{bpm:72,root:55,len:32,wave:'triangle',bass:false,seed:7,vol:0.42,dens:0.5},
+  night:{bpm:56,root:48,len:24,wave:'sine',bass:true,seed:11,vol:0.38,dens:0.35},
+  battle:{bpm:108,root:52,len:48,wave:'triangle',bass:true,seed:17,vol:0.5,dens:0.8},
+  invasion:{bpm:120,root:50,len:64,wave:'triangle',bass:true,seed:23,vol:0.55,dens:0.85},
+  boss:{bpm:126,root:45,len:64,wave:'triangle',bass:true,seed:29,vol:0.58,dens:0.9},
+  clear:{bpm:76,root:57,len:32,wave:'sine',bass:true,seed:31,vol:0.45,dens:0.5},
+};
+function f31Pattern(s){ let r=s.seed*9301+49297; const rnd=()=>{ r=(r*9301+49297)%233280; return r/233280; }; const mel=[]; let deg=5;
+  for(let i=0;i<s.len;i++){ if(rnd()<s.dens){ deg=clamp(deg+Math.round((rnd()-0.5)*4),0,9); mel.push(deg); } else mel.push(-1); } return mel; }
+function f31Freq(root,deg){ const o=Math.floor(deg/5), n=PENTA[deg%5]; return 440*Math.pow(2,(root+12*o+n-69)/12); }
+function f31Note(dest,f,t,d,wave,v){ const o=AC.createOscillator(), g=AC.createGain(); o.type=wave; o.frequency.setValueAtTime(f,t);
+  g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(v,t+0.03); g.gain.exponentialRampToValueAtTime(0.0001,t+d); o.connect(g); g.connect(dest); o.start(t); o.stop(t+d+0.05);
+  o.onended=()=>{ o.disconnect(); g.disconnect(); }; }
+function f31Sched(){ if(!AC||!AU.ok) return; const now=AC.currentTime;
+  for(const k in AU.scenes){ const sc=AU.scenes[k], s=SONGS[k]; if(!sc.on){ continue; } if(!SND.bgm) { sc.next=now; continue; }
+    const st=60/s.bpm/2; if(sc.next<now) sc.next=now+0.05;
+    while(sc.next<now+0.35){ const i=sc.step%s.len, deg=sc.mel[i]; const t=sc.next;
+      if(deg>=0) f31Note(sc.g,f31Freq(s.root+12,deg),t,st*1.8,s.wave,0.06*s.vol);
+      if(s.bass&&i%8===0) f31Note(sc.g,f31Freq(s.root-12,(Math.floor(i/8)%2)?3:0),t,st*7.5,'sine',0.07*s.vol);
+      sc.step++; sc.next+=st; }
+    if(sc.off&&now>sc.off){ sc.on=false; sc.off=0; } } }
+function f31SetScene(k){ if(!AU.ok||AU.cur===k) return; const now=AC.currentTime;
+  if(AU.cur){ const o=AU.scenes[AU.cur]; o.g.gain.cancelScheduledValues(now); o.g.gain.setValueAtTime(o.g.gain.value,now); o.g.gain.linearRampToValueAtTime(0,now+1); o.off=now+1.1; }
+  const n=AU.scenes[k]; if(!n.on){ n.on=true; n.step=0; n.next=now+0.05; } n.off=0; n.g.gain.cancelScheduledValues(now); n.g.gain.setValueAtTime(n.g.gain.value,now); n.g.gain.linearRampToValueAtTime(1,now+1); AU.cur=k; }
+  return { get on(){ return AU.ok; }, get cur(){ return AU.cur; }, SONGS,
+    start(){ if(AU.ok) return; AU={ok:true,bgm:AC.createGain(),scenes:{},cur:null,timer:null}; AU.bgm.gain.value=SND.bgmVol; AU.bgm.connect(out);
+      for(const k in SONGS){ const g=AC.createGain(); g.gain.value=0; g.connect(AU.bgm); AU.scenes[k]={g,step:0,next:0,on:false,mel:f31Pattern(SONGS[k]),off:0}; } AU.timer=setInterval(f31Sched,100); },
+    scene(k){ f31SetScene(k); },
+    stop(d=0.6){ if(!AU.ok) return; const a=AU,t=AC.currentTime; AU={ok:false,bgm:null,scenes:{},cur:null,timer:null}; clearInterval(a.timer); a.bgm.gain.cancelScheduledValues(t); a.bgm.gain.setValueAtTime(a.bgm.gain.value,t); a.bgm.gain.linearRampToValueAtTime(0,t+d); setTimeout(()=>a.bgm.disconnect(),(d+0.1)*1000); } }; }
+// MU-2A の画面。場面のボタン → 選曲の決まり → 再生の本体。始めるボタンを押すまで、音の仕組みは作らない。
+(()=>{ const $=id=>document.getElementById(id), TR=MU2_DATA.tracks, LV=MU2_DATA.level, KEY='eiheiji_parMU2A_set';
+const MODES=[['auto','新しい曲（場面に合わせる）'],['hand','新しい曲（自分で選ぶ）'],['old','今のゲームの曲'],['off','音楽なし']];
+const PLACES=[['title','タイトル'],['normal','ふつうの探索'],['field','田園・川沿い'],['mountain','山・歴史のある場所'],['danger','危険な地域'],['town','復興した町']];
+const set={mode:'auto',explore:'C2c',hand:'A4',vol:70,mute:false,loop:'overlap',back:'cue',curve:'equal',kind:MU2_DATA.level.kind||'buffer'};
+const OK={mode:['auto','hand','old','off'],explore:['C2c','A4'],hand:Object.keys(TR),loop:['overlap','breath'],back:['cue','pos','head'],curve:['equal','linear','seq'],kind:['buffer','media']};
+try{ const q=JSON.parse(localStorage.getItem(KEY)||'null'); if(q&&typeof q==='object'){ for(const k in OK) if(OK[k].includes(q[k])) set[k]=q[k]; if(Number.isFinite(q.vol)) set.vol=Math.max(0,Math.min(100,q.vol)); set.mute=q.mute===true; } }catch(e){}
+const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(set)); }catch(e){} };
+const sim={place:'title',night:false,dead:false,fight:false,defense:false,near:false};
+const facts=()=>({title:sim.place==='title',dead:sim.dead,fight:sim.fight,defense:sim.defense,danger:sim.place==='danger',town:sim.place==='town',region:sim.place==='field'||sim.place==='mountain'?sim.place:'normal',near:sim.near});
+let ctx=null,out=null,ana=null,E=null,OLD=null,timer=null,started=false,userPause=false,held=false,dead=false,quietAt=0,lastMsg='',tour=null,oldQ=null;
+let dir=mu2Director(MU2_RULE,{normal:set.explore}), plan=null;
+const real=()=>performance.now()/1000, BASE=new URL('audio/',location.href).href;
+
+// ---- 音の仕組み（押した時に作る。閉じられていたら作り直す） ----
+function build(){ ctx=new (window.AudioContext||window.webkitAudioContext)(); out=ctx.createGain(); out.gain.value=0; ana=ctx.createAnalyser(); ana.fftSize=2048; out.connect(ana); ana.connect(ctx.destination);
+  E=mu2Engine({ctx,out,tracks:TR,base:BASE}); E.kind=set.kind; E.curve=set.curve; E.loop=set.loop; E.back=set.back; E.volume(LV.new,0); OLD=mu2Old({ctx,out:(()=>{ const g=ctx.createGain(); g.gain.value=LV.old; g.connect(out); return g; })()});
+  ctx.onstatechange=()=>{ E.log('音の仕組み',{state:ctx.state}); if(ctx.state==='closed') dead=true; paint(); }; dead=false; }
+function level(d=0.12){ if(!ctx) return; const v=set.mute?0:Math.pow(set.vol/100,1.6), p=out.gain,t=ctx.currentTime; const c=p.value; p.cancelScheduledValues(t); p.setValueAtTime(c,t); p.linearRampToValueAtTime(v,t+d); }
+function start(){ if(!ctx||dead||ctx.state==='closed'){ if(timer) clearInterval(timer); build(); dir.reset(); timer=setInterval(tick,100); } started=true; userPause=false; const p=ctx.resume(); if(p&&p.catch) p.catch(()=>{}); E.unlock(); level(); $('start').hidden=true; $('silent').hidden=true; $('card').hidden=false; $('ctl').inert=false; apply(); hold(); paint(); }
+
+// ---- 選んだものを鳴らす ----
+const OLDSONG={title:'題名の曲',day:'昼の曲',night:'夜の曲',battle:'戦いの曲',invasion:'襲撃の曲',boss:'強敵の曲',clear:'終章の曲'};
+const oldScene=()=>sim.place==='title'?'title':sim.defense?'invasion':sim.fight?'battle':sim.night?'night':'day';
+function apply(){ if(!started||held) return; const m=set.mode; if(m==='old'){ if(!OLD.on){ OLD.start(); } OLD.scene(oldScene()); } else if(OLD.on) OLD.stop();
+  if(m==='auto') direct(true); else if(m==='hand'){ E.request(set.hand,{...MU2_RULE.sw.manual,why:'自分で選んだ',from:'head'}); } else E.request(null,{out:0.8,why:m==='old'?'今のゲームの曲を聞いている':'音楽なし'}); }
+function direct(){ plan=dir.update(facts(),real()); const song=plan.song; E.request(song,{...plan.sw,why:plan.why,from:plan.from,fallback:song==='C2c'?['A4']:['C2c','A4']}); E.preload(plan.next); }
+function hold(){ const h=document.hidden||userPause; if(!started) return; if(h&&!held){ held=true; E.pause(); if(OLD.on) OLD.stop(0.06); setTimeout(()=>{ if(held&&ctx.state==='running') ctx.suspend().catch(()=>{}); },160); }
+  else if(!h&&held){ held=false; const p=ctx.resume(); if(p&&p.catch) p.catch(()=>{}); if(ctx.state==='running') back(); } }
+function back(){ if(held) return; if(E.paused) E.resume(); apply(); }
+function tick(){ if(dead||!started) return; if(!held&&ctx.state==='running'){ if(E.paused) back(); if(set.mode==='auto') direct(); else if(set.mode==='hand') E.preload(null); else if(set.mode==='old'){ if(!OLD.on) OLD.start(); OLD.scene(oldScene()); } E.tick(); } tourTick(); paint(); }
+
+// ---- 本当に音が出ているか（出口の波形を見る） ----
+const wave=new Float32Array(2048); function rms(){ if(!ana||ctx.state!=='running') return -120; if(ana.getFloatTimeDomainData) ana.getFloatTimeDomainData(wave); let s=0; for(const v of wave) s+=v*v; return 10*Math.log10(s/wave.length+1e-12); }
+function status(){ if(!started) return {t:'',bad:false}; if(dead||ctx.state==='closed') return {t:'音の仕組みが閉じられました。',bad:true,wake:true}; if(userPause) return {t:'一時停止中です。',bad:false}; if(ctx.state!=='running') return {t:'端末が音を止めています。下のボタンで戻せます。',bad:true,wake:true};
+  if(set.mute||set.vol===0) return {t:'音を消しています。',bad:false}; if(set.mode==='off') return {t:'音楽なしで比べています。',bad:false}; if(set.mode==='old') return {t:'今のゲームの曲を鳴らしています。',bad:false};
+  if(E.want===null) return {t:'倒れている間は、曲を止めています。',bad:false}; const l=E.lead(), er=E.err[E.want]; if(E.blocked) return {t:'端末が再生を断りました（'+E.blocked+'）。',bad:true,wake:true};
+  if(er&&!(l&&l.id===E.want)) return {t:'「'+TR[E.want].title+'」'+er.msg+'。'+(l?'「'+TR[l.id].title+'」を続けています。':'')+'もう一度読みに行きます。',bad:true}; if(!l) return {t:'「'+TR[E.want].title+'」を読み込んでいます。',bad:false};
+  if(l.id!==E.want) return {t:'「'+TR[E.want].title+'」を読み込んでいます（それまで今の曲を続けます）。',bad:false}; if(l.st==='wait') return {t:'くり返しの間の、わざと置いた静けさです。',bad:false};
+  const r=rms(), p=E.pos(l); if(r>-62){ quietAt=0; return {t:'音が出ています。',bad:false}; } if(TR[l.id].quiet.some(q=>p>=q[0]-0.3&&p<=q[1]+0.3)) return {t:'曲の中の、静かな所です。',bad:false}; if(!quietAt) quietAt=real(); return real()-quietAt>2.5?{t:'音が出ていません。「つなぎ方を変えて比べる」の「鳴らし方」を変えてみてください。',bad:true}:{t:'音が出ているか、確かめています。',bad:false}; }
+
+// ---- 通しで聴く ----
+const TOUR=[['title',{},18,'タイトル'],['normal',{},26,'探索に出る'],['danger',{},20,'危険な地域に入る'],['danger',{fight:true},20,'獣に見つかり、戦いになる'],['danger',{},2.2,'いったん離れる（すぐ見つかる）'],['danger',{fight:true},14,'また戦いになる'],['danger',{},14,'獣を退け、静けさが戻る'],['normal',{},18,'探索へ戻る'],['town',{},28,'復興した町に着く']];
+function tourTick(){ if(!tour||held) return; const t=real(); if(tour.at===null||t-tour.at>=TOUR[tour.i][2]){ tour.i=tour.at===null?0:tour.i+1; if(tour.i>=TOUR.length){ tour=null; labels(); return; } tour.at=t; const s=TOUR[tour.i]; Object.assign(sim,{dead:false,fight:false,defense:false,near:false},s[1],{place:s[0]}); labels(); } }
+
+// ---- 画面 ----
+const mk=(box,list,cur,fn)=>{ const b=$(box); b.replaceChildren(...list.map(([v,t])=>{ const e=document.createElement('button'); e.type='button'; e.textContent=t; e.dataset.v=v; e.setAttribute('aria-pressed',String(v===cur())); e.addEventListener('click',()=>{ fn(v); labels(); }); return e; })); b._cur=cur; };
+const pick=(k,f)=>v=>{ set[k]=v; save(); if(f) f(v); apply(); };
+const stopTour=()=>{ tour=null; };
+mk('mode',MODES,()=>set.mode,v=>{ stopTour(); pick('mode')(v); });
+mk('place',PLACES,()=>sim.place,v=>{ stopTour(); sim.place=v; sim.dead=false; if(v==='title'){ sim.fight=sim.defense=sim.near=false; } });
+mk('explore',[['C2c','C2c 里山の灯り'],['A4','A4 山の記憶']],()=>set.explore,pick('explore',v=>{ dir.songs.normal=v; }));
+mk('loop',[['overlap','すぐ続ける'],['breath','ひと呼吸おく']],()=>set.loop,pick('loop',v=>{ if(E) E.setLoop(v); }));
+mk('back',[['cue','区切りから'],['pos','続きから'],['head','頭から']],()=>set.back,pick('back',v=>{ if(E) E.back=v; }));
+mk('curve',[['equal','重ねる（音量を保つ）'],['linear','重ねる（控えめ）'],['seq','順に入れ替える']],()=>set.curve,pick('curve',v=>{ if(E) E.curve=v; }));
+mk('kind',[['buffer','先に読み切る（標準）'],['media','流しながら読む（予備）']],()=>set.kind,pick('kind',v=>{ if(E){ E.setKind(v); E.unlock(); } }));
+const ACT=[['fight','戦い',['敵に見つかり、戦いが始まる','戦いが終わる']],['defense','防衛',['防衛戦・強敵が始まる','防衛戦・強敵が終わる']],['near','気配',['敵が近くにいる（気づかれていない）','敵が離れる']],['dead','倒れた',['倒れる','やり直す']],['night','夜',['夜にする','昼にする']]];
+$('act').replaceChildren(...ACT.map(([k,,w])=>{ const e=document.createElement('button'); e.type='button'; e.dataset.v=k; e.addEventListener('click',()=>{ stopTour(); sim[k]=!sim[k]; if(k==='dead'&&sim.dead) sim.fight=sim.defense=sim.near=false; labels(); }); e._w=w; return e; }));
+$('songs').replaceChildren(...Object.values(TR).map(t=>{ const r=document.createElement('div'); r.className='track'; const a=document.createElement('button'), b=document.createElement('button'); a.type=b.type='button'; a.dataset.v=t.id; const n=document.createElement('span'); n.textContent=t.id+' '+t.title; const s=document.createElement('small'); s.textContent=t.role; a.append(n,s); b.textContent='つなぎ目'; b.setAttribute('aria-label',t.title+'のつなぎ目を聴く');
+  a.addEventListener('click',()=>{ set.hand=t.id; save(); apply(); labels(); }); b.addEventListener('click',()=>{ const same=E.lead()&&E.lead().id===t.id&&E.want===t.id; set.hand=t.id; save(); if(same) E.jump(t.le-7); else E.request(t.id,{...MU2_RULE.sw.manual,why:'つなぎ目を聴く',from:t.le-7,force:true}); labels(); }); r.append(a,b); return r; }));
+function labels(){ for(const id of ['mode','place','explore','loop','back','curve','kind']) for(const e of $(id).children) e.setAttribute('aria-pressed',String(e.dataset.v===$(id)._cur()));
+  for(const e of $('act').children){ const k=e.dataset.v; e.textContent=e._w[sim[k]?1:0]; e.setAttribute('aria-pressed',String(!!sim[k])); e.disabled=sim.place==='title'&&k!=='night'||sim.dead&&k!=='dead'&&k!=='night'; e.hidden=k==='night'&&set.mode!=='old'; }
+  for(const r of $('songs').children) r.firstChild.setAttribute('aria-pressed',String(r.firstChild.dataset.v===set.hand));
+  $('autoBox').hidden=set.mode==='hand'||set.mode==='off'; $('handBox').hidden=set.mode!=='hand'; $('fine').hidden=set.mode==='old'||set.mode==='off'; $('exploreRow').hidden=set.mode!=='auto'; $('mute').textContent=set.mute?'音を出す':'音を消す'; $('mute').setAttribute('aria-pressed',String(set.mute)); $('pause').textContent=userPause?'続ける':'一時停止'; $('vol').value=set.vol;
+  $('modeNote').textContent={auto:'場面のボタンを押すと、決まりに従って曲が変わります。',hand:'9曲を直接選べます。「つなぎ目」は、くり返す所の7秒前から鳴らします。',old:'本編から抜き出した今の曲です。新しい曲と、聞こえる大きさをそろえてあります。今のゲームには、危険な地域・復興した町・田園・山の区別はありません。',off:'音を止めています。'}[set.mode]; $('tour').textContent=tour?'通しで聴くのをやめる':'通しで聴く（約2分40秒）'; paint(); }
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+let paintAt=0; function paint(){ if(!started) return; const s=status(), l=E.lead(); const old=set.mode==='old'; $('song').textContent=old?'今のゲームの曲：'+(OLDSONG[OLD.cur]||''):l?l.id+' '+TR[l.id].title:'（曲は鳴っていません）';
+  $('why').textContent=set.mode==='auto'&&plan?plan.why+(plan.wait?'：'+plan.wait:''):set.mode==='hand'?'自分で選んだ曲':''; const p=l&&!old?Math.max(0,E.pos(l)):0, le=l?TR[l.id].le:1; $('barIn').style.width=l&&!old?Math.min(100,p/le*100)+'%':'0'; $('time').textContent=l&&!old?fmt(p)+' / '+fmt(le):''; $('loopN').textContent=l&&!old?(E.loops+1)+'回目':''; const r=rms(); $('meterIn').style.width=Math.max(0,Math.min(100,(r+60)/50*100))+'%';
+  $('state').textContent=s.t; $('state').className=s.bad?'bad':''; $('wake').hidden=!s.wake; $('silent').hidden=!s.bad; $('nextNote').textContent=set.mode==='auto'&&plan?(sim.near&&!sim.fight?'敵が近くにいるだけでは、曲は変わりません。':plan.next?'次に鳴りそうな曲：'+plan.next+' '+TR[plan.next].title+(E.ready(plan.next)?'（準備ができています）':''):''):''; $('tourNote').textContent=tour?(tour.i+1)+'/'+TOUR.length+'　'+TOUR[tour.i][3]:'題名→探索→危険→戦い→静けさ→町を、自動で進めます。';
+  if($('tech').open&&real()-paintAt>0.5){ paintAt=real(); $('dump').textContent=JSON.stringify(state(),null,1)+'\n\n'+E.events.slice(-40).reverse().map(e=>JSON.stringify(e)).join('\n'); } }
+const state=()=>({mode:set.mode,scene:plan&&plan.cat,want:E&&E.want,playing:E?E.live():[],next:plan&&plan.next,why:plan&&plan.why,wait:plan&&plan.wait,ctx:ctx&&ctx.state,rate:ctx&&ctx.sampleRate,kind:E&&E.kind,held,old:OLD&&OLD.on?OLD.cur:null,err:E&&E.err,cache:E&&E.cache(),maxLive:E&&E.maxLive,db:+rms().toFixed(1),msg:started?status().t:'',set:{...set},sim:{...sim}});
+$('start').addEventListener('click',start); $('wake').addEventListener('click',()=>{ start(); if(E.paused&&ctx.state==='running') back(); });
+$('pause').addEventListener('click',()=>{ userPause=!userPause; if(!userPause){ E.unlock(); } hold(); labels(); }); $('mute').addEventListener('click',()=>{ set.mute=!set.mute; save(); level(); labels(); });
+$('vol').addEventListener('input',e=>{ set.vol=+e.target.value; save(); level(); }); $('tour').addEventListener('click',()=>{ if(tour) tour=null; else { if(set.mode!=='old') { set.mode='auto'; save(); } tour={i:0,at:null}; } apply(); labels(); });
+$('copy').addEventListener('click',()=>{ const t=JSON.stringify({state:state(),ua:navigator.userAgent,events:E.events}); (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{ $('copy').textContent='コピーしました'; },()=>{ $('dump').textContent=t; }); });
+document.addEventListener('visibilitychange',hold); addEventListener('pagehide',()=>{ if(started&&!held){ held=true; E.pause(); if(OLD.on) OLD.stop(0.02); } }); addEventListener('pageshow',e=>{ if(e.persisted) hold(); });
+window.MU2={state,set,sim,rule:MU2_RULE,get E(){ return E; },get ctx(){ return ctx; },get out(){ return out; },labels,get plan(){ return plan; }}; labels(); })();
+
+</script>
+</body>
+</html>
