@@ -31,7 +31,7 @@ const B=[ // [名前, 検査の組, 不合格になるはずの項目, [[元, �
  ['倒れても曲が続く','story',/倒れた：曲が消える/,[["cat==='dead'?null:S[cat]","cat==='dead'?S.danger:S[cat]"]]],
  ['始めに9曲まとめて読む','identity',/まとめて読まない/,[["log('要求',{id,from:prev,why:o.why||''});","log('要求',{id,from:prev,why:o.why||''}); if(gen===1) for(const x in tracks) getBytes(x);"]]],
  ['広げた曲を捨てない','identity',/広げたままの曲は2つまで/,[["if(!keep.has(id)){ delete bufs[id]; log('メモリーから外す',{id}); }",'if(false){}']]],
- ['静けさの最中に操作すると鳴らなくなる','breath',/1秒以内に鳴る/,[["log('鳴らし直す',{id:E.want}); attempt(E.want,E.gen);",'']]],
+ ['静けさの最中に操作すると鳴らなくなる','breath',/1秒以内に鳴る/,[["log('鳴らし直す',{id:E.want}); E.opt={...E.opt,from:'head'}; attempt(E.want,E.gen);",'']]],
  ['戦いの曲が2秒遅れる','story',/1秒以内に/,[['const a=acquire(); const off=startPos','const a=acquire(); a.at+=id===\'E\'?2:0; const off=startPos']]],
  ['くり返しで音が抜ける','seamC',/無音の穴|決めた位置/,[["startDeck(other,d.id,0,at); other.st='wait';","startDeck(other,d.id,0,at+1.5); other.st='wait';"],['fade(d,level(d,t),0,from,cut,\'linear\')','fade(d,level(d,t),0,from-0.5,0.1,\'linear\')']]],
  // 2回目：独立審査の担当が作った壊し方と、審査で見つかった不具合を戻した版
@@ -39,16 +39,16 @@ const B=[ // [名前, 検査の組, 不合格になるはずの項目, [[元, �
  ['左右が逆になる','identity',/録音の全部が/,[["E=mu2Engine({ctx,out,","const sp=ctx.createChannelSplitter(2),mg=ctx.createChannelMerger(2); sp.connect(mg,0,1); sp.connect(mg,1,0); mg.connect(out); E=mu2Engine({ctx,out:sp,"]]],
  ['4kHz より上がこもる','identity',/録音の全部が/,[["bus.gain.value=0; bus.connect(out);","bus.gain.value=0; const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=4000; bus.connect(lp); lp.connect(out);"]]],
  ['9kHz の高い音が鳴り続ける','race',/録音の全部が/,[["ana.connect(ctx.destination);","ana.connect(ctx.destination); { const o=ctx.createOscillator(),g=ctx.createGain(); o.frequency.value=9000; g.gain.value=0.01; o.connect(g); g.connect(out); o.start(); }"]]],
- ['くり返すたびに2dB小さくなる','seamA',/録音の全部が/,[["v=gainOf(d.id);\n","v=gainOf(d.id)*Math.pow(0.8,E.loops+1);\n"]]],
+ ['くり返すたびに2dB小さくなる','seamA',/録音の全部が/,[["v=gainOf(d.id); let at=le+gap;","v=gainOf(d.id)*Math.pow(0.8,E.loops+1); let at=le+gap;"]]],
  ['消えかけの曲へ戻ると、小さいまま','race',/録音の全部が/,[["fade(back,v,gainOf(id),t,o.inn??0.6,E.curve);","fade(back,v,v,t,o.inn??0.6,E.curve);"]]],
  ['無音でも知らせない','words',/本当に無音なら/,[["return real()-quietAt>2.5?{t:'音が出ていません。「つなぎ方","return false?{t:'音が出ていません。「つなぎ方"]]],
  ['「順に入れ替える」が二度と鳴らない','modes',/順に入れ替える＋/,[["at=Math.max(at,now()+Math.min(outD,0.6)+0.03);","at=now()+9999;"]]],
  ['「ひと呼吸」の後が鳴らない','modes',/ひと呼吸：替えた曲/,[["gap=breath?2.5:0","gap=breath?9999:0"]]],
  ['聞きくらべの間、場面の経過を数えない','switch',/戦いの曲は鳴らない/,[["else plan=dir.update(facts(),real());",""]]],
- ['止めた後、前の曲が漏れる','switch',/前の曲は漏れない/,[["if(held) return; apply(); if(E.paused) E.resume(); }","if(held) return; if(E.paused) E.resume(); apply(); }"]]],
+ ['止めた後、前の曲が漏れる','switch',/前の曲は漏れない/,[["if(held) return; apply(); if(E.paused) E.resume(); }","if(held) return; if(E.paused){ E.resume(); setTimeout(apply,700); } else apply(); }"]]],
  ['「通しで聴く」が止めている間も進む','words',/進まない/,[["if(held||ctx.state!=='running'){ tour.seen=t; return; }",""]]],
  ['続けて押すと、断られたと言う','words',/断られたと言わない/,[["if(d.id!==id||e.name==='AbortError') return;","if(d.id!==id) return;"],["p.then(()=>{ E.blocked=null; }).catch(e=>{ if(d.id","p.catch(e=>{ if(d.id"]]],
- ['小さい音量で、出ていないと言う','words',/聞く音量5でも/,[["r=rms()-20*Math.log10(Math.max(1e-4,vol))","r=rms()"]]],
+ ['小さい音量で、出ていないと言う','words',/聞く音量5でも/,[["raw-20*Math.log10(Math.max(1e-4,vol))","raw"]]],
  // 3回目：独立審査2回目の壊し方と、見つかった不具合を戻した版
  ['曲の途中で0.3秒だけ音が抜ける','back',/録音の全部が/,[["E.volume(LV.new,0);","E.volume(LV.new,0); { const g=E.bus.gain; let on=true; setInterval(()=>{ const l=E.lead(); if(!l||l.st!=='on') return; const p=E.pos(l)%10; const t=ctx.currentTime; if(p>3&&p<3.15&&on){ on=false; g.cancelScheduledValues(t); g.setValueAtTime(1,t); g.linearRampToValueAtTime(0,t+0.01); g.setValueAtTime(0,t+0.3); g.linearRampToValueAtTime(1,t+0.31); } else if(p>4) on=true; },30); }"]]],
  ['くり返しの頭だけ5dB大きい','seamB',/録音の全部が/,[["log('くり返しの予約',","{ const p=other.g.gain; p.linearRampToValueAtTime(v*1.8,at+0.3); p.setValueAtTime(v*1.8,at+1.5); p.linearRampToValueAtTime(v,at+1.9); } log('くり返しの予約',"]]],
@@ -57,6 +57,11 @@ const B=[ // [名前, 検査の組, 不合格になるはずの項目, [[元, �
  ['曲の始まりが、頼んだ時刻より遅れる','story',/録音の全部が/,[["s.start(at,off); d.src=s;","s.start(at+0.03,off); d.src=s;"]]],
  ['方式を替えると、二重に鳴る','kind',/二重に鳴らない/,[["const go=()=>{ if(d.kind!=='media') return;","const go=()=>{"],["if(d.el&&!d.el.paused) d.el.pause(); d.st='free';","if(d.el&&d.kind==='media'){ d.el.pause(); } d.st='free';"]]],
  ['「音楽なし」で、6kHz の音が残る','oldnew',/全部の高さ/,[["ana.connect(ctx.destination);","ana.connect(ctx.destination); { const o=ctx.createOscillator(),g=ctx.createGain(); o.frequency.value=6000; g.gain.value=0; o.connect(g); g.connect(out); o.start(); setInterval(()=>{ g.gain.setTargetAtTime(set.mode==='off'?0.05:0,ctx.currentTime,0.1); },50); }"]]],
+ // 4回目：独立審査3回目の壊し方（実際の音と記録が、同じように間違っている版）
+ ['決めた長さと違う（場所の入れ替えと、戦いの後）','story',/決めた値どおり/,[["calm:{out:1.4,inn:1.5}","calm:{out:0.06,inn:5}"],["area:{out:2.0,inn:2.0}","area:{out:0.06,inn:5}"]]],
+ ['くり返しの頭が大きい（記録も同じ）','seamA',/曲ごとに決めた値/,[["fade(other,breath?0:v*T.from,v,at,breath?1.2:T.inn,'linear');","fade(other,breath?0:v*1.8,v,at,breath?1.2:1.8,'linear');"],["f0:breath?0:T.from,fi:breath?1.2:T.inn}","f0:breath?0:1.8,fi:breath?1.2:1.8}"]]],
+ ['「曲の入れ替え」のボタンが効かない（記録も同じ）','modes',/本当に使われている/,[["const c=E.curve==='seq'?'linear':E.curve;","const c='linear';"]]],
+ ['音の全部が0.4秒遅れて出る','modes',/録音の全部が/,[["ana.connect(ctx.destination);","{ const q=ctx.createDelay(1); q.delayTime.value=0.4; ana.connect(q); q.connect(ctx.destination); }"]]],
 ];
 (async()=>{ const a=+(process.argv[2]||1), z=+(process.argv[3]||B.length), jobs=+(process.env.JOBS||3); let hit=0,tot=0; const root=fs.mkdtempSync(path.join(os.tmpdir(),'mu2a-broken-')); const q=B.map((b,i)=>[i+1,b]).filter(([i])=>i>=a&&i<=z);
  const one=async([i,[name,g,want,ch]])=>{ tot++; let h=HTML; for(const [x,y] of ch){ const n=h.split(x).length-1; if(n!==1){ console.log(`FAIL ${i} ${name}：壊す所が ${n} か所：${x.slice(0,50)}`); return; } h=h.replace(x,()=>y); } const d=path.join(root,String(i)); fs.mkdirSync(d); fs.writeFileSync(path.join(d,'index.html'),h); fs.symlinkSync(path.join(L.ROOT,'previews/par-mu2a/audio'),path.join(d,'audio')); const out=await new Promise(k=>{ let t=''; const c=spawn('node',[path.join(__dirname,'check.cjs'),g],{env:{...process.env,MU2A_DIR:d}}); c.stdout.on('data',x=>t+=x); c.stderr.on('data',x=>t+=x); c.on('close',()=>k(t)); }); const f=out.split('\n').filter(l=>l.startsWith('FAIL')); const m=f.filter(l=>want.test(l)); if(m.length) hit++; console.log(`${m.length?'見つけた':'見逃した'} ${i} ${name}（${g}：不合格 ${f.length}）  ${(m[0]||f[0]||'').slice(5,170)}`); };

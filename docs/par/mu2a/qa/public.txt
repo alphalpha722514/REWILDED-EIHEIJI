@@ -1,0 +1,13 @@
+PASS PC：届いた HTML が、手元の版と同じ  eff25ebbe842e81a（確認の画面「Open the page」を1回押した）
+PASS スマホ縦：届いた HTML が、手元の版と同じ  eff25ebbe842e81a（確認の画面「Open the page」を1回押した）
+PASS PC：押す前は、音の仕組みも再生も無い
+PASS スマホ縦：押す前は、音の仕組みも再生も無い
+PASS PC：録音で聞こえた曲の順  ["A4","D2","E","C2c","B2c","C3","F2","A3","G","旧:battle"]
+PASS PC：9曲とも、元と同じバイトで届いた  {"数":9,"種類":["audio/mpeg raw.githubusercontent.com CORS *"]}
+PASS PC：割れない・余計な段差なし  [-11.2,-0.0008]
+PASS PC：画面の失敗なし  []
+PASS スマホ縦：録音で聞こえた曲の順  ["A4","D2","E","C2c","B2c","C3","F2","A3","G","旧:battle"]
+PASS スマホ縦：9曲とも、元と同じバイトで届いた  {"数":9,"種類":["audio/mpeg raw.githubusercontent.com CORS *"]}
+PASS スマホ縦：割れない・余計な段差なし  [-11.2,-0.0008]
+PASS スマホ縦：画面の失敗なし  []
+公開 URL 12/12
