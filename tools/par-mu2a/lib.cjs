@@ -18,5 +18,7 @@ async function open({rec=null,url,viewport={width:1100,height:900},touch=false,a
   // 録音の中の時刻（秒）：ページの音の時計と、録音の先頭を対応させる
   return {b,cx,p,errs,st,ev,click,place,act,mode,song,opt,rec,async close(){ await b.close(); await sleep(150); fs.rmSync(dir,{recursive:true,force:true}); }}; }
 // 録音を、元の曲と左右別・全部の高さで引き算した結果（who.py の same）の合否。gain＝決めた大きさ（null なら見ない）
-function pure(h,db,vol=1,gain=true){ const s=h.rows.filter(r=>r.same&&r.same[4]>-42), bad=s.filter(r=>r.same[2]>0.01||r.same[3]>0.01||Math.abs(r.same[0]/r.same[1]-1)>0.02), off=gain?s.filter(r=>{ const want=vol*Math.pow(10,db[r.who[0].id]/20); return [r.same[0],r.same[1]].some(g=>Math.abs(20*Math.log10(g/want))>0.3); }):[]; const f=r=>[r.t,r.who[0].id,...r.same.slice(0,4)]; return {n:s.length,bad:bad.slice(0,3).map(f),off:off.slice(0,3).map(f)}; }
-module.exports={pure,serve,open,sleep,ROOT,PAGE};
+// 曲を替えた前後1秒と、くり返しで前の終わりが重なっている間（頭から2.3秒）は、混ざっているので比べない
+function shiftOf(h){ const ds=[]; for(const e of h.ev.filter(e=>e.ev==='始める')) for(const q of h.rows) for(const x of q.who) if(x.id===e.id&&x.fit>0.85){ const d=q.t-(e.at+x.pos-e.off); if(Math.abs(d)<3&&q.t-d<e.at+4) ds.push(d); } ds.sort((a,b)=>a-b); return ds.length?ds[ds.length>>1]:0; }
+function pure(h,db,vol=1,gain=true){ const z=shiftOf(h), cut=[]; for(const e of h.ev){ if(e.ev==='要求'||e.ev==='戻る') cut.push([e.t+z-1,e.t+z+1.05]); if(e.ev==='くり返し') cut.push([e.at+z-1,e.at+z+2.3]); } const s=h.rows.filter(r=>r.same&&r.same[4]>-42&&!cut.some(([a,b])=>r.t>a&&r.t<b)), bad=s.filter(r=>r.same[2]>0.01||r.same[3]>0.01||Math.abs(r.same[0]/r.same[1]-1)>0.02), off=gain?s.filter(r=>{ const want=vol*Math.pow(10,db[r.who[0].id]/20); return [r.same[0],r.same[1]].some(g=>Math.abs(20*Math.log10(g/want))>0.3); }):[]; const f=r=>[r.t,r.who[0].id,...r.same.slice(0,4)]; return {n:s.length,bad:bad.slice(0,3).map(f),off:off.slice(0,3).map(f)}; }
+module.exports={pure,shiftOf,serve,open,sleep,ROOT,PAGE};
