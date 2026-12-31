@@ -11,14 +11,14 @@ def down(x):
 
 class Who:
     def __init__(self, folder, ids=None):
-        self.ref = {}; self.F = {}; self.C = {}; self.step = {}; here = os.path.dirname(os.path.abspath(__file__))
+        self.ref = {}; self.F = {}; self.C = {}; self.step = {}; self.raw = {}; self.mm = {}; here = os.path.dirname(os.path.abspath(__file__))
         for t in json.load(open(os.path.join(here, 'manifest.json'), encoding='utf-8'))['tracks']:
             if ids and t['id'] not in ids: continue
             cache = os.path.join(tempfile.gettempdir(), 'mu2a-ref2-' + t['sha256'][:16] + '.npz')
             if not os.path.exists(cache):
                 raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(folder, t['path'].split('/')[-1]), '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'], stdout=subprocess.PIPE, check=True).stdout
                 x = np.frombuffer(raw, np.float32).reshape(-1, 2); d = np.abs(np.diff(x, axis=0)).max(1); d = d[:len(d) // 480 * 480].reshape(-1, 480).max(1); tmp = cache + '.%d.npz' % os.getpid(); np.savez(tmp, x=down(x.mean(1).astype(np.float64)), d=d); os.replace(tmp, cache)
-            z = np.load(cache); self._add(t['id'], z['x'], z['d'])
+            z = np.load(cache); self._add(t['id'], z['x'], z['d']); self.raw[t['id']] = (os.path.join(folder, t['path'].split('/')[-1]), os.path.join(tempfile.gettempdir(), 'mu2a-full-' + t['sha256'][:16] + '.f32'))
         for f in sorted(os.listdir(os.path.join(here, 'old'))):   # 本編を実際に動かして録った旧BGM（20dB 上げて保存）
             x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(here, 'old', f), '-f', 'f32le', '-'], stdout=subprocess.PIPE, check=True).stdout, np.float32).astype(np.float64); self._add('旧:' + f[:-5], x, np.full(len(x) // 60 + 2, 0.02))
         self.last = []
@@ -42,6 +42,24 @@ class Who:
             r = (w * s).sum(); q = r / (np.sqrt(e) * (np.sqrt((w ** 2).sum()) + 1e-12))
             if q > b[0]: b = (float(q), i, k + d, float(r / e))
         return b
+    def _full(self, i):
+        if i not in self.mm:
+            src, c = self.raw[i]
+            if not os.path.exists(c):
+                tmp = c + '.%d' % os.getpid(); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-f', 'f32le', '-ac', '2', '-ar', str(SR), tmp], check=True); os.replace(tmp, c)
+            self.mm[i] = np.memmap(c, np.float32, 'r').reshape(-1, 2)
+        return self.mm[i]
+    def _same(self, x, t, w):
+        """1曲だけが同じ大きさで鳴っている所で、元の曲と、左右別・全部の高さで引き算する。返す物：左右の大きさ、左右の残り（力の割合）"""
+        f = self._full(w['id']); a = int(t * SR); n = SR // 2; y = x[a:a + n]; k = int(w['pos'] * SR)
+        if k < 40 or k + n + 40 > len(f) or len(y) < n: return None
+        m = y.mean(1); g = f[k - 40:k + n + 40].astype(np.float64); gm = g.mean(1); q = np.correlate(gm, m, 'valid'); j = int(q.argmax())
+        if j < 1 or j > 79: return None
+        d = q[j - 1] - 2 * q[j] + q[j + 1]; e = float(np.clip(0.5 * (q[j - 1] - q[j + 1]) / d, -0.5, 0.5)) if d < 0 else 0.0
+        F = np.fft.rfft(g[j:j + n], axis=0); s = np.fft.irfft(F * np.exp(2j * np.pi * np.fft.rfftfreq(n) * e)[:, None], n, axis=0); c = slice(400, n - 400); out = []
+        for h in (0, 1):
+            u, v = s[c, h], y[c, h]; b = (u * v).sum() / ((u ** 2).sum() + 1e-12); out.append((round(float(b), 4), round(float(((v - b * u) ** 2).sum() / ((v ** 2).sum() + 1e-9)), 5), float((v ** 2).mean())))
+        return [out[0][0], out[1][0], out[0][1], out[1][1], round(10 * np.log10(min(out[0][2], out[1][2]) + 1e-12), 1)]
     def _seg(self, w, b):
         # 標本の間のずれを、前後の一致から求めて合わせる（合わせないと、引いた残りに同じ曲が残る）
         x = self.ref[b[1]]; k = b[2]; L = len(w); g = lambda j: x[j:j + L] if 0 <= j and j + L <= len(x) else None; s = g(k); a, c = g(k - 1), g(k + 1)
@@ -68,8 +86,24 @@ class Who:
                     A = np.stack([self._seg(w, f) for f in found], 1); g = np.linalg.lstsq(A, w, rcond=None)[0]; found = [(f[0], f[1], f[2], float(v)) for f, v in zip(found, g)]; res = w - A @ g
                 self.last = [(f[1], f[2]) for f in found]; rest = float((res ** 2).sum() / e0)
             else: rest = 0; self.last = [(i, k + H) for i, k in self.last]
-            st = float(dd[a * 8:(a + L) * 8].max()); ex = sum(abs(f[3]) * float(self.step[f[1]][max(0, f[2] // 60 - 3):(f[2] + L) // 60 + 4].max(initial=0)) for f in found)   # 実際の段差と、鳴っている曲が元々持つ段差
-            out.append(dict(t=round(a / R, 3), over=round(st - ex * 1.15, 4), db=round(float(db), 1), rest=round(rest, 3), who=[dict(id=f[1], pos=round(f[2] / R, 3), gain=round(f[3], 3), fit=round(f[0], 3)) for f in found]))
+            st = float(dd[a * 8:(a + L) * 8].max())
+            out.append(dict(t=round(a / R, 3), over=st, db=round(float(db), 1), rest=round(rest, 3), who=[dict(id=f[1], pos=round(f[2] / R, 3), gain=round(f[3], 3), fit=round(f[0], 3)) for f in found]))
+        # 実際の段差から、鳴っている曲が元々持つ段差を引く。曲が入り始める窓ではまだ言い当てられないので、前後1秒の窓で分かった曲（続けて2回以上、同じ位置の流れ）も数える
+        for n, r in enumerate(out):
+            z = {}
+            for m in range(max(0, n - 4), min(len(out), n + 5)):
+                for w in out[m]['who']:
+                    if w['fit'] < 0.6: continue
+                    c = (w['id'], round((w['pos'] - (out[m]['t'] - r['t'])) * 10)); z.setdefault(c, []).append(abs(w['gain']))
+            for w in r['who']: z.setdefault((w['id'], round(w['pos'] * 10)), []).extend([abs(w['gain'])] * 2)
+            ex = 0
+            for (i, p), g in z.items():
+                if len(g) < 2 or (i, p - 1) in z and len(z[(i, p - 1)]) >= len(g): continue
+                k = p * 10; ex += max(g) * float(self.step[i][max(0, k - 13):max(0, k + int(win * 100) + 14)].max(initial=0))
+            r['over'] = round(r['over'] - ex * 1.15, 4)
+            if 0 < n < len(out) - 1 and len(r['who']) == 1 and r['who'][0]['id'] in self.raw and r['who'][0]['fit'] > 0.95 and r['db'] > -50:
+                w = r['who'][0]; nb = [o['who'][0] for o in (out[n - 1], out[n + 1]) if len(o['who']) == 1 and o['who'][0]['id'] == w['id']]
+                if len(nb) == 2 and all(abs(o['gain'] / w['gain'] - 1) < 0.012 for o in nb): r['same'] = self._same(x, r['t'], w)
         return out
 
 def load(p):
