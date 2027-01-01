@@ -3,23 +3,25 @@
 import asyncio, sys
 from pathlib import Path
 sys.dont_write_bytecode = True; ARGV = [a for a in sys.argv if not a.startswith('--')]; N = int(next((a[4:] for a in sys.argv if a.startswith('--n=')), 2)); sys.path.insert(0, str(Path(__file__).resolve().parent)); sys.argv = ['x', 'x', 'x', '--mesh=1']; import judge as C, lab as L
-PICK = [('受付', 'NH0・ふつう'), ('受付', 'NH1・ふつう'), ('受付', 'NH2・ふつう'), ('受付', 'Z→NH0・ふつう'), ('敵', 'NH0・前1.7m'), ('敵', 'NH1・前1.7m'), ('敵', 'NH1・囲む4体'), ('敵', 'NH2・囲む4体'), ('次', 'NH0→第一段・0.08'), ('次', 'NH1→走りのまま')]
+PICK = [('受付', 'NH0・ふつう'), ('受付', 'NH1・ふつう'), ('受付', 'NH2・ふつう'), ('受付', 'Z→NH0・ふつう'), ('敵', 'NH0・前1.7m'), ('敵', 'NH1・前1.7m'), ('敵', 'NH1・囲む4体'), ('敵', 'NH2・囲む4体'), ('次', 'NH0→第一段・0.08'), ('次', 'NH1→走りのまま'), ('前', 'NH0・回避→0.3'), ('前', 'NH0・反撃→0.36')]
 H, T = 'h', 't'
 B = [  # [名前, 不合格に出るはずの言葉, [[h＝heavy.js／t＝table.js, 元, 壊した後], …]]
  ('鉈を左手に戻す', 'F 鉈', [[H, "parMount(s,true); const A=n.a", "parMount(s,t<.3); const A=n.a"]]),
- ('真上に跳んでから、急に前へ出る（今の版の欠点）', 'NH0', [[T, "pz:[[.055,-.03],[.11,-.035],[.155,-.005],[.20,.05],[.24,.125],[.28,.20],[.32,.275],[.36,.35],[.40,.425],[.44,.50]", "pz:[[.055,0],[.11,0],[.155,0],[.20,0],[.24,0],[.28,0],[.32,0],[.36,.0],[.40,.25],[.44,.48]"]]),
+ ('真上に跳んでから、急に前へ出る（今の版の欠点）', 'NH0', [[T, "pz:[[.055,-.02],[.11,-.015],[.155,.025],[.20,.10],[.24,.17],[.28,.24],[.32,.305],[.36,.368],[.40,.433],[.44,.50]", "pz:[[.055,0],[.11,0],[.155,0],[.20,0],[.24,0],[.28,0],[.32,0],[.36,.0],[.40,.25],[.44,.48]"]]),
  ('着地で沈まない', 'NH0 着地', [[H, "b.body.position.y+=(ch('py',t)+gp)/sc", "b.body.position.y+=((t>.45&&n.a.id==='NH0'?Math.max(-.06,ch('py',t)):ch('py',t))+gp)/sc"]]),
  ('着いた足が滑る', 'B 足の滑り', [[H, "if(k===L.length-1||t<=A.to) return {...a,", "if(k===L.length-1||t<=A.to) return {...a,z:a.z+t*.9,"]]),
+ ('回転斬りの右足が、地面すれすれを滑り込んで着く（独立審査で見つかった不具合）', 'B 着く直前', [[T, "h:.08,hk:1.5,path:[[.11,[-.27,.38]],[.15,[-.06,.72]],[.19,[.34,.71]],[.225,[.50,.36]],[.26,[.40,.08]]]", "h:.03,path:[[.115,[-.27,.36]],[.16,[-.08,.72]],[.205,[.35,.71]],[.25,[.50,.31]]]"]]),
+ ('回避・反撃の後は、旧い強攻撃になる（独立審査で見つかった不具合）', 'J 消える', [[H, "ok0=on&&able(), mine=n,", "ok0=on&&able()&&weaponPivot.parent===pm.armL.userData.hand, mine=n,"]]),
  ('着いた足が浮く', 'B 着いているはずの', [[H, "h:k===0&&!F.pre?sink:0,", "h:(k===0&&!F.pre?sink:0)+(t>.3?.04:0),"]]),
  ('腰だけ高くして、足が届かない', 'IK', [[H, "if(dy>0){ n.low=dy;", "if(0){ n.low=dy;"], [H, "b.body.position.y+=(ch('py',t)+gp)/sc", "b.body.position.y+=(ch('py',t)+gp+(t>.25?.25:0))/sc"]]),
  ('回転斬りが2回転する', 'NH2 回った', [[T, "K:end(.66,{turn:360,", "K:end(.66,{turn:720,"]]),
- ('回転斬りで、右足を着かない（片足で回る）', 'NH2', [[T, "{from:.285,to:.435,f:0,dz:.06,", "{from:.545,to:.546,f:0,dz:.06,"], [T, "{to:.315,turn:", "{to:.70,turn:"], [T, "{from:.405,to:9,f:1,dz:L[1],x:L[0],yaw:360,h:.05}]", "{from:.715,to:9,f:1,dz:L[1],x:L[0],yaw:360,h:.05}]"]]),
+ ('回転斬りで、右足を着かない（片足で回る）', 'NH2', [[T, "{from:.285,to:.435,f:0,dz:.02,", "{from:.545,to:.546,f:0,dz:.02,"], [T, "{to:.315,turn:", "{to:.70,turn:"], [T, "{from:.395,to:.57,f:1,dz:.17,x:.15,yaw:352,h:.05},{from:.645,to:9,f:1,dz:L[1],x:L[0],yaw:360,h:.04}", "{from:.715,to:9,f:1,dz:L[1],x:L[0],yaw:360,h:.04}"]]),
  ('回転斬りで、鉈が骨盤より先に回る', 'NH2 回る順', [[T, "[.18,[-92,-2,0,1,0]],[.23,[-72,-3,0,1,0]],[.27,[-64,-4,0,1,0]]", "[.18,[-30,-2,0,1,0]],[.23,[20,-3,0,1,0]],[.27,[40,-4,0,1,0]]"]]),
  ('技の時計を遅らせる', 'A 戦い', [[H, "n.t=a.t*a.sp; pm.par93=s;", "n.t=a.t*a.sp; a.t-=.0004; pm.par93=s;"]]),
  ('主人公の位置を動かす', 'A 戦い', [[H, "n.t=a.t*a.sp; pm.par93=s;", "n.t=a.t*a.sp; P.z+=.001; pm.par93=s;"]]),
  ('当たりの高さに使う値を渡さない', 'A 戦い', [[H, "n.t=a.t*a.sp; pm.par93=s;", "n.t=a.t*a.sp; a.rootY=0; a.fwdOff=0; pm.par93=s;"]]),
- ('体も刃も、時計より 0.06秒遅れて描く', 'H 刃', [[H, "solve(s,t,true); parDisplay(s);", "solve(s,Math.max(0,t-.06),true); parDisplay(s);"]]),
- ('見えている姿勢から始めず、決まった姿勢へ飛ばす', 'E 始まり', [[H, "v=read(o,f), T=", "v=Object.assign(read(o,f),{py:-.2,pz:.25,by:0,cy:0,r:[-.3,.5,.6],l:[.3,.3,.6]}), T="]]),
+ ('体も刃も、時計より 0.06秒遅れて描く', 'H 刃', [[H, "solve(s,t+n.lead*(1-SM(t,0,.08)),true); parDisplay(s);", "solve(s,Math.max(0,t-.06),true); parDisplay(s);"]]),
+ ('見えている姿勢から始めず、決まった姿勢へ飛ばす', 'E 始まり', [[H, "v=swap?take(read(o,f),swap):read(o,f), T=", "v=Object.assign(read(o,f),{py:-.2,pz:.25,by:0,cy:0,r:[-.3,.5,.6],l:[.3,.3,.6]}), T="]]),
  ('終わりの姿勢から構えへ飛ぶ', 'E 終わり', [[H, "s.px=P.x-(P.x-s.px); p97Snap(s); n=null; }", "s.px=P.x-(P.x-s.px); n=null; }"], [T, "{leap:true,tail:.62,", "{leap:true,tail:.40,"]]),
  ('首を回し過ぎる', 'G 首', [[H, "e.y=clamp(e.y,-54*D,54*D);", "e.y=e.y*1.6+.5;"]]),
  ('担いだ鉈が頭を通る', 'D 食い込み', [[T, "[.31,[-.27,.87,-.01]]", "[.31,[.10,.62,.10]]"]]),
@@ -33,7 +35,9 @@ async def main():
     for i, (name, want, ch) in enumerate(B, 1):
         if not a <= i <= z: continue
         src = {H: L.HEAVY, T: L.TABLE}
-        for w, x, y in ch: assert src[w].count(x) == 1, (name, src[w].count(x), x[:70]); src[w] = src[w].replace(x, y)
+        miss = [x[:60] for w, x, y in ch if src[w].count(x) != 1]
+        if miss: print('壊せない（元の文字が無い）', i, name, miss, flush=True); continue  # 止まらずに、見逃しとして数える
+        for w, x, y in ch: src[w] = src[w].replace(x, y)
         try: R, e = await go(src[H], src[T], ['new+']); bad = C.verdict(R)
         except Exception as x: R, e, bad = {}, [repr(x)[:120]], [('全体', 'J 消える・例外：試験が止まった')]
         m = [b for b in bad if want in b[1]]; hit += bool(m); print('見つけた' if m else '見逃した', i, name, f'不合格 {len(bad)}', str((m or bad or [''])[0])[:150], '例外', e[:1], flush=True)

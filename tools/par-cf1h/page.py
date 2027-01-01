@@ -59,11 +59,21 @@ class User(K.User if 0 else C1.User):
         if min(x[1] for x in low) < .05: s.ng.append(f'走っていない {low}')
         if f'沈みの直し：{w}' not in (t['hud'] or '') or f'（KI-20R）は {w}' not in (t['stat'] or ''): s.ng.append(f'沈みの直しの表示が違う：{t["hud"]}')
         await ev(s.p, '__pose.live();0'); s.log.append({'所': '走りながら', '直し': on, '腰の最低と1コマの移動': low, '振り': [], '画面': t}); print(f'      走りながら第一段・直し {w}：沈み {sink}/{len(low)} {[x[0] for x in low]}', flush=True)
+    async def dodged(s, want, rounds=6):  # 回避（スペース・スマホは「回避」）の途中から終わりに、強攻撃を押す。独立審査の指摘：前は、ここだけ旧い動きで出て、表示は「作り直し」のままだった
+        await s.press('ar7_hv_'+want, 'ar7f_s1'); bad = []; rows = []
+        for i in range(rounds):
+            await ev(s.p, '__pose.take();0'); await (s.tap('回避') if s.touch else s.p.keyboard.press(' ')); await s.wait(130+i*70); await s.strong(key=bool(i % 2)); await s.wait(1700); G = groups(json.loads(await ev(s.p, 'JSON.stringify(__pose.take())'))['R'])
+            if not G: bad.append(f'回避の {130+i*70}ミリ秒後の強攻撃が出ない'); continue
+            g = G[0]; part = sum(bool(x['h'] and x['h']['id'] == x['id']) for x in g); rows.append({'技': g[0]['id'], 'コマ': len(g), '部品が描いたコマ': part}); t = await s.raw()
+            if (part == len(g)) != (want == 'new'): bad.append(f'回避の {130+i*70}ミリ秒後の強攻撃：{NAME[want]}で描かれていない（部品 {part}/{len(g)}コマ）')
+            if not (t['hud'] or '').startswith('強攻撃：'+NAME[want]): bad.append(f'回避の後の表示が違う：{t["hud"]}')
+        await ev(s.p, '__pose.live();0'); s.log.append({'所': '回避の後', '版': want, '強攻撃': rows, '画面': await s.raw(), '振り': [], '不合格': bad}); s.ng += bad
 H0 = lambda: C1.HTML[0]
 async def fresh(u): await u.open(H0(), URL[0]); await u.begin(case='duel1'); t = await u.raw(); u.ng += [] if (t['hud'] or '').startswith('強攻撃：作り直し・沈みの直し：入') else [f'始めの設定が違う：{t["hud"]}']; await u.heavy('new', '始めてすぐ')
 async def both(u): await u.open(H0(), URL[0]); await u.begin(case='duel1'); await u.heavy('fix', '選ぶ', rounds=1); await u.heavy('new', '選ぶ', 's3', rounds=1); await u.heavy('fix', '選ぶ', 's5', rounds=1); await u.heavy('new', '選ぶ', 's5', rounds=1)
 async def run(u): await u.open(H0(), URL[0]); await u.begin(case='duel1'); await u.dash(False); await u.dash(True)
 async def wheel(u): await u.open(H0(), URL[0]); await u.begin(case='duel1'); await u.p.mouse.move(330, 200); await u.p.mouse.wheel(0, 120); await u.wait(400); await u.p.keyboard.press('1'); await u.wait(300); await u.p.keyboard.press('r'); await u.wait(400); await u.heavy('new', 'ホイール・1・R の後', 's3', rounds=1)
+async def dodge(u): await u.open(H0(), URL[0]); await u.begin(case='duel1'); await u.dodged('new'); await u.dodged('fix', 2)
 async def phone(u): await u.open(H0(), URL[0]); await u.begin(case='duel1'); await u.heavy('new', 'スマホ縦', rounds=1); await u.heavy('fix', 'スマホ縦', 's3', rounds=1); await u.heavy('new', 'スマホ縦', 's5', rounds=1)
 async def dead(u): await u.open(H0(), URL[0]); await u.begin(case='retry'); await u.p.wait_for_timeout(600); await u.click('#btnRetry'); await u.p.wait_for_function("window.__ev(\"S.mode==='playing'&&!P.dead\")"); await u.p.wait_for_timeout(1500); await u.heavy('new', '倒れて立て直した後', rounds=1)
 async def live(u): await u.open(H0(), URL[0]); await u.begin(case='duel1'); await u.heavy('new', '動く敵', 'm3', rounds=2); u.ng = [x for x in u.ng if 'が1回のはず' not in x]  # 動く敵には途中で攻撃されるので、回数は見ない
@@ -72,7 +82,7 @@ async def again(u):  # CF-1-F の版で遊んだ保存 → この版で「つづ
     await u.open(H0(), URL[0]); await u.begin('#btnContinue'); await u.heavy('new', 'CF-1-F の保存から', rounds=1); await u.shut(True); await u.click('#btnSave'); await u.p.wait_for_timeout(300); k = await u.p.evaluate("()=>Object.keys(localStorage).filter(k=>!k.startsWith('eiheiji_parCF1H_')&&!k.startsWith('eiheiji_parCF1F_'))"); await u.reload(); await u.begin('#btnContinue'); await u.heavy('new', '読み込み直して、つづきから', 's5', rounds=1)
     if a != await u.p.evaluate("()=>localStorage['eiheiji_parCF1F_save']"): u.ng.append('CF-1-F の版の保存が変わった')
     if k: u.ng.append(f'ほかの保存のキーに触れた：{k}')
-CASES = {'fresh': (fresh, K.PC), 'both': (both, K.PC), 'run': (run, K.PC), 'wheel': (wheel, K.PC), 'phone': (phone, K.SP), 'dead': (dead, K.PC), 'live': (live, K.PC), 'again': (again, K.PC), **{'c_'+k: v for k, v in C1.CASES.items() if k not in ('quick', 'again')}}
+CASES = {'fresh': (fresh, K.PC), 'both': (both, K.PC), 'run': (run, K.PC), 'wheel': (wheel, K.PC), 'phone': (phone, K.SP), 'dodge': (dodge, K.PC), 'dodge_sp': (dodge, K.SP), 'dead': (dead, K.PC), 'live': (live, K.PC), 'again': (again, K.PC), **{'c_'+k: v for k, v in C1.CASES.items() if k not in ('quick', 'again')}}
 async def main():
     from playwright.async_api import async_playwright
     C1.HTML[0] = Path(A[0]).read_text(encoding='utf-8'); names = O.get('only', ','.join(CASES)).split(','); sem = asyncio.Semaphore(int(O.get('n', 2)))

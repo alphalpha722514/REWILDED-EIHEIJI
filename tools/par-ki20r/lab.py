@@ -31,6 +31,7 @@ async def open_page(b, step=STEP):
     return ctx, p, spots
 
 # 条件ごとに、前の条件の名残（キー・速さ・技・走りの位相・カメラ）を消す。消さないと、流す順番で行の値が変わる（独立審査で見つかった）
+EPS = .0037
 RESET = "{ for(const k of [...keys]) keys.delete(k); if(P.atk) endAttack(P.atk); Object.assign(P,{atk:null,dodge:null,stagger:0,buffer:null,lastMv:null,lastMvEnd:-9,swT:0,ctrT:0,lvx48:0,lvz48:0,walk:0,st:P.maxSt||100,hp:P.maxHp,kx:0,kz:0}); S.hitstop=0; if(pm.par93){ parLeave(pm.par93); pm.par93=null; } if(pm.anatomy48?.w) pm.anatomy48.w={}; } 0"
 async def run(jobs, modes, par=4, step=STEP, reduce=None):
     """jobs＝{名前: 条件}。返す物＝{名前: {mode: 記録}}（reduce を渡すと、条件ごとに縮めた物）"""
@@ -45,7 +46,8 @@ async def run(jobs, modes, par=4, step=STEP, reduce=None):
                 if isinstance(at, str): at = [*spots[at]]
                 if at is not None: sc['at'] = [at[0], at[1], (at[2] if len(at) > 2 and at[2] is not None else 0) + math.radians(sc.pop('dir', 0))]
                 else: sc.pop('dir', None)
-                r = {}
+                # 押す・離す時刻を、コマの境目ちょうどから少しずらす（ちょうどだと、時計の丸めで1コマ前後し、流す順番で行の値が変わった）
+                sc['press'] = [[round(x[0]+EPS, 5), *x[1:]] for x in sc['press']]; sc.update({'stopAt': sc['stopAt']+EPS} if sc.get('stopAt') is not None else {}); r = {}
                 for m in modes: await ev(p, RESET); await ev(p, f"__ki20.set('{'off' if m.startswith('off') else m}');0"); r[m] = json.loads(await ev(p, f'JSON.stringify(__pose.go({json.dumps(sc)}))'))
                 out[n] = reduce(n, sc, r) if reduce else r
             errs.extend(p.errs); await ctx.close()

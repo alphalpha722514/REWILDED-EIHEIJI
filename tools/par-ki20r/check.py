@@ -17,6 +17,8 @@ G['走り方'] = {**{f'曲がりながら・{n}': {**RUN, 'lead': n, 'turn': [n-
 G['場所'] = {**{f'{w}・{n}': {**RUN, 'at': w, 'lead': n} for w in ('坂', '段差', '壁1', '壁2', '壁3') for n in P12}, **{f'門柱・{n}': {'press': L1, 'secs': .8, 'move': 'w', 'lead': n} for n in range(44, 92, 4)}}
 # 壁・建物に斜めに当たり、沿って滑りながら走る（独立審査で見つかった、体の向きと進む向きがずれる場合）
 G['沿う'] = {**{f'{w}・{d}°・{n}': {**RUN, 'at': w, 'dir': d, 'lead': n} for w in ('壁1', '壁2', '壁3') for d in (-65, -45, -25, 25, 45, 65) for n in range(38, 74, 6)}, **{f'沿いB・{n}': {**RUN, 'press': [[0, 'L']], 'move': 'wa', 'at': [6382.85, 785.38, 4.37], 'lead': n} for n in range(67, 84, 2)}, **{f'沿いC・{n}': {**RUN, 'press': [[0, 'L']], 'move': 'wd', 'at': [6379.53, 784.01, .99], 'lead': n} for n in range(55, 72, 2)}}
+# 走って、キーを離してから少し後（独立審査の2回目で見つかった。走りの足の形のまま止まりかけている間）。後ろへ走って離すと、狙いの向きへ体が回りながら止まる
+G['離した後'] = {**{f'{d}秒・{n}': {**RUN, 'lead': n, 'stopAt': 0, 'press': [[d, 'L']]} for d in (.05, .1, .15, .2, .25, .3, .4) for n in range(38, 74, 3)}, **{f'{h}Hz・{d}秒・{i}': {**RUN, 'hz': h, 'lead': round((.64+.6*i/6)*h), 'stopAt': 0, 'press': [[d, 'L']]} for h in (20, 30, 120) for d in (.1, .2, .3) for i in range(6)}, **{f'後ろへ・{d}秒・{n}': {**RUN, 'move': 's', 'lead': n, 'stopAt': 0, 'press': [[d, 'L']]} for d in (.05, .15, .25) for n in range(38, 74, 6)}}
 # 第一段の前に、強攻撃・回避・被弾がある。立っている所からの物は「直してはいけない」
 G['前の技'] = {**{f'立ち・{w}の後・{t}': {'press': [[.1, k], [.1+t, 'L']], 'secs': 2.0, 'at': '開けた所'} for w, k, L in (('強攻撃', 'H', (.5, .62, .74, .86, .98, 1.1)), ('回避', 'D', (.3, .38, .42, .5, .6)), ('被弾', 'X', (.45, .6, .75))) for t in L}, **{f'走り・回避の後・{n}・{t}': {**RUN, 'lead': n, 'press': [[.1, 'D'], [.1+t, 'L']], 'secs': 1.3} for n in range(40, 76, 6) for t in (.3, .42, .6)}, **{f'走り・強攻撃の後・{n}': {**RUN, 'lead': n, 'press': [[.1, 'H'], [.75+n*.004, 'L']], 'secs': 2.0} for n in range(40, 76, 6)}}
 mk = lambda *f: {'foes': [list(x) for x in f], 'hold': True}
@@ -96,11 +98,13 @@ def verdict(R):
         if b['fly'] > a['fly']: bad.append((n, '着くはずの時に両足が宙', b['fly'], '土台', a['fly']))
         if b['low']: bad.append((n, '沈み', b['hip'], '土台', a['hip']))
         if on and b['hip'] < .495: bad.append((n, '直した後も低い', b['hip']))
-        if b['rev'] > (0 if on else a['rev']): bad.append((n, '後ろ向きの足のコマ', b['rev'], '土台', a['rev']))
+        # 後ろへ走って離した時は、体が1コマで大きく回り、もう地面に着いている足が後ろ向きになる（前からある。宙の足ではないので、直す対象の外）。土台より増えない事だけを見る
+        about = '後ろへ' in n
+        if b['rev'] > (0 if on and not about else a['rev']): bad.append((n, '後ろ向きの足のコマ', b['rev'], '土台', a['rev']))
         if b['slip'] > max(20, a['slip']+1): bad.append((n, '足の滑り mm', b['slip'], '土台', a['slip']))
         if b['later'] < min(a['later'], .5)-.02: bad.append((n, 'あとの第一段の腰が下がった', b['later'], '土台', a['later']))
         if b['ik'] > (6 if on else max(6, a['ik']+1)): bad.append((n, 'IK の残り mm', b['ik'], '土台', a['ik']))
-        if b['vanish'] > a['vanish'] or b['ankle'] > (90 if on and o['ki'].get('turn') else max(90, a['ankle']+.5)): bad.append((n, '消える・足首', b['vanish'], b['ankle'], '土台', a['ankle']))
+        if b['vanish'] > a['vanish'] or b['ankle'] > (90 if on and o['ki'].get('turn') and not about else max(90, a['ankle']+.5)): bad.append((n, '消える・足首', b['vanish'], b['ankle'], '土台', a['ankle']))
         if b['back'] < a['back']-.01: bad.append((n, '体の取り残しが増えた', b['back'], '土台', a['back']))
         for k, v in b['hipNext'].items():
             if v < a['hipNext'].get(k, 9)-.03 and v < .5: bad.append((n, f'続く {k} の腰が下がった', v, '土台', a['hipNext'].get(k)))

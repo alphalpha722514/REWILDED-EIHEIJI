@@ -11,7 +11,8 @@ P0 = K.pose
 SOLE = """  // 靴・すね（膝を含む）の、地面からの一番低い所（描いた面の点から測る）
   const soleOf=(()=>{ let S=null; const v=new THREE.Vector3(); return ()=>{ const sk=pm.skin; if(!S||S.sk!==sk){ const g=sk.geometry.attributes, I=g.skinIndex.array, W=g.skinWeight.array, n=g.position.count; S={sk,f:[[],[],[],[]]}; const B={11:0,14:1,10:2,13:3}; for(let i=0;i<n;i++){ let b=0,w=-1; for(let k=0;k<4;k++) if(W[i*4+k]>w){ w=W[i*4+k]; b=I[i*4+k]; } if(b in B) S.f[B[b]].push(i); } } return S.f.map(L=>{ let m=9; for(const i of L){ v.fromBufferAttribute(sk.geometry.attributes.position,i); sk.boneTransform(i,v); v.applyMatrix4(sk.matrixWorld); m=Math.min(m,v.y-groundH(v.x,v.z)); } return +m.toFixed(3); }); }; })();
 """
-def pose(): return P0().replace('  let home=null; const DEG=Math.PI/180;', SOLE+'  let home=null; const DEG=Math.PI/180;').replace('R.push({...foot(),', "R.push({...foot(),gy:+gy.toFixed(4),so:/^NH/.test(P.atk?.id||'')||window.__cf1h?.state()?soleOf():null,h:window.__cf1h?.state()||null,nv:N.length,mc:window.__mcGet?.()??null,")
+# turn＝[秒, 度]：その時刻に、今の向きから何度回した方へ移動キーを倒す（次の技が、その向きへ出る）。S＝持ち替え直後の切り替え技（持ち替えが成り立った状態だけ用意して、左クリック）
+def pose(): return P0().replace('  const press={X:', '  const press={S:()=>{ P.swT=S.time+.3; P.swCD=0; press.L(); },X:').replace('if(sc.stopAt!=null&&', 'if(sc.turn&&(t-t0)/1000>=sc.turn[0]){ setCam(P.facing+sc.turn[1]*Math.PI/180); key("w",true); sc.turnOff=(t-t0)/1000+(sc.turn[2]||.45); sc.turn=null; } if(sc.turnOff&&(t-t0)/1000>=sc.turnOff){ key("w",false); sc.turnOff=0; } if(sc.stopAt!=null&&').replace('  let home=null; const DEG=Math.PI/180;', SOLE+'  let home=null; const DEG=Math.PI/180;').replace('R.push({...foot(),', "R.push({...foot(),gy:+gy.toFixed(4),so:/^NH/.test(P.atk?.id||'')||window.__cf1h?.state()?soleOf():null,h:window.__cf1h?.state()||null,nv:N.length,mc:window.__mcGet?.()??null,")
 K.pose = pose
 SET = lambda m: f"__ki20.set('{'B' if m.endswith('+') else 'off'}');__cf1h.set({'true' if m.startswith('new') else 'false'});0"
 async def run(jobs, modes, par=3, js=None, reduce=None, each=None):
@@ -26,8 +27,10 @@ async def run(jobs, modes, par=3, js=None, reduce=None, each=None):
                 if isinstance(at, str): at = [*spots[at]]
                 if at is not None: sc['at'] = [at[0], at[1], (at[2] if len(at) > 2 and at[2] is not None else 0)+math.radians(sc.pop('dir', 0))]
                 else: sc.pop('dir', None)
-                r = {}
-                for m in modes: await ev(p, SET(m)); r[m] = json.loads(await ev(p, f'JSON.stringify(__pose.go({json.dumps(sc)}))'))
+                sc['press'] = [[round(x[0]+K.EPS, 5), *x[1:]] for x in sc['press']]; sc.update({'stopAt': sc['stopAt']+K.EPS} if sc.get('stopAt') is not None else {}); r = {}  # コマの境目ちょうどを避ける
+                for m in modes:
+                    await ev(p, K.RESET); await ev(p, 'if(prog.mastery) for(const k in prog.mastery) prog.mastery[k]=0; 0'); await ev(p, SET(m))  # 熟練度（当てた数で、スタミナの減りが変わる）も毎回そろえる
+                    r[m] = json.loads(await ev(p, f'JSON.stringify(__pose.go({json.dumps(sc)}))'))
                 out[n] = reduce(n, sc, r) if reduce else r
             errs.extend(p.errs); await ctx.close()
         await asyncio.gather(*[one(k) for k in range(min(par, len(names)))]); await b.close()

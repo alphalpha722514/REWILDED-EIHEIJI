@@ -27,6 +27,12 @@ def after(m, w, o):
     elif w in ('走り', '歩き'): s.update(move='w', lead=47, walk=w == '歩き')
     return s
 G['次'] = {**{f'{m}→第一段・{o}': after(m, 'L', END[m]+o) for m in MV for o in (-.1, .08, .2)}, **{f'{m}→回避・{o}': after(m, 'D', o) for m in MV for o in (.1, CAN[m]+.02, END[m])}, **{f'{m}→被弾・{o}': after(m, 'X', o) for m in MV for o in (.05, .2, .35, .5)}, **{f'{m}→強・{o}': after(m, 'H', END[m]+o) for m in MV for o in (.05, .25)}, **{f'{m}→{w}のまま': after(m, w, 0) for m in MV for w in ('走り', '歩き')}}
+def before(w, hold, tail=1.3, **k): return {'press': [[.1, w], *[[round(.1+t, 3), 'H'] for t in hold]], 'secs': .1+hold[-1]+tail, **OPEN, **k}
+# 前の技が強攻撃のつなぎ元でない時：D＝回避、X＝被弾（のけぞり）、C＝見切りの反撃、S＝持ち替え直後の切り替え技。独立審査の指摘：前は、ここを1つも見ていなかった
+G['前'] = {**{f'NH0・{n}→{t}': before(w, (t,)) for w, n, T in (('D', '回避', (.15, .3, .45, .7)), ('X', '被弾', (.5, .7, .9)), ('C', '反撃', (.2, .36, .5, .6)), ('S', '切り替え技', (.2, .36, .5, .6))) for t in T},
+         **{f'NH0・{n}→走り': before(w, (t,), move='w', lead=47) for w, n, t in (('D', '回避', .3), ('C', '反撃', .4))},
+         **{f'{m}・回避の後の連携': {'press': [[.1, 'D'], *[[round(.45+t, 3), x] for t, x in L]], 'secs': 2.4, **OPEN} for m, L in (('NH1', ((0, 'L'), (.25, 'H'))), ('NH2', ((0, 'L'), (.25, 'L'), (.5, 'H'))))}}
+G['向き直し'] = {f'{m}・{d}°{w}': seq(m, turn=[t, d], **x) for m, t in (('NH1', .2), ('NH2', .4), ('Z→NH0', .7)) for d in (45, 90, 135, 180, -45, -90, -135) for w, x in (('', {}), ('・敵', F1))}
 for g in G.values():
     for v in g.values():
         if v.get('hz') == 60: v.pop('hz')
@@ -57,17 +63,19 @@ def measure(R, mode):
     # 腰の上下：1コマだけ落ちる・跳ねる物（60Hz での、速さの1コマの変わり方 cm）
     o['hipKick'] = max([(round(abs((c[2]-b[2])/max(1e-4, c[4]-b[4])-(b[2]-a[2])/max(1e-4, b[4]-a[4]))/60*100, 1), c[0]) for q, (a, b, c) in enumerate(zip(hip, hip[1:], hip[2:])) if min(b[4]-a[4], c[4]-b[4]) > 1e-4 and not any(R[max(0, i0-1)+q+j]['hs'] > 0 for j in range(3))], default=(0, 0))
     # つながり：1つ前の動きの速さから、1コマで跳んだ量（60Hz の時の cm に直す）
+    # 命中の停止（時計が進まないコマ）は飛ばして、その前の動きの速さと比べる。独立審査の指摘：前は停止の直後を見ていなかったので、当てた直後の連携を測れていなかった
+    mov = [i for i in range(len(R)) if i == 0 or R[i]['f']-R[i-1]['f'] > 1e-4]; pos = {i: q for q, i in enumerate(mov)}
     def jump(a, b):
-        best = (0, '', None, 0)
+        best = {}
         for i in range(max(2, a), min(b, len(R))):
-            d1, d0 = R[i]['f']-R[i-1]['f'], R[i-1]['f']-R[i-2]['f']
-            # 命中の停止と、明けた直後は見ない（止まっていた分が急に動くのは、停止の仕様）
-            if min(d1, d0) < 1e-4 or max(R[j]['hs'] for j in range(max(0, i-4), i+1)) > 0 or R[i]['id'] and R[i]['id'] == R[i-1]['id'] and R[i]['t'] == R[i-1]['t']: continue
-            # 主人公の位置を引いた、世界の向きでの動き（主人公の移動そのものは、止まる・出るのが瞬間で、前からの仕様。技の始まりで体の向きの基準が変わっても、見えている体は跳ばないので、世界の向きで見る）
+            if i not in pos or pos[i] < 2: continue
+            h, g = mov[pos[i]-1], mov[pos[i]-2]; d1, d0 = R[i]['f']-R[h]['f'], R[h]['f']-R[g]['f']
+            if min(d1, d0) < 1e-4: continue
+            # 主人公の位置を引いた、世界の向きでの動き（主人公の移動そのものは、止まる・出るのが瞬間で、前からの仕様）
             for k in JT:
-                p, q, s = ((W[j][k][0]-R[j]['x'], W[j][k][1], W[j][k][2]-R[j]['z']) for j in (i-2, i-1, i)); v = math.dist(tuple(y+(y-x)*d1/d0 for x, y in zip(p, q)), s)*100*min(1, (1/60)/d1)
-                if v/LIM[k] > best[3]: best = (round(v, 1), k, R[i]['t'], v/LIM[k])
-        return [*best[:3], round(best[3], 2)]
+                p, q, s = ((W[j][k][0]-R[j]['x'], W[j][k][1], W[j][k][2]-R[j]['z']) for j in (g, h, i)); v = math.dist(tuple(y+(y-x)*d1/d0 for x, y in zip(p, q)), s)*100*min(1, (1/60)/d1)
+                if v/LIM[k] > best.get(k, (0, None, -1))[2]: best[k] = (round(v, 1), R[i]['t'], round(v/LIM[k], 2))
+        return best
     o['jumpIn'] = jump(i0, i0+2); o['jumpOut'] = jump(iT, iT+3) if iT < len(R)-3 else None
     # 鉈を持つ手（haL＝体の右手）
     o['hand'] = round(max(min(math.dist(r['B']['grip'][:3], r['B']['haL'][:3]), 9) for r in R[i0:iT]), 3); o['vanish'] = sum(not r['vis'] for r in R[i0:iT]); o['nan'] = sum(any(v is None or v != v for b in r['B'].values() for v in b) for r in R[i0:iT])
@@ -85,8 +93,17 @@ def measure(R, mode):
                 else: air = max(air, f[3])
                 p = R[i-1]
                 if i > i0 and p['h'] and p['ft'] and h['on'][j] and p['h']['on'][j] and p['h']['k'][j] == h['k'][j]: slip = max(slip, math.dist(f[5:7], p['ft'][j][5:7]))
+        # 着く直前（着く1コマ前、高さ 2cm 以内）の足の横の速さ（技の 0.12秒より後）。着いていない扱いの足が、地面すれすれを滑り込むのを数える（独立審査の指摘）
+        slam = [(0, None)]
+        for i in range(i0+1, iT-1):
+            p, q = R[i-1], R[i]
+            if not (p['ft'] and q['ft'] and p['h'] and q['h']) or (q['t'] if q['id'] == id_ else 9) < .12 or q['f']-p['f'] < 1e-4: continue
+            for j in (0, 1):
+                if not q['h']['on'][j] and q['ft'][j][2] <= .02 and R[i+1]['h'] and R[i+1]['h']['on'][j]: slam.append((round(math.dist(p['ft'][j][5:7], q['ft'][j][5:7])/(q['f']-p['f']), 1), q['t']))
+        o['slam'] = max(slam, key=lambda x: x[0])
         o.update(slip=round(slip*1000, 1), ik=round(ik*1000, 1), ikAir=round(air*1000, 1), back=back, lift=round(lift*1000, 1), low=round(low*100, 1))
-    so = [(min(r['so'][:2]), min(r['so'][2:]), r['t']) for r in R[i0:iT] if r.get('so')]; o['sole'] = min(((a, t) for a, _, t in so), default=(0, 0), key=lambda q: q[0]); o['shin'] = min(((b, t) for _, b, t in so), default=(0, 0), key=lambda q: q[0])
+    # 始まりの瞬間（0秒）は、前の技の最後の姿そのまま（走りながらの反撃は、もとから靴が 2.5cm 埋まって終わる）ので、食い込みと同じく前の技の物とする
+    so = [(min(r['so'][:2]), min(r['so'][2:]), r['t']) for r in R[i0:iT] if r.get('so') and not (r['id'] == id_ and r['t'] < .001)]; o['sole'] = min(((a, t) for a, _, t in so), default=(0, 0), key=lambda q: q[0]); o['shin'] = min(((b, t) for _, b, t in so), default=(0, 0), key=lambda q: q[0])
     az = [deg(math.atan2(w['tip'][0]-w['grip'][0], w['tip'][2]-w['grip'][2])-f0) for w in W[i0:iT]]; tip = [(R[i]['t'] if R[i]['id'] == id_ else 9, math.dist(tuple(a-b for a, b in zip(W[i]['tip'], (R[i]['x'], 0, R[i]['z']))), tuple(a-b for a, b in zip(W[i-1]['tip'], (R[i-1]['x'], 0, R[i-1]['z']))))/max(1e-4, R[i]['f']-R[i-1]['f'])) for i in range(i0+1, i1) if R[i]['t'] > .1 and not R[i]['hs'] > 0 and not R[i-1]['hs'] > 0]
     o['tipTop'] = [round(x, 3) for x in max(tip, key=lambda q: q[1])] if tip else None
     if new and len(hip) > 6:
@@ -118,10 +135,18 @@ def measure(R, mode):
     if R[i0].get('mc') is not None:
         w = {}
         for r in R[i0:iT]:
+            if r['id'] == id_ and r['t'] < .001: continue  # 始まりの瞬間（0秒）は、前の技の最後の姿そのまま（全部の骨が同じ）なので、前の技の物
             for k, d in (r['mc'] or {}).items():
                 if d > w.get(k, (0,))[0]: w[k] = (round(d, 4), r['t'])
         o['mesh'] = {k: v for k, v in w.items() if v[0] > .012+1e-6}
     return o
+# 鉈を左手から右手へ持ち替えて始まる時（回避・反撃・切り替え技の直後）の、始まりの跳びの上限：同じ前の技の直後の、採用済みの第一段（同じ測り方。この比の最大）
+REF = {'回避': {'pelvis': 1.69, 'chest': 1.72, 'head': 4.33, 'elL': 3.24, 'haL': 4.92, 'elR': 3.74, 'haR': 5.7, 'knL': 2.95, 'ftL': 2.26, 'knR': 2.1, 'ftR': 1.96, 'grip': 4.66, 'tip': 3.66},
+       '反撃': {'pelvis': 7.06, 'chest': 8.3, 'head': 11.02, 'elL': 3.71, 'haL': 4.51, 'elR': 6.37, 'haR': 6.77, 'knL': 3.73, 'ftL': 4.55, 'knR': 2.83, 'ftR': 3.16, 'grip': 5.43, 'tip': 3.02},
+       '切り替え技': {'pelvis': 4.56, 'chest': 5.72, 'head': 7.18, 'elL': 1.94, 'haL': 1.96, 'elR': 3.84, 'haR': 3.51, 'knL': 1.95, 'ftL': 2.06, 'knR': 1.88, 'ftR': 3.01, 'grip': 5.18, 'tip': 3.72}}
+for _r in REF.values(): _r.update({k: max(x[k] for x in REF.values()) for k in ('elL', 'haL', 'grip', 'tip')})  # 鉈と、鉈を取る右腕は、持ち替えという同じ出来事なので、3つの入口の最大
+# 連携で出す時の、始まりの跳びの上限：採用済みの連携（第一段→第二段 D、第二段→第三段 Z。早い・ふつう・遅い・とても遅い、敵の有無の8通り）を、同じ測り方で測った部位ごとの最大の比
+CHAIN = {'chest': 2.99, 'head': 3.18, 'elL': 1.93, 'haL': 1.62, 'elR': 1.85, 'haR': 1.94, 'knR': 1.11, 'grip': 1.79, 'tip': 2.5}
 BODY = {'monkey': (.1, 1.1, .42), 'boar': (.2, 1.2, .6)}
 def hits(r, sc):
     """ゲームの命中の時刻と、見える刃が、その敵が当たる直前に居た所に届いている時刻の差（命中の時刻に一番近いコマ）。敵は命中した瞬間に弾かれて動くので、直前の場所で比べる。届く＝ゲームの決まりと同じ（体の半径＋刃の太さ 0.32m、高さの余裕 0.45m）"""
@@ -153,7 +178,7 @@ def same(a, b):
 def reduce(n, sc, r):
     (mo, a0), (ma, a), (mb, b) = list(r.items()); o = {'old': measure(a['R'], ma), 'new': measure(b['R'], mb), 'game': same(a, b), 'gameNoise': same(a0, a)}
     for x in (a, b): x['base'] = [x['R'][0]['x'], x['R'][0]['z']] if 0 else sc['at'][:2] if not sc.get('move') else None
-    o['hit'] = hits(b, sc) if sc.get('foes') and b['base'] else None; return o
+    o['hit'] = hits(b, sc) if sc.get('foes') and b['base'] else None; o['hitOld'] = hits(a, sc) if sc.get('foes') and a['base'] else None; return o
 # 技の始まり 0.1秒までの、前の技から引き継いだ食い込み：採用済みの第一段・第二段を、単独で測った時の最大（m。tools/par-ki20r/mesh.py の「立ち止まりの第一段」と、同じ測り方の第二段）
 CARRY = {'loL_torso': .06, 'upL_torso': .06, 'upR_torso': .024, 'weapon_torso': .048, 'blade_arms': .024}
 def verdict(R):
@@ -166,11 +191,20 @@ def verdict(R):
         if b['slip'] > 20: put('B 足の滑り mm', b['slip'])
         if b['lift'] > 20: put('B 着いているはずの足が浮いている mm', b['lift'])
         if b['sole'][0] < min(-.02, a['sole'][0] if a else 0) or b['shin'][0] < min(-.005, a['shin'][0] if a else 0): put('L 足・すねが地面に埋まる m', b['sole'], b['shin'], '今の版', a and (a['sole'], a['shin']))
+        if b['slam'][0] > 7: put('B 着く直前の足の滑り込み m/秒', b['slam'])
         if b['ik'] > 6: put('C 着いている足の IK mm', b['ik'])
         if b['ikAir'] > 30: put('C 宙の足の IK mm', b['ikAir'])
-        run = '走り' in n or '止まり際' in n; lim = 2 if run else 1  # 走りから出す・走りへ移る時は、採用済みの第一段の値（出す時 4.3倍、移る時 1.76倍）（出す時より小さく、移る時と同じくらいの）2倍
-        if b['jumpIn'][3] > max(lim, (a['jumpIn'][3] if a else 0)*1.1): put('E 始まりの跳び cm', *b['jumpIn'], '今の版', a and a['jumpIn'])
-        if b['jumpOut'] and b['jumpOut'][3] > max(lim, 1.3 if '→第一段' in n or '→強' in n else 1, a['jumpOut'][3]*1.1 if a and a['jumpOut'] and ('回避' in n or '被弾' in n) else 0): put('E 終わりの跳び cm', *b['jumpOut'], '今の版', a and a['jumpOut'])
+        run = '走り' in n or '止まり際' in n; lim = 2 if run else 1; ref = next((REF[w] for w in REF if w+'→' in n and n.startswith('前｜')), CHAIN if b['id'] != 'NH0' or 'Z→' in n else {})  # 走りから出す・走りへ移る時は、採用済みの第一段の値（出す時 4.3倍、移る時 1.76倍）（出す時より小さく、移る時と同じくらいの）2倍
+        def over(J, K, lim, k2):  # 部位ごとに、上限と、今の版の同じ部位の値で比べる（独立審査の指摘：前は、部位をまたいだ一番大きい比どうしを比べていた）
+            return [(k, *v, '今の版', (K or {}).get(k)) for k, v in (J or {}).items() if v[2] > max(lim, (K or {}).get(k, (0, 0, 0))[2]*k2)]
+        if n.startswith('向き直し'): lim = 2  # 向きを変えて出す時：採用済みの連携は、同じ条件・同じ測り方で、比の最大が 1.4〜14.9（14条件中13条件が 3 以上）
+        x = [q for q in over(b['jumpIn'], a and a['jumpIn'], lim, 1.1) if q[3] > ref.get(q[0], 0)]
+        if x: put('E 始まりの跳び cm', *x)
+        x = over(b['jumpOut'], a and a['jumpOut'], max(lim, 1.3 if '→第一段' in n or '→強' in n else 1), 0)
+        # 回避・被弾は、押された・当たった瞬間に、その技の側の姿勢に1コマで変わる（前からの仕様）。行き先の姿勢が決まっているので、どの部位が離れているかは技ごとに違う。部位をまたいだ一番大きい比が、採用済みの第一段・D・Z からの最大（回避 10.17・被弾 3.02）か、今の版の最大の 1.1倍以下なら良い
+        cap = 10.17 if '→回避' in n else 3.02 if '→被弾' in n else 0
+        if cap: cap = max(cap, 1.1*max([v[2] for v in (a and a['jumpOut'] or {}).values()] or [0])); x = [q for q in x if q[3] > cap]  # 今の版の方が大きい時は、その 1.1倍まで
+        if x: put('E 終わりの跳び cm', *x)
         if b['hipKick'][0] > 7: put('E 腰が1コマで落ちる・跳ねる cm', *b['hipKick'], '腰を下げた最大', b['low'], '今の版', a and a['hipKick'])
         if b['hand'] > .2: put('F 鉈が右手から離れた m', b['hand'])
         if b['neck'] > 60.5: put('G 首', b['neck'])
@@ -181,6 +215,11 @@ def verdict(R):
         if whole and b['offEnd'] > .03 and '走り' not in n and '歩き' not in n: put('I 終わりの差 m', b['offEnd'])
         for h in o['hit'] or []:
             if abs(h[1]) < 30 and (h[4] is None or abs(h[4]) > .0401): put('H 刃と当たりの時刻の差 秒', h)
+        # 横の敵（±30°より外）：NH1 の見える刃は左から右、ゲームの当たりは右から左なので、正面から離れるほど時刻がずれる。今の版で刃が届いていた敵に届かない・0.06秒より大きくずれて今の版より悪い、を数える
+        was = {h[0]: h for h in o.get('hitOld') or []}
+        for h in o['hit'] or []:
+            w = was.get(h[0])
+            if abs(h[1]) >= 30 and w and w[4] is not None and (h[4] is None or abs(h[4]) > max(.0601, abs(w[4])+.0101)): put('H 横の敵の刃と当たりの時刻の差 秒', h, '今の版', w)
         slow = '20Hz' in n or '30Hz' in n or 'var' in n
         if whole and b['id'] == 'NH0' and not slow and '壁' not in n:
             if not b.get('up') or not b.get('fwd') or abs(b['up']-b['fwd']) > .05: put('NH0 上がり始めと進み始め', b.get('up'), b.get('fwd'))
@@ -194,7 +233,8 @@ def verdict(R):
             if not .15 <= b['tipTop'][0] <= .27: put('NH1 刃が速い時刻', b['tipTop'])
         if whole and b['id'] == 'NH2' and not slow:
             h = b['half']
-            if b['turn'] > 400 or b['turn'] < 330: put('NH2 回った角度', b['turn'])
+            more = max(0, int(n.split('・')[1][:-1])) if n.startswith('向き直し') else 0  # 左へ向き直して出した分は、1回転に足す（体は前の向きから回り始める）
+            if b['turn'] > 400+more or b['turn'] < 330: put('NH2 回った角度', b['turn'])
             if None in h.values() or not h['pelvis'] < h['chest'] < h['nata']: put('NH2 回る順', h)
             if b['oneFoot'] >= 360: put('NH2 片足で回り切った', b['oneFoot'])
             if b['support'] < 3: put('NH2 支える足の切り替え', b['support'])
