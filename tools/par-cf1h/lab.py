@@ -8,7 +8,10 @@ HEAVY = (HERE/'heavy.js').read_text(encoding='utf-8'); TABLE = (HERE/'table.js')
 MC = (ROOT/'tools/qa/mesh-check.js').read_text(encoding='utf-8')+"\n;{ const f=window.__meshCheck; window.__mcGet=()=>{ const a=P.atk, h=window.__cf1h?.state(); if(!(a&&/^NH/.test(a.id))&&!h) return null; const o=f(), r={}; for(const k in o) if(o[k]&&typeof o[k]==='object'&&o[k].d>0) r[k]=o[k].d; return r; }; }"
 def parts(heavy=HEAVY, table=TABLE, step=K.STEP, mesh=False): return step+'\n;'+(MC+'\n;' if mesh else '')+heavy+'\n;__cf1h.set(false,'+table+');0'
 P0 = K.pose
-def pose(): return P0().replace('R.push({...foot(),', 'R.push({...foot(),gy:+gy.toFixed(4),h:window.__cf1h?.state()||null,nv:N.length,mc:window.__mcGet?.()??null,')
+SOLE = """  // 靴・すね（膝を含む）の、地面からの一番低い所（描いた面の点から測る）
+  const soleOf=(()=>{ let S=null; const v=new THREE.Vector3(); return ()=>{ const sk=pm.skin; if(!S||S.sk!==sk){ const g=sk.geometry.attributes, I=g.skinIndex.array, W=g.skinWeight.array, n=g.position.count; S={sk,f:[[],[],[],[]]}; const B={11:0,14:1,10:2,13:3}; for(let i=0;i<n;i++){ let b=0,w=-1; for(let k=0;k<4;k++) if(W[i*4+k]>w){ w=W[i*4+k]; b=I[i*4+k]; } if(b in B) S.f[B[b]].push(i); } } return S.f.map(L=>{ let m=9; for(const i of L){ v.fromBufferAttribute(sk.geometry.attributes.position,i); sk.boneTransform(i,v); v.applyMatrix4(sk.matrixWorld); m=Math.min(m,v.y-groundH(v.x,v.z)); } return +m.toFixed(3); }); }; })();
+"""
+def pose(): return P0().replace('  let home=null; const DEG=Math.PI/180;', SOLE+'  let home=null; const DEG=Math.PI/180;').replace('R.push({...foot(),', "R.push({...foot(),gy:+gy.toFixed(4),so:/^NH/.test(P.atk?.id||'')||window.__cf1h?.state()?soleOf():null,h:window.__cf1h?.state()||null,nv:N.length,mc:window.__mcGet?.()??null,")
 K.pose = pose
 SET = lambda m: f"__ki20.set('{'B' if m.endswith('+') else 'off'}');__cf1h.set({'true' if m.startswith('new') else 'false'});0"
 async def run(jobs, modes, par=3, js=None, reduce=None, each=None):

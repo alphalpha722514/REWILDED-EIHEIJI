@@ -14,8 +14,10 @@ def pose():
     r("key(sc.move,false); sc.stopAt=null;", "for(const c of mv) key(c,false); sc.stopAt=null;")
     r("if(sc.move) key(sc.move,false); if(sc.walk)", "if(sc.move) for(const c of ['w','a','s','d']) key(c,false); if(sc.walk)")
     r("R.push({f:t,", "R.push({...foot(),f:t,")
-    r("  let home=null; const DEG=Math.PI/180;", """  // 足：つま先の目標（世界）・地面からの高さ・描かれたつま先との差（IK の残り）・腰を押し戻した量・直した量
-  function foot(){ const s=pm.par93; if(!s||s.feet.length!==2) return {ft:null}; return {ft:s.feet.map((f,i)=>{ const b=pm.legs[i].userData.shin.children[0], v=b.localToWorld(V(0,-.075,.14)); return [+f.toe.x.toFixed(5),+f.toe.z.toFixed(5),+(f.toe.y-groundH(f.toe.x,f.toe.z)-.016).toFixed(5),+v.distanceTo(f.toe).toFixed(5),+(angDiff(P.facing,f.yaw)*180/Math.PI).toFixed(1),+v.x.toFixed(5),+v.z.toFixed(5),+(v.y-groundH(v.x,v.z)).toFixed(5)]; }),cs:+(s.cutShiftZ||0).toFixed(4),rf:!!s.run?.feet,ph:s.run?.feet?+s.run.phase.toFixed(4):null,ki:s.b97?.kiInfo||null}; }
+    r("  let home=null; const DEG=Math.PI/180;", """  // 足の目標（つま先・向き・かかとの上げ）から決まる足首の位置。本編の nataLegIK と同じ（坂の前後・左右の傾きも）
+  const ankleOf=f=>{ const c=pm.root.scale.y, h=.20*c, p=Math.atan2(groundH(f.toe.x-h*Math.sin(f.yaw),f.toe.z-h*Math.cos(f.yaw))-groundH(f.toe.x,f.toe.z),h)+(f.roll||0), dx=.09*Math.cos(f.yaw), dz=-.09*Math.sin(f.yaw), k=Math.atan2((groundH(f.toe.x+dx,f.toe.z+dz)-groundH(f.toe.x-dx,f.toe.z-dz))*Math.cos(p),.18), q=new THREE.Quaternion().setFromAxisAngle(V(0,1,0),f.yaw).multiply(new THREE.Quaternion().setFromAxisAngle(V(1,0,0),p)).multiply(new THREE.Quaternion().setFromAxisAngle(V(0,0,1),k)); return V(0,-.075,.14).multiplyScalar(c).applyQuaternion(q).negate().add(f.toe); };
+  // 足：つま先の目標（世界）・地面からの高さ・描かれたつま先との差（IK の残り。足首を回して戻している間の足は、つま先ではなく足首の位置で見る）・腰を押し戻した量・直した量
+  function foot(){ const s=pm.par93; if(!s||s.feet.length!==2) return {ft:null}; return {ft:s.feet.map((f,i)=>{ const b=pm.legs[i].userData.shin.children[0], v=b.localToWorld(V(0,-.075,.14)); return [+f.toe.x.toFixed(5),+f.toe.z.toFixed(5),+(f.toe.y-groundH(f.toe.x,f.toe.z)-.016).toFixed(5),+((s.kiOver&&s.kiOver.a===P.atk&&s.kiOver[i]===true)?b.getWorldPosition(V()).distanceTo(ankleOf(f)):v.distanceTo(f.toe)).toFixed(5),+(angDiff(P.facing,f.yaw)*180/Math.PI).toFixed(1),+v.x.toFixed(5),+v.z.toFixed(5),+(v.y-groundH(v.x,v.z)).toFixed(5)]; }),cs:+(s.cutShiftZ||0).toFixed(4),rf:!!s.run?.feet,ph:s.run?.feet?+s.run.phase.toFixed(4):null,rw:s.run?+s.run.w.toFixed(3):null,ki:s.b97?.kiInfo||null}; }
   let home=null; const DEG=Math.PI/180;""")
     return s
 
@@ -28,6 +30,8 @@ async def open_page(b, step=STEP):
         await p.wait_for_timeout(700)
     return ctx, p, spots
 
+# 条件ごとに、前の条件の名残（キー・速さ・技・走りの位相・カメラ）を消す。消さないと、流す順番で行の値が変わる（独立審査で見つかった）
+RESET = "{ for(const k of [...keys]) keys.delete(k); if(P.atk) endAttack(P.atk); Object.assign(P,{atk:null,dodge:null,stagger:0,buffer:null,lastMv:null,lastMvEnd:-9,swT:0,ctrT:0,lvx48:0,lvz48:0,walk:0,st:P.maxSt||100,hp:P.maxHp,kx:0,kz:0}); S.hitstop=0; if(pm.par93){ parLeave(pm.par93); pm.par93=null; } if(pm.anatomy48?.w) pm.anatomy48.w={}; } 0"
 async def run(jobs, modes, par=4, step=STEP, reduce=None):
     """jobs＝{名前: 条件}。返す物＝{名前: {mode: 記録}}（reduce を渡すと、条件ごとに縮めた物）"""
     from playwright.async_api import async_playwright
@@ -42,7 +46,7 @@ async def run(jobs, modes, par=4, step=STEP, reduce=None):
                 if at is not None: sc['at'] = [at[0], at[1], (at[2] if len(at) > 2 and at[2] is not None else 0) + math.radians(sc.pop('dir', 0))]
                 else: sc.pop('dir', None)
                 r = {}
-                for m in modes: await ev(p, f"__ki20.set('{'off' if m.startswith('off') else m}');0"); r[m] = json.loads(await ev(p, f'JSON.stringify(__pose.go({json.dumps(sc)}))'))
+                for m in modes: await ev(p, RESET); await ev(p, f"__ki20.set('{'off' if m.startswith('off') else m}');0"); r[m] = json.loads(await ev(p, f'JSON.stringify(__pose.go({json.dumps(sc)}))'))
                 out[n] = reduce(n, sc, r) if reduce else r
             errs.extend(p.errs); await ctx.close()
         await asyncio.gather(*[one(k) for k in range(par)]); await b.close()

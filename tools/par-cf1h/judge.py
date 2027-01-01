@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """CF-1-H の合否（条件と合否：docs/par/cf1h.md §1）。今の版（old）と作り直した版（new）を、同じ入力で流して、条件ごとに数える。
-使い方：python3 -B tools/par-cf1h/judge.py 出力.json 組[,組…] [--ki=1＝両方に KI-20R を入れる] [--mesh=1＝食い込みも測る] [--n=3] [--show=20]　組：始まり 受付 更新 向き 場所 敵 次"""
+使い方：python3 -B tools/par-cf1h/judge.py 出力.json 組[,組…] [--ki=1＝両方に KI-20R を入れる] [--mesh=1＝食い込みも測る] [--hz=120＝全部をこの更新で] [--n=3] [--show=20]　組：始まり 受付 更新 向き 場所 敵 次"""
 import asyncio, json, math, sys, time
 from pathlib import Path
 sys.dont_write_bytecode = True; sys.path.insert(0, str(Path(__file__).resolve().parent)); import lab as L
@@ -74,18 +74,19 @@ def measure(R, mode):
     # 首：始まりの 0.1秒は、前の技の首の向きから移る間なので除く
     nk = [(wrap(yaw(r['B']['head'][3:7])-yaw(r['B']['chest'][3:7]))) for r in R[i0:iT]]; o['neck'] = round(max([abs(v) for v, r in zip(nk, R[i0:iT]) if r['id'] is None or r['t'] > .1] or [0]), 1); o['neck0'] = round(abs(nk[0]), 1); o['ankle'] = round(max((ang(R[i]['B'][k][3:7], R[i-1]['B'][k][3:7])*min(1, (1/60)/max(1e-4, R[i]['f']-R[i-1]['f'])) for i in range(i0+1, iT) for k in ('ftL', 'ftR')), default=0), 1)
     if new:
-        slip = ik = air = 0; back = 0; low = 0
+        slip = ik = air = 0; back = 0; low = lift = 0
         for i in range(i0, iT):
             r, h = R[i], R[i]['h']
             if not h or not r['ft']: o['noState'] = o.get('noState', 0)+1; continue
             low = max(low, h['low'])
             for j in (0, 1):
                 f = r['ft'][j]
-                if h['on'][j]: ik = max(ik, f[3]); back += abs(wrap(f[4]-yaw(r['B']['pelvis'][3:7]))) > 95
+                if h['on'][j]: ik = max(ik, f[3]); lift = max(lift, r['so'][j] if r.get('so') else f[2]); back += abs(wrap(f[4]-yaw(r['B']['pelvis'][3:7]))) > 95
                 else: air = max(air, f[3])
                 p = R[i-1]
                 if i > i0 and p['h'] and p['ft'] and h['on'][j] and p['h']['on'][j] and p['h']['k'][j] == h['k'][j]: slip = max(slip, math.dist(f[5:7], p['ft'][j][5:7]))
-        o.update(slip=round(slip*1000, 1), ik=round(ik*1000, 1), ikAir=round(air*1000, 1), back=back, low=round(low*100, 1))
+        o.update(slip=round(slip*1000, 1), ik=round(ik*1000, 1), ikAir=round(air*1000, 1), back=back, lift=round(lift*1000, 1), low=round(low*100, 1))
+    so = [(min(r['so'][:2]), min(r['so'][2:]), r['t']) for r in R[i0:iT] if r.get('so')]; o['sole'] = min(((a, t) for a, _, t in so), default=(0, 0), key=lambda q: q[0]); o['shin'] = min(((b, t) for _, b, t in so), default=(0, 0), key=lambda q: q[0])
     az = [deg(math.atan2(w['tip'][0]-w['grip'][0], w['tip'][2]-w['grip'][2])-f0) for w in W[i0:iT]]; tip = [(R[i]['t'] if R[i]['id'] == id_ else 9, math.dist(tuple(a-b for a, b in zip(W[i]['tip'], (R[i]['x'], 0, R[i]['z']))), tuple(a-b for a, b in zip(W[i-1]['tip'], (R[i-1]['x'], 0, R[i-1]['z']))))/max(1e-4, R[i]['f']-R[i-1]['f'])) for i in range(i0+1, i1) if R[i]['t'] > .1 and not R[i]['hs'] > 0 and not R[i-1]['hs'] > 0]
     o['tipTop'] = [round(x, 3) for x in max(tip, key=lambda q: q[1])] if tip else None
     if new and len(hip) > 6:
@@ -123,7 +124,7 @@ def measure(R, mode):
     return o
 BODY = {'monkey': (.1, 1.1, .42), 'boar': (.2, 1.2, .6)}
 def hits(r, sc):
-    """ゲームの命中の時刻と、見える刃が、その敵が当たる直前に居た所へ届く時刻の差。敵は命中した瞬間に弾かれて動くので、直前の場所で比べる。届く＝ゲームの決まりと同じ（体の半径＋刃の太さ 0.32m、高さの余裕 0.45m）"""
+    """ゲームの命中の時刻と、見える刃が、その敵が当たる直前に居た所に届いている時刻の差（命中の時刻に一番近いコマ）。敵は命中した瞬間に弾かれて動くので、直前の場所で比べる。届く＝ゲームの決まりと同じ（体の半径＋刃の太さ 0.32m、高さの余裕 0.45m）"""
     out = []
     for t, id_, at, pid, dmg in r['H']:
         if not id_ or not id_.startswith('NH') or pid < 0: continue
@@ -132,7 +133,7 @@ def hits(r, sc):
         ex, ez = pre[-1]['E'][pid][0]+r['base'][0], pre[-1]['E'][pid][1]+r['base'][1]; best = None; x = pre[-1]; az = wrap(deg(math.atan2(ex-x['x'], ez-x['z'])-x['fa']))
         for x in R:
             w = world(x); a, b = w['grip'], w['tip']; dx, dz = b[0]-a[0], b[2]-a[2]; u = max(0, min(1, ((ex-a[0])*dx+(ez-a[2])*dz)/max(1e-9, dx*dx+dz*dz))); d = math.hypot(a[0]+dx*u-ex, a[2]+dz*u-ez); y = a[1]+(b[1]-a[1])*u-x.get('gy', 0)
-            if d < rad+.32 and lo-.45 < y < hi+.45 and x['t'] >= {'NH0': .36, 'NH1': .16, 'NH2': .18}[id_]-.06: best = x['t']; break
+            if d < rad+.32 and lo-.45 < y < hi+.45 and x['t'] >= {'NH0': .36, 'NH1': .16, 'NH2': .18}[id_]-.06 and (best is None or abs(x['t']-at) < abs(best-at)): best = x['t']
         out.append([pid, round(az), at, best, None if best is None else round(best-at, 3)])
     return out
 KEY = ('gt', 'x', 'z', 'fa', 'hp', 'st', 'hs', 't')
@@ -153,6 +154,8 @@ def reduce(n, sc, r):
     (mo, a0), (ma, a), (mb, b) = list(r.items()); o = {'old': measure(a['R'], ma), 'new': measure(b['R'], mb), 'game': same(a, b), 'gameNoise': same(a0, a)}
     for x in (a, b): x['base'] = [x['R'][0]['x'], x['R'][0]['z']] if 0 else sc['at'][:2] if not sc.get('move') else None
     o['hit'] = hits(b, sc) if sc.get('foes') and b['base'] else None; return o
+# 技の始まり 0.1秒までの、前の技から引き継いだ食い込み：採用済みの第一段・第二段を、単独で測った時の最大（m。tools/par-ki20r/mesh.py の「立ち止まりの第一段」と、同じ測り方の第二段）
+CARRY = {'loL_torso': .06, 'upL_torso': .06, 'upR_torso': .024, 'weapon_torso': .048, 'blade_arms': .024}
 def verdict(R):
     bad = []
     for n, o in R.items():
@@ -161,6 +164,8 @@ def verdict(R):
         if not b: put('強攻撃が出ていない') if a else None; continue
         if b['vanish'] or b['nan'] or b.get('noState'): put('J 消える・例外', b['vanish'], b['nan'], b.get('noState'))
         if b['slip'] > 20: put('B 足の滑り mm', b['slip'])
+        if b['lift'] > 20: put('B 着いているはずの足が浮いている mm', b['lift'])
+        if b['sole'][0] < min(-.02, a['sole'][0] if a else 0) or b['shin'][0] < min(-.005, a['shin'][0] if a else 0): put('L 足・すねが地面に埋まる m', b['sole'], b['shin'], '今の版', a and (a['sole'], a['shin']))
         if b['ik'] > 6: put('C 着いている足の IK mm', b['ik'])
         if b['ikAir'] > 30: put('C 宙の足の IK mm', b['ikAir'])
         run = '走り' in n or '止まり際' in n; lim = 2 if run else 1  # 走りから出す・走りへ移る時は、採用済みの第一段の値（出す時 4.3倍、移る時 1.76倍）（出す時より小さく、移る時と同じくらいの）2倍
@@ -196,12 +201,14 @@ def verdict(R):
         if b['id'] == 'NH2' and b.get('float'): put('NH2 両足が宙', b['float'])
         for k, v in (b.get('mesh') or {}).items():
             w = (a or {}).get('mesh', {}).get(k, (0, 0))
-            if v[0] > max(.012, w[0])+1e-6: put('D 食い込み', k, v, '今の版', w)
+            if v[0] > max(.012, w[0], CARRY.get(k, 0) if v[1] is not None and v[1] < .1 else 0)+1e-6: put('D 食い込み', k, v, '今の版', w)
     return bad
 async def main():
     J = {f'{g}｜{k}': v for g in A[1].split(',') for k, v in G[g].items()}; t = time.time(); ki = '+' if O['ki'] == '1' else ''
     if 'only' in O: J = {k: v for k, v in J.items() if any(w in k for w in O['only'].split(','))}
     if 'every' in O: J = {k: v for i, (k, v) in enumerate(J.items()) if i % int(O['every']) == int(O.get('from', 0))}
+    if 'hz' in O:
+        for v in J.values(): h = int(O['hz']); v['lead'] = round(v.get('lead', 40)*h/v.get('hz', 60)); v['hz'] = h
     R, e = await L.run(J, ['old0'+ki, 'old'+ki, 'new'+ki], par=int(O.get('n', 3)), js=L.parts(mesh='mesh' in O), reduce=reduce); bad = verdict(R); Path(A[0]).write_text(json.dumps({'ki': O['ki'], '例外': e, '結果': R, '不合格': bad}, ensure_ascii=False))
     for g in A[1].split(','): v = [k for k in R if k.startswith(g+'｜')]; print(g, len(v), '条件　不合格の条件', len({b[0] for b in bad if b[0] in v}))
     print('不合格', len(bad), '例外', e[:3], '秒', round(time.time()-t)); kinds = {}
