@@ -11,14 +11,14 @@ LIVE = {f'動く敵｜{n}・{w}': {'foes': f, 'awake': True, 'press': p, 'secs':
         for w, p, x in (('連打と強', [[.1+.27*i, 'H' if i % 4 == 3 else 'L'] for i in range(18)], {}), ('回避をはさむ', [[.2+.45*i, ['L', 'L', 'D', 'H'][i % 4]] for i in range(12)], {}), ('走りながら', [[.3+.5*i, ['L', 'H'][i % 2]] for i in range(10)], {'move': 'w', 'lead': 20}))}
 ALL = {**K.ALL, **K.PLAIN, **LIVE}; MODES = ('old', 'auto', 'off')
 TICK = "(()=>{ const a0=animatePlayer; let n=0; window.__tk=0; animatePlayer=(...a)=>{ if(window.__tickIn&&++n%12===0){ __mu2b.tick(); __tk++; } return a0(...a); }; })();0"
-# 当てた回数で上がる熟練度（50回でスタミナ-2）・経験値・満腹・時刻は、試験を流した回数で変わるので、毎回そろえる（基準版と今回の版では、流す回数が違う）
-GROW = ';{ for(const k in prog.mastery) prog.mastery[k]=0; prog.exp=0; prog.level=1; P.full=100; P.buffT=P.vegT=P.porridgeT=0; prog.f10.tod=360; } 0'
+# 当てた回数で上がる熟練度（30回でスタミナ-2）・経験値・満腹・時刻・持ち物と食べ物の傷みは、試験を流した回数で変わるので、毎回そろえる（基準版と今回の版では、流す回数が違う）
+GROW = ';{ for(const k in prog.mastery) prog.mastery[k]=0; prog.exp=0; prog.level=1; P.full=100; P.buffT=P.vegT=P.porridgeT=0; prog.f10.tod=360; if(!window.__keep) window.__keep=JSON.stringify([inv,prog.f7]); const k=JSON.parse(window.__keep); Object.assign(inv,k[0]); Object.assign(prog.f7,k[1]); } 0'
 def pose():
     s = L.K.pose(); a = "setState(e,'stun'); e.stunT=1e6;"; assert s.count(a) == 1; return s.replace(a, "if(!sc.awake){ setState(e,'stun'); e.stunT=1e6; } else { setState(e,'chase'); e.cd=.3+i*.2; }")
 def diff(a, b):
     m = C.same(a, b)
     if m: return m
-    if a['after'] != b['after']: return f"流した後の値（熟練度・経験値・満腹・時刻・持ち物など） {a['after']} / {b['after']}"[:400]
+    if a['after'] != b['after']: return '流した後の値 '+str([(i, {k: (u.get(k), v.get(k)) for k in {**u, **v} if u.get(k) != v.get(k)} if isinstance(u, dict) else (u, v)) for i, (u, v) in enumerate(zip(json.loads(a['after']), json.loads(b['after']))) if u != v])[:400]
     d = (0, '', None)
     for x, y in zip(a['R'], b['R']):
         if set(x['B']) != set(y['B']): return '骨の名前'

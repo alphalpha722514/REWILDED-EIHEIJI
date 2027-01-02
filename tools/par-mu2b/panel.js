@@ -49,9 +49,9 @@
   box.append(el('div',{className:'now',innerHTML:'始めは「今のゲームの曲」。<b>「新しい曲」を押すと、場面で曲が替わる</b>（探索・田園・川・山・危険・戦い・復興した町・夜）。動き・攻撃・敵・効果音・環境音は、どれを選んでも同じ。iPhone は、消音モードだと、効果音も曲も鳴らない。'}));
   const top=card.querySelector('h2'); top.after(box);
   // 試す場所：本編の空いた所を探す処理（stfSpot）で、立てる所へ置く。敵・進行は変えない
-  const PLACE={town:['復興した拠点',6371.5,784],normal:['町なかの道',6413,683],field:['田園',6446,803],river:['九頭竜川の岸',6530,512],mountain:['山林',5847,1303],danger:['サルの見張り場の手前',6962,1062]};
+  const PLACE={town:['復興した拠点',6370.5,774,Math.PI],normal:['町なかの道',6413,683,0],field:['田園',5746,808,0],river:['九頭竜川の岸',6530,512,Math.PI],mountain:['山林',5807,1224,Math.PI/2],danger:['サルの見張り場の手前',6962,1062,Math.PI]}; // 名前・場所・向き（その場所の景色が見える向き）
   const shutPause=()=>{ if(S.mode==='paused') $('btnResume').click(); };
-  async function place(k){ const [n,x,z]=PLACE[k]; if(REG.cur!=='kamishihi'&&!(await regionTravel('kamishihi',null,{force:true}))) return false; for(const e of enemies.slice()) if(e.mode==='duel'&&!e.removed) removeEnemy(e); const s=stfSpot(x,z); P.x=P._px=s.x; P.z=P._pz=s.z; P.lvx48=P.lvz48=0; P.atk=P.buffer=P.lastMv=null; if(k==='danger') P.facing=Math.atan2(6962-s.x,1029-s.z); setCam(P.facing); p3aSzFollow(); return true; }
+  async function place(k){ const [,x,z,f]=PLACE[k]; if(REG.cur!=='kamishihi'&&!(await regionTravel('kamishihi',null,{force:true}))) return false; for(const e of enemies.slice()) if(e.mode==='duel'&&!e.removed) removeEnemy(e); const s=stfSpot(x,z); P.x=P._px=s.x; P.z=P._pz=s.z; P.lvx48=P.lvz48=0; P.atk=P.buffer=P.lastMv=null; P.facing=f; setCam(f); p3aSzFollow(); return true; }
   async function move(k){ if(REG.busy||P3A.busy||P.dead||S.mode!=='paused'){ toast('今は移れない',true); return; } if(P3A.inside||TRUCK.drive){ toast('建物の外に出て、軽トラから降りてから押す',true); return; } shutPause(); if(await place(k)) toast(PLACE[k][0]+'へ移った'); }
   for(const k in PLACE) btn(pl,'mu2bp_'+k,PLACE[k][0],()=>{ move(k).catch(e=>{ console.warn('MU-2B',e); toast('移れなかった',true); }); });
   for(const [i,t] of [[0,'昼にする'],[2,'夜にする']]) btn(tm,'mu2bt_'+i,t,()=>{ if(f10Story()){ toast('今は時刻を変えられない',true); return; } shopPreviewClock(SHOP_PREVIEW_TIMES[i]); shopPreviewRefresh(); show(); },()=>S.mode!=='title'&&prog.f10&&f10Phase()===['day','','night'][i]);
