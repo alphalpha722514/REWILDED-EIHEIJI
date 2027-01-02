@@ -23,5 +23,6 @@ OLD, NEW, T0, T1 = 'eiheiji_parCF1HS_', 'eiheiji_parMU2B_', '跳躍の強攻撃�
 i = s.index('<script>/* CF-1-H の版のセーブがあれば'); j = s.index('</script>\n', i)+10; was = s[i:j]
 COPY = f"<script>/* CF-1-H-S の版のセーブがあれば、はじめの1回だけ写す（元は読むだけ） */(()=>{{ try{{ const a='{OLD}', b='{NEW}', L=localStorage; if(L.getItem(b+'save')||L.getItem(b+'from')||!L.getItem(a+'save')) return; for(const k of Object.keys(L)) if(k.startsWith(a)) L.setItem(b+k.slice(a.length),L.getItem(k)); L.setItem(b+'from','cf1hs'); }}catch(e){{}} }})();</script>\n"
 s = s[:i]+COPY+s[j:]
-back = s.replace(COPY, was, 1).replace(ADD, '', 1).replace(T1, T0).replace(NEW, OLD); assert back == src, '足した所のほかが変わっている'
+LET = (f'"{NEW}equipQuality"]);', f'"{NEW}equipQuality","{NEW}music"]);'); assert s.count(LET[0]) == 1; s = s.replace(*LET)  # この版に書ける保存の名前の一覧に、曲の選択だけを足す
+back = s.replace(LET[1], LET[0], 1).replace(COPY, was, 1).replace(ADD, '', 1).replace(T1, T0).replace(NEW, OLD); assert back == src, '足した所のほかが変わっている'
 out = Path(sys.argv[1]); out.parent.mkdir(parents=True, exist_ok=True); out.write_text(s, encoding='utf-8'); print(out, len(s), 'キー', n, '所', sha(out.read_bytes())[:20], '足した字', len(ADD))

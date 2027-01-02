@@ -9,7 +9,7 @@ import importlib.util; _s = importlib.util.spec_from_file_location('mu2a_tracks'
 NEW = {'A4R': [0, 30.4, 51.8, 65.0], 'B3': [0, 14.3, 28.6, 65.3], 'Rr': [0, 11.7, 25.4, 52.3], 'C4r': [0, 17.2, 32.2, 54.9], 'F3': [0, 13.7, 32.9, 56.5], 'N': [0, 12.9, 29.7, 49.2, 67.0]}
 AUTO = ['A4R', 'B3', 'Rr', 'C4r', 'D2', 'E', 'F3', 'N']; HAND = ['F2r', 'C2c', 'A3', 'G']; OLDER = ['A4', 'B2c', 'C3', 'F2']
 # ゲームの中での大きさ（dB）。曲を -24.6 LUFS にそろえる db に足す。この後に本編の曲の音量 0.4（-8.0dB）が掛かる。数は実測から（docs/par/mu2b.md §6）
-MIX = {'*': -12.0}
+MIX = {'*': -12.0, 'Rr': -10.0, 'F3': -11.0, 'B3': -11.0}
 def tracks(man=None):
     M = json.loads((man or H/'manifest.json').read_text(encoding='utf-8'))['tracks']; out = {}
     for k in AUTO+HAND+OLDER:
