@@ -1,0 +1,780 @@
+{
+  "schema": "rewilded-mu2b-handoff-v2",
+  "date": "2027-01-01",
+  "status": "track palette approved; game implementation gated; repaired audio not individually auditioned",
+  "auto_tracks": [
+    "A4R",
+    "B3",
+    "Rr",
+    "C4r",
+    "D2",
+    "E",
+    "F3",
+    "N"
+  ],
+  "manual_alternates": [
+    "F2r",
+    "C2c",
+    "A3",
+    "G"
+  ],
+  "archival_manual_originals": [
+    "A4",
+    "B2c",
+    "C3",
+    "F2"
+  ],
+  "notes": [
+    "Rr/C4r ONLY in AUTO; do not substitute previous R/C4. originals unchanged outside package.",
+    "A4R first offset 0, loop start 4 to 84; B3/Rr/C4r/F3 first 0, loop 3 to 84; N first 0 loop 3 to 82.2. F2r inherits verified F2 profile.",
+    "Comparison target -24.6 LUFS, not final game mix. Existing game music much quieter; judge with SE and actual mix.",
+    "User approved MU-2A-R 7/7, asked no further individual confirmation after narrow noise repairs."
+  ],
+  "tracks": {
+    "A4R": {
+      "title": "山の記憶（末尾改訂）",
+      "wav": "MU2AR_A4R_Yama_no_Kioku.wav",
+      "loop_start": 4,
+      "loop_end": 84.0,
+      "loop_candidate_only": true,
+      "min_0.5s_rms_dbfs": -49.03,
+      "max_0.5s_rms_dbfs": -15.9,
+      "quiet_below_minus45_longest_seconds": 1.0,
+      "head_1s_rms": -20.09,
+      "tail_1s_rms": -17.66,
+      "seam_sample_delta_fs": 0.00191748,
+      "wav_metrics": {
+        "lufs": -24.1,
+        "lra": 16.0,
+        "peak": -6.2
+      },
+      "mp3_metrics": {
+        "lufs": -24.1,
+        "lra": 16.0,
+        "peak": -6.2
+      },
+      "mp3": "MU2AR_A4R_Yama_no_Kioku.mp3",
+      "wav_sha256": "a02c3f9d41fadec9b10872bac8b0998f59eeb7e37878574d6e9ae52b52ee0447",
+      "mp3_sha256": "f1ab51f9c7ba9289d7ef77912ec180930207d32510fb3a87839e18dfe32bb37c",
+      "wav_bytes": 24192102,
+      "mp3_bytes": 1664684,
+      "recommended_audition_gain_db": -0.5,
+      "loop_status": "試作の波形処理済み、再生実装・聴感未検収",
+      "loop_3_boundary_delta_fs": [
+        0.0019174814224243164,
+        0.0019174814224243164,
+        0.0019174814224243164
+      ],
+      "loop_3_simulated_seconds": 240.0,
+      "loop_adjacent_max_delta_fs": 0.012650609016418457,
+      "loop_3_note": "同一PCM境界の3周期のオフライン構成検査。Web Audioや実機で3周を実際に再生した意味ではない。",
+      "mp3_decoded_seconds": 84.0,
+      "mp3_loop_boundary_delta_fs": 0.009063720703125,
+      "bit_identical_prefix_seconds": 70,
+      "ending_gain_max_db": 5,
+      "crossfade_seconds": 4,
+      "previous_final_1s_rms_dbfs": -43.49801260624087,
+      "asset": "assets/MU2AR_A4R_Yama_no_Kioku.mp3",
+      "id": "A4R",
+      "user_verdict": "iPhone音源単体合格（2027-01-01）",
+      "role": "default_exploration_and_title"
+    },
+    "B3": {
+      "title": "田の風",
+      "source": "music-84s-c07380624b4b.wav",
+      "source_sha256": "0837d654d48bf187259d531b6a814aa647f95a029295254a68d441a18d498926",
+      "raw_metrics": {
+        "lufs": -28.1,
+        "lra": 19.2,
+        "peak": -13.6
+      },
+      "initial_trim_seconds": 0,
+      "loop_start": 3.0,
+      "loop_end": 84.0,
+      "gain_db": 6.3,
+      "dynamic_treatment": "smooth limited gain B3 only",
+      "wav": "MU2AR_B3_Ta_no_Kaze.wav",
+      "min_0.5s_rms_dbfs": -49.41,
+      "max_0.5s_rms_dbfs": -17.58,
+      "quiet_below_minus45_longest_seconds": 0.5,
+      "head_1s_rms": -31.5,
+      "tail_1s_rms": -39.77,
+      "seam_sample_delta_fs": 0.00021613,
+      "wav_metrics": {
+        "lufs": -24.6,
+        "lra": 13.7,
+        "peak": -9.9
+      },
+      "mp3_metrics": {
+        "lufs": -24.6,
+        "lra": 13.7,
+        "peak": -9.9
+      },
+      "mp3": "MU2AR_B3_Ta_no_Kaze.mp3",
+      "wav_sha256": "141a67bbaf26b7e47d34805e81ffea2c59aff09c8546890a0ac979a59c62287d",
+      "mp3_sha256": "25efabd97bf53a3d54e3351d846362c6e78a7522b45300f19939313cf6610036",
+      "wav_bytes": 24192102,
+      "mp3_bytes": 1544012,
+      "recommended_audition_gain_db": 0.0,
+      "loop_status": "試作の波形処理済み、再生実装・聴感未検収",
+      "loop_3_boundary_delta_fs": [
+        0.0002161264419555664,
+        0.0002161264419555664,
+        0.0002161264419555664
+      ],
+      "loop_3_simulated_seconds": 243.0,
+      "loop_adjacent_max_delta_fs": 0.007828235626220703,
+      "loop_3_note": "同一PCM境界の3周期のオフライン構成検査。Web Audioや実機で3周を実際に再生した意味ではない。",
+      "mp3_decoded_seconds": 84.0,
+      "mp3_loop_boundary_delta_fs": 0.00128173828125,
+      "asset": "assets/MU2AR_B3_Ta_no_Kaze.mp3",
+      "id": "B3",
+      "user_verdict": "iPhone音源単体合格（2027-01-01）",
+      "role": "field"
+    },
+    "Rr": {
+      "title": "大河の呼吸",
+      "source": "music-84s-26502ea1cffc.wav",
+      "source_sha256": "c17ffb797716090e4fab35118ac34fa2169d1dd5199a6f5d9c290985ec1ba9f3",
+      "raw_metrics": {
+        "lufs": -31.3,
+        "lra": 7.3,
+        "peak": -13.7
+      },
+      "initial_trim_seconds": 0,
+      "loop_start": 3,
+      "loop_end": 84,
+      "gain_db": 6.7,
+      "dynamic_treatment": "uniform gain only",
+      "wav": "MU2AR_Rr_Taiga_no_Kokyu.wav",
+      "wav_metrics": {
+        "lufs": -24.6,
+        "lra": 7.3,
+        "peak": -7.0
+      },
+      "mp3_metrics": {
+        "lufs": -24.6,
+        "lra": 7.3,
+        "peak": -6.9
+      },
+      "mp3": "MU2AR_Rr_Taiga_no_Kokyu.mp3",
+      "wav_sha256": "4432911fef14ce76fe782d1cf467e0fac8582966357569bcae6fafbc99dcb9a3",
+      "mp3_sha256": "cde59db3e4fcd48466a80cdaefd9892798fcf02b91c4673ad7e2a1e84f09cfc7",
+      "wav_bytes": 24192102,
+      "mp3_bytes": 1554764,
+      "recommended_audition_gain_db": 0.0,
+      "loop_status": "修復WAVで境界計測、再生実装・修復後の聴感未検収",
+      "mp3_decoded_seconds": 84.0,
+      "previous_candidate_id": "R",
+      "repair": {
+        "rms_removed_dbfs": -84.48002758591814,
+        "rms_source_dbfs": -26.910375310117058,
+        "removed_relative_db": -57.569652275801076,
+        "hp1000_before_dbfs": -49.33602120978391,
+        "hp1000_after_dbfs": -49.34062867383284,
+        "hp5000_before_dbfs": -72.21790058971203,
+        "hp5000_after_dbfs": -73.13447315471129,
+        "hp8000_before_dbfs": -76.02546950810033,
+        "hp8000_after_dbfs": -77.32373593203374,
+        "hp12000_before_dbfs": -85.2009030939122,
+        "hp12000_after_dbfs": -87.47834395101783,
+        "max_hp8k_1ms_before_dbfs": -44.042297191965325,
+        "max_hp8k_1ms_after_dbfs": -48.34493536564942,
+        "below_2000_difference_relative_db": -138.60228175136737,
+        "below_4500_difference_relative_db": -85.67284190608245,
+        "seam_before_fs": 0.0025740861892700195,
+        "seam_after_fs": 0.0025740861892700195,
+        "source": "MU2AR_R_Taiga_no_Kokyu.wav",
+        "source_sha256": "606511b95d1113395c3cd357bca853a2176ad7a900dd7bb5f09fad9407721515",
+        "wav": "MU2AR_Rr_Taiga_no_Kokyu.wav",
+        "wav_sha256": "4432911fef14ce76fe782d1cf467e0fac8582966357569bcae6fafbc99dcb9a3",
+        "mp3": "MU2AR_Rr_Taiga_no_Kokyu.mp3",
+        "mp3_sha256": "cde59db3e4fcd48466a80cdaefd9892798fcf02b91c4673ad7e2a1e84f09cfc7",
+        "wav_bytes": 24192102,
+        "mp3_bytes": 1554764,
+        "before_metrics": {
+          "lufs": -24.6,
+          "lra": 7.3,
+          "peak": -7.0
+        },
+        "wav_metrics": {
+          "lufs": -24.6,
+          "lra": 7.3,
+          "peak": -7.0
+        },
+        "mp3_metrics": {
+          "lufs": -24.6,
+          "lra": 7.3,
+          "peak": -6.9
+        },
+        "loop_start_seconds": 3,
+        "loop_end_seconds": 84,
+        "transient": {
+          "threshold_relative_db": 16,
+          "threshold_absolute_dbfs": -68,
+          "hf_cutoff_hz": 5000,
+          "max_reduction_db": -15,
+          "active_seconds": 0.205,
+          "intervals": [
+            [
+              5.6655,
+              5.6895
+            ],
+            [
+              7.3835,
+              7.4155
+            ],
+            [
+              16.3825,
+              16.4155
+            ],
+            [
+              32.8775,
+              32.9015
+            ],
+            [
+              39.4295,
+              39.4615
+            ],
+            [
+              52.3285,
+              52.3615
+            ],
+            [
+              68.2455,
+              68.2725
+            ]
+          ],
+          "max_excess_db": 26.09815099332392
+        },
+        "hiss": null,
+        "pcm_changed_frames": 9318,
+        "duration_frames": 4032000
+      },
+      "mp3_loop_boundary_delta_fs": 0.004974365234375,
+      "loop_3_boundary_delta_fs": [
+        0.004974365234375,
+        0.004974365234375,
+        0.004974365234375
+      ],
+      "loop_3_note": "オフラインの復号PCM連結のみ。Web Audio・聴感再試験ではない。",
+      "asset": "assets/MU2AR_Rr_Taiga_no_Kokyu.mp3",
+      "id": "Rr",
+      "user_verdict": "修復前の曲調合格。ノイズ報告後に限定修復、単独再検収不要の指示。修復後の聴感未検証。",
+      "role": "river"
+    },
+    "C4r": {
+      "title": "山の歳月",
+      "source": "music-84s-d8c015dc3769.wav",
+      "source_sha256": "5c34acaa6fc9a0b496d85000fc133df60fd5c12909abf65070f1894f563a2856",
+      "raw_metrics": {
+        "lufs": -47.2,
+        "lra": 15.4,
+        "peak": -26.1
+      },
+      "initial_trim_seconds": 0,
+      "loop_start": 3,
+      "loop_end": 84,
+      "gain_db": 22.6,
+      "dynamic_treatment": "uniform gain only",
+      "wav": "MU2AR_C4r_Yama_no_Saigetsu.wav",
+      "wav_metrics": {
+        "lufs": -24.6,
+        "lra": 15.4,
+        "peak": -3.5
+      },
+      "mp3_metrics": {
+        "lufs": -24.6,
+        "lra": 15.4,
+        "peak": -3.5
+      },
+      "mp3": "MU2AR_C4r_Yama_no_Saigetsu.mp3",
+      "wav_sha256": "be6c996698c29ea39e052afa5c068d2e5134d8afa19766599bca524b16033220",
+      "mp3_sha256": "76a47f092151a00cf6c9760d78a4dd00cd2ce6787f3e50464bec8a063c02edab",
+      "wav_bytes": 24192102,
+      "mp3_bytes": 1808684,
+      "recommended_audition_gain_db": 0.0,
+      "loop_status": "修復WAVで境界計測、再生実装・修復後の聴感未検収",
+      "mp3_decoded_seconds": 84.0,
+      "previous_candidate_id": "C4",
+      "repair": {
+        "rms_removed_dbfs": -84.18784830268164,
+        "rms_source_dbfs": -27.876512945211644,
+        "removed_relative_db": -56.31133535747,
+        "hp1000_before_dbfs": -42.71152389152896,
+        "hp1000_after_dbfs": -42.71340161506856,
+        "hp5000_before_dbfs": -67.25239304452194,
+        "hp5000_after_dbfs": -67.77083379898325,
+        "hp8000_before_dbfs": -74.14248149104606,
+        "hp8000_after_dbfs": -75.79813591603362,
+        "hp12000_before_dbfs": -79.41302801947685,
+        "hp12000_after_dbfs": -83.07485528238013,
+        "max_hp8k_1ms_before_dbfs": -52.88940377545691,
+        "max_hp8k_1ms_after_dbfs": -53.17253170142009,
+        "below_2000_difference_relative_db": -93.84678961159463,
+        "below_4500_difference_relative_db": -91.36733119792264,
+        "seam_before_fs": 0.0008233785629272461,
+        "seam_after_fs": 0.0016231536865234375,
+        "source": "MU2AR_C4_Yama_no_Saigetsu.wav",
+        "source_sha256": "f5d5368f0ac614e712be808859685d9fc06d57037be951d17336e3c6d49f04fc",
+        "wav": "MU2AR_C4r_Yama_no_Saigetsu.wav",
+        "wav_sha256": "be6c996698c29ea39e052afa5c068d2e5134d8afa19766599bca524b16033220",
+        "mp3": "MU2AR_C4r_Yama_no_Saigetsu.mp3",
+        "mp3_sha256": "76a47f092151a00cf6c9760d78a4dd00cd2ce6787f3e50464bec8a063c02edab",
+        "wav_bytes": 24192102,
+        "mp3_bytes": 1808684,
+        "before_metrics": {
+          "lufs": -24.6,
+          "lra": 15.4,
+          "peak": -3.5
+        },
+        "wav_metrics": {
+          "lufs": -24.6,
+          "lra": 15.4,
+          "peak": -3.5
+        },
+        "mp3_metrics": {
+          "lufs": -24.6,
+          "lra": 15.4,
+          "peak": -3.5
+        },
+        "loop_start_seconds": 3,
+        "loop_end_seconds": 84,
+        "transient": {
+          "threshold_relative_db": 12,
+          "threshold_absolute_dbfs": -65,
+          "hf_cutoff_hz": 6500,
+          "max_reduction_db": -8,
+          "active_seconds": 0.173,
+          "intervals": [
+            [
+              3.5045,
+              3.5305
+            ],
+            [
+              10.5265,
+              10.5505
+            ],
+            [
+              12.5845,
+              12.6085
+            ],
+            [
+              12.7415,
+              12.7655
+            ],
+            [
+              14.0055,
+              14.0295
+            ],
+            [
+              19.0245,
+              19.0505
+            ],
+            [
+              81.9185,
+              81.9435
+            ]
+          ],
+          "max_excess_db": 18.237751032559395
+        },
+        "hiss": {
+          "formula": "stationary 15th percentile bin power, shared stereo soft gate",
+          "ramp_hz": [
+            4500,
+            9000
+          ],
+          "max_reduction_db": -10
+        },
+        "pcm_changed_frames": 4031980,
+        "duration_frames": 4032000
+      },
+      "mp3_loop_boundary_delta_fs": 0.003173828125,
+      "loop_3_boundary_delta_fs": [
+        0.003173828125,
+        0.003173828125,
+        0.003173828125
+      ],
+      "loop_3_note": "オフラインの復号PCM連結のみ。Web Audio・聴感再試験ではない。",
+      "asset": "assets/MU2AR_C4r_Yama_no_Saigetsu.mp3",
+      "id": "C4r",
+      "user_verdict": "修復前の曲調合格。ノイズ報告後に限定修復、単独再検収不要の指示。修復後の聴感未検証。",
+      "role": "mountain_history"
+    },
+    "F2r": {
+      "title": "帰る場所（局所修復）",
+      "wav": "MU2AR_F2r_Kaeru_Basho_DeClick.wav",
+      "loop_start": null,
+      "loop_end": null,
+      "loop_candidate_only": true,
+      "min_0.5s_rms_dbfs": -39.04,
+      "max_0.5s_rms_dbfs": -17.54,
+      "quiet_below_minus45_longest_seconds": 0.0,
+      "head_1s_rms": -22.47,
+      "tail_1s_rms": -38.55,
+      "seam_sample_delta_fs": 0.02393007,
+      "wav_metrics": {
+        "lufs": -21.7,
+        "lra": 6.3,
+        "peak": -7.4
+      },
+      "mp3_metrics": {
+        "lufs": -21.7,
+        "lra": 6.3,
+        "peak": -7.3
+      },
+      "mp3": "MU2AR_F2r_Kaeru_Basho_DeClick.mp3",
+      "wav_sha256": "bc63a422ea68b1f26e2eb478b4d6e608b0be852000945cd28a9be44b1cba5fe9",
+      "mp3_sha256": "55ed2f8ac8d16efc20ac7b2e41b8f2c6171df56c771043aa0477fb015f01729c",
+      "wav_bytes": 20736102,
+      "mp3_bytes": 1447628,
+      "recommended_audition_gain_db": -2.9,
+      "loop_status": "原版と同じ。修復は末尾と無関係。MU-2Aで採用したloop設定を現物から引き継ぐ（72秒全体ループとはしない）",
+      "repair_frames": [
+        73580,
+        73620
+      ],
+      "repair_seconds": [
+        1.5329166666666667,
+        1.53375
+      ],
+      "repair_max_delta_before_fs": 0.4295485019683838,
+      "repair_max_delta_after_fs": 0.004489541053771973,
+      "asset": "assets/MU2AR_F2r_Kaeru_Basho_DeClick.mp3",
+      "id": "F2r",
+      "user_verdict": "iPhone音源単体合格（2027-01-01）",
+      "role": "manual_restored_alternate"
+    },
+    "F3": {
+      "title": "灯る日々",
+      "source": "music-84s-03f99fe41913.wav",
+      "source_sha256": "40205cd34c06efcc6c1184d106568f09de63fc057c9fb669cd94630ad1411e85",
+      "raw_metrics": {
+        "lufs": -40.5,
+        "lra": 5.6,
+        "peak": -27.0
+      },
+      "initial_trim_seconds": 0,
+      "loop_start": 3.0,
+      "loop_end": 84.0,
+      "gain_db": 15.9,
+      "dynamic_treatment": "uniform gain only",
+      "wav": "MU2AR_F3_Tomoru_Hibi.wav",
+      "min_0.5s_rms_dbfs": -37.25,
+      "max_0.5s_rms_dbfs": -21.78,
+      "quiet_below_minus45_longest_seconds": 0.0,
+      "head_1s_rms": -27.93,
+      "tail_1s_rms": -26.73,
+      "seam_sample_delta_fs": 0.00418758,
+      "wav_metrics": {
+        "lufs": -24.6,
+        "lra": 5.5,
+        "peak": -11.1
+      },
+      "mp3_metrics": {
+        "lufs": -24.6,
+        "lra": 5.5,
+        "peak": -11.1
+      },
+      "mp3": "MU2AR_F3_Tomoru_Hibi.mp3",
+      "wav_sha256": "3ba7836fd074134f607dcd8fec7c322bc99e9685fe0f14c0cfd564563f257704",
+      "mp3_sha256": "b02474e310c14377d49c30df7e64519acd0e11aa89e6efe2c0c8e44b9b16e621",
+      "wav_bytes": 24192102,
+      "mp3_bytes": 1752908,
+      "recommended_audition_gain_db": 0.0,
+      "loop_status": "試作の波形処理済み、再生実装・聴感未検収",
+      "loop_3_boundary_delta_fs": [
+        0.004187583923339844,
+        0.004187583923339844,
+        0.004187583923339844
+      ],
+      "loop_3_simulated_seconds": 243.0,
+      "loop_adjacent_max_delta_fs": 0.007990598678588867,
+      "loop_3_note": "同一PCM境界の3周期のオフライン構成検査。Web Audioや実機で3周を実際に再生した意味ではない。",
+      "mp3_decoded_seconds": 84.0,
+      "mp3_loop_boundary_delta_fs": 0.00750732421875,
+      "asset": "assets/MU2AR_F3_Tomoru_Hibi.mp3",
+      "id": "F3",
+      "user_verdict": "iPhone音源単体合格（2027-01-01）",
+      "role": "restored_town"
+    },
+    "N": {
+      "title": "夜の余白",
+      "source": "music-84s-9ed24262395b.wav",
+      "source_sha256": "b70192de45d340ced628f4c10da565e4f42739a9378c29df173dc8e79d030b80",
+      "raw_metrics": {
+        "lufs": -46.2,
+        "lra": 14.2,
+        "peak": -26.6
+      },
+      "initial_trim_seconds": 1.8,
+      "loop_start": 3.0,
+      "loop_end": 82.2,
+      "gain_db": 21.7,
+      "dynamic_treatment": "uniform gain only",
+      "wav": "MU2AR_N_Yoru_no_Yohaku.wav",
+      "min_0.5s_rms_dbfs": -40.03,
+      "max_0.5s_rms_dbfs": -15.14,
+      "quiet_below_minus45_longest_seconds": 0.0,
+      "head_1s_rms": -36.58,
+      "tail_1s_rms": -33.21,
+      "seam_sample_delta_fs": 0.00074232,
+      "wav_metrics": {
+        "lufs": -24.6,
+        "lra": 13.5,
+        "peak": -4.9
+      },
+      "mp3_metrics": {
+        "lufs": -24.6,
+        "lra": 13.5,
+        "peak": -4.8
+      },
+      "mp3": "MU2AR_N_Yoru_no_Yohaku.mp3",
+      "wav_sha256": "6ce2e43bfec808dab007f18e64a034a6e60c4f425aceb78c1ec257e5ec7b5cb8",
+      "mp3_sha256": "62f59e74586280934dc663d122a4360f2dac57fb018c79c05c19cebb428fbeca",
+      "wav_bytes": 23673702,
+      "mp3_bytes": 1704332,
+      "recommended_audition_gain_db": 0.0,
+      "loop_status": "試作の波形処理済み、再生実装・聴感未検収",
+      "loop_3_boundary_delta_fs": [
+        0.0007423162460327148,
+        0.0007423162460327148,
+        0.0007423162460327148
+      ],
+      "loop_3_simulated_seconds": 237.6,
+      "loop_adjacent_max_delta_fs": 0.0033403635025024414,
+      "loop_3_note": "同一PCM境界の3周期のオフライン構成検査。Web Audioや実機で3周を実際に再生した意味ではない。",
+      "mp3_decoded_seconds": 82.2,
+      "mp3_loop_boundary_delta_fs": 0.002838134765625,
+      "asset": "assets/MU2AR_N_Yoru_no_Yohaku.mp3",
+      "id": "N",
+      "user_verdict": "iPhone音源単体合格（2027-01-01）",
+      "role": "night"
+    },
+    "A4": {
+      "id": "A4",
+      "stage": "MU1E",
+      "title": "山の記憶",
+      "proposed_role": "タイトル・主題／通常探索比較",
+      "path": "assets/REWILDED_EIHEIJI_MU1E_A4_Yama_no_Kioku.mp3",
+      "bytes": 1648460,
+      "sha256": "d7a76a8479754af757d4df10fa243fbbaae6daddd18cdf4e93fd3ea5f73b0f23",
+      "mp3_container_seconds": 84.024,
+      "sample_rate": 48000,
+      "channels": 2,
+      "integrated_lufs": -24.6,
+      "lra_lu": 17.2,
+      "true_peak_dbtp": -6.2,
+      "initial_relative_gain_db": 0,
+      "loop_start_seconds": null,
+      "loop_end_seconds": null,
+      "loop_status": "MU-2A実装の値を原文・実コードから確認し引継ぐ。MP3コンテナ長で決めない。",
+      "asset": "assets/REWILDED_EIHEIJI_MU1E_A4_Yama_no_Kioku.mp3",
+      "mp3": "REWILDED_EIHEIJI_MU1E_A4_Yama_no_Kioku.mp3",
+      "mp3_sha256": "d7a76a8479754af757d4df10fa243fbbaae6daddd18cdf4e93fd3ea5f73b0f23",
+      "mp3_bytes": 1648460,
+      "source": "MU-2既存素材、byte一致",
+      "role": "archive_manual_original"
+    },
+    "C2c": {
+      "id": "C2c",
+      "stage": "MU1D",
+      "title": "里山の灯り",
+      "proposed_role": "通常探索",
+      "path": "assets/REWILDED_EIHEIJI_MU1D_C2c_Satoyama_no_Akari_Continuity.mp3",
+      "bytes": 764540,
+      "sha256": "f147ce9b83420fba78858c83c9766f451869982f91916c19e50b0ec0982f1588",
+      "mp3_container_seconds": 37.128,
+      "sample_rate": 48000,
+      "channels": 2,
+      "integrated_lufs": -21.7,
+      "lra_lu": 12.9,
+      "true_peak_dbtp": -1.6,
+      "initial_relative_gain_db": -2.9,
+      "loop_start_seconds": null,
+      "loop_end_seconds": null,
+      "loop_status": "MU-2A実装の値を原文・実コードから確認し引継ぐ。MP3コンテナ長で決めない。",
+      "asset": "assets/REWILDED_EIHEIJI_MU1D_C2c_Satoyama_no_Akari_Continuity.mp3",
+      "mp3": "REWILDED_EIHEIJI_MU1D_C2c_Satoyama_no_Akari_Continuity.mp3",
+      "mp3_sha256": "f147ce9b83420fba78858c83c9766f451869982f91916c19e50b0ec0982f1588",
+      "mp3_bytes": 764540,
+      "source": "MU-2既存素材、byte一致",
+      "role": "manual_exploration_alternate"
+    },
+    "B2c": {
+      "id": "B2c",
+      "stage": "MU1D",
+      "title": "九頭竜の鼓動",
+      "proposed_role": "田園・水辺",
+      "path": "assets/REWILDED_EIHEIJI_MU1D_B2c_Kuzuryu_no_Kodo_Continuity.mp3",
+      "bytes": 626300,
+      "sha256": "354109c9b1cf9586f42c726e3a41884bfc5a0253da4a95a56aa04be67c389808",
+      "mp3_container_seconds": 28.176,
+      "sample_rate": 48000,
+      "channels": 2,
+      "integrated_lufs": -21.7,
+      "lra_lu": 9.6,
+      "true_peak_dbtp": -5.6,
+      "initial_relative_gain_db": -2.9,
+      "loop_start_seconds": null,
+      "loop_end_seconds": null,
+      "loop_status": "MU-2A実装の値を原文・実コードから確認し引継ぐ。MP3コンテナ長で決めない。",
+      "asset": "assets/REWILDED_EIHEIJI_MU1D_B2c_Kuzuryu_no_Kodo_Continuity.mp3",
+      "mp3": "REWILDED_EIHEIJI_MU1D_B2c_Kuzuryu_no_Kodo_Continuity.mp3",
+      "mp3_sha256": "354109c9b1cf9586f42c726e3a41884bfc5a0253da4a95a56aa04be67c389808",
+      "mp3_bytes": 626300,
+      "source": "MU-2既存素材、byte一致",
+      "role": "archive_manual_original"
+    },
+    "C3": {
+      "id": "C3",
+      "stage": "MU1E",
+      "title": "里山の心",
+      "proposed_role": "山林・歴史のある穏やかな場所",
+      "path": "assets/REWILDED_EIHEIJI_MU1E_C3_Satoyama_no_Kokoro.mp3",
+      "bytes": 1648028,
+      "sha256": "ee56241c8011fb6adf16a7c7f8693abf8b8960919eb38aeda9dfbb30ce4a5937",
+      "mp3_container_seconds": 84.024,
+      "sample_rate": 48000,
+      "channels": 2,
+      "integrated_lufs": -24.6,
+      "lra_lu": 9.7,
+      "true_peak_dbtp": -1.5,
+      "initial_relative_gain_db": 0,
+      "loop_start_seconds": null,
+      "loop_end_seconds": null,
+      "loop_status": "MU-2A実装の値を原文・実コードから確認し引継ぐ。MP3コンテナ長で決めない。",
+      "asset": "assets/REWILDED_EIHEIJI_MU1E_C3_Satoyama_no_Kokoro.mp3",
+      "mp3": "REWILDED_EIHEIJI_MU1E_C3_Satoyama_no_Kokoro.mp3",
+      "mp3_sha256": "ee56241c8011fb6adf16a7c7f8693abf8b8960919eb38aeda9dfbb30ce4a5937",
+      "mp3_bytes": 1648028,
+      "source": "MU-2既存素材、byte一致",
+      "role": "archive_manual_original"
+    },
+    "D2": {
+      "id": "D2",
+      "stage": "MU1D",
+      "title": "森の境界",
+      "proposed_role": "危険・未奪還地域",
+      "path": "assets/REWILDED_EIHEIJI_MU1D_D2_Mori_no_Kyoukai.mp3",
+      "bytes": 1575596,
+      "sha256": "717ac906f93cfb79ee625da591d435f8f8e90923237642a7d54f95bf7ffaeb18",
+      "mp3_container_seconds": 72.024,
+      "sample_rate": 48000,
+      "channels": 2,
+      "integrated_lufs": -21.7,
+      "lra_lu": 6.4,
+      "true_peak_dbtp": -2.3,
+      "initial_relative_gain_db": -2.9,
+      "loop_start_seconds": null,
+      "loop_end_seconds": null,
+      "loop_status": "MU-2A実装の値を原文・実コードから確認し引継ぐ。MP3コンテナ長で決めない。",
+      "asset": "assets/REWILDED_EIHEIJI_MU1D_D2_Mori_no_Kyoukai.mp3",
+      "mp3": "REWILDED_EIHEIJI_MU1D_D2_Mori_no_Kyoukai.mp3",
+      "mp3_sha256": "717ac906f93cfb79ee625da591d435f8f8e90923237642a7d54f95bf7ffaeb18",
+      "mp3_bytes": 1575596,
+      "source": "MU-2既存素材、byte一致",
+      "role": "danger"
+    },
+    "E": {
+      "id": "E",
+      "stage": "MU1C",
+      "title": "守るべきもの",
+      "proposed_role": "実際の交戦",
+      "path": "assets/REWILDED_EIHEIJI_MU1C_E_Mamorubeki_Mono.mp3",
+      "bytes": 1323116,
+      "sha256": "245f973704fc67e1963ac2387eb2436a00536d3b918fa94e6ff42d4aa8753215",
+      "mp3_container_seconds": 54.024,
+      "sample_rate": 48000,
+      "channels": 2,
+      "integrated_lufs": -21.6,
+      "lra_lu": 2.1,
+      "true_peak_dbtp": -5.6,
+      "initial_relative_gain_db": -3.0,
+      "loop_start_seconds": null,
+      "loop_end_seconds": null,
+      "loop_status": "MU-2A実装の値を原文・実コードから確認し引継ぐ。MP3コンテナ長で決めない。",
+      "asset": "assets/REWILDED_EIHEIJI_MU1C_E_Mamorubeki_Mono.mp3",
+      "mp3": "REWILDED_EIHEIJI_MU1C_E_Mamorubeki_Mono.mp3",
+      "mp3_sha256": "245f973704fc67e1963ac2387eb2436a00536d3b918fa94e6ff42d4aa8753215",
+      "mp3_bytes": 1323116,
+      "source": "MU-2既存素材、byte一致",
+      "role": "combat"
+    },
+    "F2": {
+      "id": "F2",
+      "stage": "MU1D",
+      "title": "帰る場所",
+      "proposed_role": "復興した町",
+      "path": "assets/REWILDED_EIHEIJI_MU1D_F2_Kaeru_Basho.mp3",
+      "bytes": 1447628,
+      "sha256": "2293ee1aeaf3938f2be765ea8624e700ea0233c01008334d8d2a27ad542d7c02",
+      "mp3_container_seconds": 72.024,
+      "sample_rate": 48000,
+      "channels": 2,
+      "integrated_lufs": -21.7,
+      "lra_lu": 6.3,
+      "true_peak_dbtp": -6.6,
+      "initial_relative_gain_db": -2.9,
+      "loop_start_seconds": null,
+      "loop_end_seconds": null,
+      "loop_status": "MU-2A実装の値を原文・実コードから確認し引継ぐ。MP3コンテナ長で決めない。",
+      "asset": "assets/REWILDED_EIHEIJI_MU1D_F2_Kaeru_Basho.mp3",
+      "mp3": "REWILDED_EIHEIJI_MU1D_F2_Kaeru_Basho.mp3",
+      "mp3_sha256": "2293ee1aeaf3938f2be765ea8624e700ea0233c01008334d8d2a27ad542d7c02",
+      "mp3_bytes": 1447628,
+      "source": "MU-2既存素材、byte一致",
+      "role": "archive_manual_original"
+    },
+    "A3": {
+      "id": "A3",
+      "stage": "MU1D",
+      "title": "山河を継ぐ者",
+      "proposed_role": "重要な節目・比較候補",
+      "path": "assets/REWILDED_EIHEIJI_MU1D_A3_Sanga_wo_Tsugu_Mono.mp3",
+      "bytes": 1494068,
+      "sha256": "4ecb43ba01c082020e04753d1aa8f883528437821e96682dfe585e62e063f134",
+      "mp3_container_seconds": 72.024,
+      "sample_rate": 48000,
+      "channels": 2,
+      "integrated_lufs": -21.7,
+      "lra_lu": 4.2,
+      "true_peak_dbtp": -9.6,
+      "initial_relative_gain_db": -2.9,
+      "loop_start_seconds": null,
+      "loop_end_seconds": null,
+      "loop_status": "MU-2A実装の値を原文・実コードから確認し引継ぐ。MP3コンテナ長で決めない。",
+      "asset": "assets/REWILDED_EIHEIJI_MU1D_A3_Sanga_wo_Tsugu_Mono.mp3",
+      "mp3": "REWILDED_EIHEIJI_MU1D_A3_Sanga_wo_Tsugu_Mono.mp3",
+      "mp3_sha256": "4ecb43ba01c082020e04753d1aa8f883528437821e96682dfe585e62e063f134",
+      "mp3_bytes": 1494068,
+      "source": "MU-2既存素材、byte一致",
+      "role": "manual_story_candidate"
+    },
+    "G": {
+      "id": "G",
+      "stage": "MU1E",
+      "title": "ふるさとを継ぐ",
+      "proposed_role": "物語・希望・比較候補",
+      "path": "assets/REWILDED_EIHEIJI_MU1E_G_Furusato_wo_Tsugu.mp3",
+      "bytes": 1759532,
+      "sha256": "ace97f42bcadc9a26526ef72d897a03cf24e1031791b537dea30e07a4a10c80b",
+      "mp3_container_seconds": 83.496,
+      "sample_rate": 48000,
+      "channels": 2,
+      "integrated_lufs": -24.6,
+      "lra_lu": 4.2,
+      "true_peak_dbtp": -11.3,
+      "initial_relative_gain_db": 0,
+      "loop_start_seconds": null,
+      "loop_end_seconds": null,
+      "loop_status": "MU-2A実装の値を原文・実コードから確認し引継ぐ。MP3コンテナ長で決めない。",
+      "asset": "assets/REWILDED_EIHEIJI_MU1E_G_Furusato_wo_Tsugu.mp3",
+      "mp3": "REWILDED_EIHEIJI_MU1E_G_Furusato_wo_Tsugu.mp3",
+      "mp3_sha256": "ace97f42bcadc9a26526ef72d897a03cf24e1031791b537dea30e07a4a10c80b",
+      "mp3_bytes": 1759532,
+      "source": "MU-2既存素材、byte一致",
+      "role": "manual_story_candidate"
+    }
+  }
+}
