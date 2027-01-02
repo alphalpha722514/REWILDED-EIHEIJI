@@ -12,7 +12,7 @@ def one(R):
         g, t = x['B']['grip'], x['B']['tip']; E.append((x['t'], math.degrees(math.atan2(t[1]-g[1], t[2]-g[2]))%360))  # 横から見た鉈の角度（前の水平＝0、真上＝90、後ろ＝180）
     at = lambda w: next((p[0]+(q[0]-p[0])*(p[1]-w)/(p[1]-q[1]) for p, q in zip(E, E[1:]) if p[0] > .33 and p[1] >= w > q[1] and p[1]-q[1] < 90), None)
     top = max((p for p in v if .33 < p[0] < .56), key=lambda p: p[1]); hold = [p[1] for p in v if .34 <= p[0] <= .385]; t0, t1 = at(120), at(10)
-    return {'山': (round(top[1], 1), round(top[0], 3)), '手の山': round(max(p[2] for p in v if .33 < p[0] < .56), 1), '溜め': round(sum(hold)/len(hold), 1), '振り抜き ミリ秒': t0 and t1 and round((t1-t0)*1000, 1), '120°の時刻': t0 and round(t0, 3), '10°の時刻': t1 and round(t1, 3), '半分より速い間 ミリ秒': round(sum(1 for p in v if p[1] > top[1]/2)/240*1000), 'v': v}
+    return {'山': (round(top[1], 1), round(top[0], 3)), '手の山': round(max(p[2] for p in v if .33 < p[0] < .56), 1), '溜め': round(sum(hold)/len(hold), 1), '振り抜き ミリ秒': t0 and t1 and round((t1-t0)*1000, 1), '120°の時刻': t0 and round(t0, 3), '10°の時刻': t1 and round(t1, 3), 'v': v}
 async def main():
     J = {k: {**C.G['受付'][k], 'hz': 240, 'lead': 160} for k in ('NH0・ふつう', 'Z→NH0・ふつう')}; R, e = await S.run(J, V, par=2, js=S.parts(), reduce=lambda n, sc, r: {m: one(x['R']) for m, x in r.items()})
     for n, o in R.items():

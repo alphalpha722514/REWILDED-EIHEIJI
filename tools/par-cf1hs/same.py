@@ -11,11 +11,11 @@ async def main():
         b = await pw.chromium.launch(args=L.K.J.ARGS, chromium_sandbox=False)
         async def lab(): ctx, p, at = await L.K.open_page(b, S.parts()); return p, at
         async def page():
-            ctx, p = await L.K.J.lab.page(b, html.replace(*L.K.J.TIE), 'par-cf1', clean=False); await ev(p, L.pose()+'\n;0'); await ev(p, '__pose.start();0'); await p.wait_for_timeout(300); await ev(p, L.K.J.SETUP); await ev(p, "__cf1.set('A');__cf1f.set('fix',{run:true});0"); await ev(p, '__pose.go({press:[[0,"H"]],secs:1});0'); return p, None
+            ctx, p = await L.K.J.lab.page(b, html.replace(*L.K.J.TIE), 'par-cf1', clean=False); await ev(p, L.K.pose()+'\n;0'); await ev(p, '__pose.start();0'); await p.wait_for_timeout(300); await ev(p, L.K.J.SETUP); await ev(p, "__cf1.set('A');__cf1f.set('fix',{run:true});0"); await ev(p, '__pose.go({press:[[0,"H"]],secs:1});0'); return p, None
         (p0, at), (p1, _) = await asyncio.gather(lab(), page())
         for m, s0, s1 in (('仕上げ', S.SET('newA+'), "__ki20.set('B');__cf1h.set(true,__HS.new);0"), ('前の版', S.SET('new+'), "__ki20.set('B');__cf1h.set(true,__HS.fix);0")):
             for k, sc in J.items():
-                s = {**sc, 'at': [*at[sc['at']]]}; s['press'] = [[round(x[0]+L.K.EPS, 5), *x[1:]] for x in s['press']]
+                s = {**sc, 'at': [*at[sc['at']]], 'secs': sc['secs']+.0043}; s['press'] = [[round(x[0]+L.K.EPS, 5), *x[1:]] for x in s['press']]
                 async def one(p, st):
                     await ev(p, st)
                     for _ in range(2): await ev(p, L.K.RESET); r = json.loads(await ev(p, f'JSON.stringify(__pose.go({json.dumps(s)}))'))

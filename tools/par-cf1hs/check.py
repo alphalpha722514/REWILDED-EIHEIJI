@@ -21,8 +21,9 @@ def delta(a, b, keys=None):  # 2つの版の、骨の場所の差の最大（m�
     return (round(d[0], 6), d[1], d[2])
 def reduce(n, sc, r):  # 初めの old0+ は慣らし（頁を開いて初めの1回は、コマの数が1つ違う事がある。CF-1-H の判定と同じ）
     o, b, x = r.get('old+'), r['new+'], r[NEW]; out = {'same': C.same(b, x)}
-    if KIND == 'rest': return {**out, 'all': delta(b['R'], x['R'])}
-    J = C.reduce(n, sc, {'old0+': o, 'old+': o, NEW: x}); out['judge'] = J; out['base'] = C.measure(b['R'], 'new+'); out['low'] = delta(b['R'], x['R'], LOW); out['end'] = round(max(math.dist(b['R'][-1]['B'][k][:3], x['R'][-1]['B'][k][:3]) for k in b['R'][-1]['B']), 5)
+    if KIND == 'rest':  # 突進・回転の次に押した強攻撃は、単発の跳躍（今回の対象）になる。跳躍に入る前までは全部の骨、入った後は骨盤と脚を比べる
+        q = next((i for i, f in enumerate(b['R']) if f['id'] == 'NH0'), len(b['R'])); return {**out, 'all': delta(b['R'][:q], x['R'][:q]), 'low': delta(b['R'], x['R'], LOW), 'leap': q < len(b['R'])}
+    J = C.reduce(n, sc, {'old0+': o, 'old+': o, NEW: x}); out['judge'] = J; out['base'] = C.measure(b['R'], 'new+'); out['low'] = delta(b['R'], x['R'], LOW); late = [i for i, f in enumerate(b['R']) if f['id'] == 'NH0' and f['t'] >= .62 and i < len(x['R'])]; out['late'] = delta([b['R'][i] for i in late], [x['R'][i] for i in late]); out['end'] = round(max(math.dist(b['R'][-1]['B'][k][:3], x['R'][-1]['B'][k][:3]) for k in b['R'][-1]['B']), 5)
     b['base'] = x['base'] if 'base' in x else None; out['hitBase'] = C.hits(b, sc) if sc.get('foes') and b['base'] else None; return out
 def verdict(R):
     bad = []
@@ -31,9 +32,11 @@ def verdict(R):
         if o['same']: put('S5 基準版と戦いの中身が違う', o['same'])
         if KIND == 'rest':
             if o['all'][0] > 1e-5: put('S4 ほかの技の姿が違う m', *o['all'])
+            if o['low'][0] > 1e-4: put('S3 続けて出した跳躍の、骨盤・脚が違う m', *o['low'])
             continue
         if o['low'][0] > 1e-4: put('S3 骨盤・脚が基準版と違う m', *o['low'])
         if o['end'] > 1e-3 and '→' not in n.split('｜')[1].replace('Z→NH0', ''): put('S3 終わりの構えが違う m', o['end'])
+        if o['late'][0] > 1e-3: put('S3 戻り（0.62秒から後）の姿が違う m', *o['late'])
         for b in C.verdict({n: o['judge']}): put('S6 '+b[1], *b[2:])
         x, w = o['judge']['new'], o['base']
         if not x or not w: put('強攻撃が出ていない'); continue

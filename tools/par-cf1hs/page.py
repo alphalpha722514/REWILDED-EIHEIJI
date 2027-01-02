@@ -39,8 +39,8 @@ class User(G.User):
             g = Gs[0]; ver = {x['ver'] for x in g}; rows.append({'技': g[0]['id'], 'コマ': len(g), '表': sorted(map(str, ver))})
             if ver != {want}: bad.append(f'回避の後の跳躍が {NAME[want]} の表で描かれていない {ver}')
         await ev(s.p, '__pose.live();0'); s.log.append({'所': '回避の後', '版': want, '強攻撃': rows, '画面': await s.raw(), '振り': [], '不合格': bad}); s.ng += bad
-G.User = User; H0 = G.H0
-async def start(u): await u.open(H0(), HOME if G.URL[0] == HOME else G.URL[0]); await u.begin(case='duel1')
+G.User = User; H0, URL = G.H0, G.URL
+async def start(u): await u.open(H0(), URL[0]); await u.begin(case='duel1')
 async def fresh(u): await start(u); t = await u.raw(); u.ng += [] if (t['hud'] or '').startswith('跳躍の強攻撃：仕上げ') else [f'始めの設定が違う：{t["hud"]}']; await u.heavy('new', '始め')
 async def both(u): await start(u); await u.heavy('fix', '選ぶ', rounds=1); await u.heavy('new', '選ぶ', 's3', rounds=1); await u.heavy('fix', '選ぶ', 's5', rounds=1); await u.heavy('new', '選ぶ', 's5', rounds=1)
 async def phone(u): await start(u); await u.heavy('new', 'スマホ縦', rounds=1); await u.heavy('fix', 'スマホ縦', 's3', rounds=1); await u.heavy('new', 'スマホ縦', 's5', rounds=1)

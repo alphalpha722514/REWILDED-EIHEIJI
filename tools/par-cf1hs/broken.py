@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""CF-1-H-S：故意に壊した表・部品を、check.py と speed.py の判定が見つけるか。使い方：python3 -B tools/par-cf1hs/broken.py [--part=0/3]"""
+"""CF-1-H-S：故意に壊した表・部品を、check.py と speed.py の判定が見つけるか。使い方：python3 -B tools/par-cf1hs/broken.py [--part=0/3] [--only=番号]"""
 import asyncio, math, sys
 from pathlib import Path
-PART = next((a[7:] for a in sys.argv if a.startswith('--part=')), '0/1'); sys.argv = ['x', 'x', 'A', 'jump', '--mesh=1']; sys.path.insert(0, str(Path(__file__).resolve().parent)); import check as K, bench as S, speed as Q; C, L = S.C, S.L
+PART = next((a[7:] for a in sys.argv if a.startswith('--part=')), '0/1'); ONLY = next((int(a[7:]) for a in sys.argv if a.startswith('--only=')), None); sys.argv = ['x', 'x', 'A', 'jump', '--mesh=1']; sys.path.insert(0, str(Path(__file__).resolve().parent)); import check as K, bench as S, speed as Q; C, L = S.C, S.L
 T = S.SHARP; ADD = "return {A:make(arm),"; X = lambda f: [(ADD, "return {A:make(arm,N=>{"+f+"}),")]
 B = [ # [名前, 見つける言葉, 表の差し替え, 部品（heavy.js）の差し替え]
  ('緩急をつけない（前の版のまま）', 'S1|S2', [(ADD, "return {A:make(),")], []),
@@ -30,9 +30,9 @@ async def test(sharp, heavy):
     return bad+[('速さ', *x) for x in fast(F['NH0・ふつう'])], e+e2
 async def main():
     i, m = map(int, PART.split('/')); hit = tot = 0
-    if i == 0: bad, e = await test(T, L.HEAVY); print('壊していない版：不合格', len(bad), bad[:2], e[:1], flush=True)
+    if i == 0 and ONLY is None: bad, e = await test(T, L.HEAVY); print('壊していない版：不合格', len(bad), bad[:2], e[:1], flush=True)
     for q, (name, want, ts, hs) in enumerate(B, 1):
-        if q % m != i: continue
+        if q % m != i or ONLY and q != ONLY: continue
         t, h = T, L.HEAVY; miss = [x for x, _ in ts if t.count(x) != 1]+[x for x, _ in hs if h.count(x) != 1]; tot += 1
         if miss: print('壊せない', q, name, miss); continue
         for x, y in ts: t = t.replace(x, y)
