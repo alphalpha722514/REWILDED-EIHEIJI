@@ -10,6 +10,11 @@ def ref(i):
     c = Path(tempfile.gettempdir())/('mu2b-full-'+T[i]['sha'][:16]+'.f32')
     if not c.exists(): tmp = str(c)+f'.{os.getpid()}'; subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(A/T[i]['file']), '-f', 'f32le', '-ac', '2', '-ar', str(SR), tmp], check=True); os.replace(tmp, c)
     return np.memmap(c, np.float32, 'r').reshape(-1, 2)
+# 要求書 §2 とマニフェストの数（tracks.py とは別に書いた物）。tracks.py が間違えた時、録音と合成の両方が同じに間違うのを防ぐ
+NEED = {'A4R': (4, 84, -.5), 'B3': (3, 84, 0), 'Rr': (3, 84, 0), 'C4r': (3, 84, 0), 'F3': (3, 84, 0), 'N': (3, 82.2, 0)}; MIXES = {'E': -12, 'Rr': -10, 'F3': -11, 'B3': -11}
+for k, (a, b, d) in NEED.items(): assert (T[k]['ls'], T[k]['le'], T[k]['db']) == (a, b, d), ('曲の設定が要求書と違う', k)
+for k in T: assert T[k]['mix'] == MIXES.get(k, -12), ('大きさが決めた数と違う', k)
+for k, d in {'D2': -2.9, 'E': -3.0, 'F2r': -2.9, 'C2c': -2.9}.items(): assert T[k]['db'] == d, k
 gain = lambda i: 10**((T[i]['db']+T[i]['mix'])/20)
 def ramp(t, f):
     a, d, u, v, c = f; x = np.clip((t-a)/max(d, 1e-9), 0, 1)

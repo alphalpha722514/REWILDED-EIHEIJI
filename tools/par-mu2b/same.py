@@ -11,6 +11,8 @@ LIVE = {f'動く敵｜{n}・{w}': {'foes': f, 'awake': True, 'press': p, 'secs':
         for w, p, x in (('連打と強', [[.1+.27*i, 'H' if i % 4 == 3 else 'L'] for i in range(18)], {}), ('回避をはさむ', [[.2+.45*i, ['L', 'L', 'D', 'H'][i % 4]] for i in range(12)], {}), ('走りながら', [[.3+.5*i, ['L', 'H'][i % 2]] for i in range(10)], {'move': 'w', 'lead': 20}))}
 ALL = {**K.ALL, **K.PLAIN, **LIVE}; MODES = ('old', 'auto', 'off')
 TICK = "(()=>{ const a0=animatePlayer; let n=0; window.__tk=0; animatePlayer=(...a)=>{ if(window.__tickIn&&++n%12===0){ __mu2b.tick(); __tk++; } return a0(...a); }; })();0"
+# 当てた回数で上がる熟練度（50回でスタミナ-2）・経験値・満腹・時刻は、試験を流した回数で変わるので、毎回そろえる（基準版と今回の版では、流す回数が違う）
+GROW = ';{ for(const k in prog.mastery) prog.mastery[k]=0; prog.exp=0; prog.level=1; P.full=100; P.buffT=P.vegT=P.porridgeT=0; prog.f10.tod=360; } 0'
 def pose():
     s = L.K.pose(); a = "setState(e,'stun'); e.stunT=1e6;"; assert s.count(a) == 1; return s.replace(a, "if(!sc.awake){ setState(e,'stun'); e.stunT=1e6; } else { setState(e,'chase'); e.cd=.3+i*.2; }")
 def diff(a, b):
@@ -44,7 +46,7 @@ async def main():
             (c0, p0, at), (c1, p1, _) = await asyncio.gather(page(base, 'par-cf1hs'), page(new, 'par-mu2b')); await ev(p1, TICK)
             if 'break' in O: await ev(p1, O['break']+'\n;0')
             async def one(p, s):
-                for _ in range(2): await ev(p, L.K.RESET); r = json.loads(await ev(p, f'JSON.stringify(__pose.go({json.dumps(s)}))'))
+                for _ in range(2): await ev(p, L.K.RESET+GROW); r = json.loads(await ev(p, f'JSON.stringify(__pose.go({json.dumps(s)}))'))
                 return r
             for n in names[k::N]:
                 sc = dict(J[n]); q = sc.get('at'); q = [*at[q]] if isinstance(q, str) else q

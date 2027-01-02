@@ -1,16 +1,19 @@
 // MU-2B：ゲームの今の状態を、読むだけで「場面の事実」にする。新しい戦い・地形・時間は作らない。ここにある名前は、すべて本編が前から持っている物（行は docs/par/mu2b.md §3）。
-const MU2B_AREA={r:45,step:9,river:[45,65],field:.45,wood:.6,slack:.12,town:[45,60],fort:[18,30],fight:18,recent:4,jump:60};
+const MU2B_AREA={r:45,step:9,river:[45,65],field:.45,wood:.6,slack:.12,town:[45,60],fort:[18,30],fight:18,recent:.5,swing:1.2,jump:60};
 // 向かって来ている・攻めている時の行動（本編の敵の状態の名前）。「気付いた（alert）」「うろつく」「逃げる」だけでは戦いにしない
 const MU2B_FIGHT=new Set(['chase','kite','tuskRec','recover',...ATK_ST]);
-function mu2bFacts(M){ const A=MU2B_AREA, f={title:S.mode==='title',dead:!!P.dead||S.mode==='dead',fight:false,defense:false,danger:false,town:false,night:false,place:null,hold:false,jump:false,why:[]};
+// M：前回の様子。t：実時間（秒）。本編の時刻（S.time）は、ヒットストップや一時停止で止まるので、「いつ当てたか」は値が変わった瞬間を実時間で覚える
+function mu2bFacts(M,t=performance.now()/1000){ const A=MU2B_AREA, f={title:S.mode==='title',dead:!!P.dead||S.mode==='dead',fight:false,defense:false,danger:false,town:false,night:false,place:null,hold:false,load:false,jump:false,why:[]};
   if(f.title||f.dead){ M.area=null; M.x=null; M.far=true; return f; }
   // 1 戦い
   if(bossActive) { f.defense=true; f.why.push('強敵'); } else if(p3fBattle&&!p3fBattle.blocked){ f.defense=true; f.why.push('前庭の防衛戦'); } else if(ev.kind&&ev.phase!=='warn'){ f.defense=true; f.why.push('拠点の防衛戦'); }
-  if(!f.defense){ const hurt=S.time-(P.lastHurt??-99)<A.recent; for(const e of enemies){ if(e.removed||e.state==='dead'||e.mode==='trap'||e.type==='boss') continue; if(dist(e.x,e.z,P.x,P.z)>=A.fight) continue; if(hurt||MU2B_FIGHT.has(e.state)||S.time-(e.lastHit??-99)<A.recent){ f.fight=true; f.why.push(hurt?'傷を負った':MU2B_FIGHT.has(e.state)?'獣が向かって来ている':'獣を攻撃した'); break; } } }
-  // 2 場所を今のままにする時：物語の場面・地域の移動中・読み込み中・本部のほかの屋内
-  const story=!!(hallDamageCut||p3e5Cut||(typeof STF!=='undefined'&&(STF.cut||STF.busy))||S.mode==='nushiFarewell52'||S.mode==='hallDamage'||S.mode==='survivorCut'), inside=!!P3A.inside;
-  if(story||REG.busy||P3A.busy||S.mode==='loading'||(inside&&P3A.inId!=='hq')){ f.hold=true; if(REG.busy||S.mode==='loading') M.far=true; f.why.push(story?'物語の場面':inside?'屋内':'移動中'); return f; }
-  const kami=REG.cur==='kamishihi', was=M.area, x=inside?P3F_MAIN.entry.x:P.x, z=inside?P3F_MAIN.entry.z:P.z; // 本部の中は、本部の前にいる物として見る
+  if(P.atk) M.swing=t; const seen=M.seen||(M.seen=new WeakMap()); let come=false;
+  for(const e of enemies){ const h=e.lastHit??-99, was=seen.get(e); seen.set(e,h); if(e.removed||e.state==='dead'||e.mode==='trap'||e.type==='boss'||dist(e.x,e.z,P.x,P.z)>=A.fight) continue; if(was!==undefined&&was!==h&&t-(M.swing??-99)<A.swing) M.hit=t; /* 罠の傷は数えない */ if(MU2B_FIGHT.has(e.state)) come=true; }
+  if(!f.defense&&(come||t-(M.hit??-99)<A.recent)){ f.fight=true; f.why.push(come?'獣が向かって来ている':'獣を攻撃した'); }
+  // 2 移動中・読み込み中は、場所が決まるまで待つ。物語の場面の間は、場所の曲を替えない。建物の中は、入った戸の外の場所で決める（本部の中は、本部の前）
+  const story=!!(hallDamageCut||p3e5Cut||(typeof STF!=='undefined'&&(STF.cut||STF.busy))||S.mode==='nushiFarewell52'||S.mode==='hallDamage'||S.mode==='survivorCut'), inside=!!P3A.inside, hq=inside&&P3A.inId==='hq';
+  if(REG.busy||P3A.busy||S.mode==='loading'||(inside&&!hq&&!P3A.ret)){ f.hold=f.load=true; if(REG.busy||S.mode==='loading') M.far=true; f.why.push('移動中'); return f; } if(story){ f.hold=true; f.why.push('物語の場面'); } if(inside) f.why.push(hq?'本部の中':'建物の中');
+  const kami=REG.cur==='kamishihi', was=M.area, x=hq?P3F_MAIN.entry.x:inside?P3A.ret.x:P.x, z=hq?P3F_MAIN.entry.z:inside?P3A.ret.z:P.z;
   if(M.far||M.x!=null&&(M.reg!==REG.cur||dist(M.x,M.z,x,z)>A.jump)) f.jump=true; M.far=false; M.x=x; M.z=z; M.reg=REG.cur;
   // 3 危険：画面に出ている「危険」の区域・襲撃の予告と準備・守りの残る占拠区域
   if(zoneNow==='danger'&&!kami){ f.danger=true; f.why.push('危険区域'); } if(ev.kind&&ev.phase==='warn'||prog.stage==='invasionPrep'){ f.danger=true; f.why.push('襲撃が近い'); }

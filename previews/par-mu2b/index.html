@@ -23372,13 +23372,16 @@ function mu2bEngine({ctx,out,tracks,base,fetchImpl,onLog}){
       bytes[id]=b; log('届いた',{id,sha:h?h.slice(0,12):'照合できない環境',n:b.byteLength}); return b;
     }catch(e){ throw e.name==='AbortError'?new Error('20秒待っても続きが届きません'):e instanceof TypeError?new Error('通信できません'):e; } finally{ clearTimeout(to); } }
   const decode=b=>new Promise((ok,ng)=>{ const c=b.slice(0); const p=ctx.decodeAudioData(c,ok,e=>ng(e||new Error('decode'))); if(p&&p.catch) p.catch(ng); });
+  // 広げるのは1曲ずつ。順番が来た時に、もう要らない曲なら広げない。広げている最中も含めて2曲までにするため、消えかけの曲が場所を取っていれば、早めに消してから広げる
+  const need=id=>id===E.want||id===E.sub||(E.hint||[]).includes(id)||D.some(d=>d.st!=='free'&&d.id===id); let line=Promise.resolve(); E.opening=0; E.maxBuf=0;
+  async function room(id){ const t0=performance.now(); while(need(id)){ trim(); if(Object.keys(bufs).filter(x=>x!==id).length<2) return; for(const d of D) if(d.st==='out'&&!d.tail){ if(performance.now()-t0>1500) stopDeck(d); else if(d.freeAt-now()>0.3) release(d,0.25,'linear'); } await new Promise(r=>setTimeout(r,50)); } }
   function load(id){ if(E.loads[id]) return E.loads[id];
-    const p=(async()=>{ const b=await getBytes(id); if(!bufs[id]){ const t0=performance.now(); let a; try{ a=await decode(b); }catch(e){ delete bytes[id]; throw new Error('曲を開けません（壊れている可能性）'); } bufs[id]=a; if(tracks[id].native) seams[id]=seam(a,tracks[id]); log('開いた',{id,ms:Math.round(performance.now()-t0),s:+a.duration.toFixed(4),hz:a.sampleRate,n:a.length,ch:a.numberOfChannels,...(tracks[id].native?{seam:seams[id]}:{})}); }
+    const p=(async()=>{ const b=await getBytes(id); const turn=line; let pass; line=new Promise(r=>{ pass=r; }); try{ await turn; if(bufs[id]) return; await room(id); if(!need(id)){ log('もう要らないので広げない',{id}); throw Object.assign(new Error('もう要らない曲'),{skip:true}); } const t0=performance.now(); let a; E.opening++; E.maxBuf=Math.max(E.maxBuf,Object.keys(bufs).length+1); try{ a=await decode(b); }catch(e){ delete bytes[id]; throw new Error('曲を開けません（壊れている可能性）'); }finally{ E.opening--; } bufs[id]=a; if(tracks[id].native) seams[id]=seam(a,tracks[id]); log('開いた',{id,ms:Math.round(performance.now()-t0),s:+a.duration.toFixed(4),hz:a.sampleRate,n:a.length,ch:a.numberOfChannels,...(tracks[id].native?{seam:seams[id]}:{})}); }finally{ pass(); }
       })().finally(()=>{ delete E.loads[id]; trim(); });
     E.loads[id]=p; return p; }
   const ready=id=>!!bufs[id];
   E.ready=ready;
-  E.preload=id=>{ const h=id?[id]:[]; if(E.paused||(E.want&&!ready(E.want))||D.some(d=>d.st==='out'&&!d.tail&&d.id!==id)) return; if(E.hint&&E.hint[0]===h[0]&&(!id||ready(id)||E.loads[id])) return; E.hint=h; trim(); if(id&&!ready(id)&&!E.loads[id]&&!(E.err[id]&&now()<E.err[id].retry)) load(id).catch(e=>{ E.err[id]={msg:e.message,retry:now()+20}; log('先読み失敗',{id,msg:e.message}); }); };
+  E.preload=id=>{ const h=id?[id]:[]; if(E.paused||(E.want&&!ready(E.want))||D.some(d=>d.st==='out'&&!d.tail&&d.id!==id)) return; if(E.hint&&E.hint[0]===h[0]&&(!id||ready(id)||E.loads[id])) return; E.hint=h; trim(); if(id&&!ready(id)&&!E.loads[id]&&!(E.err[id]&&now()<E.err[id].retry)) load(id).catch(e=>{ if(e.skip) return; E.err[id]={msg:e.message,retry:now()+20}; log('先読み失敗',{id,msg:e.message}); }); };
   function trim(){ const keep=new Set([E.want,E.sub,...(E.hint||[]),...D.filter(d=>d.st!=='free').map(d=>d.id)]);
     for(const id in bufs) if(!keep.has(id)){ delete bufs[id]; log('メモリーから外す',{id}); }
   }
@@ -23414,7 +23417,7 @@ function mu2bEngine({ctx,out,tracks,base,fetchImpl,onLog}){
       unschedule(); const cur=lead(); if(cur&&cur!==back){ remember(cur); release(cur,o.out??1); } const t=now(), v=level(back,t); back.st='on'; back.freeAt=0; fade(back,v,gainOf(id),t,o.inn??0.6,E.curve); log('戻る',{id,deck:back.k,pos:+pos(back).toFixed(2),at:+t.toFixed(6),v:+v.toFixed(5),d:o.inn??0.6,c:E.curve}); return; }
     const l0=lead(); if(l0&&l0.id===id&&l0.st==='on'&&!o.force){ log('そのまま',{id}); return; } // 次の曲を待つ間に、鳴っている曲へ戻った
     if(ready(id)) return begin(id,gen);
-    E.hint=[]; trim(); log('読み込み',{id}); load(id).then(()=>{ if(gen!==E.gen){ log('遅れて届いた曲は使わない',{id}); return; } if(!E.paused) begin(id,gen); }).catch(e=>{ if(gen!==E.gen) return; fail(id,e,gen); }); }
+    E.hint=[]; trim(); log('読み込み',{id}); load(id).then(()=>{ if(gen!==E.gen){ log('遅れて届いた曲は使わない',{id}); return; } if(!E.paused) begin(id,gen); }).catch(e=>{ if(gen!==E.gen) return; if(e.skip) return attempt(id,gen); fail(id,e,gen); }); }
   function fail(id,e,gen){ E.tries++; const wait=8*Math.pow(2,Math.min(3,E.tries-1)); E.err[id]={msg:e.message,retry:now()+wait}; log('失敗',{id,msg:e.message,retry:wait});
     if(!lead()){ const f=(E.opt.fallback||[]).find(x=>x!==id&&!E.err[x]); if(f){ E.sub=f; log('代わりの曲',{id:f,for:id}); load(f).then(()=>{ if(gen===E.gen&&!lead()&&!E.paused) begin(f,gen); }).catch(x=>{ E.err[f]={msg:x.message,retry:now()+wait}; log('代わりも失敗',{id:f,msg:x.message}); }); } } }
   function begin(id,gen){ if(gen!==E.gen) return; const o=E.opt; if(!ready(id)){ log('準備が消えていた',{id}); if(id===E.want||id===E.sub) attempt(id,gen); return; } unschedule(); const cur=lead(); const seq=E.curve==='seq'; const c=E.curve==='seq'?'linear':E.curve;
@@ -23443,6 +23446,8 @@ function mu2bEngine({ctx,out,tracks,base,fetchImpl,onLog}){
   // ---- 止める・戻す（共有の AudioContext は止めない） ----
   E.pause=()=>{ if(E.paused) return; const l=lead(); E.hold=l?{id:l.id,pos:l.st==='wait'||pos(l)>=tracks[l.id].le-0.05?0:pos(l)}:null; unschedule(); E.paused=true; for(const d of D){ if(d.st==='free') continue; if(d.src){ const n0=now(), t=n0+ahead(), v=level(d,n0); fade(d,v,0,t,0.06,'linear'); log('消す',{id:d.id,deck:d.k,at:+t.toFixed(6),v:+v.toFixed(5),d:0.06,c:'linear'}); const s=d.src; d.src=null; try{ s.stop(t+0.07); }catch(e){} s.onended=()=>s.disconnect(); d.st='free'; d.id=null; d.tail=false; d.busy=t+0.075; } else stopDeck(d); } log('止める（一時）',{id:E.hold&&E.hold.id,pos:E.hold&&+E.hold.pos.toFixed(2)}); };
   E.resume=()=>{ if(!E.paused) return; E.paused=false; const h=E.hold; E.hold=null; log('戻す',{id:E.want}); if(!E.want) return; E.opt={...E.opt,from:h&&h.id===E.want?h.pos:(E.opt&&E.opt.from),inn0:0.3}; attempt(E.want,E.gen); };
+  // 音が出ていない時に、今の所から鳴らし直す
+  E.again=()=>{ const l=lead(); log('鳴らし直す（押した）',{id:E.want}); if(l) E.jump(pos(l)); else if(E.want){ delete E.err[E.want]; attempt(E.want,++E.gen); } };
   E.jump=s=>{ const l=lead(); if(!l||E.paused) return; const id=l.id; E.opt={...E.opt,from:s,inn:0.08,out:0.08}; begin(id,E.gen); };
   E.setLoop=v=>{ if(v===E.loop) return; E.loop=v; if(!E.paused){ unschedule(); revive(); } };
   // 鳴っているはずの曲が無い時（静けさの最中に予約を取り消した時など）は、鳴らし直す
@@ -23453,27 +23458,27 @@ function mu2bEngine({ctx,out,tracks,base,fetchImpl,onLog}){
   return E;
 }
 // MU-2B の選曲の決まり。場面の事実（読み取りだけ）と実時間（秒）を受け取り、鳴らす曲・理由・切り替え方を返す。乱数・ゲームの dt・命中・敵の数は受け取らない。
-// 数は暫定（docs/par/mu2b.md §5）。fightIn：戦いが続けて見えたら始める／fightHold：戦いの後に待つ／areaHold：場所が落ち着くまで／dwell：穏やかな曲どうしは、最短これだけ鳴らす
-const MU2B_RULE={fightIn:0.15,fightHold:4,areaHold:2.5,dwell:30,
+// 数は暫定（docs/par/mu2b.md §5）。fightIn：戦いが続けて見えたら始める／fightHold：戦いの後に待つ／areaHold：場所が落ち着くまで／dwell：穏やかな曲どうしは、最短これだけ鳴らす／stay：危険の曲は、出た後も最短これだけ鳴らす（境目で行き来した時のため）
+const MU2B_RULE={fightIn:0.15,fightHold:4,areaHold:2.5,dwell:30,stay:12,
   sw:{fight:{out:0.6,inn:0.35},calm:{out:1.4,inn:1.5},area:{out:2.0,inn:2.0},danger:{out:1.5,inn:1.2},title:{out:1.4,inn:1.2},dead:{out:2.0,inn:1.5},manual:{out:1.0,inn:0.8}}};
 const MU2B_SONG={title:'A4R',fight:'E',defense:'E',danger:'D2',town:'F3',night:'N',river:'Rr',field:'B3',mountain:'C4r',normal:'A4R'};
 const MU2B_NAME={title:'タイトル',fight:'戦いの最中',defense:'防衛戦・強敵',danger:'危険・占拠された場所',town:'復興した町',night:'夜',river:'九頭竜川のそば',field:'田園',mountain:'山林・寺社',normal:'ふつうの探索',dead:'倒れた',wait:'準備中'};
 function mu2bDirector(rule=MU2B_RULE,song=MU2B_SONG,NAME=MU2B_NAME){
   const d={cat:null,area:null,cand:null,candAt:0,since:0,fightAt:null,fightEnd:null,was:false,kind:'fight',last:null}; const CALM=new Set(['town','night','river','field','mountain','normal']);
-  // s：{title,dead,fight,defense,danger,town,night,place,hold,jump}。hold＝場所を今のままにする（物語の場面・屋内・地域の移動中）。jump＝場所が一度に飛んだ
+  // s：{title,dead,fight,defense,danger,town,night,place,hold,jump}。hold＝場所を今のままにする（物語の場面）。load＝場所がまだ決まらない（移動中・読み込み中）。jump＝場所が一度に飛んだ
   d.update=(s,t)=>{ let cat=null, wait=null; const go=(a)=>{ d.area=a; d.since=t; };
     const a=s.danger?'danger':s.town?'town':s.night?'night':s.place||'normal';
     if(s.jump) d.since=-1e9;
-    if(!s.hold){ if(a!==d.cand){ d.cand=a; d.candAt=t; } } else if(d.area!==null&&d.cand!==d.area){ d.cand=d.area; d.candAt=t; }
+    if(!s.hold||(d.area===null&&!s.load)){ if(a!==d.cand){ d.cand=a; d.candAt=t; } } else if(d.area!==null&&d.cand!==d.area){ d.cand=d.area; d.candAt=t; }
     const stable=t-d.candAt>=rule.areaHold, fresh=d.last===null||d.last==='title'||d.last==='dead'||d.last==='wait';
-    const see=!!(s.fight||s.defense); if(!see) d.fightAt=null; else if(d.fightAt===null) d.fightAt=t; const fight=see&&(d.was||s.defense||t-d.fightAt>=rule.fightIn);
+    const see=!!(s.fight||s.defense); if(!see) d.fightAt=null; else if(d.fightAt===null) d.fightAt=t; const fight=see&&(d.was||s.defense||d.last===null||t-d.fightAt>=rule.fightIn);
     if(fight){ d.fightEnd=null; d.was=true; d.kind=s.defense?'defense':'fight'; } else if(!see&&d.was&&d.fightEnd===null) d.fightEnd=t;
     if(s.title||s.dead){ cat=s.title?'title':'dead'; d.was=false; d.fightEnd=d.fightAt=null; d.area=d.cand=null; }
     else if(fight) cat=d.kind;
     else { if(d.was){ if(d.fightEnd===null||t-d.fightEnd<rule.fightHold){ cat=d.kind; wait=`戦いが終わったか確かめている（あと${Math.max(0,rule.fightHold-(t-(d.fightEnd??t))).toFixed(1)}秒）`; } else { d.was=false; d.fightEnd=null; } }
-      if(!cat&&s.hold&&d.area===null){ cat=d.last==='title'||d.last==='dead'?d.last:'wait'; wait='場所が決まるのを待っている'; }
+      if(!cat&&s.load&&d.area===null){ cat=d.last==='title'||d.last==='dead'?d.last:'wait'; wait='場所が決まるのを待っている'; }
       if(!cat){ const after=d.last==='fight'||d.last==='defense'; if(d.area===null||fresh||after) go(d.cand??a);
-        else if(d.cand!==d.area){ const left=CALM.has(d.cand)&&CALM.has(d.area)?rule.dwell-(t-d.since):0; if(!stable) wait=`「${NAME[d.cand]}」に落ち着くのを待っている（あと${(rule.areaHold-(t-d.candAt)).toFixed(1)}秒）`; else if(left>0) wait=`曲が替わりすぎないように待っている（「${NAME[d.cand]}」まで あと${left.toFixed(0)}秒）`; else go(d.cand); }
+        else if(d.cand!==d.area){ const left=CALM.has(d.cand)?(CALM.has(d.area)?rule.dwell:rule.stay)-(t-d.since):0; if(!stable) wait=`「${NAME[d.cand]}」に落ち着くのを待っている（あと${(rule.areaHold-(t-d.candAt)).toFixed(1)}秒）`; else if(left>0) wait=`曲が替わりすぎないように待っている（「${NAME[d.cand]}」まで あと${left.toFixed(0)}秒）`; else go(d.cand); }
         cat=d.area; } }
     const from=d.last, changed=cat!==from; if(changed) d.last=cat; d.cat=cat; const R=rule.sw;
     const sw=cat==='fight'||cat==='defense'?R.fight:cat==='dead'?R.dead:cat==='title'||from==='title'||from==='dead'||from==='wait'||from===null?R.title:from==='fight'||from==='defense'?R.calm:cat==='danger'||from==='danger'?R.danger:R.area;
@@ -23482,18 +23487,21 @@ function mu2bDirector(rule=MU2B_RULE,song=MU2B_SONG,NAME=MU2B_NAME){
   d.reset=()=>{ d.cat=d.area=d.cand=d.last=null; d.fightAt=d.fightEnd=null; d.was=false; d.since=0; };
   return d; }
 // MU-2B：ゲームの今の状態を、読むだけで「場面の事実」にする。新しい戦い・地形・時間は作らない。ここにある名前は、すべて本編が前から持っている物（行は docs/par/mu2b.md §3）。
-const MU2B_AREA={r:45,step:9,river:[45,65],field:.45,wood:.6,slack:.12,town:[45,60],fort:[18,30],fight:18,recent:4,jump:60};
+const MU2B_AREA={r:45,step:9,river:[45,65],field:.45,wood:.6,slack:.12,town:[45,60],fort:[18,30],fight:18,recent:.5,swing:1.2,jump:60};
 // 向かって来ている・攻めている時の行動（本編の敵の状態の名前）。「気付いた（alert）」「うろつく」「逃げる」だけでは戦いにしない
 const MU2B_FIGHT=new Set(['chase','kite','tuskRec','recover',...ATK_ST]);
-function mu2bFacts(M){ const A=MU2B_AREA, f={title:S.mode==='title',dead:!!P.dead||S.mode==='dead',fight:false,defense:false,danger:false,town:false,night:false,place:null,hold:false,jump:false,why:[]};
+// M：前回の様子。t：実時間（秒）。本編の時刻（S.time）は、ヒットストップや一時停止で止まるので、「いつ当てたか」は値が変わった瞬間を実時間で覚える
+function mu2bFacts(M,t=performance.now()/1000){ const A=MU2B_AREA, f={title:S.mode==='title',dead:!!P.dead||S.mode==='dead',fight:false,defense:false,danger:false,town:false,night:false,place:null,hold:false,load:false,jump:false,why:[]};
   if(f.title||f.dead){ M.area=null; M.x=null; M.far=true; return f; }
   // 1 戦い
   if(bossActive) { f.defense=true; f.why.push('強敵'); } else if(p3fBattle&&!p3fBattle.blocked){ f.defense=true; f.why.push('前庭の防衛戦'); } else if(ev.kind&&ev.phase!=='warn'){ f.defense=true; f.why.push('拠点の防衛戦'); }
-  if(!f.defense){ const hurt=S.time-(P.lastHurt??-99)<A.recent; for(const e of enemies){ if(e.removed||e.state==='dead'||e.mode==='trap'||e.type==='boss') continue; if(dist(e.x,e.z,P.x,P.z)>=A.fight) continue; if(hurt||MU2B_FIGHT.has(e.state)||S.time-(e.lastHit??-99)<A.recent){ f.fight=true; f.why.push(hurt?'傷を負った':MU2B_FIGHT.has(e.state)?'獣が向かって来ている':'獣を攻撃した'); break; } } }
-  // 2 場所を今のままにする時：物語の場面・地域の移動中・読み込み中・本部のほかの屋内
-  const story=!!(hallDamageCut||p3e5Cut||(typeof STF!=='undefined'&&(STF.cut||STF.busy))||S.mode==='nushiFarewell52'||S.mode==='hallDamage'||S.mode==='survivorCut'), inside=!!P3A.inside;
-  if(story||REG.busy||P3A.busy||S.mode==='loading'||(inside&&P3A.inId!=='hq')){ f.hold=true; if(REG.busy||S.mode==='loading') M.far=true; f.why.push(story?'物語の場面':inside?'屋内':'移動中'); return f; }
-  const kami=REG.cur==='kamishihi', was=M.area, x=inside?P3F_MAIN.entry.x:P.x, z=inside?P3F_MAIN.entry.z:P.z; // 本部の中は、本部の前にいる物として見る
+  if(P.atk) M.swing=t; const seen=M.seen||(M.seen=new WeakMap()); let come=false;
+  for(const e of enemies){ const h=e.lastHit??-99, was=seen.get(e); seen.set(e,h); if(e.removed||e.state==='dead'||e.mode==='trap'||e.type==='boss'||dist(e.x,e.z,P.x,P.z)>=A.fight) continue; if(was!==undefined&&was!==h&&t-(M.swing??-99)<A.swing) M.hit=t; /* 罠の傷は数えない */ if(MU2B_FIGHT.has(e.state)) come=true; }
+  if(!f.defense&&(come||t-(M.hit??-99)<A.recent)){ f.fight=true; f.why.push(come?'獣が向かって来ている':'獣を攻撃した'); }
+  // 2 移動中・読み込み中は、場所が決まるまで待つ。物語の場面の間は、場所の曲を替えない。建物の中は、入った戸の外の場所で決める（本部の中は、本部の前）
+  const story=!!(hallDamageCut||p3e5Cut||(typeof STF!=='undefined'&&(STF.cut||STF.busy))||S.mode==='nushiFarewell52'||S.mode==='hallDamage'||S.mode==='survivorCut'), inside=!!P3A.inside, hq=inside&&P3A.inId==='hq';
+  if(REG.busy||P3A.busy||S.mode==='loading'||(inside&&!hq&&!P3A.ret)){ f.hold=f.load=true; if(REG.busy||S.mode==='loading') M.far=true; f.why.push('移動中'); return f; } if(story){ f.hold=true; f.why.push('物語の場面'); } if(inside) f.why.push(hq?'本部の中':'建物の中');
+  const kami=REG.cur==='kamishihi', was=M.area, x=hq?P3F_MAIN.entry.x:inside?P3A.ret.x:P.x, z=hq?P3F_MAIN.entry.z:inside?P3A.ret.z:P.z;
   if(M.far||M.x!=null&&(M.reg!==REG.cur||dist(M.x,M.z,x,z)>A.jump)) f.jump=true; M.far=false; M.x=x; M.z=z; M.reg=REG.cur;
   // 3 危険：画面に出ている「危険」の区域・襲撃の予告と準備・守りの残る占拠区域
   if(zoneNow==='danger'&&!kami){ f.danger=true; f.why.push('危険区域'); } if(ev.kind&&ev.phase==='warn'||prog.stage==='invasionPrep'){ f.danger=true; f.why.push('襲撃が近い'); }
@@ -23523,11 +23531,12 @@ function mu2bFacts(M){ const A=MU2B_AREA, f={title:S.mode==='title',dead:!!P.dea
   const door=(v,d=0.4)=>{ if(!gate) return; const t=AC.currentTime,p=gate.gain; p.cancelScheduledValues(t); p.setValueAtTime(p.value,t); p.linearRampToValueAtTime(v,t+d); };
   // ---- 切り替え
   function apply(first){ keep(); if(!wire()) return show(); door(C.mode==='old'?1:0); cur=null; r=null; quiet=0; if(C.mode==='auto'){ D.reset(); M.area=null; M.x=null; tick(true); } else { if(C.mode==='old'||C.mode==='off') E.request(null,{out:0.6,why:MODES[C.mode]}); else E.request(C.mode,{...MU2B_RULE.sw.manual,from:'head',force:!first&&E.want===C.mode,why:'自分で選んだ',fallback:[]}); E.preload(null); } show(); }
-  function choose(m){ audioInit(); C.mode=m; broken=''; wake(true); apply(); }
+  function choose(m){ audioInit(); wake(true); if(m==='auto'&&C.mode==='auto'&&gate&&!broken){ show(); return; } /* もう場面に任せている時は、何も鳴らし直さない */ C.mode=m; broken=''; apply(); }
+  { const A0=audioInit; audioInit=()=>{ A0(); if(AC&&!gate) safe(()=>tick()); }; } // 音の仕組みができたら、その場で戸を付ける（0.2秒の見回りを待つと、今の曲が一瞬漏れる）
   const silent=()=>document.hidden||!SND.bgm; // 画面を離れている・BGM を切っている間は、新しい曲を止める
   // ---- 0.2秒ごとの見回り（ゲームの速さ・ヒットストップとは別の、実時間）
   function tick(now){ if(!AC){ show(); return; } if(!gate){ if(wire()) apply(true); return; } /* 音の仕組みができた時：覚えている選び方を、ここで始める */ const t=real();
-    if(C.mode==='auto'){ fact=mu2bFacts(M); r=D.update(fact,t); if(r.changed||now||cur!==r.song){ if(r.song!==cur){ cur=r.song; E.request(r.song,{...r.sw,from:r.from,why:r.why,fallback:r.song?['A4R','F3']:[]}); } }}
+    if(C.mode==='auto'){ fact=mu2bFacts(M,t); r=D.update(fact,t); if(r.changed||now||cur!==r.song){ if(r.song!==cur){ cur=r.song; E.request(r.song,{...r.sw,from:r.from,why:r.why,fallback:r.song?['A4R','F3']:[]}); } }}
     if(C.mode!=='old'&&C.mode!=='off'){ if(silent()){ if(!E.paused) E.pause(); } else if(E.paused) E.resume(); if(C.mode==='auto'&&!E.paused&&r) E.preload(r.next); } else if(E.paused) E.resume();
     E.tick(); watch(t); show(); }
   // ---- 音の仕組みが止まった時。状態の名前だけでなく、音の時計が進んでいるかも見る（iPhone は「動作中」のまま無音になることがある）
@@ -23535,18 +23544,20 @@ function mu2bFacts(M){ const A=MU2B_AREA, f={title:S.mode==='title',dead:!!P.dea
   const dead=()=>AC&&(AC.state!=='running'||stall>1.5);
   // 押した時：止まっていれば動かす。「動作中」なのに時計が止まっている時だけ、止めてから動かし直す
   function wake(hand){ if(!AC||AC.state==='closed') return; if(AC.state==='running'&&stall<=1.5) return; asked=real(); const go=()=>{ try{ const p=AC.resume(); if(p) p.then(()=>{ stall=0; clock=null; show(); }).catch(()=>{}); }catch(e){} }; if(hand&&AC.state==='running'){ try{ const p=AC.suspend(); if(p) p.then(go,go); }catch(e){ go(); } } else go(); }
-  for(const e of ['pointerup','touchend','keydown','click']) window.addEventListener(e,()=>safe(()=>{ if(C.mode!=='old'&&dead()) wake(true); }),{capture:true,passive:true});
-  const back=()=>{ clock=null; stall=0; if(document.hidden){ if(E&&!E.paused&&C.mode!=='old') E.pause(); } else { if(C.mode!=='old') wake(false); tick(); } }; document.addEventListener('visibilitychange',()=>safe(back)); window.addEventListener('pageshow',()=>safe(back)); window.addEventListener('pagehide',()=>safe(()=>{ if(E&&C.mode!=='old'&&!E.paused) E.pause(); }));
+  // 「音を戻す」：止まっていれば動かす。動いているのに音が出ていなければ、曲を今の所から鳴らし直す
+  function fix(){ if(!AC) return; if(dead()) wake(true); else if(E&&quiet>2.5&&C.mode!=='old'&&C.mode!=='off'){ quiet=0; E.again(); } tick(); }
+  for(const e of ['pointerup','touchend','keydown','click']) window.addEventListener(e,()=>safe(()=>{ if(dead()) wake(true); }),{capture:true,passive:true});
+  const back=()=>{ clock=null; stall=0; if(document.hidden){ if(E&&!E.paused&&C.mode!=='old') E.pause(); } else { wake(false); tick(); } }; document.addEventListener('visibilitychange',()=>safe(back)); window.addEventListener('pageshow',()=>safe(back)); window.addEventListener('pagehide',()=>safe(()=>{ if(E&&C.mode!=='old'&&!E.paused) E.pause(); }));
   // ---- 新しい曲の仕組みで問題が起きたら、今のゲームの曲へ戻す。ゲームは止めない
   function safe(f){ try{ f(); }catch(e){ console.warn('MU-2B',e); broken='新しい曲の仕組みで問題が起きたので、今のゲームの曲に戻した（'+String(e.message||e).slice(0,60)+'）'; C.mode='old'; try{ if(E){ E.request(null,{out:0.2}); if(E.paused) E.resume(); } }catch(_){} try{ if(gate){ gate.gain.cancelScheduledValues(0); gate.gain.value=1; } }catch(_){} try{ show(); }catch(_){} } }
   // ---- 画面
   const el=(t,o={},...k)=>{ const e=document.createElement(t); Object.assign(e,o); e.append(...k); return e; }, css=el('style',{textContent:`#ar7Panel,#ar7Hud{display:none!important} #mu2bPanel{margin:4px 0 12px;text-align:left} #mu2bPanel .r,#mu2bTitle .r{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 9px} #mu2bPanel button,#mu2bTitle button{flex:1 1 30%;min-height:44px;font-size:14px;padding:6px 8px} #mu2bPanel button[aria-pressed=true],#mu2bTitle button[aria-pressed=true]{outline:3px solid #ffd27a;outline-offset:-3px;font-weight:700}
 #mu2bStat{border-left:5px solid #7fd08a;background:rgba(127,208,138,.12);padding:7px 9px;margin:4px 0 8px;font-size:14px;line-height:1.55} #mu2bStat.wait{border-color:#ffd27a;background:rgba(255,210,122,.13)} #mu2bStat.bad{border-color:#ff8d7a;background:rgba(255,120,100,.16)} #mu2bPanel .now{font-size:13px;line-height:1.5;margin:2px 0 8px} #mu2bPanel summary{cursor:pointer;min-height:32px} #mu2bTitle{margin:12px 0 0;text-align:left} #mu2bTitle .r{margin:4px 0 0} #title #mu2bTitle button{font-size:13px;letter-spacing:0;padding:4px 6px} @media (orientation:landscape){ #mu2bTitle{position:fixed;right:max(4vw,calc(env(safe-area-inset-right,0px) + 12px));top:calc(max(5vh,env(safe-area-inset-top,0px) + 10px));width:min(300px,38vw);margin:0;box-sizing:border-box;padding:8px 10px;border-radius:9px;background:rgba(12,14,16,.5)} #mu2bTitle button{flex-basis:100%} }
 #mu2bHud{position:fixed;z-index:19;left:13px;top:100px;max-width:250px;box-sizing:border-box;padding:3px 8px;border-radius:7px;border-left:4px solid #7fd08a;background:rgba(22,20,17,.72);color:#f3ead2;font-size:12px;line-height:1.4;pointer-events:none} #mu2bHud.wait{border-color:#ffd27a} #mu2bHud.bad{border-color:#ff7a66;background:rgba(92,24,16,.92)} #mu2bHud button{pointer-events:auto;display:block;min-height:44px;margin:4px 0 1px;padding:4px 12px;font-size:14px} #mu2bHud[hidden]{display:none}`}); document.head.append(css);
-  const hud=el('div',{id:'mu2bHud',hidden:true}), hudT=el('div',{id:'mu2bHudT'}), hudB=el('button',{type:'button',id:'mu2bHudB',hidden:true,textContent:'音を戻す'}); hud.append(hudT,hudB); document.body.append(hud); hudB.onclick=e=>{ e.stopPropagation(); safe(()=>{ wake(true); tick(); }); }; for(const k of ['pointerdown','pointerup','touchstart']) hudB.addEventListener(k,e=>e.stopPropagation());
+  const hud=el('div',{id:'mu2bHud',hidden:true}), hudT=el('div',{id:'mu2bHudT'}), hudB=el('button',{type:'button',id:'mu2bHudB',hidden:true,textContent:'音を戻す'}); hud.append(hudT,hudB); document.body.append(hud); hudB.onclick=e=>{ e.stopPropagation(); safe(fix); }; for(const k of ['pointerdown','pointerup','touchstart']) hudB.addEventListener(k,e=>e.stopPropagation());
   const all=[], btn=(row,id,text,f,on)=>{ const b=el('button',{type:'button',id,textContent:text}); b.onclick=()=>safe(f); row.append(b); if(on) all.push([b,on]); return b; }, row=(...k)=>el('div',{className:'r'},...k), lbl=t=>el('div',{className:'lbl',textContent:t});
   const box=el('div',{id:'mu2bPanel'}), stat=el('div',{id:'mu2bStat'}); stat.setAttribute('role','status'); const main=row(); box.append(lbl('場面の音楽の比較（採用前の研究版 MU-2B）'),stat,main); for(const m in MODES) btn(main,'mu2b_'+m,MODES[m],()=>choose(m),()=>C.mode===m);
-  const go=row(); box.append(go); btn(go,'mu2bGo','再開する',()=>{ if(S.mode==='paused') $('btnResume').click(); });
+  const go=row(); box.append(go); btn(go,'mu2bGo','再開する',()=>{ if(S.mode==='paused') $('btnResume').click(); }); const fixB=btn(go,'mu2bFix','音を戻す',()=>fix());
   const vol=row(); box.append(lbl('新しい曲の大きさ（効果音・環境音は変わらない）'),vol); for(const v in VOL) btn(vol,'mu2bv_'+v,VN[v],()=>{ C.vol=v; keep(); level(); show(); },()=>C.vol===v);
   const pl=row(); box.append(lbl('場所を試す（押すと、その場所へ移って再開する）'),pl); const tm=row(); box.append(lbl('時刻'),tm); const foes=document.getElementById('ar7Set'); if(foes){ box.append(lbl('戦いの相手を出す（動く猿を選ぶと戦いになる。「動かない猿」は、攻撃すると戦いになる）'),foes); }
   const pick=el('details'); pick.append(el('summary',{className:'lbl',textContent:'自分で曲を選ぶ（場面では替わらない）'})); for(const [k,t] of [['auto','場面で使っている曲'],['hand','比べるための候補'],['older','前の版の曲（参考）']]){ const q=row(); for(const id in TR) if(TR[id].kind===k) btn(q,'mu2bs_'+id,`${id} ${TR[id].title}`,()=>choose(id),()=>C.mode===id); pick.append(lbl(t),q); } box.append(pick);
@@ -23563,13 +23574,13 @@ function mu2bFacts(M){ const A=MU2B_AREA, f={title:S.mode==='title',dead:!!P.dea
   // 題名の画面
   { const sel=$('shopCheckCase'); if(sel){ sel.value='complete'; const o=sel.querySelector('option[value=complete]'); if(o) o.textContent='場面の音楽を聴く（襲撃なし・拠点から）'; } $('btnNew').textContent='試遊を始める'; const v=document.querySelector('.tver'); if(v) v.textContent='場面の音楽の比較研究版 MU-2B（採用前）'; const act=$('btnNew').closest('.btns'), q=row(), w=el('div',{id:'mu2bTitle'},lbl('鳴らす音楽（あとで替えられる）'),q); for(const m in MODES) btn(q,'mu2bt_'+m,MODES[m].split('（')[0],()=>choose(m),()=>C.mode===m); if(act) act.after(w); }
   // 遊ぶ画面の表示の置き場所：体力の欄の下から、ほかの表示・ボタンと重ならない所を探す（CF-1-H の画面と同じ方法）
-  let seatKey=''; function seat(){ const a=$('stats').getBoundingClientRect(); if(a.width<20) return; const R=[...['stats','notice','objective','res','coreBar','bossBar','mini','help','items','prompt'].map(i=>document.getElementById(i)).filter(Boolean),...document.querySelectorAll('#touch button')].map(e=>{ const c=getComputedStyle(e), b=e.getBoundingClientRect(); return b.width>4&&b.height>4&&c.visibility!=='hidden'&&c.opacity!=='0'&&!e.closest('[hidden]')?b:null; }).filter(Boolean), W=innerWidth, H=innerHeight; const key=[W,H,hudT.textContent,hudB.hidden,...R.map(b=>[b.left|0,b.top|0,b.width|0,b.height|0].join())].join('|'); if(key===seatKey) return; seatKey=key; let best=null;
+  let seatKey=''; function seat(){ const a=$('stats').getBoundingClientRect(); if(a.width<20) return; const R=[...['stats','notice','objective','res','coreBar','bossBar','mini','help','items','prompt',...(hudB.hidden?[]:['joyZone'])].map(i=>document.getElementById(i)).filter(Boolean),...document.querySelectorAll('#touch button')].map(e=>{ const c=getComputedStyle(e), b=e.getBoundingClientRect(); return b.width>4&&b.height>4&&c.visibility!=='hidden'&&c.opacity!=='0'&&!e.closest('[hidden]')?b:null; }).filter(Boolean), W=innerWidth, H=innerHeight; const key=[W,H,hudT.textContent,hudB.hidden,...R.map(b=>[b.left|0,b.top|0,b.width|0,b.height|0].join())].join('|'); if(key===seatKey) return; seatKey=key; let best=null;
     for(const mw of [280,220,170]){ hud.style.maxWidth=Math.min(mw,W-24)+'px'; const w=hud.offsetWidth, h=hud.offsetHeight; for(const x of [a.left,(W-w)/2,W-w-12]){ for(const y of [a.bottom+5,...R.map(b=>b.bottom+5)].filter(y=>y>=a.bottom+4&&y+h<H*.8).sort((p,q)=>p-q)) if(!R.some(b=>x<b.right&&b.left<x+w&&y<b.bottom&&b.top<y+h)){ if(!best||y<best[1]-40) best=[x,y,mw]; break; } } if(best) break; } if(best){ hud.style.maxWidth=Math.min(best[2],W-24)+'px'; hud.style.left=best[0]+'px'; hud.style.top=best[1]+'px'; } }
   // いま本当に鳴っている物から、言葉を作る（選んだ物ではない）
   function words(){ if(broken) return ['bad',broken,'曲：今のゲームの曲に戻した']; if(!AC||!E) return ['wait',`「${MODES[C.mode]||TR[C.mode].title}」を選んでいる。画面を押すと鳴り始める`,'曲：まだ鳴っていない']; if(AC.state==='closed') return ['bad','音の仕組みが閉じられた。ページを読み直すと戻る','音が閉じられた：ページを読み直す']; if(dead()&&!document.hidden) return ['bad','端末が音を止めている。「音を戻す」か、画面のどこかを押すと戻る','音が止まっている'];
     if(!SND.bgm) return ['wait','BGM がオフになっている（下の「BGM」のボタンで戻せる）','曲：BGM オフ']; if(C.mode==='old') return ['','今のゲームの曲を鳴らしている（新しい曲は止まっている）','曲：今のゲームの曲']; if(C.mode==='off') return ['','音楽なし（効果音・環境音はそのまま）','曲：なし'];
-    const l=E.lead(), id=l&&l.id, a=C.mode==='auto', head=a?'場面で替わる':'自分で選んだ', want=E.want, err=want&&E.err[want], load=want&&id!==want&&!err, pl=a&&r?`〔${r.why}〕`:''; if(want===null) return ['',a?(r&&r.cat==='dead'?'倒れたので、曲を止めている':'場所が決まるのを待っている'):'音楽なし','曲：なし'+pl]; if(err) return ['bad',`「${TR[want].title}」を読めない（${err.msg}）。${id?`「${TR[id].title}」を続けている`:'曲は鳴っていない'}。間を空けて読み直す`,`曲を読めない：${TR[want].title}`]; if(load||!id) return ['wait',`「${TR[want].title}」を読み込んでいる${id?`（「${TR[id].title}」が鳴っている）`:''}${pl}`,`曲：${TR[want].title}を準備中`]; if(quiet>2.5) return ['bad',`「${TR[id].title}」を鳴らしているはずなのに、音が出ていない。「音を戻す」を押す`,'音が出ていない']; return [a&&r&&r.wait?'wait':'',`${head}：「${TR[id].title}」（${id}）を鳴らしている${pl}${a&&r&&r.wait?'。'+r.wait:''}`,`曲：${TR[id].title}${pl}`]; }
-  function show(){ const [c,long,short]=words(); stat.className=c; if(stat.textContent!==long) stat.textContent=long; for(const [b,on] of all){ const v=String(!!on()); if(b.getAttribute('aria-pressed')!==v) b.setAttribute('aria-pressed',v); } const play=S.mode==='playing'&&!P.dead; hud.hidden=!play; if(play){ hud.className=c; const t=C.small&&c!=='bad'?'♪':'♪ '+short; if(hudT.textContent!==t) hudT.textContent=t; hudB.hidden=c!=='bad'||!!broken||!(dead()||quiet>2.5); seat(); }
+    const l=E.lead(), id=l&&l.id, a=C.mode==='auto', head=a?'場面で替わる':'自分で選んだ', want=E.want, err=want&&E.err[want], load=want&&id!==want&&!err, pl=a&&r?`〔${r.why}〕`:''; if(want===null) return ['',a?(r&&r.cat==='dead'?'倒れたので、曲を止めている':'場所が決まるのを待っている（移動中）'):'音楽なし','曲：なし'+pl]; if(err) return ['bad',`「${TR[want].title}」を読めない（${err.msg}）。${id?`「${TR[id].title}」を続けている`:'曲は鳴っていない'}。間を空けて読み直す`,`曲を読めない：${TR[want].title}`]; if(load||!id) return ['wait',`「${TR[want].title}」を読み込んでいる${id?`（「${TR[id].title}」が鳴っている）`:''}${pl}`,`曲：${TR[want].title}を準備中`]; if(quiet>2.5) return ['bad',`「${TR[id].title}」を鳴らしているはずなのに、音が出ていない。「音を戻す」を押す`,'音が出ていない']; return [a&&r&&r.wait?'wait':'',`${head}：「${TR[id].title}」（${id}）を鳴らしている${pl}${a&&r&&r.wait?'。'+r.wait:''}`,`曲：${TR[id].title}${pl}`]; }
+  function show(){ const [c,long,short]=words(); stat.className=c; if(stat.textContent!==long) stat.textContent=long; for(const [b,on] of all){ const v=String(!!on()); if(b.getAttribute('aria-pressed')!==v) b.setAttribute('aria-pressed',v); } const sick=c==='bad'&&!broken&&!!(dead()||quiet>2.5); fixB.hidden=!sick; const play=S.mode==='playing'&&!P.dead; hud.hidden=!play; if(play){ hud.className=c; const t=C.small&&c!=='bad'?'♪':'♪ '+short; if(hudT.textContent!==t) hudT.textContent=t; hudB.hidden=!sick; seat(); }
     if(more.open&&E){ const l=E.live().map(d=>`${d.id} ${d.pos}秒 大きさ${d.gain}${d.st==='out'?'（消えていく）':''}`).join('／')||'なし', k=E.cache(), t=`鳴っている音源：${l}。読み終えた曲：${k.decoded.join('・')||'なし'}（${k.decodedMiB}MiB）。音の仕組み：${AC.state} ${AC.sampleRate}Hz。場面：${fact?fact.why.join('・'):'—'}。最近：${E.events.slice(-5).map(e=>`${e.ev}${e.id?' '+e.id:''}`).join(' → ')}`; if(ml.textContent!==t) ml.textContent=t; } }
   setInterval(()=>safe(()=>tick()),200); window.__mu2b={C,place,tick:()=>safe(()=>tick()),E:()=>E,D,M,choose,facts:()=>fact,rule:()=>r,gate:()=>gate&&gate.gain.value,words,state:()=>({mode:C.mode,vol:C.vol,ac:AC&&AC.state,t:AC&&AC.currentTime,want:E&&E.want,lead:E&&E.lead()&&E.lead().id,live:E?E.live():[],cat:r&&r.cat,wait:r&&r.wait,song:r&&r.song,fact,gate:gate&&+gate.gain.value.toFixed(3),bgm:AU.ok&&+AU.bgm.gain.value.toFixed(4),cache:E&&E.cache(),maxLive:E&&E.maxLive,quiet,stall,broken,words:words(),paused:E&&E.paused})}; show(); })();
 // ===== MU-2B（ここまで） =====

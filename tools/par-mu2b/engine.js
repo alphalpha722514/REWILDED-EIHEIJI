@@ -36,13 +36,16 @@ function mu2bEngine({ctx,out,tracks,base,fetchImpl,onLog}){
       bytes[id]=b; log('届いた',{id,sha:h?h.slice(0,12):'照合できない環境',n:b.byteLength}); return b;
     }catch(e){ throw e.name==='AbortError'?new Error('20秒待っても続きが届きません'):e instanceof TypeError?new Error('通信できません'):e; } finally{ clearTimeout(to); } }
   const decode=b=>new Promise((ok,ng)=>{ const c=b.slice(0); const p=ctx.decodeAudioData(c,ok,e=>ng(e||new Error('decode'))); if(p&&p.catch) p.catch(ng); });
+  // 広げるのは1曲ずつ。順番が来た時に、もう要らない曲なら広げない。広げている最中も含めて2曲までにするため、消えかけの曲が場所を取っていれば、早めに消してから広げる
+  const need=id=>id===E.want||id===E.sub||(E.hint||[]).includes(id)||D.some(d=>d.st!=='free'&&d.id===id); let line=Promise.resolve(); E.opening=0; E.maxBuf=0;
+  async function room(id){ const t0=performance.now(); while(need(id)){ trim(); if(Object.keys(bufs).filter(x=>x!==id).length<2) return; for(const d of D) if(d.st==='out'&&!d.tail){ if(performance.now()-t0>1500) stopDeck(d); else if(d.freeAt-now()>0.3) release(d,0.25,'linear'); } await new Promise(r=>setTimeout(r,50)); } }
   function load(id){ if(E.loads[id]) return E.loads[id];
-    const p=(async()=>{ const b=await getBytes(id); if(!bufs[id]){ const t0=performance.now(); let a; try{ a=await decode(b); }catch(e){ delete bytes[id]; throw new Error('曲を開けません（壊れている可能性）'); } bufs[id]=a; if(tracks[id].native) seams[id]=seam(a,tracks[id]); log('開いた',{id,ms:Math.round(performance.now()-t0),s:+a.duration.toFixed(4),hz:a.sampleRate,n:a.length,ch:a.numberOfChannels,...(tracks[id].native?{seam:seams[id]}:{})}); }
+    const p=(async()=>{ const b=await getBytes(id); const turn=line; let pass; line=new Promise(r=>{ pass=r; }); try{ await turn; if(bufs[id]) return; await room(id); if(!need(id)){ log('もう要らないので広げない',{id}); throw Object.assign(new Error('もう要らない曲'),{skip:true}); } const t0=performance.now(); let a; E.opening++; E.maxBuf=Math.max(E.maxBuf,Object.keys(bufs).length+1); try{ a=await decode(b); }catch(e){ delete bytes[id]; throw new Error('曲を開けません（壊れている可能性）'); }finally{ E.opening--; } bufs[id]=a; if(tracks[id].native) seams[id]=seam(a,tracks[id]); log('開いた',{id,ms:Math.round(performance.now()-t0),s:+a.duration.toFixed(4),hz:a.sampleRate,n:a.length,ch:a.numberOfChannels,...(tracks[id].native?{seam:seams[id]}:{})}); }finally{ pass(); }
       })().finally(()=>{ delete E.loads[id]; trim(); });
     E.loads[id]=p; return p; }
   const ready=id=>!!bufs[id];
   E.ready=ready;
-  E.preload=id=>{ const h=id?[id]:[]; if(E.paused||(E.want&&!ready(E.want))||D.some(d=>d.st==='out'&&!d.tail&&d.id!==id)) return; if(E.hint&&E.hint[0]===h[0]&&(!id||ready(id)||E.loads[id])) return; E.hint=h; trim(); if(id&&!ready(id)&&!E.loads[id]&&!(E.err[id]&&now()<E.err[id].retry)) load(id).catch(e=>{ E.err[id]={msg:e.message,retry:now()+20}; log('先読み失敗',{id,msg:e.message}); }); };
+  E.preload=id=>{ const h=id?[id]:[]; if(E.paused||(E.want&&!ready(E.want))||D.some(d=>d.st==='out'&&!d.tail&&d.id!==id)) return; if(E.hint&&E.hint[0]===h[0]&&(!id||ready(id)||E.loads[id])) return; E.hint=h; trim(); if(id&&!ready(id)&&!E.loads[id]&&!(E.err[id]&&now()<E.err[id].retry)) load(id).catch(e=>{ if(e.skip) return; E.err[id]={msg:e.message,retry:now()+20}; log('先読み失敗',{id,msg:e.message}); }); };
   function trim(){ const keep=new Set([E.want,E.sub,...(E.hint||[]),...D.filter(d=>d.st!=='free').map(d=>d.id)]);
     for(const id in bufs) if(!keep.has(id)){ delete bufs[id]; log('メモリーから外す',{id}); }
   }
@@ -78,7 +81,7 @@ function mu2bEngine({ctx,out,tracks,base,fetchImpl,onLog}){
       unschedule(); const cur=lead(); if(cur&&cur!==back){ remember(cur); release(cur,o.out??1); } const t=now(), v=level(back,t); back.st='on'; back.freeAt=0; fade(back,v,gainOf(id),t,o.inn??0.6,E.curve); log('戻る',{id,deck:back.k,pos:+pos(back).toFixed(2),at:+t.toFixed(6),v:+v.toFixed(5),d:o.inn??0.6,c:E.curve}); return; }
     const l0=lead(); if(l0&&l0.id===id&&l0.st==='on'&&!o.force){ log('そのまま',{id}); return; } // 次の曲を待つ間に、鳴っている曲へ戻った
     if(ready(id)) return begin(id,gen);
-    E.hint=[]; trim(); log('読み込み',{id}); load(id).then(()=>{ if(gen!==E.gen){ log('遅れて届いた曲は使わない',{id}); return; } if(!E.paused) begin(id,gen); }).catch(e=>{ if(gen!==E.gen) return; fail(id,e,gen); }); }
+    E.hint=[]; trim(); log('読み込み',{id}); load(id).then(()=>{ if(gen!==E.gen){ log('遅れて届いた曲は使わない',{id}); return; } if(!E.paused) begin(id,gen); }).catch(e=>{ if(gen!==E.gen) return; if(e.skip) return attempt(id,gen); fail(id,e,gen); }); }
   function fail(id,e,gen){ E.tries++; const wait=8*Math.pow(2,Math.min(3,E.tries-1)); E.err[id]={msg:e.message,retry:now()+wait}; log('失敗',{id,msg:e.message,retry:wait});
     if(!lead()){ const f=(E.opt.fallback||[]).find(x=>x!==id&&!E.err[x]); if(f){ E.sub=f; log('代わりの曲',{id:f,for:id}); load(f).then(()=>{ if(gen===E.gen&&!lead()&&!E.paused) begin(f,gen); }).catch(x=>{ E.err[f]={msg:x.message,retry:now()+wait}; log('代わりも失敗',{id:f,msg:x.message}); }); } } }
   function begin(id,gen){ if(gen!==E.gen) return; const o=E.opt; if(!ready(id)){ log('準備が消えていた',{id}); if(id===E.want||id===E.sub) attempt(id,gen); return; } unschedule(); const cur=lead(); const seq=E.curve==='seq'; const c=E.curve==='seq'?'linear':E.curve;
@@ -107,6 +110,8 @@ function mu2bEngine({ctx,out,tracks,base,fetchImpl,onLog}){
   // ---- 止める・戻す（共有の AudioContext は止めない） ----
   E.pause=()=>{ if(E.paused) return; const l=lead(); E.hold=l?{id:l.id,pos:l.st==='wait'||pos(l)>=tracks[l.id].le-0.05?0:pos(l)}:null; unschedule(); E.paused=true; for(const d of D){ if(d.st==='free') continue; if(d.src){ const n0=now(), t=n0+ahead(), v=level(d,n0); fade(d,v,0,t,0.06,'linear'); log('消す',{id:d.id,deck:d.k,at:+t.toFixed(6),v:+v.toFixed(5),d:0.06,c:'linear'}); const s=d.src; d.src=null; try{ s.stop(t+0.07); }catch(e){} s.onended=()=>s.disconnect(); d.st='free'; d.id=null; d.tail=false; d.busy=t+0.075; } else stopDeck(d); } log('止める（一時）',{id:E.hold&&E.hold.id,pos:E.hold&&+E.hold.pos.toFixed(2)}); };
   E.resume=()=>{ if(!E.paused) return; E.paused=false; const h=E.hold; E.hold=null; log('戻す',{id:E.want}); if(!E.want) return; E.opt={...E.opt,from:h&&h.id===E.want?h.pos:(E.opt&&E.opt.from),inn0:0.3}; attempt(E.want,E.gen); };
+  // 音が出ていない時に、今の所から鳴らし直す
+  E.again=()=>{ const l=lead(); log('鳴らし直す（押した）',{id:E.want}); if(l) E.jump(pos(l)); else if(E.want){ delete E.err[E.want]; attempt(E.want,++E.gen); } };
   E.jump=s=>{ const l=lead(); if(!l||E.paused) return; const id=l.id; E.opt={...E.opt,from:s,inn:0.08,out:0.08}; begin(id,E.gen); };
   E.setLoop=v=>{ if(v===E.loop) return; E.loop=v; if(!E.paused){ unschedule(); revive(); } };
   // 鳴っているはずの曲が無い時（静けさの最中に予約を取り消した時など）は、鳴らし直す
