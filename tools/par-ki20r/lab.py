@@ -14,7 +14,7 @@ def pose():
     r("key(sc.move,false); sc.stopAt=null;", "for(const c of mv) key(c,false); sc.stopAt=null;")
     r("if(sc.move) key(sc.move,false); if(sc.walk)", "if(sc.move) for(const c of ['w','a','s','d']) key(c,false); if(sc.walk)")
     r("R.push({f:t,", "R.push({...foot(),f:t,")
-    r("  const press={X:", "  const press={W:()=>{ for(const c of ['w','d']) key(c,true); },X:")  # W＝止まっている所から、右前へ走り出す（キーを押したまま）
+    r("C:()=>{ P.ctrT=1.2;", "W:()=>{ for(const c of ['w','d']) key(c,true); },C:()=>{ P.ctrT=1.2;")  # W＝止まっている所から、右前へ走り出す（キーを押したまま）。先頭に足すと、強攻撃の試験台（par-cf1h/lab.py）が足す S（切り替え技）の目印が消えるので、ここに置く
     r("  let home=null; const DEG=Math.PI/180;", """  // 足の目標（つま先・向き・かかとの上げ）から決まる足首の位置。本編の nataLegIK と同じ（坂の前後・左右の傾きも）
   const ankleOf=f=>{ const c=pm.root.scale.y, h=.20*c, p=Math.atan2(groundH(f.toe.x-h*Math.sin(f.yaw),f.toe.z-h*Math.cos(f.yaw))-groundH(f.toe.x,f.toe.z),h)+(f.roll||0), dx=.09*Math.cos(f.yaw), dz=-.09*Math.sin(f.yaw), k=Math.atan2((groundH(f.toe.x+dx,f.toe.z+dz)-groundH(f.toe.x-dx,f.toe.z-dz))*Math.cos(p),.18), q=new THREE.Quaternion().setFromAxisAngle(V(0,1,0),f.yaw).multiply(new THREE.Quaternion().setFromAxisAngle(V(1,0,0),p)).multiply(new THREE.Quaternion().setFromAxisAngle(V(0,0,1),k)); return V(0,-.075,.14).multiplyScalar(c).applyQuaternion(q).negate().add(f.toe); };
   // 足：つま先の目標（世界）・地面からの高さ・描かれたつま先との差（IK の残り。足首を回して戻している間の足は、つま先ではなく足首の位置で見る）・腰を押し戻した量・直した量
