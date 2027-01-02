@@ -22,7 +22,8 @@ G['離した後'] = {**{f'{d}秒・{n}': {**RUN, 'lead': n, 'stopAt': 0, 'press'
 # 第一段の前に、強攻撃・回避・被弾がある。立っている所からの物は「直してはいけない」
 G['前の技'] = {**{f'立ち・{w}の後・{t}': {'press': [[.1, k], [.1+t, 'L']], 'secs': 2.0, 'at': '開けた所'} for w, k, L in (('強攻撃', 'H', (.5, .62, .74, .86, .98, 1.1)), ('回避', 'D', (.3, .38, .42, .5, .6)), ('被弾', 'X', (.45, .6, .75))) for t in L}, **{f'走り・回避の後・{n}・{t}': {**RUN, 'lead': n, 'press': [[.1, 'D'], [.1+t, 'L']], 'secs': 1.3} for n in range(40, 76, 6) for t in (.3, .42, .6)}, **{f'走り・強攻撃の後・{n}': {**RUN, 'lead': n, 'press': [[.1, 'H'], [.75+n*.004, 'L']], 'secs': 2.0} for n in range(40, 76, 6)}}
 # 走りの足に変わった前後の数コマで出す（独立審査の3回目で、被弾の後に走り出した次のコマで見つかった）
-G['走り出し'] = {**{f'被弾の後・{h}Hz・{i}': {**RUN, 'hz': h, 'lead': round(.83*h), 'press': [[.1, 'X'], [round(.5+i/60, 4), 'L']], 'secs': 1.5} for h in (30, 60) for i in range(20)}, **{f'止まった所から・{n}コマ': {**RUN, 'lead': n} for n in range(2, 16)}, **{f'止まった所から・30Hz・{n}コマ': {**RUN, 'hz': 30, 'lead': n} for n in range(1, 9)}}
+G['走り出し'] = {**{f'被弾の後・{h}Hz・{i}': {**RUN, 'hz': h, 'lead': round(.83*h), 'press': [[.1, 'X'], [round(.5+i/60, 4), 'L']], 'secs': 1.5} for h in (30, 60) for i in range(20)}, **{f'走りをやめて被弾し、また走り出す・{n}・{b}コマ': {**RUN, 'move': 'sd', 'hz': 30, 'lead': n, 'stopAt': 0, 'press': [[.0667, 'X'], [.3667, 'W'], [round(.6+b/30, 4), 'L']], 'secs': 1.6} for n in (22, 26) for b in range(4, 12)},
+          **{f'止まった所から・{n}コマ': {**RUN, 'lead': n} for n in range(2, 16)}, **{f'止まった所から・30Hz・{n}コマ': {**RUN, 'hz': 30, 'lead': n} for n in range(1, 9)}}
 # 走りながら向きを急に変えた、ちょうどその時（1〜4コマ後）に出す（同じ審査で見つかった、残りのある所）
 G['振り向き'] = {f'{m}・{k}コマ・{n}': {**RUN, 'lead': n, 'press': [[0, 'L']], 'turn': [n-k, m]} for m in ('s', 'sa') for k in (1, 2, 4) for n in P12}
 mk = lambda *f: {'foes': [list(x) for x in f], 'hold': True}
