@@ -23,6 +23,7 @@ B = [ # [名前, 不合格に出るはずの言葉, [[元, 壊した後], …]]
  ('試した計算の後始末を忘れる（位置が残る）', '戦いの中身', [["}finally{ P.x=x; P.z=z;", "}finally{"]]),
  ('直していない時も、写しの足が残る', '直していないのに', [["r.turn=any; last=r; if(h0>=C.ok) return any?none:null;", "r.turn=any; last=r; if(h0>=C.ok){ if(!any) b.feet0[1].toe.x+=.03; return any?none:null; }"]]),
  ('キーを離した後は、走りと見なさない（再審査で見つかった不具合）', '沈み', [["C={run:.35,", "C={run:.02,"]]),
+ ('走りの印を、処理の前だけで付ける（3回目の審査で見つかった不具合）', '沈み', [[" if(s&&!P.atk&&s.run&&(s.run.feet||s.run.w>.5)) s.kiLast=S.time;", ""]]),
  ('先読みが、壁に沿う滑りを見ない（独立審査で見つかった不具合）', '沈み', [["resolve(o,false); L.push", "L.push"], ["if(Math.hypot(dx,dz)<.01) return;", "return;"]]),
  ('1コマ目の足首の回りすぎを直さない', '足首', [["Math.min(3600*dt,80)", "Math.min(9e9,999)"]]),
  ('腰の縛りを急に入れる', '1コマで大きく', [["SM(t,lerp(e,q.tau,.25),q.tau),q.a)", "(t<.1?0:1),q.a)"], ["lerp(1,SM(t,.05,.125),q.a)", "(t<.1?0:1)"]]),
