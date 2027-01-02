@@ -13,7 +13,7 @@
   const door=(v,d=0.4)=>{ if(!gate) return; const t=AC.currentTime,p=gate.gain; p.cancelScheduledValues(t); p.setValueAtTime(p.value,t); p.linearRampToValueAtTime(v,t+d); };
   // ---- 切り替え
   function apply(first){ keep(); if(!wire()) return show(); door(C.mode==='old'?1:0); cur=null; r=null; quiet=0; if(C.mode==='auto'){ D.reset(); M.area=null; M.x=null; tick(true); } else { if(C.mode==='old'||C.mode==='off') E.request(null,{out:0.6,why:MODES[C.mode]}); else E.request(C.mode,{...MU2B_RULE.sw.manual,from:'head',force:!first&&E.want===C.mode,why:'自分で選んだ',fallback:[]}); E.preload(null); } show(); }
-  function choose(m){ audioInit(); wake(true); if(m==='auto'&&C.mode==='auto'&&gate&&!broken){ show(); return; } /* もう場面に任せている時は、何も鳴らし直さない */ C.mode=m; broken=''; apply(); }
+  function choose(m){ const same=m==='auto'&&C.mode==='auto'&&gate&&!broken, had=!!gate; /* 先に選んでから、音の仕組みを作る（逆だと、今の曲が一瞬漏れる） */ if(!same){ C.mode=m; broken=''; } audioInit(); wake(true); if(same||(!had&&gate)){ keep(); show(); return; } /* もう場面に任せている時・今できたばかりの時は、鳴らし直さない */ apply(); }
   { const A0=audioInit; audioInit=()=>{ A0(); if(AC&&!gate) safe(()=>tick()); }; } // 音の仕組みができたら、その場で戸を付ける（0.2秒の見回りを待つと、今の曲が一瞬漏れる）
   const silent=()=>document.hidden||!SND.bgm; // 画面を離れている・BGM を切っている間は、新しい曲を止める
   // ---- 0.2秒ごとの見回り（ゲームの速さ・ヒットストップとは別の、実時間）

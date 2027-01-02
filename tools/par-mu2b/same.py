@@ -18,6 +18,7 @@ def pose():
 def diff(a, b):
     m = C.same(a, b)
     if m: return m
+    if a['after'] != b['after']: return f"流した後の値（熟練度・経験値・満腹・時刻・持ち物など） {a['after']} / {b['after']}"[:400]
     d = (0, '', None)
     for x, y in zip(a['R'], b['R']):
         if set(x['B']) != set(y['B']): return '骨の名前'
@@ -47,7 +48,7 @@ async def main():
             if 'break' in O: await ev(p1, O['break']+'\n;0')
             async def one(p, s):
                 for _ in range(2): await ev(p, L.K.RESET+GROW); r = json.loads(await ev(p, f'JSON.stringify(__pose.go({json.dumps(s)}))'))
-                return r
+                r['after'] = await ev(p, "JSON.stringify([prog.mastery,prog.exp,prog.level,+P.full.toFixed(6),+prog.f10.tod.toFixed(6),inv,stats.kills,P.hp,P.weapon,+P.dur.toFixed(6),zoneNow])"); return r
             for n in names[k::N]:
                 sc = dict(J[n]); q = sc.get('at'); q = [*at[q]] if isinstance(q, str) else q
                 if q is not None: sc['at'] = [q[0], q[1], (q[2] if len(q) > 2 and q[2] is not None else 0)+math.radians(sc.pop('dir', 0))]
