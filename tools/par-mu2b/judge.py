@@ -53,5 +53,5 @@ def main():
     a = max(a, int(q.get('from', 0)*SR)); b = min(b, int(q.get('until', 1e9)*SR)); n = (b-a)//B; R = ((y[a:a+n*B]-m[a:a+n*B])**2).reshape(n, B, 2).mean(1); P = (m[a:a+n*B]**2).reshape(n, B, 2).mean(1)
     near = np.maximum.reduce([P, np.roll(P, 1, 0), np.roll(P, -1, 0)]); bad = (R > .003*near+10**-8.4).any(1); bad[:1] = False; bad[-4:] = False; t = a/SR+np.arange(n)*.05; ok = P.max(1) > 1e-8; db = lambda v: round(float(10*np.log10(v+1e-14)), 1)
     hit = [dict(t=round(float(t[i]), 2), 残り=db(R[i].max()), はず=db(P[i].max())) for i in np.where(bad)[0]]; gap = P.max(1) < 1e-8
-    print(json.dumps(dict(sec=round(n*.05, 1), 声=len(V), 遅れ=round(d/SR, 4), 悪い所=len(hit), 例=hit[:4], 決まりと違う=odd[:4], 残り中央=round(float(np.median(10*np.log10(R.max(1)[ok]/P.max(1)[ok]+1e-12))), 1) if ok.any() else None, 無音のはず=round(float(gap.mean()), 3), 山=db((y[a:b]**2).max()/1), 曲の大きさ=db(P[ok].mean()) if ok.any() else None), ensure_ascii=False))
+    print(json.dumps(dict(sec=round(n*.05, 1), 声=len(V), 遅れ=round(d/SR, 4), 悪い所=len(hit), 例=hit[:4], 時刻=[h['t'] for h in hit[:60]], 決まりと違う=odd[:4], 残り中央=round(float(np.median(10*np.log10(R.max(1)[ok]/P.max(1)[ok]+1e-12))), 1) if ok.any() else None, 無音のはず=round(float(gap.mean()), 3), 山=db((y[a:b]**2).max()/1), 曲の大きさ=db(P[ok].mean()) if ok.any() else None), ensure_ascii=False))
 if __name__ == '__main__': main()
