@@ -24,7 +24,7 @@ G['前の技'] = {**{f'立ち・{w}の後・{t}': {'press': [[.1, k], [.1+t, 'L'
 # 走りの足に変わった前後の数コマで出す（独立審査の3回目で、被弾の後に走り出した次のコマで見つかった）
 G['走り出し'] = {**{f'被弾の後・{h}Hz・{i}': {**RUN, 'hz': h, 'lead': round(.83*h), 'press': [[.1, 'X'], [round(.5+i/60, 4), 'L']], 'secs': 1.5} for h in (30, 60) for i in range(20)}, **{f'止まった所から・{n}コマ': {**RUN, 'lead': n} for n in range(2, 16)}, **{f'止まった所から・30Hz・{n}コマ': {**RUN, 'hz': 30, 'lead': n} for n in range(1, 9)}}
 # 走りながら向きを急に変えた、ちょうどその時（1〜4コマ後）に出す（同じ審査で見つかった、残りのある所）
-G['振り向き'] = {f'{m}・{k}コマ・{n}': {**RUN, 'lead': n, 'turn': [n-k, m]} for m in ('s', 'sa') for k in (1, 2, 4) for n in P12}
+G['振り向き'] = {f'{m}・{k}コマ・{n}': {**RUN, 'lead': n, 'press': [[0, 'L']], 'turn': [n-k, m]} for m in ('s', 'sa') for k in (1, 2, 4) for n in P12}
 mk = lambda *f: {'foes': [list(x) for x in f], 'hold': True}
 G['敵'] = {**{f'走り寄る・{n}': {**RUN, 'lead': n, **mk(('monkey', 0, round(2.4+.103*(n+6), 2)))} for n in P12}, **{f'体を当てる・{n}': {**RUN, 'lead': n, **mk(('monkey', 0, 2.2))} for n in P12}, **{f'3体・{n}': {**RUN, 'lead': n, **mk(*[('monkey', a, round(2.2+.103*(n+6), 2)) for a in (-9, 0, 9)])} for n in P12}, **{f'届かない敵・{n}': {**RUN, 'lead': n, **mk(('monkey', 0, round(4.5+.103*(n+6), 2)))} for n in P12}}
 T = {'早い': 0, 'ふつう': .08, '遅い': .2}

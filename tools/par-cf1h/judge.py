@@ -15,7 +15,7 @@ G['受付'] = {f'{m}・{k}': seq(m, d=d) for m in MV for k, d in {'早い': (.05
 HZ = {20: 1/20, 30: 1/30, 60: 1/60, 120: 1/120, 144: 1/144, 'var': .0195}
 G['更新'] = {f'{m}・{h}Hz{w}': seq(m, hz=h, lead=round(.8/dt), **x) for m in MV for h, dt in HZ.items() for w, x in (('', {}), ('・走り', {'move': 'w'}))}
 G['向き'] = {f'{m}・{d}°': seq(m, dir=d, **F1) for m in MV for d in range(0, 360, 45)}
-G['場所'] = {f'{m}・{w}{x[0]}': seq(m, **{**x[1], 'at': w}) for m in MV for w in ('坂', '段差', '壁1', '壁2', '壁3') for x in (('', {}), ('・走り', {'move': 'w', 'lead': 30}))}
+G['場所'] = {f'{m}・{w}{x[0]}': seq(m, **{**x[1], 'at': w}) for m in MV for w in ('坂', '段差', '壁1', '壁2', '壁3', '急な上り', '急な下り', '急な横') for x in (('', {}), ('・走り', {'move': 'w', 'lead': 30}))}
 near = lambda *f: {'foes': [list(x) for x in f], 'hold': True}
 G['敵'] = {f'{m}・{k}': seq(m, **v) for m in MV for k, v in {'前1.7m': F1, '前2.4m': near(('monkey', 0, 2.4)), '密着': near(('monkey', 0, 1.0)), '前3体': near(('monkey', -25, 1.8), ('monkey', 0, 1.9), ('monkey', 25, 1.8)), '囲む4体': near(('monkey', 0, 1.7), ('monkey', 90, 1.7), ('monkey', 180, 1.7), ('monkey', 270, 1.7)), '大きい敵': near(('boar', 0, 2.2)), '届かない': near(('monkey', 0, 5.5))}.items()}
 END = {'NH0': .62, 'NH1': .40, 'NH2': .50, 'Z→NH0': .62}; CAN = {'NH0': .48, 'NH1': .26, 'NH2': .36, 'Z→NH0': .48}; AT = {'NH0': .1, 'NH1': .30, 'NH2': .53, 'Z→NH0': .86}
@@ -206,7 +206,7 @@ def verdict(R):
         if n.startswith('向き直し'): lim = 2  # 向きを変えて出す時：採用済みの連携は、同じ条件・同じ測り方で、比の最大が 1.4〜14.9（14条件中13条件が 3 以上）
         x = [q for q in over(b['jumpIn'], a and a['jumpIn'], lim, 1.1) if q[3] > ref.get(q[0], 0)]
         if x: put('E 始まりの跳び cm', *x)
-        x = over(b['jumpOut'], a and a['jumpOut'], max(lim, 1.3 if '→第一段' in n or '→強' in n else 1), 1 if '→第一段' in n or '→強' in n else 0)
+        x = over(b['jumpOut'], a and a['jumpOut'], max(lim, 1.3 if '→第一段' in n or '→強' in n else 1), 0)
         # 回避・被弾は、押された・当たった瞬間に、その技の側の姿勢に1コマで変わる（前からの仕様）。行き先の姿勢が決まっているので、どの部位が離れているかは技ごとに違う。部位をまたいだ一番大きい比が、採用済みの第一段・D・Z からの最大（回避 10.17・被弾 3.02）か、今の版の最大の 1.1倍以下なら良い
         cap = 10.17 if '→回避' in n else 3.02 if '→被弾' in n else 0
         if cap: cap = max(cap, 1.1*max([v[2] for v in (a and a['jumpOut'] or {}).values()] or [0])); x = [q for q in x if q[3] > cap]  # 今の版の方が大きい時は、その 1.1倍まで
