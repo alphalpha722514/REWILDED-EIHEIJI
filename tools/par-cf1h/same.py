@@ -14,7 +14,7 @@ async def main():
             ctx, p, at = await L.K.open_page(b, L.parts()); return p, at
         async def page():
             ctx, p = await L.K.J.lab.page(b, html.replace(*L.K.J.TIE), 'par-cf1', clean=False); await ev(p, L.pose()+'\n;0'); await ev(p, '__pose.start();0'); await p.wait_for_timeout(300); await ev(p, L.K.J.SETUP); await ev(p, "__cf1.set('A');__cf1f.set('fix',{run:true});0"); await ev(p, '__pose.go({press:[[0,"H"]],secs:1});0')
-            for _ in range(6):
+            for _ in range(40):
                 at = json.loads(await ev(p, 'JSON.stringify(__pose.spots())'))
                 if '開けた所' in at: break
                 await p.wait_for_timeout(700)

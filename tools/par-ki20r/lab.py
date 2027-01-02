@@ -24,7 +24,7 @@ def pose():
 async def open_page(b, step=STEP):
     html = PAGE.read_text(encoding='utf-8'); assert html.count(J.TIE[0]) == 1; ctx, p = await J.lab.page(b, html.replace(*J.TIE), 'par-cf1', clean=False)
     await ev(p, step+'\n;0'); await ev(p, pose()+'\n;0'); await ev(p, '__pose.start();0'); await p.wait_for_timeout(300); await ev(p, J.SETUP); await ev(p, "window.__cf1?.set('A');window.__cf1f?.set('fix',{run:true});0"); await ev(p, '__pose.go({press:[[0,"H"]],secs:1});0')
-    for _ in range(6):  # 始めた直後は、まだ置かれていない物があり、段差や坂が見つからない事がある
+    for _ in range(40):  # 始めた直後は、まだ置かれていない物があり、段差や坂が見つからない事がある
         spots = json.loads(await ev(p, 'JSON.stringify(__pose.spots())'))
         if all(k in spots for k in ('坂', '段差', '開けた所', '壁1', '壁2', '壁3')): break
         await p.wait_for_timeout(700)

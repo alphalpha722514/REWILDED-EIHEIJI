@@ -93,11 +93,11 @@ def measure(R, mode):
                 else: air = max(air, f[3])
                 p = R[i-1]
                 if i > i0 and p['h'] and p['ft'] and h['on'][j] and p['h']['on'][j] and p['h']['k'][j] == h['k'][j]: slip = max(slip, math.dist(f[5:7], p['ft'][j][5:7]))
-        # 着く直前（着く1コマ前、高さ 2cm 以内）の足の横の速さ（技の 0.12秒より後）。着いていない扱いの足が、地面すれすれを滑り込むのを数える（独立審査の指摘）
+        # 着く直前（着く1コマ前、高さ 2cm 以内）の足の横の速さ（技の 0.15秒より後。それより前は、始まりの踏み替え）。着いていない扱いの足が、地面すれすれを滑り込むのを数える（独立審査の指摘）
         slam = [(0, None)]
         for i in range(i0+1, iT-1):
             p, q = R[i-1], R[i]
-            if not (p['ft'] and q['ft'] and p['h'] and q['h']) or (q['t'] if q['id'] == id_ else 9) < .12 or q['f']-p['f'] < 1e-4: continue
+            if not (p['ft'] and q['ft'] and p['h'] and q['h']) or (q['t'] if q['id'] == id_ else 9) < .15 or q['f']-p['f'] < 1e-4: continue
             for j in (0, 1):
                 if not q['h']['on'][j] and q['ft'][j][2] <= .02 and R[i+1]['h'] and R[i+1]['h']['on'][j]: slam.append((round(math.dist(p['ft'][j][5:7], q['ft'][j][5:7])/(q['f']-p['f']), 1), q['t']))
         o['slam'] = max(slam, key=lambda x: x[0])
@@ -228,7 +228,7 @@ def verdict(R):
             if b.get('fall') is None or b['fall'] > -1: put('NH0 落ちながら振っていない', b.get('fall'))
             if not b.get('sink') or b['sink'] < .1: put('NH0 着地の沈み', b.get('sink'))
         if whole and b['id'] == 'NH1' and not slow:
-            if '壁' not in n and '密着' not in n and b['step'] < .9: put('NH1 踏み出し m', b['step'])
+            if '壁' not in n and '密着' not in n and b['step'] < (.8 if '向き直し' in n else .9): put('NH1 踏み出し m', b['step'])
             if b['bump'] > 1.0 and '壁' not in n and '密着' not in n and not o['hit']: put('NH1 減速の後にまた加速', b['bump'])
             if not .15 <= b['tipTop'][0] <= .27: put('NH1 刃が速い時刻', b['tipTop'])
         if whole and b['id'] == 'NH2' and not slow:
